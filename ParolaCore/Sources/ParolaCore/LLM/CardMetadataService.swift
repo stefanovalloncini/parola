@@ -195,9 +195,16 @@ public enum CardMetadataService {
               let object = try? JSONSerialization.jsonObject(with: Data(reply[open...close].utf8)) as? [String: Any]
         else { return nil }
         return object.reduce(into: [:]) { fields, pair in
-            if let text = pair.value as? String { fields[pair.key.lowercased()] = text }
+            let name = pair.key.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            if let text = pair.value as? String { fields[fieldNames[name] ?? name] = text }
         }
     }
+
+    /// Asked for a card in another language, the model often translates the names of its fields too.
+    private static let fieldNames = [
+        "titolo": "title", "titulo": "title", "titre": "title", "titel": "title",
+        "riassunto": "summary", "sommario": "summary", "riepilogo": "summary", "resumen": "summary", "resume": "summary", "zusammenfassung": "summary",
+    ]
 
     /// The language to name in the instructions: the one the words are in, when the transcript says the same.
     static func writtenLanguage(of text: String, heard language: String) -> String? {
@@ -258,7 +265,7 @@ public enum CardMetadataService {
         freshWording: Bool,
         avoiding previousTitle: String?
     ) async throws -> String {
-        let session = LanguageModelSession(instructions: jsonInstructions(prompts, language: language, avoiding: previousTitle))
+        let session = LanguageModelSession(model: .forOwnText, instructions: jsonInstructions(prompts, language: language, avoiding: previousTitle))
         return try await session.respond(to: excerpt, options: options(freshWording: freshWording)).content
     }
 

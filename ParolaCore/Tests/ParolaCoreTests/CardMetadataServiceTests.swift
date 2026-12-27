@@ -362,6 +362,12 @@ struct CardMetadataServiceTests {
         }
     }
 
+    @Test("a card whose field names came back translated is still read")
+    func translatedFieldNames() {
+        let card = CardMetadataService.jsonCard(in: #"{"Título": "Reunión de lanzamiento", "Resumen": "El equipo fija la fecha."}"#)
+        #expect(card == CardMetadata(title: "Reunión de lanzamiento", summary: "El equipo fija la fecha."))
+    }
+
     @Test("a model handed in writes the card from its two-line reply, and fresh wording steers away from the old title")
     func writesFromTheTaskModel() async throws {
         let seen = StubModel.Seen()

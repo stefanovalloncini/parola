@@ -53,6 +53,26 @@ struct DictationCleanupReportTests {
         #expect(result == ProcessedText(text: "Hello there", cleanupFailure: .modelUnavailable))
     }
 
+    @Test("a refusal in words never goes in place of what was said", arguments: [
+        "I'm sorry, but I can’t assist with that request.",
+        "Mi dispiace, ma non posso aiutarti con questa richiesta.",
+        "Désolé, je ne peux pas répondre à cette demande.",
+    ])
+    func refusalInWords(reply: String) async {
+        let result = await processor { _, _ in reply }.processReporting("the witness said they shouted at him")
+        #expect(result == ProcessedText(text: "The witness said they shouted at him", cleanupFailure: .serviceFailed(service: nil)))
+    }
+
+    @Test("a speaker's own apology or call for help goes in", arguments: [
+        ("unfortunately I can't make it tomorrow", "I'm sorry, I can't make it tomorrow."),
+        ("could you lend me a hand", "Can you help me out?"),
+        ("sorry I can't help you with the move", "I'm sorry, I can't help you with the move."),
+        ("purtroppo domani non riesco a venire", "I'm sorry, I can't come tomorrow."),
+    ])
+    func ownApology(said: String, reply: String) {
+        #expect(!ReplyCheck.declines(reply, said: said))
+    }
+
     @Test("a reply cut at the length limit is dropped whole: the text stays as spoken")
     func cutReply() async {
         let result = await processor { _, _ in throw ReplyCutOff() }.processReporting("hello there")

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Chat with Apple Intelligence answers sooner in recordings short enough to be read whole, up to about 20 minutes: it reads the transcript when you open Chat, and once instead of at every question.
+- Dictation cleanup, prompts, Chat and Ask Library no longer stop at a quoted insult or threat, as in a witness statement or a history lecture, with Apple Intelligence.
+- A recording in Italian, Spanish, French or German that Apple Intelligence first turns down gets its title more often.
+- Chat answers about a long recording no longer open with "I am a foundation model developed by Apple", and one that gets too long keeps what it has.
+- The Action items prompt no longer copies square brackets from its own instructions.
+
 ## 1.1.0 — 2026-12-25
 
 The changes you are most likely to notice:

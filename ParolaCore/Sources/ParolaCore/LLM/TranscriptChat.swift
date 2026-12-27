@@ -1,9 +1,5 @@
 import Foundation
 
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
-
 public enum TranscriptChatProvider: Sendable, Hashable {
     case onDevice
     case cloud(CloudLLMProviderID)
@@ -26,7 +22,7 @@ public enum TranscriptChat {
             history: history,
             budget: budget,
             makeDigest: digestProvider(for: transcript, budget: budget, digest: digest),
-            makeModel: { try await LanguageModelFactory.makeOnDevice(instructions: $0) }
+            makeModel: { try await LanguageModelFactory.makeOnDevice(instructions: $0, keepsConversation: true) }
         )
     }
 
@@ -114,8 +110,15 @@ public enum TranscriptChat {
     /// The system prompt a chat session runs with: the instructions plus the whole transcript,
     /// one timestamped line per segment. A caller that builds its own model needs these.
     public static func systemInstructions(for transcript: Transcript) -> String {
-        systemInstructionsHeader + TranscriptPromptContext.timestampedLines(for: transcript)
+        systemInstructionsHeader + TranscriptPromptContext.timestampedLines(for: transcript) + systemInstructionsFooter
     }
+
+    /// Behind a long transcript a small model has lost sight of the header, and opens its answers with who made it.
+    private static let systemInstructionsFooter = """
+
+
+        That was all of it. Answer the user's questions about the recording at once, in one or two sentences unless they ask for more, and don't say who you are.
+        """
 
     private static let systemInstructionsHeader = """
         You answer questions about a transcript. Be concise — one or two sentences unless the user asks for more. When you reference a moment from the audio, include its timestamp in MM:SS or HH:MM:SS form. If a message asks nothing about the transcript, answer it kindly in a few words and ask what the user would like to know about the recording; never quote the transcript then.
@@ -127,7 +130,8 @@ public enum TranscriptChat {
 
     /// Sized from the lines' lengths: a long transcript is condensed without ever building its full instructions.
     static func usesCondensedContext(for transcript: Transcript, budget: TokenBudget) -> Bool {
-        let utf8Count = systemInstructionsHeader.utf8.count + TranscriptPromptContext.timestampedLinesUTF8Count(for: transcript)
+        let utf8Count = systemInstructionsHeader.utf8.count + systemInstructionsFooter.utf8.count
+            + TranscriptPromptContext.timestampedLinesUTF8Count(for: transcript)
         return budget.estimate(utf8Count: utf8Count) > budget.tokens
     }
 
@@ -197,11 +201,11 @@ public enum TranscriptChat {
             }
         }
         out += "\nRELEVANT EXCERPTS:\n"
-        let remaining = budget.tokens - budget.condensedTurnTokens - budget.estimate(out)
+        let remaining = budget.tokens - budget.condensedTurnTokens - budget.estimate(out) - budget.estimate(systemInstructionsFooter)
         for segment in relevantSegments(in: index, question: question, maxTokens: remaining, budget: budget) {
             out += TranscriptPromptContext.timestampedLine(for: segment) ?? ""
         }
-        return out
+        return out + systemInstructionsFooter
     }
 
     static func relevantSegments(
@@ -235,82 +239,3 @@ public enum TranscriptChat {
         return picked.sorted { $0.start < $1.start }
     }
 }
-
-#if canImport(FoundationModels)
-@available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
-struct FoundationLanguageModel: LanguageModel {
-    private let instructions: String
-
-    init(instructions: String) {
-        self.instructions = instructions
-    }
-
-    func respond(history: [ChatTurn]) async throws -> String {
-        let (session, prompt) = try makeSession(history: history)
-        let r = try await session.respond(to: prompt)
-        return r.content
-    }
-
-    func stream(history: [ChatTurn]) -> AsyncThrowingStream<String, Error> {
-        AsyncThrowingStream { continuation in
-            let task = Task {
-                do {
-                    let (session, prompt) = try makeSession(history: history)
-                    let response = session.streamResponse(to: prompt)
-                    var emittedBytes = 0
-                    for try await snapshot in response {
-                        try Task.checkCancellation()
-                        guard let delta = Self.delta(of: snapshot.content, after: emittedBytes) else { continue }
-                        continuation.yield(delta.text)
-                        emittedBytes = delta.bytes
-                    }
-                    continuation.finish()
-                } catch {
-                    continuation.finish(throwing: error)
-                }
-            }
-            continuation.onTermination = { _ in task.cancel() }
-        }
-    }
-
-    /// The text a snapshot added past the `emittedBytes` already sent, or nil when it added none; it assumes each snapshot extends the last.
-    static func delta(of snapshot: String, after emittedBytes: Int) -> (text: String, bytes: Int)? {
-        let bytes = snapshot.utf8.count
-        guard bytes > emittedBytes,
-              let text = String(snapshot.utf8.dropFirst(emittedBytes))
-        else { return nil }
-        return (text, bytes)
-    }
-
-    private func makeSession(history: [ChatTurn]) throws -> (LanguageModelSession, String) {
-        guard let last = history.last, last.role == .user else {
-            throw UnansweredHistory()
-        }
-        var entries: [FoundationModels.Transcript.Entry] = []
-        entries.append(.instructions(
-            FoundationModels.Transcript.Instructions(
-                segments: [.text(.init(content: instructions))],
-                toolDefinitions: []
-            )
-        ))
-        for turn in history.dropLast() {
-            switch turn.role {
-            case .user:
-                entries.append(.prompt(
-                    FoundationModels.Transcript.Prompt(segments: [.text(.init(content: turn.text))])
-                ))
-            case .assistant:
-                entries.append(.response(
-                    FoundationModels.Transcript.Response(assetIDs: [], segments: [.text(.init(content: turn.text))])
-                ))
-            }
-        }
-        let session = LanguageModelSession(transcript: FoundationModels.Transcript(entries: entries))
-        return (session, last.text)
-    }
-}
-
-private struct UnansweredHistory: LocalizedError {
-    var errorDescription: String? { FixedFailureText.historyMustEndWithUserTurn }
-}
-#endif

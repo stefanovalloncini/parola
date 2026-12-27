@@ -235,8 +235,10 @@ public enum LanguageModelFactory {
         await MockLanguageModelStore.shared.resolve(for: .foundation) != nil
     }
 
+    /// With `keepsConversation` the model goes on from the last question of the same conversation, in place of reading it all again.
     public static func makeOnDevice(
         instructions: String = defaultInstructions,
+        keepsConversation: Bool = false,
         clock: any Clock<Duration> = ContinuousClock()
     ) async throws -> any LanguageModel {
         if let mock = await MockLanguageModelStore.shared.resolve(for: .foundation) {
@@ -246,7 +248,7 @@ public enum LanguageModelFactory {
         try requireOnDevice()
         #if canImport(FoundationModels)
         if #available(macOS 26.0, iOS 26.0, visionOS 26.0, *) {
-            return FoundationLanguageModel(instructions: instructions)
+            return FoundationLanguageModel(instructions: instructions, keepsConversation: keepsConversation)
         }
         #endif
         throw Failure.notAvailable(FixedFailureText.appleIntelligenceNeedsNewerOS)

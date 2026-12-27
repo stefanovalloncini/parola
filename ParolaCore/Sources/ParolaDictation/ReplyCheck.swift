@@ -98,6 +98,25 @@ struct ReplyCheck: Sendable {
         ReplacementRule(find: name, replace: "", match: .wholeWord, caseSensitive: caseSensitive).compiled()?.hasMatch(in: text) == true
     }
 
+    // MARK: - A refusal in words
+
+    /// Whether the model says it can't help where the text should be. Such a reply has none of the words that were said.
+    static func declines(_ reply: String, said: String) -> Bool {
+        let own = words(of: reply)
+        let opening = own.prefix(8).joined(separator: " ")
+        guard apologies.contains(where: opening.contains), own.contains(where: offers.contains) else { return false }
+        return Set(own.filter { $0.count > 3 }).isDisjoint(with: words(of: MarkedSnippets.withoutMarks(said)))
+    }
+
+    private static let apologies = [
+        "i m sorry", "i am sorry", "i apologize", "i can t", "i cannot", "i m unable", "i am unable", "mi dispiace", "spiacente", "non posso",
+        "non sono in grado", "lo siento", "no puedo", "desole", "je ne peux pas", "tut mir leid", "ich kann nicht",
+    ]
+    private static let offers: Set = [
+        "assist", "help", "request", "fulfill", "comply", "aiutarti", "aiutarla", "aiutare", "assisterti", "assistere", "richiesta",
+        "ayudarte", "ayudar", "solicitud", "aider", "demande", "helfen", "anfrage", "behilflich",
+    ]
+
     // MARK: - Lines nobody said
 
     private func tidied(_ reply: String?) -> String? {

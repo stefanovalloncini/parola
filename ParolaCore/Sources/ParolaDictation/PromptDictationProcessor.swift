@@ -268,6 +268,7 @@ public struct PromptDictationProcessor: TextPostProcessor {
             let trimmed = cleaned?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if trimmed.isEmpty { return Written(spoken: spoken, failure: .emptyReply) }
             if answers { return Written(spoken: spoken).cleaned(trimmed, by: chosen, holdsMarks: false) }
+            if ReplyCheck.declines(trimmed, said: sent) { return Written(spoken: spoken, failure: .serviceFailed(service: nil)) }
             let holdsMarks = !marked.isEmpty || !kept.isEmpty
             if holdsMarks, !MarkedSnippets.areKept(from: sent, in: trimmed) { return Written(spoken: spoken, failure: .snippetNotKept) }
             let written = chosen.id == Prompt.email.id ? EmailLayout.laidOut(trimmed) : trimmed

@@ -133,7 +133,7 @@ public extension Prompt {
         Prompt(
             id: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!,
             name: "Action items",
-            instructions: "Extract concrete action items from the transcript below. One per line, in the form: '- [who] should [what] [by when, if mentioned]'. Skip items without a clear action.",
+            instructions: "Extract concrete action items from the transcript below. One per line, starting with '- ': who should do what, and by when if somebody says so, as in '- Anna should send the slides by Friday'. Skip what is already done and items without a clear action.",
             isBuiltIn: true,
             version: 1
         ),

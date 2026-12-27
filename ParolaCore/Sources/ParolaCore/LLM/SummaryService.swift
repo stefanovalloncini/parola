@@ -344,7 +344,7 @@ public actor SummaryService {
                 } catch where LanguageModelFactory.isDeclined(error) || SummaryService.isUnfinished(error) {
                     ParolaLog.error(.ai, "on-device summary model failed", [.error: .error(error)])
                     // It minds filling in a form more than writing: the same part asked for as plain text is often answered.
-                    let plain = try? await LanguageModelSession(instructions: inWords).respond(to: prompt, options: limit).content
+                    let plain = try? await LanguageModelSession(model: .forOwnText, instructions: inWords).respond(to: prompt, options: limit).content
                     try Task.checkCancellation()
                     guard let plain, !CardMetadata.looksLikeRefusal(plain) else { throw FailureReason.modelError(error) }
                     return await SummaryService.parse(plain, heard: heard, lookup: lookup)

@@ -11,7 +11,7 @@ public enum LanguageModelWarmUp {
         guard await !LanguageModelFactory.onDeviceIsMocked(), LanguageModelFactory.onDeviceUnavailableReason() == nil else { return }
         #if canImport(FoundationModels)
         if #available(macOS 26.0, iOS 26.0, visionOS 26.0, *) {
-            LanguageModelSession(instructions: instructions).prewarm()
+            LanguageModelSession(model: .forOwnText, instructions: instructions).prewarm()
         }
         #endif
     }

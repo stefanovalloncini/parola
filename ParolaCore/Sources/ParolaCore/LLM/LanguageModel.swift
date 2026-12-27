@@ -18,9 +18,13 @@ public struct ChatTurn: Sendable, Hashable {
 public protocol LanguageModel: Sendable {
     func respond(history: [ChatTurn]) async throws -> String
     func stream(history: [ChatTurn]) -> AsyncThrowingStream<String, Error>
+    /// Gets a model on this device ready for the question that will follow `history`. Any other model does nothing.
+    func prepare(history: [ChatTurn]) async
 }
 
 public extension LanguageModel {
+    func prepare(history: [ChatTurn]) async {}
+
     func stream(history: [ChatTurn]) -> AsyncThrowingStream<String, Error> {
         AsyncThrowingStream { continuation in
             let task = Task {

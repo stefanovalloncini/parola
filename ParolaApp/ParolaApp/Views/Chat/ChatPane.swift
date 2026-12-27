@@ -368,11 +368,20 @@ struct ChatPane: View {
             displayedHistory = history
             settleTurn()
             takeInKeptTurns()
+            await warmUp(built)
         case .failed(let message)?:
             sessionError = message
         case nil:
             return
         }
+    }
+
+    /// The model reads the transcript while the question is typed. The wait spares it the recordings somebody only passes by.
+    private func warmUp(_ session: TranscriptChatSession) async {
+        guard model.activeSideEffects.contains(.chatWarmUp) else { return }
+        try? await Task.sleep(for: .seconds(1))
+        guard !Task.isCancelled, self.session === session, !isReplying else { return }
+        await session.prepare()
     }
 
     enum SessionLoad {
@@ -455,6 +464,7 @@ struct ChatPane: View {
             guard entryID == model.selectedEntryID else { return }
             displayedHistory = updated
             model.recordChat(history: updated, for: entryID)
+            await warmUp(session)
         }
     }
 

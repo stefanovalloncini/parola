@@ -42,6 +42,8 @@ enum BootstrapSideEffect: Sendable, Hashable {
     case engineHelper
     /// Apple Reminders, which a sandbox or a test never reads or writes, so it neither asks for access nor adds to the real lists.
     case reminders
+    /// Apple's model reading a transcript before its first question; a sandbox or a test leaves it until one is asked.
+    case chatWarmUp
 
     static let all: Set<BootstrapSideEffect> = [
         .sparkle, .launchAtLogin, .menuBarExtra, .dockIconRegistration, .appIntentsDonation,
@@ -49,7 +51,7 @@ enum BootstrapSideEffect: Sendable, Hashable {
         .systemSleep, .libraryPurgeOnLaunch, .dictationHistorySweep, .refreshYtDlp, .liveCaptionsTranslateRestore,
         .automationBridge, .modelsPathSync, .diagnosticsLog, .staleWindowKeyPrune,
         .capturePermissionChecks, .readAloudSystem, .spotlight, .callYield, .microphonePreview, .desktopWidgets, .engineHelper,
-        .reminders,
+        .reminders, .chatWarmUp,
     ]
 
     static let testing: Set<BootstrapSideEffect> = [.automationBridge]

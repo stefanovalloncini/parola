@@ -68,6 +68,7 @@ extension BootstrapSideEffect: LogSafe {
         case .desktopWidgets: return "desktopWidgets"
         case .engineHelper: return "engineHelper"
         case .reminders: return "reminders"
+        case .chatWarmUp: return "chatWarmUp"
         }
     }
 }

@@ -68,6 +68,11 @@ public actor TranscriptChatSession {
         return kept + [user]
     }
 
+    /// Has a model on this device read the transcript ahead of the next question.
+    public func prepare() async {
+        await model.prepare(history: turns(for: ChatMessage(role: .user, text: "")).dropLast())
+    }
+
     public func ask(_ message: String) async throws -> ChatMessage {
         let prior = inFlight
         let work = Task { () async throws -> ChatMessage in
