@@ -8,6 +8,9 @@
 - Chat answers about a long recording no longer open with "I am a foundation model developed by Apple", and one that gets too long keeps what it has.
 - The Action items prompt no longer copies square brackets from its own instructions.
 
+### iPhone and iPad
+- The widgets are laid out anew: a larger Record button, two recordings on the medium one and five on the large one. When a recording can't start from a widget or Control Center, Parola opens and says why.
+
 ## 1.1.0 — 2026-12-25
 
 The changes you are most likely to notice:

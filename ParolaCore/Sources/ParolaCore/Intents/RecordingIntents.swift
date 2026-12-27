@@ -21,7 +21,19 @@ public struct StartRecordingIntent: AppIntent {
     @MainActor
     public func perform() async throws -> some IntentResult {
         if let startRecording = IntentPerformers.startRecording {
-            try await startRecording()
+            do {
+                try await startRecording()
+            } catch {
+                #if os(iOS)
+                // A widget shows no error. The app opens and says there what stands in the way.
+                if #available(iOS 26.0, *), systemContext.currentMode.canContinueInForeground {
+                    try await continueInForeground(alwaysConfirm: false)
+                    NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
+                    return .result()
+                }
+                #endif
+                throw error
+            }
         } else {
             NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
         }
@@ -32,6 +44,11 @@ public struct StartRecordingIntent: AppIntent {
 #if os(iOS)
 @available(iOS 18.0, *)
 extension StartRecordingIntent: AudioRecordingIntent {}
+
+@available(iOS 26.0, *)
+extension StartRecordingIntent {
+    public static var supportedModes: IntentModes { [.background, .foreground(.dynamic)] }
+}
 #endif
 
 public struct StopRecordingIntent: AppIntent {

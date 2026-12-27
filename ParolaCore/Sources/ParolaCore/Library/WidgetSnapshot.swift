@@ -34,7 +34,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
 
     public static let appGroupID = "group.app.parola.shared"
     public static let fileName = "widget-snapshot.json"
-    public static let recentLimit = 3
+    public static let recentLimit = 5
 
     public var recents: [Recent]
     public var week: Week

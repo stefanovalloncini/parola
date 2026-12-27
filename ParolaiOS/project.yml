@@ -154,6 +154,7 @@ targets:
     sources:
       - path: ParolaiOSWidgets
       - path: SharediOS
+      - path: ../Shared/BrandPalette.swift
     info:
       path: ParolaiOSWidgets/Info.plist
       properties:

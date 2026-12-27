@@ -101,7 +101,9 @@ extension WidgetSnapshot {
                 summary: String(localized: "Release moved to Thursday.")
             ),
             Recent(id: "placeholder-2", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-86_400), durationSeconds: 120, summary: nil),
-            Recent(id: "placeholder-3", title: String(localized: "Interview notes"), date: Date().addingTimeInterval(-172_800), durationSeconds: 2_400, summary: nil)
+            Recent(id: "placeholder-3", title: String(localized: "Interview notes"), date: Date().addingTimeInterval(-172_800), durationSeconds: 2_400, summary: nil),
+            Recent(id: "placeholder-4", title: String(localized: "Team standup"), date: Date().addingTimeInterval(-259_200), durationSeconds: 840, summary: nil),
+            Recent(id: "placeholder-5", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-345_600), durationSeconds: 60, summary: nil)
         ],
         week: Week(words: 4_200, minutes: 38, start: .distantPast, end: .distantFuture),
         liveCaptionsOn: false

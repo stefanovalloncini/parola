@@ -783,6 +783,34 @@
           }
         }
       }
+    },
+    "Not recording. Open Parola and allow the microphone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Aufnahme. Öffne Parola und erlaube das Mikrofon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se está grabando. Abre Parola y permite el micrófono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas d'enregistrement. Ouvrez Parola et autorisez le micro."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non sta registrando. Apri Parola e consenti l'uso del microfono."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

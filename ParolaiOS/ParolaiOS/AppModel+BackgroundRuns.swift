@@ -1,3 +1,4 @@
+import AVFAudio
 import Foundation
 import ParolaCore
 import UIKit
@@ -24,11 +25,15 @@ extension AppModel {
         coordinator.setPauseNotice = { [runNotifier] in runNotifier.setPauseNotice($0) }
     }
 
-    /// iOS stops a recording started outside the app that shows no Live Activity, and a download question would wait where nobody sees it.
+    /// iOS stops a recording started outside the app that shows no Live Activity, and asks for the microphone only in the app. A download question would wait
+    /// where nobody sees it.
     func refuseUnseenStart() async throws {
-        guard !coordinator.hasTake, UIApplication.shared.applicationState == .background else { return }
+        // Started by a widget, the app is neither active nor yet in the background.
+        guard !coordinator.hasTake, UIApplication.shared.applicationState != .active else { return }
         let refusal: RecordingIntentError
-        if !recordingActivity.isEnabled {
+        if AVAudioApplication.shared.recordPermission != .granted {
+            refusal = .microphoneNotAllowed
+        } else if !recordingActivity.isEnabled {
             refusal = .liveActivitiesOff
         } else if await downloadGate.asksFirst(for: settings.takeModel()) {
             refusal = .downloadNeedsApp

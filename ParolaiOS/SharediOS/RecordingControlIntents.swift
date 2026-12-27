@@ -1,4 +1,5 @@
 import AppIntents
+import ParolaCore
 import os
 
 /// The app installs these at launch; the intents themselves run in the app's process.
@@ -26,6 +27,7 @@ enum RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
     case captionsDuringDictation
     case downloadNeedsApp
     case liveActivitiesOff
+    case microphoneNotAllowed
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
@@ -41,6 +43,8 @@ enum RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
             LocalizedStringResource("Not recording. Open Parola to download the model first.", table: "RecordingActivity")
         case .liveActivitiesOff:
             LocalizedStringResource("Not recording. Turn on Live Activities for Parola in the Settings app, or start the recording in Parola.", table: "RecordingActivity")
+        case .microphoneNotAllowed:
+            LocalizedStringResource("Not recording. Open Parola and allow the microphone.", table: "RecordingActivity")
         }
     }
 }
@@ -92,6 +96,7 @@ struct MarkMomentIntent: LiveActivityIntent {
 struct RecordControlIntent: SetValueIntent, AudioRecordingIntent {
     static let title = LocalizedStringResource("Record", table: "RecordingActivity")
     static let isDiscoverable = false
+    static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
     @Parameter(title: LocalizedStringResource("Recording", table: "RecordingActivity"))
     var value: Bool
@@ -101,7 +106,14 @@ struct RecordControlIntent: SetValueIntent, AudioRecordingIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         if value {
-            try await RecordingPerformers.installed(RecordingPerformers.startTake, named: "start")()
+            do {
+                try await RecordingPerformers.installed(RecordingPerformers.startTake, named: "start")()
+            } catch {
+                // Control Center shows no error. The app opens and says there what stands in the way.
+                guard systemContext.currentMode.canContinueInForeground else { throw error }
+                try await continueInForeground(alwaysConfirm: false)
+                NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
+            }
         } else {
             try await RecordingPerformers.installed(RecordingPerformers.stopTake, named: "stop")()
         }

@@ -68,95 +68,107 @@ struct ParolaWidgetView: View {
     // MARK: - Home Screen
 
     private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: "waveform").font(.title2).foregroundStyle(.tint).widgetAccentable()
-            Spacer(minLength: 0)
-            latestLabel(lines: 2)
-            recordButton
+        VStack(alignment: .leading, spacing: 0) {
+            Image(systemName: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
+            Spacer(minLength: 4)
+            if let latest = snapshot.recents.first { row(latest, lines: 2) } else { nothingYet }
+            Spacer(minLength: 8)
+            Button(intent: StartRecordingIntent()) {
+                Label("Record", systemImage: "mic.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(Self.red, in: .capsule)
+                    .contentShape(.capsule)
+            }
+            .buttonStyle(.plain)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
 
     private var medium: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: "waveform").font(.title2).foregroundStyle(.tint).widgetAccentable()
-                Spacer(minLength: 0)
-                latestLabel(lines: 2)
+        HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
+                if snapshot.recents.isEmpty { nothingYet } else { rows(2, lines: 1) }
             }
-            Spacer(minLength: 0)
-            VStack(spacing: 6) {
-                recordButton
-                Button(intent: OpenLastTranscriptIntent()) {
-                    Label("Open Last", systemImage: "doc.text").font(.caption.weight(.semibold))
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            recordButton(side: 68)
         }
     }
 
     private var large: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Parola", systemImage: "waveform").font(.headline).widgetAccentable()
+                Label("Parola", systemImage: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
                 Spacer()
-                recordButton
+                recordButton(side: 48)
             }
             if snapshot.recents.isEmpty {
-                Spacer()
-                Text("No transcripts yet").font(.subheadline).foregroundStyle(.secondary).frame(maxWidth: .infinity)
-                Spacer()
+                nothingYet.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ForEach(snapshot.recents) { recent in
-                    Link(destination: ParolaWidgetLink.open(recent.id)) { row(recent) }
-                }
-                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 0) { rows(WidgetSnapshot.recentLimit, lines: 1) }
+                    .frame(maxHeight: .infinity, alignment: .top)
             }
         }
-    }
-
-    private func row(_ recent: WidgetSnapshot.Recent) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Text(recent.title).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
-            Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if let summary = recent.summary {
-                Text(summary).font(.caption).lineLimit(1).privacySensitive()
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Pieces
 
-    private func latestLabel(lines: Int) -> some View {
-        Group {
-            if let latest = snapshot.recents.first {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(latest.title).font(.subheadline.weight(.semibold)).lineLimit(lines).privacySensitive()
-                    lengthCaption(latest, font: .caption2).foregroundStyle(.secondary)
-                }
-            } else {
-                Text("No transcripts yet").font(.subheadline).foregroundStyle(.secondary)
+    private static let red = Color(light: BrandPalette.recordingFill.light, dark: BrandPalette.recordingFill.dark)
+
+    private var nothingYet: some View {
+        Text("No transcripts yet").font(.subheadline).foregroundStyle(.secondary)
+    }
+
+    private func rows(_ count: Int, lines: Int) -> some View {
+        ForEach(snapshot.recents.prefix(count)) { recent in
+            if recent.id != snapshot.recents.first?.id { Divider() }
+            Link(destination: ParolaWidgetLink.open(recent.id)) {
+                row(recent, lines: lines)
+                    .frame(maxWidth: .infinity, maxHeight: 60, alignment: .leading)
+                    .contentShape(.rect)
             }
         }
-        .minimumScaleFactor(0.8)
     }
 
-    @ViewBuilder
-    private func lengthCaption(_ recent: WidgetSnapshot.Recent, font: Font) -> some View {
-        let length = ParolaWidgetFormat.length(recent.durationSeconds)
-        if !length.isEmpty { Text(length).font(font) }
-    }
-
-    private var recordButton: some View {
-        Button(intent: StartRecordingIntent()) {
-            Label("Record", systemImage: "mic.fill").font(.caption.weight(.semibold))
+    private func row(_ recent: WidgetSnapshot.Recent, lines: Int) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(recent.title).font(.subheadline.weight(.semibold)).lineLimit(lines).privacySensitive()
+            Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
+        .minimumScaleFactor(0.85)
+    }
+
+    private func lengthCaption(_ recent: WidgetSnapshot.Recent, font: Font) -> some View {
+        Text(ParolaWidgetFormat.length(recent.durationSeconds)).font(font)
+    }
+
+    /// The app's own red microphone.
+    private func recordButton(side: CGFloat) -> some View {
+        Button(intent: StartRecordingIntent()) {
+            Image(systemName: "mic.fill")
+                .font(.system(size: side * 0.4, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: side, height: side)
+                .background(Self.red, in: .circle)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Record"))
+    }
+}
+
+private extension Color {
+    init(light: BrandPalette.Shade, dark: BrandPalette.Shade) {
+        self.init(uiColor: UIColor { traits in
+            let shade = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: shade.r, green: shade.g, blue: shade.b, alpha: shade.a)
+        })
     }
 }
 
