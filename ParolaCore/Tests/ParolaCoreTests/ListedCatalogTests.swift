@@ -25,7 +25,8 @@ struct ListedCatalogTests {
         let without = scan().listedCatalog.map(\.name)
         #expect(!without.contains(Self.v2))
         #expect(!without.contains(Self.v3))
-        #expect(without.count == ModelCatalog.all.count - 2)
+        #expect(!without.contains(ModelCatalog.compactTurboID), "it is for iPhones; the Mac has the full one")
+        #expect(without.count == ModelCatalog.all.count - 3)
 
         #expect(scan(installed: [Self.v2]).listedCatalog.map(\.name).contains(Self.v2))
         #expect(scan(installed: [Self.v3]).listedCatalog.map(\.name).contains(Self.v3))

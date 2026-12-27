@@ -36,11 +36,12 @@ struct UserSettingsTests {
 
     @Test("settings from another phone's backup don't bring a model this one can't hold")
     func restoredModelFits() {
-        let turbo = "openai_whisper-large-v3_turbo"
         let defaults = freshDefaults()
-        defaults.set(turbo, forKey: "selectedModel")
-        #expect(UserSettings(defaults: defaults, memory: UInt64(5.7 * Double(1 << 30))).modelName == UserSettings.firstModelID)
-        #expect(UserSettings(defaults: defaults, memory: UInt64(7.45 * Double(1 << 30))).modelName == turbo)
+        defaults.set(ModelCatalog.compactTurboID, forKey: "selectedModel")
+        #expect(UserSettings(defaults: defaults, memory: UInt64(3.7 * Double(1 << 30))).modelName == UserSettings.firstModelID)
+        #expect(UserSettings(defaults: defaults, memory: UInt64(5.7 * Double(1 << 30))).modelName == ModelCatalog.compactTurboID)
+        defaults.set(ModelCatalog.turboID, forKey: "selectedModel")
+        #expect(UserSettings(defaults: defaults, memory: UInt64(11.2 * Double(1 << 30))).modelName == UserSettings.firstModelID)
     }
 
     @Test("confirming the onboarding choice stores it")

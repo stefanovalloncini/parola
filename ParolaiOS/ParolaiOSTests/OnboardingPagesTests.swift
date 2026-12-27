@@ -56,7 +56,7 @@ struct OnboardingPagesTests {
     private let tiny = "openai_whisper-tiny"
     private let base = "openai_whisper-base"
     private let small = "openai_whisper-small"
-    private let turbo = "openai_whisper-large-v3_turbo"
+    private let turbo = ModelCatalog.compactTurboID
 
     private func cards(selected: String, firstRunPick: String, memory: UInt64 = 8 << 30) -> [String] {
         OnboardingModelChoices.cards(selected: selected, firstRunPick: firstRunPick, catalog: ModelCatalog.all, memory: memory).map(\.id)
@@ -77,13 +77,14 @@ struct OnboardingPagesTests {
 
     @Test("a small phone is recommended Whisper Small, never the model that needs more memory than it has")
     func smallPhoneCards() {
-        #expect(cards(selected: small, firstRunPick: small, memory: 6 << 30) == [tiny, small])
-        #expect(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 6 << 30)?.id == small)
+        #expect(cards(selected: small, firstRunPick: small, memory: 4 << 30) == [tiny, small])
+        #expect(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 4 << 30)?.id == small)
+        #expect(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 6 << 30, compactTurboRuns: false)?.id == small)
     }
 
     @Test("with the recommended model installed and picked, card one falls back to Whisper Small")
     func installedRecommendedCards() {
-        let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { $0 == "openai_whisper-large-v3_turbo" })
+        let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { $0 == ModelCatalog.compactTurboID })
         #expect(pick == turbo)
         #expect(cards(selected: pick, firstRunPick: pick) == [small, turbo])
     }

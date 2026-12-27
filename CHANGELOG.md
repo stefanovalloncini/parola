@@ -9,6 +9,7 @@
 - The Action items prompt no longer copies square brackets from its own instructions.
 
 ### iPhone and iPad
+- Whisper Large v3 Turbo comes in a compact form of 630 MB, for the iPhone 13 Pro, the iPhone 14 and newer ones and for iPads with an M1, an A15 or later. It is the recommended model there. The full-size Turbo, Large v3 and Distil are no longer offered on an iPhone, unless you have them already.
 - The widgets are laid out anew: a larger Record button, two recordings on the medium one and five on the large one. When a recording can't start from a widget or Control Center, Parola opens and says why.
 
 ## 1.1.0 — 2026-12-25

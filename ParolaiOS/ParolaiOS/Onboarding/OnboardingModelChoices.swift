@@ -4,9 +4,12 @@ import ParolaCore
 /// The two models the model page shows as cards: the person's own pick, then the recommended one.
 enum OnboardingModelChoices {
     /// The catalog's recommended model that can record a take, or Whisper Small on a phone without the memory for it.
-    static func recommended(in catalog: [ModelVariant], memory: UInt64? = ModelCatalog.deviceMemory) -> ModelVariant? {
+    static func recommended(
+        in catalog: [ModelVariant], memory: UInt64? = ModelCatalog.deviceMemory, compactTurboRuns: Bool = ModelCatalog.compactTurboRunsHere
+    ) -> ModelVariant? {
         catalog.first {
             $0.category == .recommended && ModelCatalog.canStream(id: $0.id, for: .take) && $0.runs(withMemory: memory ?? .max)
+                && ($0.id == ModelCatalog.compactTurboID ? compactTurboRuns : !ModelCatalog.hiddenUnlessInstalled.contains($0.id))
         } ?? catalog.first { $0.id == UserSettings.firstModelID }
     }
 

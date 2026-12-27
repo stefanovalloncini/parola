@@ -41,9 +41,16 @@ public enum ModelCatalog {
         ]
     }
 
-    private static let curated: [ModelVariant] = [
+    /// The order counts: a list's first recommended model is the one offered.
+    #if os(iOS)
+    private static let curated = [compactTurbo] + fullSize
+    #else
+    private static let curated = fullSize + [compactTurbo]
+    #endif
+
+    private static let fullSize: [ModelVariant] = [
         ModelVariant(
-            id: "openai_whisper-large-v3_turbo",
+            id: turboID,
             displayName: "Whisper Large v3 Turbo",
             tagline: "Best balance for most people",
             engineID: .whisperKit,
@@ -213,6 +220,57 @@ public enum ModelCatalog {
         )
     ]
 
+    private static let compactTurbo = ModelVariant(
+        id: compactTurboID,
+        displayName: "Whisper Large v3 Turbo (compact)",
+        tagline: "Best balance for most people",
+        engineID: .whisperKit,
+        sizeBytes: 626_718_238,
+        downloadSource: whisperKitSource("openai_whisper-large-v3-v20240930_626MB"),
+        category: compactTurboCategory,
+        speedTier: .fast,
+        qualityTier: .best,
+        expectedDecoderLayers: 4,
+        minimumMemoryBytes: compactTurboMemoryBytes,
+        badges: ["Multilingual"]
+    )
+
+    #if os(iOS)
+    private static let compactTurboCategory = ModelCategory.recommended
+    /// Phones with 4 GB have the chip for it, but nobody here has seen it run beside an app that records.
+    private static let compactTurboMemoryBytes: Int64? = 5 << 30
+    #else
+    private static let compactTurboCategory = ModelCategory.specialized
+    private static let compactTurboMemoryBytes: Int64? = nil
+    #endif
+
+    /// Whether this device has a chip the compact Turbo's makers list it for: an A15, an M1 or a later one.
+    public static let compactTurboRunsHere: Bool = {
+        #if os(iOS)
+        compactTurboRuns(on: ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? hardwareIdentifier)
+        #else
+        true
+        #endif
+    }()
+
+    /// `identifier` is the hardware's own name, such as "iPhone14,2" for an iPhone 13 Pro.
+    static func compactTurboRuns(on identifier: String) -> Bool {
+        let numbers = identifier.drop { !$0.isNumber }.split(separator: ",").compactMap { Int($0) }
+        guard numbers.count == 2 else { return false }
+        if identifier.hasPrefix("iPhone") { return numbers[0] >= 14 }
+        guard identifier.hasPrefix("iPad") else { return false }
+        // Among the iPad13s, the Air 4 and the tenth iPad have an A14, the others an M1.
+        return numbers[0] >= 14 || numbers[0] == 13 && (4...17).contains(numbers[1])
+    }
+
+    #if os(iOS)
+    static let hardwareIdentifier: String = {
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: &system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }()
+    #endif
+
     /// `replacing` names repo folders an earlier release installed this variant from.
     private static func whisperKitSource(
         _ id: String,
@@ -258,7 +316,10 @@ public enum ModelCatalog {
     /// Last-resort model when nothing better is known: smallest multilingual Whisper.
     public static let fallbackModelID = "openai_whisper-tiny"
 
+    public static let turboID = "openai_whisper-large-v3_turbo"
     public static let ultraID = "moondream_parakeet-ultra"
+    /// Turbo squeezed to 626 MB, which its makers list for the iPhones since the 13. They list the full one for none.
+    public static let compactTurboID = "openai_whisper-large-v3-v20240930_626MB"
     public static let cohereID = "cohere_transcribe-2.0-nano"
     static let parakeetV3ID = "nvidia_parakeet-tdt-0.6b-v3"
     static let parakeetV2ID = "nvidia_parakeet-tdt-0.6b-v2"
@@ -434,19 +495,27 @@ public enum ModelCatalog {
     /// Entries kept for people who already downloaded them, and on iPhone and iPad the models not yet tried on one;
     /// the pickers list them only when installed.
     #if os(iOS)
-    public static let hiddenUnlessInstalled: Set<String> = [parakeetV2ID, ultraID, cohereID]
+    public static let hiddenUnlessInstalled: Set<String> = hardwareIsPhone
+        ? [parakeetV2ID, ultraID, cohereID, turboID, "openai_whisper-large-v3", "distil-whisper_distil-large-v3"]
+        : [parakeetV2ID, ultraID, cohereID]
+
+    /// The makers of the full-size large Whispers list them for no iPhone.
+    private static var hardwareIsPhone: Bool {
+        (ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] ?? hardwareIdentifier).hasPrefix("iPhone")
+    }
     #else
-    public static let hiddenUnlessInstalled: Set<String> = [parakeetV2ID, parakeetV3ID]
+    public static let hiddenUnlessInstalled: Set<String> = [parakeetV2ID, parakeetV3ID, compactTurboID]
     #endif
 
     /// With `memory`, a model the device lacks the memory for is left out too, until it is installed. A managed default is always listed.
     /// Apple Speech, which always counts as installed, is left out where the system can't run it.
     public static func isListed(
         _ id: String, installed: Bool, memory: UInt64? = ModelCatalog.deviceMemory, configuration: ManagedConfiguration = .shared,
-        appleSpeechRuns: Bool = ModelCatalog.appleSpeechRunsHere
+        appleSpeechRuns: Bool = ModelCatalog.appleSpeechRunsHere, compactTurboRuns: Bool = ModelCatalog.compactTurboRunsHere
     ) -> Bool {
         if id == AppleSpeechTranscriber.syntheticModelID, !appleSpeechRuns { return false }
         if installed { return true }
+        if id == compactTurboID, !compactTurboRuns { return false }
         if hiddenUnlessInstalled.contains(id), configuration.defaultModel != id { return false }
         guard let memory, let variant = variant(id: id) else { return true }
         return variant.runs(withMemory: memory)

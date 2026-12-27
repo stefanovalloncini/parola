@@ -5,6 +5,14 @@ import ParolaTestSupport
 
 @Suite("Model catalog")
 struct ModelCatalogTests {
+    @Test("the compact Turbo is for an A15, an M1 and what came after", arguments: [
+        ("iPhone13,4", false), ("iPhone14,2", true), ("iPhone18,2", true), ("iPhone12,8", false),
+        ("iPad13,1", false), ("iPad13,4", true), ("iPad13,17", true), ("iPad13,18", false), ("iPad14,1", true), ("iPad12,1", false), ("arm64", false),
+    ])
+    func compactTurboChips(identifier: String, runs: Bool) {
+        #expect(ModelCatalog.compactTurboRuns(on: identifier) == runs)
+    }
+
     @Test("catalog includes Whisper Large v3 Turbo as a Recommended entry")
     func recommendedIsTurbo() {
         let recommended = ModelCatalog.all.filter { $0.category == .recommended }

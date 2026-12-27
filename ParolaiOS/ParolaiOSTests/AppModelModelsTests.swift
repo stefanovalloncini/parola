@@ -40,7 +40,7 @@ struct AppModelModelsTests {
         #expect(installed.contains("cohere_transcribe-2.0-nano"))
     }
 
-    @Test("a phone with 6 GB is offered no model it can't hold")
+    @Test("a phone is offered no full-size large Whisper, and the compact Turbo with 6 GB or more")
     func smallPhoneList() {
         func listed(_ gigabytes: Double) -> Set<String> {
             Set(ModelCatalog.listedVariants(
@@ -49,9 +49,11 @@ struct AppModelModelsTests {
             ).map(\.id))
         }
         let large: Set = ["openai_whisper-large-v3_turbo", "openai_whisper-large-v3", "distil-whisper_distil-large-v3"]
-        #expect(listed(5.7).isDisjoint(with: large))
-        #expect(listed(5.7).contains(UserSettings.firstModelID))
-        #expect(listed(7.45).intersection(large) == ["openai_whisper-large-v3_turbo", "distil-whisper_distil-large-v3"])
+        for gigabytes in [3.7, 5.7, 7.45, 11.2] {
+            #expect(listed(gigabytes).isDisjoint(with: large), "their makers list them for no iPhone")
+            #expect(listed(gigabytes).contains(UserSettings.firstModelID))
+            #expect(listed(gigabytes).contains(ModelCatalog.compactTurboID) == (gigabytes > 5))
+        }
     }
 
     @Test("an unknown selected model falls back to the default")
