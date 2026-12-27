@@ -23,6 +23,8 @@ actor StreamingRealtimeLoop {
         var waitsForModelOnStop = false
         /// How long such a stop waits before it gives up on the words; the take keeps its audio.
         var maxModelWaitOnStop: Duration = .seconds(120)
+        /// Audio held while the model loaded is read in steps this long, for a decode that reaches back only `maxDecodeSeconds`. Nil reads its end alone.
+        var heldAudioStepSeconds: Double?
         /// How far held audio may run past `maxWindowSeconds` during the model load before it's cut back, so the cut isn't paid per buffer.
         var preModelSlackSeconds: Double = 5
         /// A segment ending this long before the end of the decoded window is confirmed even while held back. Nil leaves confirmation to the holdback alone.
@@ -200,6 +202,8 @@ actor StreamingRealtimeLoop {
     private var window: [Float] = []
     private var windowStartSample = 0
     private var lastTranscribedTotal = 0
+    /// How much audio there was at the first decode.
+    private var heldAtStart: Int?
     /// Where the audio the decodes since then read without writing a line starts: a word cut by a decode's end, or a
     /// window too short for WhisperKit to decode, is still unwritten at the stop.
     private var unwrittenFrom: Int?
@@ -417,6 +421,10 @@ actor StreamingRealtimeLoop {
 
     private func flush(with decoder: Decoder) async {
         drainInbox()
+        if config.heldAudioStepSeconds != nil, heldAtStart == nil || isCatchingUp,
+           Double(windowStartSample + window.count - lastTranscribedTotal) > (config.maxDecodeSeconds ?? .infinity) * Double(config.sampleRate) {
+            backlog.markDropped()
+        }
         let printedBefore = confirmations
         if let interruptedTotal {
             await flushAfterInterrupt(at: interruptedTotal, with: decoder)
@@ -715,7 +723,8 @@ actor StreamingRealtimeLoop {
     private func iterate(with decoder: Decoder) async throws {
         drainInbox()
         enforceWindowCap()
-        let totalSamples = windowStartSample + window.count
+        let heard = windowStartSample + window.count
+        let totalSamples = nextDecodeEnd(heard: heard)
         let newSamples = totalSamples - lastTranscribedTotal
         let newSeconds = Float(newSamples) / Float(config.sampleRate)
         guard newSamples >= Int((config.minNewAudioSeconds * Double(config.sampleRate)).rounded()) else {
@@ -723,7 +732,7 @@ actor StreamingRealtimeLoop {
             return try await deps.tick()
         }
         // The audio a failed decode read still holds its voice, whatever came after it.
-        if config.useVAD, failedDecodesInARow == 0, !voiceDetected(inNext: newSeconds) {
+        if config.useVAD, failedDecodesInARow == 0, totalSamples == heard, !voiceDetected(inNext: newSeconds) {
             backlog.decoded(through: totalSamples)
             markWaitingForSpeech()
             return try await deps.tick()
@@ -737,7 +746,8 @@ actor StreamingRealtimeLoop {
         lastTranscribedTotal = totalSamples
         do {
             let confirmationsBefore = confirmations
-            if try await transcribeWindow(with: decoder, yieldsToFinalFlush: true) {
+            let step = totalSamples < heard ? Array(window.prefix(totalSamples - windowStartSample)) : nil
+            if try await transcribeWindow(with: decoder, samples: step, yieldsToFinalFlush: true) {
                 interruptedTotal = totalSamples
                 lastTranscribedTotal = previousTotal
             } else {
@@ -753,6 +763,14 @@ actor StreamingRealtimeLoop {
             throw error
         }
     }
+
+    private func nextDecodeEnd(heard: Int) -> Int {
+        guard let step = config.heldAudioStepSeconds else { return heard }
+        if heldAtStart == nil { heldAtStart = heard }
+        return isCatchingUp ? min(heard, lastTranscribedTotal + Int(step * Double(config.sampleRate))) : heard
+    }
+
+    private var isCatchingUp: Bool { lastTranscribedTotal < heldAtStart ?? 0 }
 
     private func drainInbox() {
         let pending = inbox.withLock { box -> [Float] in

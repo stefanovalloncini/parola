@@ -37,6 +37,14 @@ The sparkles in the library open **Ask Library**, for a question about all your 
 
 ## Models and storage
 
-It has fewer [speech models](speech-models.md) to choose from than the Mac, and it offers only those your iPhone or iPad has the memory for. On an iPhone 13 Pro, an iPhone 14 or a newer one, take **Whisper Large v3 Turbo (compact)**, a 630 MB download. On older phones and those with 4 GB of memory, such as an iPhone 12 or 13, Whisper Small is the one to take. Do the first download on Wi-Fi.
+It has fewer [speech models](speech-models.md) to choose from than the Mac, and it offers only those your iPhone or iPad has the memory for. Which one to take depends on the phone and on what you speak:
+
+- **Parakeet TDT Ultra**, a 630 MB download, for English, Italian, Spanish, French, German and 20 other European languages. It is the fastest and makes few mistakes. It needs a phone with 6 GB of memory: an iPhone 12 Pro, a 13 Pro, a 14 or a newer one.
+- **Whisper Large v3 Turbo (compact)**, also 630 MB, for other languages, on an iPhone 13 Pro, an iPhone 14 or a newer one.
+- **Whisper Small** on the other phones, such as an iPhone 12 or 13.
+
+**Cohere Transcribe 2.0 Nano** is for people far from the microphone. It can't write while you record, so another model does that, and Cohere reads the recording again after Stop.
+
+Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared six recordings on an iPhone 12 Pro Max. Do the first download on Wi-Fi. After it the model gets ready, for half a minute to a minute; what you record meanwhile gets its text a little later.
 
 Your recordings are on the device and in its backups, nowhere else. If you delete the app, you delete them too.

@@ -84,13 +84,14 @@ private func makeAudio(bytes: Int) throws -> URL {
 @Suite("Recording while the model loads")
 @MainActor
 struct RecordingModelLoadTests {
-    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false) throws -> (TranscriptionCoordinator, LibraryStore) {
+    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false, model: String = "openai_whisper-small") throws -> (TranscriptionCoordinator, LibraryStore) {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("parola-load-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
         settings.readsTakesAgain = readsTakesAgain
+        settings.modelName = model
         let coord = TranscriptionCoordinator(library: library, settings: settings)
         coord.makeStreamingSession = { session }
         coord.requestMicrophonePermission = { true }
@@ -322,17 +323,18 @@ struct RecordingModelLoadTests {
         #expect(!coord.isRecordingSessionActive)
     }
 
-    @Test("a finished take is read once more as a whole, unless the person or a spared battery says no", .timeLimit(.minutes(1)), arguments: [
-        (true, false), (false, false), (true, true),
+    @Test("a finished take is read once more as a whole, unless the person says no, or a spared battery with a model slower than Parakeet", .timeLimit(.minutes(1)), arguments: [
+        (true, false, "openai_whisper-small", true), (false, false, "openai_whisper-small", false), (true, true, "openai_whisper-small", false),
+        (true, true, ModelCatalog.ultraID, true), (false, false, ModelCatalog.ultraID, false),
     ])
-    func finishedTakeIsReadAgain(isOn: Bool, sparesPower: Bool) async throws {
+    func finishedTakeIsReadAgain(isOn: Bool, sparesPower: Bool, model: String, isReadAgain: Bool) async throws {
         let audio = try makeAudio(bytes: 20_000)
         defer { try? FileManager.default.removeItem(at: audio) }
         func words(_ text: String) -> Transcript {
             Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: text)], language: "en", modelName: "openai_whisper-small", sourceURL: audio)
         }
         let session = LoadingSession(load: .finishes(words("The live words.")), audio: audio)
-        let (coord, library) = try makeCoordinator(session: session, readsTakesAgain: isOn)
+        let (coord, library) = try makeCoordinator(session: session, readsTakesAgain: isOn, model: model)
         coord.isSparingPower = { sparesPower }
         coord.transcribeFile = { _, _, _ in words("The words read again.") }
         var completed = 0
@@ -345,7 +347,7 @@ struct RecordingModelLoadTests {
 
         let entry = try #require(await library.list().first)
         let kept = try await library.load(entry.id).document.transcript.segments.map(\.text)
-        #expect(kept == [isOn && !sparesPower ? "The words read again." : "The live words."])
+        #expect(kept == [isReadAgain ? "The words read again." : "The live words."])
         #expect(completed == 1, "the steps after a take run once")
     }
 

@@ -25,13 +25,24 @@ struct UserSettingsTests {
         #expect(id == turbo)
     }
 
-    @Test("a first start chooses Whisper Small, whatever memory the phone has", arguments: [5.7, 7.45, 11.2])
-    func firstStart(gigabytes: Double) {
+    @Test("a first start chooses Parakeet Ultra with 6 GB and languages it speaks, else Whisper Small", arguments: [
+        (3.7, ["en"], false), (5.7, ["it", "en"], true), (7.45, ["en"], true), (11.2, ["it", "ja"], false),
+    ])
+    func firstStart(gigabytes: Double, languages: [String], isUltra: Bool) {
         let id = UserSettings.defaultModelID(
-            configuration: ManagedConfiguration(plistOverride: [:]), memory: UInt64(gigabytes * Double(1 << 30)), isInstalled: { _ in false }
+            configuration: ManagedConfiguration(plistOverride: [:]), memory: UInt64(gigabytes * Double(1 << 30)), languages: languages,
+            isInstalled: { _ in false }
+        )
+        #expect(id == (isUltra ? ModelCatalog.ultraID : UserSettings.firstModelID))
+        #expect(ModelCatalog.canStream(id: id, for: .take))
+    }
+
+    @Test("a phone that already has Whisper Small isn't asked to download Ultra")
+    func installedSmallStays() {
+        let id = UserSettings.defaultModelID(
+            configuration: ManagedConfiguration(plistOverride: [:]), memory: 6 << 30, languages: ["en"], isInstalled: { $0 == UserSettings.firstModelID }
         )
         #expect(id == UserSettings.firstModelID)
-        #expect(ModelCatalog.canStream(id: id, for: .take))
     }
 
     @Test("settings from another phone's backup don't bring a model this one can't hold")
@@ -41,7 +52,7 @@ struct UserSettingsTests {
         #expect(UserSettings(defaults: defaults, memory: UInt64(3.7 * Double(1 << 30))).modelName == UserSettings.firstModelID)
         #expect(UserSettings(defaults: defaults, memory: UInt64(5.7 * Double(1 << 30))).modelName == ModelCatalog.compactTurboID)
         defaults.set(ModelCatalog.turboID, forKey: "selectedModel")
-        #expect(UserSettings(defaults: defaults, memory: UInt64(11.2 * Double(1 << 30))).modelName == UserSettings.firstModelID)
+        #expect(UserSettings(defaults: defaults, memory: UInt64(11.2 * Double(1 << 30))).modelName != ModelCatalog.turboID)
     }
 
     @Test("confirming the onboarding choice stores it")
@@ -53,13 +64,27 @@ struct UserSettingsTests {
         #expect(defaults.string(forKey: "selectedModel") == settings.modelName)
     }
 
+    @Test("a recording runs on Parakeet, but on a Whisper in a language Parakeet doesn't speak")
+    func recordingOnParakeet() {
+        let config = ManagedConfiguration(plistOverride: [:])
+        let settings = UserSettings(defaults: freshDefaults())
+        settings.modelName = ModelCatalog.ultraID
+        #expect(settings.takeModel(configuration: config, isInstalled: { _ in false }) == ModelCatalog.ultraID)
+        settings.modelName = ModelCatalog.cohereID
+        #expect(settings.takeModel(configuration: config, isInstalled: { $0 == ModelCatalog.ultraID }) == ModelCatalog.ultraID)
+        settings.modelName = ModelCatalog.ultraID
+        settings.language = "ja"
+        #expect(settings.takeModel(configuration: config, isInstalled: { $0 == ModelCatalog.ultraID }) == UserSettings.firstModelID)
+        #expect(settings.takeModel(configuration: config, isInstalled: { $0 == ModelCatalog.ultraID || $0 == "openai_whisper-base" }) == "openai_whisper-base")
+    }
+
     @Test("a recording runs on an installed Whisper when the picked model can't record")
     func recordingModel() {
         let config = ManagedConfiguration(plistOverride: [:])
         let settings = UserSettings(defaults: freshDefaults())
         settings.modelName = "apple-speech-analyzer"
         #expect(settings.takeModel(configuration: config, isInstalled: { $0 == "openai_whisper-base" }) == "openai_whisper-base")
-        #expect(settings.takeModel(configuration: config, isInstalled: { _ in false }) == UserSettings.firstModelID)
+        #expect(settings.takeModel(configuration: config, isInstalled: { _ in false }) == UserSettings.defaultModelID(configuration: config, isInstalled: { _ in false }))
         settings.modelName = "openai_whisper-small"
         #expect(settings.takeModel(configuration: config, isInstalled: { _ in false }) == "openai_whisper-small")
     }

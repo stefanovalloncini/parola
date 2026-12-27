@@ -26,9 +26,9 @@ struct OnboardingPagesTests {
         let engines = Set(variants.map(\.engineID))
         let ids = variants.map(\.id)
         #expect(!variants.isEmpty)
-        #expect(engines == [.whisperKit])
+        #expect(engines == [.whisperKit, .parakeet])
         #expect(!ids.contains("apple-speech-analyzer"))
-        #expect(!ids.contains("nvidia_parakeet-tdt-0.6b-v3"))
+        #expect(!ids.contains(ModelCatalog.cohereID))
     }
 
     @Test("both first-run picks are on the model page")
@@ -57,51 +57,62 @@ struct OnboardingPagesTests {
     private let base = "openai_whisper-base"
     private let small = "openai_whisper-small"
     private let turbo = ModelCatalog.compactTurboID
+    private let ultra = ModelCatalog.ultraID
 
     private func cards(selected: String, firstRunPick: String, memory: UInt64 = 8 << 30) -> [String] {
-        OnboardingModelChoices.cards(selected: selected, firstRunPick: firstRunPick, catalog: ModelCatalog.all, memory: memory).map(\.id)
+        OnboardingModelChoices.cards(
+            selected: selected, firstRunPick: firstRunPick, catalog: ModelCatalog.all, memory: memory, languages: ["en"]
+        ).map(\.id)
     }
 
-    @Test("the recommended card is the catalog's recommended model that can record a take")
-    func recommendedCardRecords() throws {
-        let recommended = try #require(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 8 << 30))
-        #expect(recommended.id == turbo)
-        #expect(ModelCatalog.canStream(id: recommended.id, for: .take))
+    private func recommended(gigabytes: UInt64, newChip: Bool, languages: [String]) -> String? {
+        OnboardingModelChoices.recommended(
+            in: ModelCatalog.all, memory: gigabytes << 30, compactTurboRuns: newChip, languages: languages
+        )?.id
+    }
+
+    @Test("Parakeet Ultra is recommended to someone whose languages it speaks, a Whisper to anyone else")
+    func recommendedCardRecords() {
+        #expect(recommended(gigabytes: 6, newChip: false, languages: ["it", "en"]) == ultra)
+        #expect(recommended(gigabytes: 8, newChip: true, languages: ["en"]) == ultra)
+        #expect(recommended(gigabytes: 8, newChip: true, languages: ["en", "ja"]) == turbo)
+        #expect(recommended(gigabytes: 6, newChip: false, languages: ["ja"]) == small)
+        #expect(recommended(gigabytes: 4, newChip: true, languages: ["en"]) == small)
+        for id in [ultra, turbo, small] { #expect(ModelCatalog.canStream(id: id, for: .take)) }
     }
 
     @Test("on a first run, card one is the first-run pick")
     func firstRunCards() {
-        let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { _ in false })
-        #expect(cards(selected: pick, firstRunPick: pick) == [small, turbo])
+        let pick = UserSettings.defaultModelID(configuration: unmanaged, memory: 8 << 30, languages: ["en"], isInstalled: { _ in false })
+        #expect(pick == ultra)
+        #expect(cards(selected: pick, firstRunPick: pick) == [small, ultra])
     }
 
     @Test("a small phone is recommended Whisper Small, never the model that needs more memory than it has")
     func smallPhoneCards() {
         #expect(cards(selected: small, firstRunPick: small, memory: 4 << 30) == [tiny, small])
-        #expect(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 4 << 30)?.id == small)
-        #expect(OnboardingModelChoices.recommended(in: ModelCatalog.all, memory: 6 << 30, compactTurboRuns: false)?.id == small)
     }
 
     @Test("with the recommended model installed and picked, card one falls back to Whisper Small")
     func installedRecommendedCards() {
-        let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { $0 == ModelCatalog.compactTurboID })
-        #expect(pick == turbo)
-        #expect(cards(selected: pick, firstRunPick: pick) == [small, turbo])
+        let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { $0 == ModelCatalog.ultraID })
+        #expect(pick == ultra)
+        #expect(cards(selected: pick, firstRunPick: pick) == [small, ultra])
     }
 
     @Test("a model picked from More models takes card one's place")
     func sheetPickReplacesCardOne() {
-        #expect(cards(selected: base, firstRunPick: tiny) == [base, turbo])
-        #expect(cards(selected: turbo, firstRunPick: base) == [base, turbo])
+        #expect(cards(selected: base, firstRunPick: tiny) == [base, ultra])
+        #expect(cards(selected: ultra, firstRunPick: base) == [base, ultra])
     }
 
     @Test(
         "a replayed pick that can't record stays card one and stays selected",
-        arguments: ["apple-speech-analyzer", "nvidia_parakeet-tdt-0.6b-v3"]
+        arguments: ["apple-speech-analyzer", ModelCatalog.cohereID]
     )
     func unrecordableSelection(pick: String) {
         let shown = cards(selected: pick, firstRunPick: pick)
-        #expect(shown == [pick, turbo])
+        #expect(shown == [pick, ultra])
         #expect(shown.first == pick)
     }
 

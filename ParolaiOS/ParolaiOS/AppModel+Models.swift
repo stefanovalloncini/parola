@@ -13,7 +13,14 @@ extension AppModel {
             self?.downloadLane.letThrough(Set(found.installed.map(\.name)))
             self?.installModelList(found.listedCatalog)
             self?.coordinator.transcribeWaitingTakes()
+            self?.prepareChosenModel()
         }
+    }
+
+    /// The model that writes the recordings and the one that reads them again, mostly the same.
+    func prepareChosenModel() {
+        guard !LibraryStore.isTestProcess else { return }
+        modelPreparation.prepare([settings.takeModel(), settings.modelName])
     }
 
     private func installModelList(_ listed: [ModelInfo]) {

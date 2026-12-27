@@ -61,10 +61,11 @@ final class UserSettings {
         generatesCardMetadata = defaults.object(forKey: "generateCardMetadata") == nil ? true : defaults.bool(forKey: "generateCardMetadata")
     }
 
-    /// Core's default, as long as it can run a live take: iOS records only through the streaming session. Whisper Small instead of the smallest one, which gets far more words wrong.
+    /// Core's default, as long as it can run a live take: iOS records only through the streaming session. With nothing here yet, Parakeet Ultra where it is the one recommended, else Whisper Small, which gets far fewer words wrong than the smallest one.
     static func defaultModelID(
         configuration: ManagedConfiguration = .shared,
         memory: UInt64? = ModelCatalog.deviceMemory,
+        languages: [String] = OnboardingModelChoices.phoneLanguages,
         isInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     ) -> String {
         let id = ModelCatalog.defaultModelID(
@@ -72,24 +73,37 @@ final class UserSettings {
         )
         if ModelCatalog.canStream(id: id, for: .take), id != ModelCatalog.fallbackModelID || configuration.defaultModel == id,
            ModelCatalog.isListed(id, installed: isInstalled(id), memory: memory, configuration: configuration) { return id }
-        return configuration.filterAllowed(ModelCatalog.all).contains { $0.id == firstModelID } ? firstModelID : ModelCatalog.fallbackModelID
+        let allowed = configuration.filterAllowed(ModelCatalog.all)
+        let hasFirstModel = allowed.contains { $0.id == firstModelID }
+        if !(hasFirstModel && isInstalled(firstModelID)), let ultra = OnboardingModelChoices.ultra(in: allowed, memory: memory, languages: languages) {
+            return ultra.id
+        }
+        return hasFirstModel ? firstModelID : ModelCatalog.fallbackModelID
     }
 
-    /// The model a recording runs on: the picked one, or, when that can't record, a Whisper model already on the phone, else the default.
+    /// The model a recording runs on: the picked one, or, when that can't record in the chosen language, one already on the phone that can, else the default.
     func takeModel(
         configuration: ManagedConfiguration = .shared,
         isInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     ) -> String {
-        guard !ModelCatalog.canStream(id: modelName, for: .take) else { return modelName }
-        let installed = configuration.filterAllowed(ModelCatalog.all).filter {
-            ModelCatalog.canStream(id: $0.id, for: .take) && isInstalled($0.id)
+        guard !canRecord(modelName) else { return modelName }
+        let allowed = configuration.filterAllowed(ModelCatalog.all)
+        let installed = allowed.filter {
+            canRecord($0.id) && isInstalled($0.id)
                 && ModelCatalog.staticCapabilities(for: $0)?.supportedLanguages.allows(language) == true
         }
-        return (installed.first { $0.category == .recommended } ?? installed.first)?.id
-            ?? Self.defaultModelID(configuration: configuration, isInstalled: isInstalled)
+        if let here = installed.first(where: { $0.category == .recommended }) ?? installed.first { return here.id }
+        let usual = Self.defaultModelID(configuration: configuration, isInstalled: isInstalled)
+        return canRecord(usual) ? usual : [Self.firstModelID, ModelCatalog.fallbackModelID].first { id in allowed.contains { $0.id == id } } ?? usual
     }
 
-    /// What a first start chooses, on every phone.
+    /// Parakeet refuses a language it doesn't speak, and the recording with it; Whisper takes any.
+    private func canRecord(_ id: String) -> Bool {
+        guard ModelCatalog.canStream(id: id, for: .take) else { return false }
+        return ModelCatalog.variant(id: id)?.engineID != .parakeet || ModelCatalog.canPreviewTake(id: id, language: language)
+    }
+
+    /// What a first start chooses on a phone that isn't offered Parakeet Ultra.
     nonisolated static let firstModelID = "openai_whisper-small"
 
     func confirmModelChoice() {

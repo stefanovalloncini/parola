@@ -74,7 +74,7 @@ struct ModelPickScreen: View {
         )
         // Marked only where it is also the one already chosen: a mark on the other card would argue with the tick.
         let recommendedID = OnboardingModelChoices.recommended(in: catalog)?.id
-        let markedID = recommendedID == UserSettings.firstModelID ? recommendedID : nil
+        let markedID = recommendedID == UserSettings.defaultModelID(isInstalled: { _ in false }) ? recommendedID : nil
         return ChoiceStack {
             ForEach(choices, id: \.id) { variant in
                 ModelChoiceCard(

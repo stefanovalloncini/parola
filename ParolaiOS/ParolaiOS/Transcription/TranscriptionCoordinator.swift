@@ -172,6 +172,14 @@ final class TranscriptionCoordinator {
         Task { await StreamingTranscriberFactory.setIdleTimeout(ModelResidencyPolicy.idleTimeout) }
     }
 
+    func warm(_ model: String) async {
+        if ModelCatalog.readsFilesOnly(id: model) {
+            await session.prewarm(modelName: model)
+        } else {
+            await StreamingTranscriberFactory.prewarm(modelName: model)
+        }
+    }
+
     func releaseModelsInBackground() async {
         guard ModelResidencyPolicy.releasesOnBackground(phase: phase) else { return }
         await session.unloadModel()
@@ -1243,9 +1251,9 @@ final class TranscriptionCoordinator {
         }
     }
 
-    /// Whether a take whose words are all there is still read once more as a whole, which gets fewer of them wrong. Not on a battery that is being spared.
+    /// Whether a take whose words are all there is still read once more as a whole, which gets fewer of them wrong. Not on a battery that is being spared, unless it takes a Parakeet model a few seconds.
     private func readsAgain(_ take: Transcript) -> Bool {
-        settings.readsTakesAgain && !isSparingPower() && take.sourceURL != nil && !take.segments.isEmpty
+        settings.readsTakesAgain && (!isSparingPower() || ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet) && take.sourceURL != nil && !take.segments.isEmpty
     }
 
     /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.

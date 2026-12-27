@@ -81,10 +81,11 @@ public enum ModelCatalog {
                     include: ModelNames.ASR.requiredModelsV3().sorted().map { $0 + "/" } + [ModelNames.ASR.vocabularyFile]
                 )
             ),
-            category: .fastest,
+            category: ultraCategory,
             speedTier: .fastest,
             qualityTier: .better,
             languageScope: .only(ParakeetLanguages.v3),
+            minimumMemoryBytes: triedPhoneMemoryBytes,
             badges: ["Multilingual", "Fastest"]
         ),
         ModelVariant(
@@ -153,6 +154,7 @@ public enum ModelCatalog {
             speedTier: .fast,
             qualityTier: .best,
             languageScope: .only(CohereLanguages.transcribe2),
+            minimumMemoryBytes: triedPhoneMemoryBytes,
             badges: ["Multilingual"]
         ),
         ModelVariant(
@@ -231,17 +233,19 @@ public enum ModelCatalog {
         speedTier: .fast,
         qualityTier: .best,
         expectedDecoderLayers: 4,
-        minimumMemoryBytes: compactTurboMemoryBytes,
+        minimumMemoryBytes: triedPhoneMemoryBytes,
         badges: ["Multilingual"]
     )
 
     #if os(iOS)
     private static let compactTurboCategory = ModelCategory.recommended
-    /// Phones with 4 GB have the chip for it, but nobody here has seen it run beside an app that records.
-    private static let compactTurboMemoryBytes: Int64? = 5 << 30
+    private static let ultraCategory = ModelCategory.recommended
+    /// The smallest phone the 600 MB models were tried on, an iPhone 12 Pro Max, has 6 GB. Phones with 4 GB may run them too, but nobody here has seen it.
+    private static let triedPhoneMemoryBytes: Int64? = 5 << 30
     #else
     private static let compactTurboCategory = ModelCategory.specialized
-    private static let compactTurboMemoryBytes: Int64? = nil
+    private static let ultraCategory = ModelCategory.fastest
+    private static let triedPhoneMemoryBytes: Int64? = nil
     #endif
 
     /// Whether this device has a chip the compact Turbo's makers list it for: an A15, an M1 or a later one.
@@ -372,15 +376,22 @@ public enum ModelCatalog {
         all.first { $0.id == id }
     }
 
+    #if os(iOS)
+    private static let parakeetRecordsTakes = true
+    #else
+    private static let parakeetRecordsTakes = false
+    #endif
+
     /// Whether a live session of `purpose` can run on this model. Record needs the batch segmentation, word
     /// timings and diarization a saved take carries, which only Whisper's live decode gives; dictation and captions
-    /// need text only, so Parakeet serves them too. A model that reads files only serves none. Ids outside the
-    /// catalog are legacy WhisperKit directories.
+    /// need text only, so Parakeet serves them too. On iPhone and iPad it also serves Record, where the second pass
+    /// after Stop brings the rest. A model that reads files only serves none. Ids outside the catalog are legacy
+    /// WhisperKit directories.
     public static func canStream(id: String, for purpose: StreamingPurpose) -> Bool {
         guard !readsFilesOnly(id: id) else { return false }
         let engine = variant(id: id)?.engineID ?? .whisperKit
         switch purpose {
-        case .take: return engine == .whisperKit
+        case .take: return engine == .whisperKit || parakeetRecordsTakes && engine == .parakeet
         case .dictation: return engine == .whisperKit || engine == .parakeet
         case .captions: return true
         }
@@ -492,12 +503,11 @@ public enum ModelCatalog {
         return hasAppleSpeech ? AppleSpeechTranscriber.syntheticModelID : fallbackModelID
     }
 
-    /// Entries kept for people who already downloaded them, and on iPhone and iPad the models not yet tried on one;
-    /// the pickers list them only when installed.
+    /// Entries kept for people who already downloaded them; the pickers list them only when installed.
     #if os(iOS)
     public static let hiddenUnlessInstalled: Set<String> = hardwareIsPhone
-        ? [parakeetV2ID, ultraID, cohereID, turboID, "openai_whisper-large-v3", "distil-whisper_distil-large-v3"]
-        : [parakeetV2ID, ultraID, cohereID]
+        ? [parakeetV2ID, turboID, "openai_whisper-large-v3", "distil-whisper_distil-large-v3"]
+        : [parakeetV2ID]
 
     /// The makers of the full-size large Whispers list them for no iPhone.
     private static var hardwareIsPhone: Bool {
@@ -508,7 +518,7 @@ public enum ModelCatalog {
     #endif
 
     /// With `memory`, a model the device lacks the memory for is left out too, until it is installed. A managed default is always listed.
-    /// Apple Speech, which always counts as installed, is left out where the system can't run it.
+    /// Apple Speech, which always counts as installed, is left out where the system can't run it. An iPhone or iPad is offered one Parakeet: Ultra, or v3 without the memory for it.
     public static func isListed(
         _ id: String, installed: Bool, memory: UInt64? = ModelCatalog.deviceMemory, configuration: ManagedConfiguration = .shared,
         appleSpeechRuns: Bool = ModelCatalog.appleSpeechRunsHere, compactTurboRuns: Bool = ModelCatalog.compactTurboRunsHere
@@ -517,6 +527,11 @@ public enum ModelCatalog {
         if installed { return true }
         if id == compactTurboID, !compactTurboRuns { return false }
         if hiddenUnlessInstalled.contains(id), configuration.defaultModel != id { return false }
+        #if os(iOS)
+        if id == parakeetV3ID, configuration.defaultModel != id, configuration.filterAllowed(all).contains(where: { $0.id == ultraID && $0.runs(withMemory: memory ?? .max) }) {
+            return false
+        }
+        #endif
         guard let memory, let variant = variant(id: id) else { return true }
         return variant.runs(withMemory: memory)
     }

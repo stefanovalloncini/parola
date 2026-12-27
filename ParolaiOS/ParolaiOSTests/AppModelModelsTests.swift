@@ -27,17 +27,19 @@ struct AppModelModelsTests {
         )
     }
 
-    @Test("the iPhone offers Parakeet v3 as before, and Ultra and Cohere only once installed")
-    func newerModelsWaitForTheDevice() {
-        let unmanaged = ManagedConfiguration(plistOverride: [:])
-        let fresh = ModelCatalog.listedVariants(configuration: unmanaged, isInstalled: { _ in false }, added: []).map(\.id)
-        #expect(fresh.contains("nvidia_parakeet-tdt-0.6b-v3"))
-        #expect(!fresh.contains("moondream_parakeet-ultra"))
-        #expect(!fresh.contains("cohere_transcribe-2.0-nano"))
-        let installed = ModelCatalog.listedVariants(
-            configuration: unmanaged, isInstalled: { $0 == "cohere_transcribe-2.0-nano" }, added: []
-        ).map(\.id)
-        #expect(installed.contains("cohere_transcribe-2.0-nano"))
+    @Test("Ultra and Cohere are offered with 6 GB or more, and Parakeet v3 only without the memory for Ultra or once installed", arguments: [3.7, 5.7, 7.45])
+    func newerModelsNeedMemory(gigabytes: Double) {
+        func listed(installed: Set<String> = []) -> Set<String> {
+            Set(ModelCatalog.listedVariants(
+                configuration: ManagedConfiguration(plistOverride: [:]), isInstalled: { installed.contains($0) },
+                memory: UInt64(gigabytes * Double(1 << 30)), added: []
+            ).map(\.id))
+        }
+        let v3 = "nvidia_parakeet-tdt-0.6b-v3"
+        #expect(listed().contains(ModelCatalog.ultraID) == (gigabytes > 5))
+        #expect(listed().contains(ModelCatalog.cohereID) == (gigabytes > 5))
+        #expect(listed().contains(v3) == (gigabytes < 5))
+        #expect(listed(installed: [v3, ModelCatalog.cohereID]).isSuperset(of: [v3, ModelCatalog.cohereID]))
     }
 
     @Test("a phone is offered no full-size large Whisper, and the compact Turbo with 6 GB or more")

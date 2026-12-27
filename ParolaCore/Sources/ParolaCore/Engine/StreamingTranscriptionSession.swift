@@ -20,7 +20,7 @@ public protocol StreamingSpeakerLabeler: Sendable {
     ) async -> String?
 }
 
-/// What a streaming session is for. Record takes need Whisper; dictation also runs on Parakeet; captions on any engine.
+/// What a streaming session is for. Record takes need Whisper, or on iPhone and iPad also Parakeet; dictation runs on both; captions on any engine.
 public enum StreamingPurpose: Sendable {
     case take
     case dictation
@@ -307,6 +307,7 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
             configuration.requiredSegmentsForConfirmation = 1
             configuration.forceConfirmAfterSeconds = 8
             configuration.maxDecodeSeconds = purpose == .dictation ? nil : 15
+            configuration.heldAudioStepSeconds = purpose == .take ? 5 : nil
             configuration.leftContextSeconds = 2
             configuration.purgePadSeconds = 3.5
             configuration.heldSegmentBackoffSeconds = 0.08

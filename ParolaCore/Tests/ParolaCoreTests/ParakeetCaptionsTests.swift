@@ -174,9 +174,11 @@ private final class Mic: Sendable {
     func install(_ new: @escaping @Sendable ([Float]) -> Bool) { callback.withLock { $0 = new } }
     var installed: Bool { callback.withLock { $0 != nil } }
 
-    func push(seconds: Double) {
+    func push(seconds: Double) { push([Float](repeating: 0.1, count: Int(seconds * Double(sampleRate)))) }
+
+    func push(_ samples: [Float]) {
         let handler = callback.withLock { $0 }
-        _ = handler?([Float](repeating: 0.1, count: Int(seconds * Double(sampleRate))))
+        _ = handler?(samples)
     }
 }
 
@@ -331,6 +333,70 @@ struct ParakeetCaptionsLoopTests {
         #expect(run.windowSamples.allSatisfy { $0 <= bound }, "\(run.windowSamples.max() ?? 0)")
         #expect(run.words == Array(0..<run.words.count), "confirmed words skip or repeat")
         #expect(run.words.count >= 140)
+    }
+
+    /// A word every half second, each a level of its own, so a decode can tell which it was given.
+    private static func numbered(_ words: Range<Int>) -> [Float] {
+        words.flatMap { [Float](repeating: Float($0 + 1) / 1000, count: sampleRate / 2) }
+    }
+
+    private static func read(_ samples: [Float]) -> ASRResult {
+        var timings: [TokenTiming] = []
+        var from = 0
+        while from < samples.count {
+            let level = samples[from]
+            let end = samples[from...].firstIndex { $0 != level } ?? samples.count
+            if level > 0, end - from >= sampleRate * 9 / 20 {
+                let index = Int((level * 1000).rounded()) - 1, start = Double(from) / Double(sampleRate)
+                timings.append(token(" w\(index)", start, start + 0.45))
+                if index % 8 == 7 { timings.append(token(".", start + 0.45, start + 0.46)) }
+            }
+            from = end
+        }
+        return result(timings, duration: Double(samples.count) / Double(sampleRate))
+    }
+
+    @Test("a recording reads what was said before its model was ready from the start, live captions only the end of it", .timeLimit(.minutes(1)), arguments: [
+        StreamingPurpose.take, .captions,
+    ])
+    func speechBeforeTheModel(purpose: StreamingPurpose) async throws {
+        let decoder = ParakeetStreamingDecoder.decoder(options: TranscriptionOptions(language: "en")) { Self.read($0) }
+        let mic = Mic(), backlog = LiveBacklog()
+        let confirmed = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let (modelReady, ready) = AsyncStream<Void>.makeStream()
+        var config = StreamingTranscriptionSession.loopConfiguration(
+            engine: .parakeet, wantsConfirmedAudio: false, waitsForModelOnStop: false, purpose: purpose
+        )
+        config.useVAD = false
+        let loop = StreamingRealtimeLoop(
+            configuration: config,
+            dependencies: .init(
+                requestPermission: { true },
+                startCapture: { mic.install($0) },
+                stopCapture: {},
+                model: .loading {
+                    for await _ in modelReady {}
+                    return decoder
+                },
+                tick: { try await Task.sleep(for: .milliseconds(2)) }
+            ),
+            backlog: backlog,
+            onPartial: { _ in },
+            onEnergy: { _ in },
+            onConfirmed: { batch in confirmed.withLock { $0.append(contentsOf: batch.segments.map(\.text)) } }
+        )
+        let run = Task { await loop.run() }
+        #expect(await eventually { mic.installed })
+        for from in stride(from: 0, to: 80, by: 4) { mic.push(Self.numbered(from..<from + 4)) }
+        ready.finish()
+        #expect(await eventually { backlog.undecodedSeconds == 0 })
+        await loop.stop()
+        _ = await run.value
+
+        let words = confirmed.withLock { $0 }.flatMap { $0.split(separator: " ") }
+            .compactMap { Int($0.trimmingCharacters(in: CharacterSet(charactersIn: ".")).dropFirst()) }
+        #expect(words == Array((purpose == .take ? 0 : 50)..<80), "\(words)")
+        #expect(!backlog.droppedAudio)
     }
 }
 

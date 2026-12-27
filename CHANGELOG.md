@@ -10,8 +10,11 @@
 - Ask Library finds a recording by the title the library shows for it.
 
 ### iPhone and iPad
-- After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it.
-- Whisper Large v3 Turbo comes in a compact form of 630 MB, for the iPhone 13 Pro, the iPhone 14 and newer ones and for iPads with an M1, an A15 or later. It is the recommended model there. The full-size Turbo, Large v3 and Distil are no longer offered on an iPhone, unless you have them already.
+- After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it with a model that takes long.
+- Parakeet Ultra and Cohere Transcribe 2.0 Nano are here too, on an iPhone or iPad with 6 GB of memory or more. Ultra is the recommended model if it speaks your languages: it made about half the mistakes of Whisper Small in our comparison, and reads two and a half minutes of sound in about a second on an iPhone 12 Pro Max.
+- A recording can run on a Parakeet model, without a Whisper model beside it.
+- A model gets ready right after its download, and after an update, so the first recording no longer waits for it.
+- Whisper Large v3 Turbo comes in a compact form of 630 MB, for the iPhone 13 Pro, the iPhone 14 and newer ones and for iPads with an M1, an A15 or later. It is the recommended model there for languages Parakeet doesn't speak. The full-size Turbo, Large v3 and Distil are no longer offered on an iPhone, unless you have them already.
 - Ask Library answers questions across your recordings. Each answer lists the recordings it comes from, and a tap opens one at that line. Siri and Shortcuts can ask too.
 - Catch Me Up, on the recording page, sums up what has been said so far while the recording goes on.
 - The widgets are laid out anew: a larger Record button, two recordings on the medium one and five on the large one. When a recording can't start from a widget or Control Center, Parola opens and says why.

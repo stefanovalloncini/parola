@@ -35,6 +35,7 @@ final class AppModel {
     var modelsBeingDeleted: Set<String> = []
     /// What is coming down, one after the other, whichever page asked for it.
     let downloadLane: DownloadLane
+    @ObservationIgnored let modelPreparation: ModelPreparation
     let speakerModels: SpeakerModelDownloads
     /// Why a download ended without its model, until it is tried again or dismissed.
     var modelFailures: [String: String] = [:]
@@ -132,6 +133,7 @@ final class AppModel {
         self.exportsURL = exportsURL
         let downloadLane = DownloadLane(defaults: defaults)
         self.downloadLane = downloadLane
+        modelPreparation = ModelPreparation(defaults: defaults)
         speakerModels = SpeakerModelDownloads(lane: downloadLane)
         crashReports = CrashReportStore(directory: crashReportsDirectory)
         let store = LibraryStore(libraryURL: libraryURL, mirrorsToSpotlight: !LibraryStore.isTestProcess)
@@ -157,6 +159,9 @@ final class AppModel {
             self?.runAutoExports(for: entry)
             self?.queueCardMetadata(for: entry.id)
         }
+        modelPreparation.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
+        modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
+        modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }
         coordinator.downloadGate = downloadGate
         coordinator.fetchSpeakerModels(through: speakerModels)

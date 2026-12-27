@@ -25508,6 +25508,34 @@
         }
       }
     },
+    "%@ writes the text while you record. After Stop, this model reads the recording again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ schreibt den Text während der Aufnahme. Nach dem Stoppen liest dieses Modell die Aufnahme noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ escribe el texto mientras grabas. Al detener, este modelo vuelve a leer la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ écrit le texte pendant l’enregistrement. Après l’arrêt, ce modèle relit l’enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ scrive il testo mentre registri. Dopo Stop, questo modello rilegge la registrazione."
+          }
+        }
+      }
+    },
     "Transcribe this recording again?": {
       "extractionState": "manual",
       "localizations": {
@@ -26624,6 +26652,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Se è lunga ci vuole qualche minuto. In Risparmio energetico non lo fa: tocca Trascrivi di nuovo."
+          }
+        }
+      }
+    },
+    "Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liest nach dem Stoppen die ganze Aufnahme noch einmal, für weniger Fehler. Mit diesem Modell geht das schnell, auch bei einer langen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al detener, vuelve a leer toda la grabación para cometer menos errores. Con este modelo es rápido, aunque sea larga."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après l’arrêt, relit tout l’enregistrement pour faire moins d’erreurs. Avec ce modèle, c’est rapide, même s’il est long."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Con questo modello è veloce, anche se è lunga."
           }
         }
       }
