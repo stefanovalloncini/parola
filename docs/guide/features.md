@@ -144,4 +144,6 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Files** from other apps, through Share.
 - **Notes with times, favorites, labels and search.**
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
+- **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
+- **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence.
 - **Pocket Mode** keeps the screen dark and ignores touches.

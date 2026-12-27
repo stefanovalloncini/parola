@@ -39,6 +39,10 @@ final class TranscriptionCoordinator {
     private(set) var captureIsUp = false
     /// The take's model could not be downloaded, or the person put the download off, so it records on without words.
     private(set) var modelIsMissing = false
+    /// Takes saved without words while their model was still coming down.
+    @ObservationIgnored private var waitingForModel: [LibraryEntry] = []
+    @ObservationIgnored var isSparingPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
+    @ObservationIgnored var isModelInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     private(set) var downloadIsPutOff = false
     @ObservationIgnored private var downloadQuestion: Task<Bool, Never>?
     private(set) var savedTakes = 0
@@ -1141,7 +1145,8 @@ final class TranscriptionCoordinator {
         switch event {
         case .partial(let text):
             restoreRecordingPhaseIfDownloadStuck()
-            let shown = liveLineTidier.dropsWholeLine(text) ? "" : text
+            // The engine's English stand-in for silence is no line of the recording.
+            let shown = text == LiveCaptionsState.waitingPlaceholder || liveLineTidier.dropsWholeLine(text) ? "" : text
             if livePartialText != shown { livePartialText = shown }
         case .confirmed(let segment):
             restoreRecordingPhaseIfDownloadStuck()
@@ -1217,8 +1222,8 @@ final class TranscriptionCoordinator {
                     endTake(take, outcome: fileFailure == nil ? .saved : .stopped, text: processed.text)
                     savedTakes += 1
                     onTakeSaved?()
-                    if missedWords, fileFailure == nil, !final.modelName.isEmpty {
-                        if await transcribeWhole(entry) { return }
+                    if missedWords || readsAgain(final), fileFailure == nil, !final.modelName.isEmpty {
+                        if await transcribeWhole(entry, missesWords: missedWords) { return }
                         guard let kept = try? await library.load(entry.id).entry, kept.deletedAt == nil else { return }
                     }
                     onComplete?(entry)
@@ -1238,8 +1243,13 @@ final class TranscriptionCoordinator {
         }
     }
 
-    /// Runs the saved audio of a take whose decodes missed some of it, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
-    private func transcribeWhole(_ entry: LibraryEntry) async -> Bool {
+    /// Whether a take whose words are all there is still read once more as a whole, which gets fewer of them wrong. Not on a battery that is being spared.
+    private func readsAgain(_ take: Transcript) -> Bool {
+        settings.readsTakesAgain && !isSparingPower() && take.sourceURL != nil && !take.segments.isEmpty
+    }
+
+    /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
+    private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true) async -> Bool {
         let landed = try? await library.edits(of: entry.id)
         onSalvage?()
         while true {
@@ -1249,13 +1259,13 @@ final class TranscriptionCoordinator {
             guard let saved = try? await library.load(entry.id), saved.entry.deletedAt == nil, let audio = saved.document.audioURL else { return false }
             let edits = EntryEdits(saved.document)
             guard landed?.segments == edits.segments, landed?.speakerAssignments == edits.speakerAssignments else {
-                sayWordsAreMissing(in: saved.entry)
+                if missesWords { sayWordsAreMissing(in: saved.entry) }
                 return false
             }
             guard transcribeTask == nil, !isOccupied else { continue }
             if await transcribeEntry(entry.id, audio: audio, replacing: edits) { return true }
             if entryChangedMeanwhile { continue }
-            if transcriptionFailure(of: entry.id) != nil { sayWordsAreMissing(in: saved.entry) }
+            if missesWords, transcriptionFailure(of: entry.id) != nil { sayWordsAreMissing(in: saved.entry) }
             return false
         }
     }
@@ -1306,7 +1316,19 @@ final class TranscriptionCoordinator {
             startedAt: audio.flatMap(InflightRecovery.creationDate), isLiveText: isLiveText
         )
         if await extras.notes.landed(in: entry.id) { await removeFiles(audio: audio, extras: extras) }
+        if audio != nil, transcript.modelName.isEmpty, !isModelInstalled(extras.model) { waitingForModel.append(entry) }
         return entry
+    }
+
+    /// Writes the words of the takes that were recorded before their model was here, now that a model may have arrived.
+    @discardableResult
+    func transcribeWaitingTakes() -> Task<Void, Never>? {
+        guard !waitingForModel.isEmpty, isModelInstalled(settings.modelName) else { return nil }
+        let takes = waitingForModel
+        waitingForModel = []
+        return Task {
+            for take in takes { _ = await transcribeWhole(take) }
+        }
     }
 
     private func removeFiles(audio: URL?, extras: TakeExtras) async {

@@ -7,10 +7,23 @@
 - A recording in Italian, Spanish, French or German that Apple Intelligence first turns down gets its title more often.
 - Chat answers about a long recording no longer open with "I am a foundation model developed by Apple", and one that gets too long keeps what it has.
 - The Action items prompt no longer copies square brackets from its own instructions.
+- Ask Library finds a recording by the title the library shows for it.
 
 ### iPhone and iPad
+- After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it.
 - Whisper Large v3 Turbo comes in a compact form of 630 MB, for the iPhone 13 Pro, the iPhone 14 and newer ones and for iPads with an M1, an A15 or later. It is the recommended model there. The full-size Turbo, Large v3 and Distil are no longer offered on an iPhone, unless you have them already.
+- Ask Library answers questions across your recordings. Each answer lists the recordings it comes from, and a tap opens one at that line. Siri and Shortcuts can ask too.
+- Catch Me Up, on the recording page, sums up what has been said so far while the recording goes on.
 - The widgets are laid out anew: a larger Record button, two recordings on the medium one and five on the large one. When a recording can't start from a widget or Control Center, Parola opens and says why.
+- A chat answer goes on when you close the page or lock the phone for a moment, and is there when you come back. A first question that gets no answer now says why.
+- Chat reads the new text after Transcribe Again.
+- A recording made while the speech model is still downloading shows how far the download is, and is transcribed when it ends.
+- Playback keeps its place when a new transcription arrives, and pauses when a recording starts.
+- A prompt's result no longer disappears when you run another prompt on a different recording.
+- Closing Live Captions and starting a recording right away could leave the recording without sound.
+- A silent recording said "Waiting for speech..." in English in every language.
+- A recording that can't start during a call says that the microphone is in use.
+- Opening a transcript from a widget or a notification closes the Settings page in front of it.
 
 ## 1.1.0 — 2026-12-25
 

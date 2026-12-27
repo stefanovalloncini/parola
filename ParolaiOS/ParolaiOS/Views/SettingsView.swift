@@ -94,6 +94,10 @@ struct SettingsSheet: View {
                     Text("settings.translate").lineLimit(nil)
                 }
             }
+            Toggle(isOn: $settings.readsTakesAgain) {
+                Text("Improve text after recording")
+                Text("Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.")
+            }
             Toggle("settings.wordTimestamps", isOn: $settings.wordTimestamps)
         } header: {
             Text("Transcription")

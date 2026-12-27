@@ -25,6 +25,7 @@ struct RecordingSheet: View {
     @State private var gate = RecordingDiscardGate()
     @State private var showingPocketMode = false
     @State private var showingNotes = false
+    @State private var showingCatchUp = false
     /// The take ended under someone who was writing: the sheet stays until they tap Done.
     @State private var waitsForWriter = false
     @State private var finishingTakesLong = false
@@ -62,6 +63,12 @@ struct RecordingSheet: View {
                             if !coordinator.notes.isEmpty { Text("The audio and any notes are deleted.") }
                         }
                 }
+                if model.intelligence.isOffered {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button("Catch Me Up", systemImage: "sparkles") { showingCatchUp = true }
+                            .disabled(coordinator.liveSegments.isEmpty || isFinishing || waitsForWriter)
+                    }
+                }
             }
             .alert(
                 "Can’t dictate now",
@@ -80,6 +87,10 @@ struct RecordingSheet: View {
                 case .recording, .downloadingModel: break
                 default: showingPocketMode = false
                 }
+            }
+            .sheet(isPresented: $showingCatchUp) {
+                CatchUpSheet { coordinator.liveSegments }
+                    .halfHeightSheet()
             }
             .fullScreenCover(isPresented: $showingPocketMode) {
                 PocketModeView(
@@ -163,6 +174,11 @@ struct RecordingSheet: View {
                     .padding(.top, DS.Spacing.large)
             }
             if isCramped {
+                if waitsForWriter || coordinator.isPaused || coordinator.modelIsMissing {
+                    statusLine
+                        .lineLimit(2)
+                        .padding(.top, DS.Spacing.snug)
+                }
                 compactControls
             } else if waitsForWriter {
                 doneButton
@@ -211,6 +227,14 @@ struct RecordingSheet: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DS.Spacing.large)
+        } else if let download = model.downloadLane.download(model.settings.takeModel()), coordinator.liveSegments.isEmpty {
+            // Asked for by the introduction or in Settings: the take waits for it and hears nothing of how far it is.
+            Text("Downloading \(AppModel.modelLabel(download.id)) · \(download.fraction.formatted(.percent.precision(.fractionLength(0))))")
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, DS.Spacing.large)
         }
     }

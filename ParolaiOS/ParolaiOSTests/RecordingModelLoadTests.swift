@@ -84,12 +84,13 @@ private func makeAudio(bytes: Int) throws -> URL {
 @Suite("Recording while the model loads")
 @MainActor
 struct RecordingModelLoadTests {
-    private func makeCoordinator(session: any StreamingTranscriber) throws -> (TranscriptionCoordinator, LibraryStore) {
+    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false) throws -> (TranscriptionCoordinator, LibraryStore) {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("parola-load-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = readsTakesAgain
         let coord = TranscriptionCoordinator(library: library, settings: settings)
         coord.makeStreamingSession = { session }
         coord.requestMicrophonePermission = { true }
@@ -319,6 +320,64 @@ struct RecordingModelLoadTests {
         if case .failed(let message) = coord.phase { #expect(message.contains("saved to your library")) }
         #expect(!FileManager.default.fileExists(atPath: audio.path), "the working copy goes once the entry holds the audio")
         #expect(!coord.isRecordingSessionActive)
+    }
+
+    @Test("a finished take is read once more as a whole, unless the person or a spared battery says no", .timeLimit(.minutes(1)), arguments: [
+        (true, false), (false, false), (true, true),
+    ])
+    func finishedTakeIsReadAgain(isOn: Bool, sparesPower: Bool) async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        func words(_ text: String) -> Transcript {
+            Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: text)], language: "en", modelName: "openai_whisper-small", sourceURL: audio)
+        }
+        let session = LoadingSession(load: .finishes(words("The live words.")), audio: audio)
+        let (coord, library) = try makeCoordinator(session: session, readsTakesAgain: isOn)
+        coord.isSparingPower = { sparesPower }
+        coord.transcribeFile = { _, _, _ in words("The words read again.") }
+        var completed = 0
+        coord.onComplete = { _ in completed += 1 }
+
+        coord.startRecording()
+        while await !session.loading { await Task.yield() }
+        await session.release()
+        try await pollUntil { completed > 0 }
+
+        let entry = try #require(await library.list().first)
+        let kept = try await library.load(entry.id).document.transcript.segments.map(\.text)
+        #expect(kept == [isOn && !sparesPower ? "The words read again." : "The live words."])
+        #expect(completed == 1, "the steps after a take run once")
+    }
+
+    @Test("a take saved before its model was here is transcribed once it is, and only once", .timeLimit(.minutes(1)))
+    func waitingTakeGetsItsWords() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = LoadingSession(load: .fails("the model would not load"), audio: audio)
+        let (coord, library) = try makeCoordinator(session: session)
+        var isHere = false
+        coord.isModelInstalled = { _ in isHere }
+        let runs = Mutex(0)
+        coord.transcribeFile = { url, options, _ in
+            runs.withLock { $0 += 1 }
+            return Transcript(
+                segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "First note.")], language: "en", modelName: options.model ?? "", sourceURL: url
+            )
+        }
+        coord.startRecording()
+        while await !session.loading { await Task.yield() }
+        await session.release()
+        try await pollUntil { if case .failed = coord.phase { return true } else { return false } }
+        #expect(coord.transcribeWaitingTakes() == nil, "its model isn't here yet")
+
+        isHere = true
+        coord.reset()
+        await coord.transcribeWaitingTakes()?.value
+
+        let entry = try #require(await library.list().first)
+        #expect(try await library.load(entry.id).document.transcript.segments.map(\.text) == ["First note."])
+        #expect(coord.transcribeWaitingTakes() == nil)
+        #expect(runs.withLock { $0 } == 1)
     }
 
     @Test("a model that fails to load before any audio leaves no file and no entry", .timeLimit(.minutes(1)))

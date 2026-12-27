@@ -51,21 +51,11 @@ struct ChatSheetComposerTests {
         let first = [ChatMessage(role: .user, text: "One?"), ChatMessage(role: .assistant, text: "One.")]
         let second = [ChatMessage(role: .user, text: "Two?"), ChatMessage(role: .assistant, text: "Two.")]
 
-        _ = try await ChatSheet.keep(turns: first, for: entry.id, library: library)
-        let saved = try await ChatSheet.keep(turns: second, for: entry.id, library: library)
+        _ = try await Chats.keep(turns: first, for: entry.id, library: library)
+        let saved = try await Chats.keep(turns: second, for: entry.id, library: library)
 
         #expect(saved.chatHistory?.map(\.text) == ["One?", "One.", "Two?", "Two."])
-        let again = try await ChatSheet.keep(turns: first + second, for: entry.id, library: library)
+        let again = try await Chats.keep(turns: first + second, for: entry.id, library: library)
         #expect(again.chatHistory?.count == 4)
-    }
-
-    @Test("a question that failed comes back to its transcript, but not over one being typed")
-    func failedQuestionComesBack() {
-        let drafts = ChatDrafts()
-        drafts.giveBack("Who spoke first?", for: "a")
-        #expect(drafts["a"] == "Who spoke first?" && drafts["b"].isEmpty)
-        drafts["a"] = "And last?"
-        drafts.giveBack("Who spoke first?", for: "a")
-        #expect(drafts["a"] == "And last?")
     }
 }

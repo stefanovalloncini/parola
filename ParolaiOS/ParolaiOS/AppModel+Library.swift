@@ -187,7 +187,7 @@ extension AppModel {
             for id in ids {
                 do {
                     try await library.purge(id, onlyIfDeleted: true)
-                    chatDrafts[id] = ""
+                    chats[id].draft = ""
                 } catch LibraryStore.LibraryError.notInTrash(_) {
                     continue
                 } catch {

@@ -25,25 +25,25 @@ struct AppModelPromptsTests {
     func runPromptGuards() throws {
         let model = try makeModel()
         model.runningPrompt = AppModel.RunningPrompt(entryID: "entry", name: "Existing", task: Task {})
-        model.promptOutput = AppModel.PromptOutput(entryID: "entry", promptName: "Existing", text: "kept")
+        model.promptOutputs["entry"] = AppModel.PromptOutput(entryID: "entry", promptName: "Existing", text: "kept")
 
         model.runPrompt(Prompt.builtIns[0], on: transcript(), of: "entry")
 
         #expect(model.isRunningPrompt)
-        #expect(model.promptOutput?.promptName == "Existing")
-        #expect(model.promptOutput?.text == "kept")
+        #expect(model.promptOutputs["entry"]?.promptName == "Existing")
+        #expect(model.promptOutputs["entry"]?.text == "kept")
     }
 
     @Test("generateYouTubeChapters is ignored while another prompt is running")
     func chaptersGuards() throws {
         let model = try makeModel()
         model.runningPrompt = AppModel.RunningPrompt(entryID: "entry", name: "Existing", task: Task {})
-        model.promptOutput = AppModel.PromptOutput(entryID: "entry", promptName: "Existing", text: "kept")
+        model.promptOutputs["entry"] = AppModel.PromptOutput(entryID: "entry", promptName: "Existing", text: "kept")
 
         model.generateYouTubeChapters(for: transcript(), of: "entry")
 
         #expect(model.isRunningPrompt)
-        #expect(model.promptOutput?.promptName == "Existing")
+        #expect(model.promptOutputs["entry"]?.promptName == "Existing")
     }
 
     @Test("a prompt reads the transcript with its speakers and gets its instructions once")
@@ -64,7 +64,7 @@ struct AppModelPromptsTests {
             await MockLanguageModelStore.shared.install(provider: .foundation, response: MockLanguageModelResponse(text: "cleaned"))
             model.runPrompt(prompt, on: diarized, of: "entry")
             let deadline = ContinuousClock.now + .seconds(5)
-            while model.promptOutput == nil, ContinuousClock.now < deadline {
+            while model.promptOutputs["entry"] == nil, ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(10))
             }
             let sent = await MockLanguageModelStore.shared.lastPrompt(for: .foundation)
@@ -73,8 +73,8 @@ struct AppModelPromptsTests {
             return (sent, instructions)
         }
 
-        #expect(model.promptOutput?.text == "cleaned")
-        #expect(model.promptOutput?.entryID == "entry")
+        #expect(model.promptOutputs["entry"]?.text == "cleaned")
+        #expect(model.promptOutputs["entry"]?.entryID == "entry")
         #expect(sent == "Input:\nAda: Hi there.\nBo: Hello.")
         #expect(instructions == prompt.instructions)
     }

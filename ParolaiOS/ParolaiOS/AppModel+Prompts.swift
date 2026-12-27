@@ -37,7 +37,7 @@ extension AppModel {
         _ name: String, for entryID: LibraryEntry.ID, answer: @escaping () async throws -> (text: String, unsaid: [String])
     ) {
         guard !isRunningPrompt else { return }
-        promptOutput = nil
+        promptOutputs[entryID] = nil
         let task = Task { [weak self] in
             let time = BackgroundTime(named: "Prompt")
             defer { time.end() }
@@ -48,7 +48,7 @@ extension AppModel {
             runningPrompt = nil
             switch result {
             case .success(let written):
-                promptOutput = PromptOutput(entryID: entryID, promptName: name, text: written.text, unsaid: written.unsaid)
+                promptOutputs[entryID] = PromptOutput(entryID: entryID, promptName: name, text: written.text, unsaid: written.unsaid)
             case .failure(let error):
                 lastError = FailureText.message(for: error)
             }

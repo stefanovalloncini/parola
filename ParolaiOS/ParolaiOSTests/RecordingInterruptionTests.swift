@@ -107,6 +107,7 @@ struct RecordingInterruptionTests {
             .appendingPathComponent("parola-interruption-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: LibraryStore(libraryURL: tmp), settings: settings)
         let session = SpySession()
         let center = NotificationCenter()

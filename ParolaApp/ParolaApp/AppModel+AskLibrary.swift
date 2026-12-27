@@ -399,10 +399,17 @@ extension AppModel {
         return LibraryEntryDisplay.listTitle(for: entry, showsAITitle: settings.showAITitles)
     }
 
+    private func listedTitle(of entry: LibraryEntry) -> String {
+        LibraryEntryDisplay.listTitle(for: entry, showsAITitle: settings.showAITitles)
+    }
+
     func makeLibraryQuestionSession(scope: LibraryQuestionScope) -> LibraryQuestionSession {
         LibraryQuestionSession(
             scope: scope,
-            source: LibraryStoreQuestionSource(store: library) { [weak self] in await self?.libraryFolders ?? .empty },
+            source: LibraryStoreQuestionSource(
+                store: library, folders: { [weak self] in await self?.libraryFolders ?? .empty },
+                title: { [weak self] entry in await self?.listedTitle(of: entry) ?? entry.title }
+            ),
             budget: tokenBudget(for: .libraryQuestions),
             makeModel: libraryQuestionModelMaker()
         )

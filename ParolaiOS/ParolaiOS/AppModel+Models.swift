@@ -12,6 +12,7 @@ extension AppModel {
             self?.incompleteModels = found.incomplete
             self?.downloadLane.letThrough(Set(found.installed.map(\.name)))
             self?.installModelList(found.listedCatalog)
+            self?.coordinator.transcribeWaitingTakes()
         }
     }
 

@@ -904,11 +904,17 @@ enum LibraryPassages {
 public struct LibraryStoreQuestionSource: LibraryQuestionSource {
     private let store: LibraryStore
     private let folders: @Sendable () async -> LibraryFolderTree
+    private let title: @Sendable (LibraryEntry) async -> String
 
-    /// `folders` is asked for the tree at each question, since a conversation outlives changes to the folders.
-    public init(store: LibraryStore, folders: @escaping @Sendable () async -> LibraryFolderTree) {
+    /// `folders` is asked for the tree at each question, since a conversation outlives changes to the folders. `title` is the name
+    /// the library lists an entry under, which a question may use.
+    public init(
+        store: LibraryStore, folders: @escaping @Sendable () async -> LibraryFolderTree,
+        title: @escaping @Sendable (LibraryEntry) async -> String = { $0.title }
+    ) {
         self.store = store
         self.folders = folders
+        self.title = title
     }
 
     public func entryIDs(in scope: LibraryQuestionScope) async -> [String]? {
@@ -931,7 +937,7 @@ public struct LibraryStoreQuestionSource: LibraryQuestionSource {
     public func document(_ id: String) async -> LibraryQuestionDocument? {
         guard let loaded = try? await store.load(id), loaded.entry.deletedAt == nil else { return nil }
         return LibraryQuestionDocument(
-            id: id, title: loaded.entry.title, createdAt: loaded.entry.createdAt, language: loaded.document.transcript.language, segments: loaded.document.transcript.segments
+            id: id, title: await title(loaded.entry), createdAt: loaded.entry.createdAt, language: loaded.document.transcript.language, segments: loaded.document.transcript.segments
         )
     }
 }

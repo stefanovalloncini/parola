@@ -27,7 +27,7 @@ struct LiveCaptionsSheet: View {
     private var captionLines: [String] {
         var lines = state.confirmedLines
         let partial = state.partial.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !partial.isEmpty { lines.append(partial) }
+        if !partial.isEmpty, partial != LiveCaptionsState.waitingPlaceholder { lines.append(partial) }
         return lines
     }
 
@@ -271,19 +271,19 @@ struct LiveCaptionsSheet: View {
     private func fail(_ message: String) {
         guard !Task.isCancelled, let ending = detach() else { return }
         state.error = message
-        Task { await finish(ending, releasingAudio: !model.coordinator.hasTake, discarding: true) }
+        Task { await finish(ending, releasingAudio: true, discarding: true) }
     }
 
     private func stop() {
         inputRestart?.cancel()
         guard let ending = detach() else { return }
-        Task { await finish(ending, releasingAudio: !model.coordinator.hasTake, discarding: false) }
+        Task { await finish(ending, releasingAudio: true, discarding: false) }
     }
 
     private func endForTake() async {
         inputRestart?.cancel()
         guard let ending = detach() else { return }
-        await finish(ending, releasingAudio: true, discarding: true)
+        await finish(ending, releasingAudio: true, forTake: true, discarding: true)
     }
 
     private func detach() -> (any StreamingTranscriber)? {
@@ -297,8 +297,10 @@ struct LiveCaptionsSheet: View {
         return ending
     }
 
-    private func finish(_ ending: any StreamingTranscriber, releasingAudio: Bool, discarding: Bool) async {
+    private func finish(_ ending: any StreamingTranscriber, releasingAudio: Bool, forTake: Bool = false, discarding: Bool) async {
         if discarding { await ending.cancel() } else { await ending.stop() }
+        // The last words take a moment: a take, or captions opened again, may have the audio session by now.
+        guard forTake || (!model.coordinator.hasTake && (model.liveCaptionsTeardown == nil || state.error != nil)) else { return }
         if session == nil, releasingAudio {
             RecordingAudioSession().deactivate(keepingPlayback: model.playback.isOutputActive)
         }

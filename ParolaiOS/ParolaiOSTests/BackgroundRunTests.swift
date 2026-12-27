@@ -294,6 +294,7 @@ struct BackgroundRunTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: root.appendingPathComponent("library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: library, settings: settings)
         coordinator.transcribeFile = { _, _, _ in
             try await Task.sleep(for: .seconds(600))

@@ -40,6 +40,8 @@ struct TranscriptDetailView: View {
     @State private var ignoringPhrase: String?
     @State private var notes: NotesDraft?
     @State private var part = TranscriptPart.transcript
+    /// The line Ask Library opened this page for.
+    @State private var citedLine: TranscriptSegment.ID?
     /// Goes up with each Add Note, which puts the keyboard in a new line.
     @State private var writeRequest = 0
     @FocusState private var focusedNote: TakeNote.ID?
@@ -58,7 +60,7 @@ struct TranscriptDetailView: View {
                         recomputeFiltered(resetsPosition: true)
                     }
                     .sheet(isPresented: $showingChat) {
-                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript) { show($0) }
+                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript)
                             .environment(model)
                             .presentationDetents([.large])
                             .failureAlert()
@@ -131,6 +133,9 @@ struct TranscriptDetailView: View {
                         if shown != .transcript { endFinding() }
                         if shown != .notes { writeRequest = 0 }
                     }
+                    .onChange(of: model.chats.saved) { _, saved in
+                        if let saved, saved.entryID == entryID { show(saved.transcript) }
+                    }
                     .onChange(of: model.summaries.isWriting(entryID)) { _, writing in
                         if !writing { Task { await reload() } }
                     }
@@ -163,6 +168,7 @@ struct TranscriptDetailView: View {
                     transcript: result.document.transcript,
                     of: entryID
                 )
+                showCitedLine()
             } catch {
                 loadError = FailureText.message(for: error)
             }
@@ -180,7 +186,25 @@ struct TranscriptDetailView: View {
             playback.pause()
             playback.cancelIndexing()
         }
+        .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
         .onDisappear { model.summaries.forgetFailure(of: entryID) }
+    }
+
+    private func showCitedLine() {
+        guard let loaded, let cited = model.askLibrary.cited, cited.entryID == entryID else { return }
+        model.askLibrary.cited = nil
+        guard let line = cited.line(in: loaded.document.transcript.segments) else { return }
+        part = .transcript
+        selectedSpeaker = nil
+        if playback.hasAudio { playback.seek(to: line.start) }
+        citedLine = nil
+        Task {
+            // The lines are drawn first: a list can't scroll to one it doesn't have yet.
+            try? await Task.sleep(for: .milliseconds(100))
+            citedLine = line.id
+            try? await Task.sleep(for: .seconds(3))
+            if citedLine == line.id { citedLine = nil }
+        }
     }
 
     private func content(_ loaded: LoadedEntry) -> some View {
@@ -193,7 +217,7 @@ struct TranscriptDetailView: View {
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
             missesWords: loaded.entry.holdsLiveText && model.coordinator.transcribingEntryID != entryID && !awaitsText,
-            onTranscribe: loaded.document.audioURL == nil ? nil : { confirmingTranscribeAgain = true },
+            onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = true },
             transcript: loaded.document.transcript,
             speakerCount: speakers.count,
             speakers: speakers,
@@ -282,7 +306,8 @@ struct TranscriptDetailView: View {
             showSpeaker: showSpeaker,
             query: find.appliedQuery,
             matchingSet: find.matchSet,
-            targetMatchID: find.targetMatchID,
+            targetMatchID: isFinding ? find.targetMatchID : citedLine,
+            citedLine: citedLine,
             favorites: favorites,
             notes: loaded.entry.segmentNotes,
             measure: measure,
@@ -448,8 +473,8 @@ struct TranscriptDetailView: View {
     /// Another transcript's result waits for that transcript's own page.
     private var promptOutput: Binding<AppModel.PromptOutput?> {
         Binding(
-            get: { model.promptOutput.flatMap { $0.entryID == entryID ? $0 : nil } },
-            set: { if $0 == nil, model.promptOutput?.entryID == entryID { model.promptOutput = nil } }
+            get: { model.promptOutputs[entryID] },
+            set: { if $0 == nil { model.promptOutputs[entryID] = nil } }
         )
     }
 
@@ -471,6 +496,7 @@ struct TranscriptDetailView: View {
         let after = reloaded.document
         guard playback.entryID == entryID,
               after.audioURL != before.audioURL || after.transcript.segments != before.transcript.segments else { return }
+        playback.keepPlace()
         playback.load(audioURL: after.audioURL, transcript: after.transcript, of: entryID)
     }
 
@@ -900,6 +926,7 @@ private struct TranscriptScrollView<Header: View>: View {
     let query: String
     let matchingSet: Set<TranscriptSegment.ID>
     let targetMatchID: TranscriptSegment.ID?
+    let citedLine: TranscriptSegment.ID?
     let favorites: Set<Int>
     let notes: [String: String]
     let measure: CGFloat?
@@ -948,6 +975,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                     query: query,
                                     isDimmed: !query.isEmpty && !matchingSet.contains(segment.id),
                                     isCurrentMatch: !query.isEmpty && segment.id == targetMatchID,
+                                    isCited: segment.id == citedLine,
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
                                     onToggleFavorite: { onToggleFavorite(segment.id) },
@@ -1002,6 +1030,7 @@ private struct SegmentView: View {
     let query: String
     let isDimmed: Bool
     let isCurrentMatch: Bool
+    let isCited: Bool
     let isFavorite: Bool
     let note: String?
     let onToggleFavorite: () -> Void
@@ -1025,10 +1054,10 @@ private struct SegmentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous)
-                .fill(isActive ? DS.Color.selectionWash : .clear)
+                .fill(isActive || isCited ? DS.Color.selectionWash : .clear)
                 .padding(.horizontal, -DS.Spacing.small)
                 .padding(.vertical, -DS.Spacing.tight)
-                .animation(reduceMotion ? nil : DS.Motion.rowState, value: isActive)
+                .animation(reduceMotion ? nil : DS.Motion.rowState, value: isActive || isCited)
         }
         .opacity(isDimmed ? 0.55 : 1)
         .contentShape(Rectangle())

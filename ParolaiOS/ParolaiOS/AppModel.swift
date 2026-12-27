@@ -12,8 +12,10 @@ final class AppModel {
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
     let summaries: SummaryRuns
+    let askLibrary: AskLibrary
+    let catchUp = CatchUp()
     let intelligence: AppleIntelligence
-    let chatDrafts = ChatDrafts()
+    let chats: Chats
     let playback = PlaybackController()
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
@@ -84,7 +86,8 @@ final class AppModel {
     @ObservationIgnored let shareInboxImporter: ShareInboxImporter
     var crashReportOffer: CrashReport?
     var crashReportOfferFile: URL?
-    var promptOutput: PromptOutput?
+    /// The prompts' results nobody has seen yet, the last one a transcript got.
+    var promptOutputs: [LibraryEntry.ID: PromptOutput] = [:]
     var runningPrompt: RunningPrompt?
 
     @ObservationIgnored let promptLibrary = PromptLibrary()
@@ -112,6 +115,7 @@ final class AppModel {
         let entryID: LibraryEntry.ID
         let promptName: String
         let text: String
+        let writtenAt = Date()
         /// What the text states and the transcript doesn't, for a prompt that should add nothing.
         var unsaid: [String] = []
     }
@@ -133,7 +137,14 @@ final class AppModel {
         let store = LibraryStore(libraryURL: libraryURL, mirrorsToSpotlight: !LibraryStore.isTestProcess)
         self.library = store
         labels = LibraryLabels(library: store)
-        summaries = SummaryRuns(library: store)
+        let summaries = SummaryRuns(library: store)
+        self.summaries = summaries
+        chats = Chats(library: store) { [summaries] id, transcript, history in
+            try await TranscriptChat.makeSession(
+                transcript: transcript, history: history, provider: .onDevice, digest: { [summaries] in try await summaries.digest(for: id) }
+            )
+        }
+        askLibrary = AskLibrary(library: store)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -146,6 +157,7 @@ final class AppModel {
             self?.runAutoExports(for: entry)
             self?.queueCardMetadata(for: entry.id)
         }
+        chats.failed = { [weak self] in self?.lastError = $0 }
         coordinator.downloadGate = downloadGate
         coordinator.fetchSpeakerModels(through: speakerModels)
         coordinator.runObserver = backgroundRuns
@@ -154,6 +166,8 @@ final class AppModel {
         coordinator.onNotesSaved = { [weak self] in self?.entryEditEnded($0) }
         labels.saved = { [weak self] in self?.entryEditEnded($0) }
         coordinator.endLiveCaptions = { [weak self] in
+            // Left playing, it would be heard in the recording.
+            self?.playback.pause()
             await self?.dictation.endAndWait()
             await self?.endLiveCaptions()
         }

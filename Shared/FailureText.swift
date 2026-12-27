@@ -102,6 +102,12 @@ enum FailureText {
         case (NSCocoaErrorDomain, NSFileReadCorruptFileError), (NSCocoaErrorDomain, NSPropertyListReadCorruptError),
              (NSCocoaErrorDomain, NSCoderReadCorruptError), (NSCocoaErrorDomain, NSCoderValueNotFoundError):
             return String(localized: "The file is damaged or isn't in a format Parola can read.", bundle: bundle)
+        #if os(iOS)
+        // AVAudioSession's insufficientPriority, isBusy, cannotInterruptOthers and cannotStartRecording: "!pri", "!act", "!int" and "!rec".
+        case (NSOSStatusErrorDomain, 561_017_449), (NSOSStatusErrorDomain, 560_030_580), (NSOSStatusErrorDomain, 560_557_684),
+             (NSOSStatusErrorDomain, 561_145_187):
+            return String(localized: "A call or another app is using the microphone. Try again when it ends.", bundle: bundle)
+        #endif
         default:
             return nil
         }

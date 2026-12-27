@@ -18,6 +18,7 @@ struct RootView: View {
     @State private var showingImporter = false
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
+    @State private var showingAskLibrary = false
     @State private var searchText = ""
 
     var body: some View {
@@ -36,7 +37,7 @@ struct RootView: View {
         .onChange(of: model.coordinator.finishedRuns) { _, _ in forgetOpenedRun() }
         .cellularDownloadPrompt(
             model.downloadGate,
-            isEnabled: !(showingSettings || showingRecording || showingTrash || showingLiveCaptions)
+            isEnabled: !(showingSettings || showingRecording || showingTrash || showingLiveCaptions || showingAskLibrary)
         )
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
@@ -61,6 +62,14 @@ struct RootView: View {
                 .presentationDetents([.large])
                 .failureAlert()
         }
+        .sheet(isPresented: $showingAskLibrary) {
+            AskLibrarySheet { cited in
+                model.askLibrary.cited = cited
+                model.pendingOpenEntryID = cited.entryID
+            }
+            .presentationDetents([.large])
+            .failureAlert()
+        }
         .sheet(isPresented: $showingLiveCaptions) {
             LiveCaptionsSheet().environment(model)
                 .failureAlert(.quietSheet)
@@ -84,9 +93,12 @@ struct RootView: View {
             openPendingEntry()
         }
         .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
-        .sensoryFeedback(.success, trigger: model.promptOutput?.id) { _, id in id != nil && model.promptOutput?.entryID != selectedEntry }
+        .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
         .sensoryFeedback(.success, trigger: finishedElsewhere.count) { before, now in now > before }
-        .onChange(of: model.widgets.liveCaptionsOpen) { _, open in showingLiveCaptions = open }
+        .onChange(of: model.widgets.liveCaptionsOpen) { _, open in
+            if open { closePages() }
+            showingLiveCaptions = open
+        }
         .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
         .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
         .onChange(of: model.libraryRevision) { _, _ in
@@ -118,11 +130,20 @@ struct RootView: View {
         model.pendingOpenEntryID = nil
         Task {
             guard let loaded = try? await model.library.load(id), loaded.entry.deletedAt == nil else { return }
+            closePages()
             selectedEntry = id
         }
     }
 
+    /// The pages that would hide a transcript or a take asked for from outside the app.
+    private func closePages() {
+        showingSettings = false
+        showingTrash = false
+        showingAskLibrary = false
+    }
+
     private func startRecording() {
+        closePages()
         showingRecording = true
         model.coordinator.startRecording()
     }
@@ -188,6 +209,10 @@ struct RootView: View {
         model.coordinator.finishedRuns.filter { run in run.id != selectedEntry && !model.deletedEntries.contains { $0.id == run.id } }
     }
 
+    private var writtenElsewhere: AppModel.PromptOutput? {
+        model.promptOutputs.values.filter { $0.entryID != selectedEntry }.max { $0.writtenAt < $1.writtenAt }
+    }
+
     @ViewBuilder
     private var finished: some View {
         let runs = finishedElsewhere
@@ -197,10 +222,10 @@ struct RootView: View {
                 open: runs.count == 1 ? { selectedEntry = run.id } : nil,
                 dismiss: { model.coordinator.forgetFinishedRuns(runs.map(\.id)) }
             )
-        } else if let written = model.promptOutput, written.entryID != selectedEntry {
+        } else if let written = writtenElsewhere {
             ReadyBanner(
                 text: String(localized: "“\(written.promptName)” is ready"),
-                open: { selectedEntry = written.entryID }, dismiss: { model.promptOutput = nil }
+                open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
         }
     }
@@ -245,6 +270,10 @@ struct RootView: View {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
+            if model.intelligence.isOffered, !model.libraryEntries.isEmpty {
+                Button { showingAskLibrary = true } label: { Image(systemName: "sparkles") }
+                    .accessibilityLabel(Text("Ask Library"))
+            }
             Button { showingLiveCaptions = true } label: { Image(systemName: "captions.bubble") }
                 .accessibilityLabel(Text("Live Captions"))
             if !model.libraryEntries.isEmpty || !model.deletedEntries.isEmpty {

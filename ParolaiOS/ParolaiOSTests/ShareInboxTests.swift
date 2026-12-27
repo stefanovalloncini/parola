@@ -23,6 +23,7 @@ struct ShareInboxTests {
         try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: root.appendingPathComponent("library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: library, settings: settings)
         coordinator.transcribeFile = transcribe
         return Rig(

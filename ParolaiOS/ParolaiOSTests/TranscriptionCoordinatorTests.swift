@@ -12,6 +12,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         return (TranscriptionCoordinator(library: library, settings: settings), library)
     }
 
@@ -151,6 +152,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp.appendingPathComponent("Library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)
         let name = "Interview \(UUID().uuidString.prefix(8))"
@@ -263,6 +265,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp.appendingPathComponent("Library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)
         #expect(coord.modelResidency.hasFileSession, "the residency knows the coordinator's session")

@@ -84,6 +84,12 @@ struct ParolaShortcuts: AppShortcutsProvider {
             shortTitle: "Get Summary",
             systemImageName: "text.quote"
         )
+        AppShortcut(
+            intent: AskLibraryIntent(),
+            phrases: ["Ask \(.applicationName) about my recordings", "Ask my \(.applicationName) library"],
+            shortTitle: "Ask Library",
+            systemImageName: "sparkles"
+        )
     }
 }
 

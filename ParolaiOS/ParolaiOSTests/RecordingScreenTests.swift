@@ -83,6 +83,7 @@ struct RecordingScreenTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: library, settings: settings)
         let transcript = Transcript(
             segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Kept.")],
