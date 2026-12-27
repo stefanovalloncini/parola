@@ -136,7 +136,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 
 ## On iPhone and iPad
 
-The app for iPhone and iPad isn't in the App Store yet. [What it does and doesn't do](iphone-and-ipad.md)
+The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/app/id6852021587). [What it does and doesn't do](iphone-and-ipad.md)
 
 - **Record with the screen locked.** The Lock Screen shows the time and the last line heard.
 - **Start from** the Action Button, Control Center or a widget.

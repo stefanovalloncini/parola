@@ -25,7 +25,9 @@ brew install --cask stefanovalloncini/parola/parola
 
 You can also [build it from source](#build-from-source).
 
-It works right after the first launch with Apple Speech, which needs no download. Whisper, Parakeet and Cohere models can be added in Settings.
+On an iPhone or iPad with iOS 26 or iPadOS 26, get it from the [App Store](https://apps.apple.com/app/id6852021587).
+
+On the Mac it works right after the first launch with Apple Speech, which needs no download. Whisper, Parakeet and Cohere models can be added in Settings.
 
 ## What it does
 
@@ -35,7 +37,7 @@ It works right after the first launch with Apple Speech, which needs no download
 - **Afterwards.** Search, summaries, chapters, translation and questions across your library, with Apple Intelligence, a model on your Mac, or an online service you connect.
 - **Out again.** Subtitles, documents and plain text, or straight to Notion, Obsidian, Bear, Apple Notes or a webhook.
 
-The app is in English, Italian, Spanish, French and German. An app for iPhone and iPad is in `ParolaiOS/` and isn't in the App Store yet: [what it does and doesn't do](docs/guide/iphone-and-ipad.md).
+The app is in English, Italian, Spanish, French and German. There is also an app for iPhone and iPad, in `ParolaiOS/`: [what it does and doesn't do](docs/guide/iphone-and-ipad.md).
 
 ## Privacy
 

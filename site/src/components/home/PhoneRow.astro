@@ -12,8 +12,8 @@ const copy = t({
     title: "iPhone and iPad",
     text: "Parola also runs on iPhone and iPad. It records with the screen locked and writes the text as people speak. It takes audio and video from other apps, and marks each word as a recording plays.",
     local: "Transcription and summaries run on the device.",
-    store: "It isn’t in the App Store yet. You can",
-    build: "build it from source",
+    store: "Get it from the App Store",
+    needs: "It’s free and needs iOS 26 or iPadOS 26.",
     screens: [
       {
         shot: "iphone-record" as const,
@@ -33,8 +33,8 @@ const copy = t({
     title: "iPhone e iPad",
     text: "Parola funziona anche su iPhone e iPad. Registra a schermo bloccato e scrive il testo mentre si parla. Accetta audio e video da altre app, e durante l’ascolto evidenzia ogni parola.",
     local: "Trascrizione e riassunti si fanno sul dispositivo.",
-    store: "Non è ancora sull’App Store. Puoi",
-    build: "compilarla dal sorgente",
+    store: "Scaricala dall’App Store",
+    needs: "È gratuita e richiede iOS 26 o iPadOS 26.",
     screens: [
       {
         shot: "iphone-record" as const,
@@ -59,11 +59,10 @@ const copy = t({
     <p class="about">{copy.text}</p>
     <p class="fact">{copy.local}</p>
     <p class="fact">
-      {copy.store}{" "}
-      <a class="link" href={links.buildForPhone}>
-        {copy.build}
+      <a class="link" href={links.appStore}>
+        {copy.store}
       </a>
-      .
+      . {copy.needs}
     </p>
   </div>
   <figure>

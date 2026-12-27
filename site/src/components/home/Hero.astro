@@ -1,5 +1,5 @@
 ---
-import { requirements } from "../../data/links";
+import { links, requirements } from "../../data/links";
 import { localeOf, translator } from "../../i18n";
 import DownloadButtons from "../DownloadButtons.astro";
 
@@ -9,13 +9,23 @@ const lead = t({
   en: "A free and open source app that turns recordings, meetings and dictation into text on your Mac.",
   it: "Un’app gratuita e open source che trasforma registrazioni, riunioni e dettature in testo sul tuo Mac.",
 });
+const phone = t({
+  en: "Also in the App Store for iPhone and iPad",
+  it: "È anche sull’App Store, per iPhone e iPad",
+});
 ---
 
 <section class="hero container on-field" data-hero aria-labelledby="hero-title">
   <h1 id="hero-title">Parola</h1>
   <p class="lead">{lead}</p>
   <DownloadButtons />
-  <p class="req">{requirements[locale]}</p>
+  <p class="req">
+    {requirements[locale]}{" "}
+    <a class="link" href={links.appStore}>
+      {phone}
+    </a>
+    .
+  </p>
 </section>
 
 <style>

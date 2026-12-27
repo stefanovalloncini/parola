@@ -1,6 +1,6 @@
 # iPhone and iPad
 
-The app for iPhone and iPad isn't in the App Store yet. If you have Xcode, you can [build it yourself](../../CONTRIBUTING.md#iphone-and-ipad). It needs iOS 26 or iPadOS 26.
+Get Parola for iPhone and iPad from the [App Store](https://apps.apple.com/app/id6852021587). It's free and needs iOS 26 or iPadOS 26.
 
 ## Record
 

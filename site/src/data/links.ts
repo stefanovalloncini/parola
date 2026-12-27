@@ -12,7 +12,7 @@ export const links = {
   features: "/guide/features/",
   releases: `${repository}/releases`,
   download: `${repository}/releases/latest`,
-  buildForPhone: `${repository}/blob/main/CONTRIBUTING.md#iphone-and-ipad`,
+  appStore: "https://apps.apple.com/app/id6852021587",
   changelog: `${repository}/blob/main/CHANGELOG.md`,
   license: `${repository}/blob/main/LICENSE`,
   contributing: `${repository}/blob/main/CONTRIBUTING.md`,

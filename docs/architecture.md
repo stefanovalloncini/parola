@@ -1,6 +1,6 @@
 # Architecture
 
-Parola is one Swift package, `ParolaCore/`, and two apps that depend on it: the macOS app in `ParolaApp/` and an iPhone and iPad app in `ParolaiOS/`, which is not released yet. The `parola` CLI and the MCP server are executables inside the package, so they run the same engines and read the same library as the app without linking SwiftUI.
+Parola is one Swift package, `ParolaCore/`, and two apps that depend on it: the macOS app in `ParolaApp/` and an iPhone and iPad app in `ParolaiOS/`. The `parola` CLI and the MCP server are executables inside the package, so they run the same engines and read the same library as the app without linking SwiftUI.
 
 ## The package
 
