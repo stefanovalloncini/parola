@@ -13,7 +13,8 @@ extension AppModel {
                 WidgetSnapshot.make(
                     entries: entries,
                     liveCaptionsOn: liveCaptionsOn,
-                    title: { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
+                    // The time is under it, and the first words are nobody else's business.
+                    title: { LibraryEntryDisplay.isUnnamed($0) ? String(localized: "Voice recording") : LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
                 )
             }
         }

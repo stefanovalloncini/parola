@@ -11,6 +11,7 @@ final class AppModel {
     let settings: UserSettings
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
+    let openings: Openings
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
     let catchUp = CatchUp()
@@ -139,6 +140,7 @@ final class AppModel {
         let store = LibraryStore(libraryURL: libraryURL, mirrorsToSpotlight: !LibraryStore.isTestProcess)
         self.library = store
         labels = LibraryLabels(library: store)
+        openings = Openings(library: store)
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
@@ -176,9 +178,9 @@ final class AppModel {
             await self?.dictation.endAndWait()
             await self?.endLiveCaptions()
         }
+        shareInboxImporter.whenFilesArrive { [weak self] in Task { await self?.importShareInbox() } }
         shareInboxImporter.onExistingEntry = { [weak self] id in self?.pendingOpenEntryID = id }
         shareInboxImporter.onGaveUp = { [weak self] name in
-        shareInboxImporter.whenFilesArrive { [weak self] in Task { await self?.importShareInbox() } }
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }

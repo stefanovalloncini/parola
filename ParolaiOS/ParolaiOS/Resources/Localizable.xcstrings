@@ -15146,6 +15146,35 @@
         }
       }
     },
+    "Voice recording": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachaufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación de voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement vocal"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione vocale"
+          }
+        }
+      }
+    },
     "Recording": {
       "extractionState": "manual",
       "localizations": {
@@ -19634,35 +19663,6 @@
         }
       }
     },
-    "%@ answered with a redirect from %@ to %@. Parola won't send audio to a host you didn't choose, so the file has no transcript.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ hat von %@ auf %@ umgeleitet. Parola sendet kein Audio an einen Host, den du nicht gewählt hast, daher hat die Datei kein Transkript."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ respondió con una redirección de %@ a %@. Parola no envía audio a un servidor que no has elegido, así que el archivo no tiene transcripción."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ a répondu par une redirection de %@ vers %@. Parola n'envoie pas d'audio à un hôte que vous n'avez pas choisi ; le fichier n'a donc pas de transcription."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ha risposto con un reindirizzamento da %@ a %@. Parola non invia l'audio a un host che non hai scelto, quindi il file non ha una trascrizione."
-          }
-        }
-      }
-    },
     "%@ can't translate while it transcribes. Transcribe the file first, then translate the transcript.": {
       "extractionState": "manual",
       "localizations": {
@@ -19688,6 +19688,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ non può tradurre mentre trascrive. Trascrivi prima il file, poi traduci la trascrizione."
+          }
+        }
+      }
+    },
+    "%@ answered with a redirect from %@ to %@. Parola won't send audio to a host you didn't choose, so the file has no transcript.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat von %@ auf %@ umgeleitet. Parola sendet kein Audio an einen Host, den du nicht gewählt hast, daher hat die Datei kein Transkript."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ respondió con una redirección de %@ a %@. Parola no envía audio a un servidor que no has elegido, así que el archivo no tiene transcripción."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ a répondu par une redirection de %@ vers %@. Parola n'envoie pas d'audio à un hôte que vous n'avez pas choisi ; le fichier n'a donc pas de transcription."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ha risposto con un reindirizzamento da %@ a %@. Parola non invia l'audio a un host che non hai scelto, quindi il file non ha una trascrizione."
           }
         }
       }

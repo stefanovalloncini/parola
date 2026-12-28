@@ -70,6 +70,10 @@ enum InflightRecovery {
         "\(takeName(startedAt: startedAt)) \(String(localized: "(recovered)"))"
     }
 
+    static func isRecovered(_ entry: LibraryEntry) -> Bool {
+        entry.manifest.title?.hasSuffix(String(localized: "(recovered)")) == true
+    }
+
     static func creationDate(of file: URL) -> Date? {
         try? file.resourceValues(forKeys: [.creationDateKey]).creationDate
     }

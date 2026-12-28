@@ -356,10 +356,11 @@ struct LibraryListView: View {
     }
 
     private func titleLine(_ display: LibraryRowDisplay) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
-            Text(display.displayTitle)
+        let opening = model.openings.title(for: display.entry)
+        return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
+            Text(opening ?? display.displayTitle)
                 .font(.body.weight(.semibold))
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : opening == nil ? 2 : 1)
             if display.pinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 11))
@@ -428,7 +429,7 @@ struct LibraryListView: View {
 
     private func preview(for display: LibraryRowDisplay) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
-            Text(display.displayTitle).font(.headline)
+            Text(model.openings.title(for: display.entry) ?? display.displayTitle).font(.headline).lineLimit(4)
             if let meta = Self.meta(for: display) {
                 Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }

@@ -25,6 +25,11 @@ enum LibraryEntryDisplay {
         return real ?? title(for: entry)
     }
 
+    /// Shown under the date it was made, as nobody named it, it had no name of its own and no AI title was written.
+    static func isUnnamed(_ entry: LibraryEntry) -> Bool {
+        realTitle(for: entry) == nil && (entry.aiTitle ?? "").allSatisfy(\.isWhitespace) && fileName(of: entry) == nil && entry.sourceLink == nil
+    }
+
     private static func isFilesOwnName(_ title: String, of entry: LibraryEntry) -> Bool {
         entry.manifest.titleSource == .source && fileName(of: entry).map { ($0 as NSString).deletingPathExtension } == title
     }
