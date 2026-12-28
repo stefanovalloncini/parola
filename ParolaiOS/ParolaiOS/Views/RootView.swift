@@ -174,8 +174,7 @@ struct RootView: View {
                 zoomNamespace: zoomNamespace,
                 actions: .init(
                     record: startRecording,
-                    importFile: { showingImporter = true },
-                    openSettings: { showingSettings = true }
+                    importFile: { showingImporter = true }
                 )
             )
         }
@@ -304,16 +303,19 @@ struct RootView: View {
                 moreMenu
             }
         }
-        if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            Button("Import File…", systemImage: "plus") { showingImporter = true }
+        // An iPhone's empty library has both buttons on its page.
+        if isSidebar || !model.libraryEntries.isEmpty {
+            if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("Import File…", systemImage: "plus") { showingImporter = true }
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                recordButton(side: isSidebar ? 36 : 44)
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        ToolbarSpacer(.fixed, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            recordButton(side: isSidebar ? 36 : 44)
-        }
-        .sharedBackgroundVisibility(.hidden)
     }
 
     private var moreMenu: some View {

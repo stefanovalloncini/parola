@@ -79,7 +79,6 @@ struct LibraryListView: View {
     struct Actions {
         let record: () -> Void
         let importFile: () -> Void
-        let openSettings: () -> Void
     }
 
     @Environment(AppModel.self) private var model
@@ -200,7 +199,9 @@ struct LibraryListView: View {
     @ViewBuilder
     private var content: some View {
         if groups.isEmpty {
-            if isNarrowed {
+            if model.libraryRevision == 0 {
+                Color.clear
+            } else if isNarrowed {
                 ContentUnavailableView {
                     Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
                 } description: {
@@ -217,7 +218,7 @@ struct LibraryListView: View {
                     description: Text(Self.emptyMessage(for: category))
                 )
             } else {
-                EmptyLibraryView(actions: actions)
+                EmptyLibraryView(isSidebar: isSidebar, canRecord: model.coordinator.takePhase != .finishing, actions: actions)
             }
         } else {
             list
@@ -544,79 +545,4 @@ struct ActivityView: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-private struct EmptyLibraryView: View {
-    let actions: LibraryListView.Actions
-    @Environment(AppModel.self) private var model
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var breathing = false
-
-    var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
-            VStack(spacing: 0) {
-                Button(action: actions.record) {
-                    Circle()
-                        .fill(Color(.secondarySystemFill))
-                        .frame(width: 96, height: 96)
-                        .overlay {
-                            Circle()
-                                .fill(DS.Color.recordingFill)
-                                .frame(width: 32, height: 32)
-                                .scaleEffect(breathing ? 1.06 : 1)
-                        }
-                }
-                .buttonStyle(RecordHeroStyle())
-                .sensoryFeedback(.impact(weight: .medium), trigger: false)
-                .accessibilityLabel(Text("Record"))
-
-                Text("Record")
-                    .font(.headline)
-                    .padding(.top, DS.Spacing.regular)
-
-                Button(action: actions.openSettings) {
-                    HStack(spacing: DS.Spacing.tight) {
-                        Text(engineLine)
-                        Image(systemName: "chevron.right").font(.system(size: 10))
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, DS.Spacing.tight)
-
-                Button(action: actions.importFile) {
-                    Text("Import a File…")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(DS.Color.accentInk)
-                        .frame(minHeight: 44)
-                }
-                .buttonStyle(.plain)
-                .padding(.top, DS.Spacing.small)
-            }
-            Spacer()
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { breathing = true }
-        }
-    }
-
-    private var engineLine: String {
-        let name = AppModel.modelLabel(model.settings.modelName)
-        let option = LanguageCatalog.extended.first { $0.code == model.settings.runLanguage } ?? LanguageCatalog.auto
-        return "\(name) · \(LanguageCatalog.displayName(for: option))"
-    }
-}
-
-private struct RecordHeroStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.94 : 1)
-            .animation(.spring(duration: 0.3, bounce: 0.4), value: configuration.isPressed)
-    }
 }
