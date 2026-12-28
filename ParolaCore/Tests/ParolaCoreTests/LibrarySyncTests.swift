@@ -6,16 +6,17 @@ import Testing
 @Suite("Two libraries in step")
 struct LibrarySyncTests {
     private final class Cloud {
-        struct Stored { var data: Data; var version: Int }
+        struct Stored { var data: Data; var version: Int; var sound: SyncedSound? }
+        var sounds: [LibrarySync.StrandedSound: Data] = [:]
         enum Event { case saved(LibraryEntry.ID), erased(LibraryEntry.ID) }
         var records: [LibraryEntry.ID: Stored] = [:]
         var log: [Event] = []
         private var versions = 0
 
-        func save(_ data: Data, id: LibraryEntry.ID, after version: Data?) -> Data? {
+        func save(_ data: Data, sound: SyncedSound?, id: LibraryEntry.ID, after version: Data?) -> Data? {
             guard version == records[id].map({ Self.mark($0.version) }) else { return nil }
             versions += 1
-            records[id] = Stored(data: data, version: versions)
+            records[id] = Stored(data: data, version: versions, sound: sound)
             log.append(.saved(id))
             return Self.mark(versions)
         }
@@ -32,8 +33,10 @@ struct LibrarySyncTests {
         let sync: LibrarySync
         let root: URL
         var read = 0
+        let fetchesSounds: Bool
 
-        init() async throws {
+        init(fetchesSounds: Bool = true) async throws {
+            self.fetchesSounds = fetchesSounds
             root = FileManager.default.temporaryDirectory.appendingPathComponent("parola-sync-\(UUID().uuidString)", isDirectory: true)
             let folder = root.appendingPathComponent("Library", isDirectory: true)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -58,7 +61,7 @@ struct LibrarySyncTests {
         }
 
         private func take(_ stored: Cloud.Stored, id: LibraryEntry.ID) async throws {
-            try await sync.arrived(LibrarySyncTests.decode(stored.data), id: id, version: Cloud.mark(stored.version))
+            try await sync.arrived(LibrarySyncTests.decode(stored.data), sound: stored.sound, id: id, version: Cloud.mark(stored.version))
         }
 
         func send(_ cloud: Cloud) async throws {
@@ -67,8 +70,8 @@ struct LibrarySyncTests {
                 case .save(let id):
                     let out = try await sync.outgoing(id)
                     let data = try LibrarySyncTests.encode(out.recording)
-                    if let version = cloud.save(data, id: id, after: out.version) {
-                        try await sync.sent(out.recording, id: id, version: version)
+                    if let version = cloud.save(data, sound: out.sound, id: id, after: out.version) {
+                        try await sync.sent(out.recording, sound: out.sound, id: id, version: version)
                     } else if let stored = cloud.records[id] {
                         try await take(stored, id: id)
                     } else {
@@ -84,6 +87,35 @@ struct LibrarySyncTests {
         func step(_ cloud: Cloud) async throws {
             try await fetch(cloud)
             try await send(cloud)
+            for id in await sync.soundsToSend() {
+                guard let own = await sync.soundFile(of: id) else { continue }
+                let data = try Data(contentsOf: own.file)
+                cloud.sounds[.init(id: id, contentID: own.contentID)] = data
+                try await sync.soundSent(SyncedSound(contentID: own.contentID, bytes: data.count, fileExtension: own.file.pathExtension), id: id)
+            }
+            if fetchesSounds {
+                for id in await sync.soundsToFetch() {
+                    guard let entry = try? await library.load(id).entry, let sound = await sync.soundElsewhere(for: entry),
+                          let data = cloud.sounds[.init(id: id, contentID: sound.contentID)] else { continue }
+                    let file = root.appendingPathComponent(UUID().uuidString)
+                    try data.write(to: file)
+                    #expect(try await sync.soundArrived(file, sound, id: id))
+                }
+            }
+            for sound in await sync.strandedSounds {
+                cloud.sounds[sound] = nil
+                try await sync.strandedSoundGone(sound)
+            }
+        }
+
+        func sound(of id: LibraryEntry.ID) async throws -> Data? {
+            try await library.load(id).document.audioURL.map { try Data(contentsOf: $0) }
+        }
+
+        func add(_ text: String, sound: Data) async throws -> LibraryEntry.ID {
+            let file = root.appendingPathComponent("\(UUID().uuidString).wav")
+            try sound.write(to: file)
+            return try await library.add(transcript: LibrarySyncTests.words(text), audioSource: file, source: .microphone).id
         }
 
         /// Everything on this device, in the library and in Recently Deleted.
@@ -202,6 +234,29 @@ struct LibrarySyncTests {
         #expect(try await phone.texts().count == 3)
     }
 
+    @Test("a take's sound follows its words; a phone is only told of it, and Delete Audio by hand empties iCloud but no other device")
+    func sounds() async throws {
+        let (cloud, phone, mac) = (Cloud(), try await Device(fetchesSounds: false), try await Device())
+        let (take, talk) = (Data(repeating: 1, count: 900), Data(repeating: 2, count: 700))
+        let onPhone = try await phone.add("From the phone.", sound: take)
+        let onMac = try await mac.add("From the Mac.", sound: talk)
+        try await Self.settleDown([phone, mac], cloud)
+        #expect(try await mac.sound(of: onPhone) == take)
+        #expect(try await phone.sound(of: onMac) == nil)
+        let entry = try await phone.library.load(onMac).entry
+        #expect(await phone.sync.soundElsewhere(for: entry)?.bytes == 700)
+
+        try await phone.library.deleteAudio(of: onPhone)
+        try await phone.sync.eraseSound(of: onPhone)
+        try await Self.settleDown([phone, mac], cloud)
+        #expect(cloud.sounds.keys.map(\.id) == [onMac])
+        #expect(try await mac.sound(of: onPhone) == take)
+        #expect(await phone.sync.soundsToFetch() == [onMac], "what was deleted here is not offered again")
+        try await mac.erase(onMac)
+        try await Self.settleDown([phone, mac], cloud)
+        #expect(cloud.sounds.isEmpty)
+    }
+
     @Test("a version trimmed on the other device takes over, and the whole sound goes to Recently Deleted with its words")
     func trimmedElsewhere() async throws {
         let device = try await Device()
@@ -229,6 +284,7 @@ struct LibrarySyncTests {
         let devices = [one, two]
         var written: [String: LibraryEntry.ID] = [:]
         var replaced = Set<String>()
+        var sounds: [LibraryEntry.ID: Data] = [:]
         for turn in 0..<40 {
             let device = devices.randomElement(using: &random)!
             let ids = try await device.texts()
@@ -236,7 +292,9 @@ struct LibrarySyncTests {
             switch Int.random(in: 0...9, using: &random) {
             case 0, 1:
                 let text = "New \(turn)."
-                written[text] = try await device.add(text)
+                let id = Bool.random(using: &random) ? try await device.add(text) : try await device.add(text, sound: Data(text.utf8))
+                written[text] = id
+                if try await device.sound(of: id) != nil { sounds[id] = Data(text.utf8) }
             case 2, 3:
                 guard let some, ids[some]?.isDeleted == false else { continue }
                 replaced.insert(ids[some]!.text)
@@ -259,6 +317,9 @@ struct LibrarySyncTests {
         try await Self.expectSame(one, two, cloud)
         let left = Set(try await one.texts().values.map(\.text))
         for text in written.keys where !replaced.contains(text) { #expect(left.contains(text), "\(text) is gone") }
+        for device in devices {
+            for entry in await device.library.list() { #expect(try await device.sound(of: entry.id) == sounds[entry.id], "the sound of \(entry.id)") }
+        }
     }
 
     private struct Seeded: RandomNumberGenerator {

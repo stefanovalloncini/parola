@@ -29,11 +29,15 @@ public actor LibrarySync {
         /// Another device erased it; it waits in Recently Deleted here and isn't sent again unless it is put back.
         var isErasedThere = false
         var clash: Arrival?
+        /// The sound iCloud has of it, and whether the recording there doesn't say so yet.
+        var sound: SyncedSound?
+        var hasSoundToTell: Bool?
     }
 
     struct Arrival: Codable, Sendable {
         var recording: SyncedRecording
         var version: Data
+        var sound: SyncedSound?
     }
 
     struct Ledger: Codable, Sendable {
@@ -42,6 +46,13 @@ public actor LibrarySync {
         var engine: Data?
         /// The iCloud account the lines are agreed with.
         var account: String?
+        /// Sounds nothing in the library stands for any more, to be taken out of iCloud.
+        var strandedSounds: [StrandedSound]?
+    }
+
+    public struct StrandedSound: Codable, Hashable, Sendable {
+        public let id: LibraryEntry.ID
+        public let contentID: UUID?
     }
 
     private let library: LibraryStore
@@ -105,7 +116,7 @@ public actor LibrarySync {
             // One entry that can't be read must not hold up the others.
             guard let line = try? await look(at: entry.id) else { continue }
             guard line.clash == nil, !line.isErasedHere, !(line.isErasedThere && entry.deletedAt != nil) else { continue }
-            if line.seen != line.base { changes.append(.save(entry.id)) }
+            if line.seen != line.base || line.hasSoundToTell == true { changes.append(.save(entry.id)) }
         }
         changes += ledger.lines.filter(\.value.isErasedHere).keys.sorted().map(Change.delete)
         try save()
@@ -113,16 +124,17 @@ public actor LibrarySync {
     }
 
     /// The version to send, and the mark of the one it follows.
-    public func outgoing(_ id: LibraryEntry.ID) async throws -> (recording: SyncedRecording, version: Data?) {
+    public func outgoing(_ id: LibraryEntry.ID) async throws -> (recording: SyncedRecording, version: Data?, sound: SyncedSound?) {
         let line = try await look(at: id)
-        return (try await library.syncedRecording(of: id, editedAt: line.editedAt), line.version)
+        return (try await library.syncedRecording(of: id, editedAt: line.editedAt), line.version, line.sound)
     }
 
-    public func sent(_ recording: SyncedRecording, id: LibraryEntry.ID, version: Data) throws {
+    public func sent(_ recording: SyncedRecording, sound: SyncedSound? = nil, id: LibraryEntry.ID, version: Data) throws {
         var line = ledger.lines[id] ?? Line()
         line.base = try recording.base
         line.version = version
         line.isErasedThere = false
+        if line.sound == sound { line.hasSoundToTell = nil }
         ledger.lines[id] = line
         try save()
     }
@@ -134,7 +146,7 @@ public actor LibrarySync {
     }
 
     /// A version from another device, or the one that stood in the way of a save.
-    public func arrived(_ there: SyncedRecording, id: LibraryEntry.ID, version: Data) async throws {
+    public func arrived(_ there: SyncedRecording, sound: SyncedSound? = nil, id: LibraryEntry.ID, version: Data) async throws {
         var line = ledger.lines[id] ?? Line()
         if line.isErasedHere {
             // Erased here and unchanged there: the deletion is still on its way out.
@@ -150,9 +162,9 @@ public actor LibrarySync {
             return .init(stores: one, keepsAside: aside)
         }
         if let joined {
-            line = try agreed(on: there, version: version, holding: joined, id: id)
+            line = try agreed(on: there, version: version, holding: joined, sound: sound, id: id)
         } else {
-            line.clash = Arrival(recording: there, version: version)
+            line.clash = Arrival(recording: there, version: version, sound: sound)
         }
         // Erased while it came in: the deletion stands, now against this version.
         if ledger.lines[id]?.isErasedHere == true {
@@ -175,6 +187,9 @@ public actor LibrarySync {
         line.base = nil
         line.version = nil
         line.clash = nil
+        // The device that erased it takes the sound out of iCloud. If the recording lives on here, its sound is sent again.
+        line.sound = nil
+        line.hasSoundToTell = nil
         ledger.lines[id] = line
         if isUnchanged {
             if line.seen?.marks.deletedAt != nil {
@@ -211,7 +226,7 @@ public actor LibrarySync {
             )
         }
         guard let settled else { return }
-        line = try agreed(on: there, version: clash.version, holding: settled, id: id)
+        line = try agreed(on: there, version: clash.version, holding: settled, sound: clash.sound, id: id)
         ledger.lines[id] = line
         try save()
     }
@@ -219,9 +234,82 @@ public actor LibrarySync {
     /// Whether the entry still counts as here; the store tells of an erased one a moment later.
     func knows(_ id: LibraryEntry.ID) -> Bool { ledger.lines[id].map { !$0.isErasedHere } ?? false }
 
-    private func agreed(on there: SyncedRecording, version: Data, holding held: SyncedRecording, id: LibraryEntry.ID) throws -> Line {
+    private func agreed(
+        on there: SyncedRecording, version: Data, holding held: SyncedRecording, sound: SyncedSound?, id: LibraryEntry.ID
+    ) throws -> Line {
         // No stamp: an edit may have landed since, and the next look finds it.
-        Line(base: try there.base, version: version, stamp: nil, seen: try held.base, editedAt: held.editedAt)
+        var line = Line(base: try there.base, version: version, stamp: nil, seen: try held.base, editedAt: held.editedAt)
+        // A sound this device has just sent and the other one doesn't know of is still to be told.
+        let mine = ledger.lines[id].flatMap { $0.hasSoundToTell == true ? $0.sound : nil }
+        line.sound = mine ?? sound
+        line.hasSoundToTell = mine == nil || mine == sound ? nil : true
+        return line
+    }
+
+    // MARK: - Sounds
+
+    /// The entries whose sound iCloud doesn't have, newest first. Only of recordings it has the words of, so a sound is never there alone.
+    public func soundsToSend() async -> [LibraryEntry.ID] {
+        await library.list().filter { entry in
+            guard let line = ledger.lines[entry.id], line.base != nil, line.clash == nil, let own = library.syncedSoundFile(of: entry.id) else { return false }
+            return line.sound.map { $0.contentID != own.contentID } ?? true
+        }.map(\.id)
+    }
+
+    /// The entries that have no sound here though iCloud does, newest first.
+    public func soundsToFetch() async -> [LibraryEntry.ID] {
+        await library.list().filter { soundElsewhere(for: $0) != nil }.map(\.id)
+    }
+
+    /// The sound to offer for an entry without one. Nil when it was deleted here, or belongs to other words than the entry holds now.
+    public func soundElsewhere(for entry: LibraryEntry) -> SyncedSound? {
+        guard entry.manifest.audioFilename == nil, entry.manifest.audioDeletedAt == nil, let sound = ledger.lines[entry.id]?.sound, !sound.isRemoved,
+              sound.contentID == entry.manifest.contentID else { return nil }
+        return sound
+    }
+
+    public func soundFile(of id: LibraryEntry.ID) -> (file: URL, contentID: UUID?)? { library.syncedSoundFile(of: id) }
+
+    /// iCloud has the sound: the recording there is to say so, and one it replaces goes.
+    public func soundSent(_ sound: SyncedSound, id: LibraryEntry.ID) throws {
+        guard var line = ledger.lines[id], !line.isErasedHere else { return try strand(id, contentID: sound.contentID) }
+        if let old = line.sound, old.contentID != sound.contentID { addStranded(id, contentID: old.contentID) }
+        line.sound = sound
+        line.hasSoundToTell = true
+        ledger.lines[id] = line
+        try save()
+    }
+
+    /// Takes a fetched file into the library. False when it isn't wanted there any more.
+    public func soundArrived(_ file: URL, _ sound: SyncedSound, id: LibraryEntry.ID) async throws -> Bool {
+        try await library.takeIn(sound: file, sound, for: id)
+    }
+
+    /// For Delete Audio by hand: the copy in iCloud goes too. The ones on other devices stay.
+    public func eraseSound(of id: LibraryEntry.ID) throws {
+        guard var line = ledger.lines[id], let sound = line.sound, !sound.isRemoved else { return }
+        addStranded(id, contentID: sound.contentID)
+        line.sound = sound.removed
+        line.hasSoundToTell = true
+        ledger.lines[id] = line
+        try save()
+    }
+
+    public var strandedSounds: [StrandedSound] { ledger.strandedSounds ?? [] }
+
+    public func strandedSoundGone(_ sound: StrandedSound) throws {
+        ledger.strandedSounds?.removeAll { $0 == sound }
+        try save()
+    }
+
+    private func addStranded(_ id: LibraryEntry.ID, contentID: UUID?) {
+        let sound = StrandedSound(id: id, contentID: contentID)
+        if !strandedSounds.contains(sound) { ledger.strandedSounds = strandedSounds + [sound] }
+    }
+
+    private func strand(_ id: LibraryEntry.ID, contentID: UUID?) throws {
+        addStranded(id, contentID: contentID)
+        try save()
     }
 
     private func erased(_ id: LibraryEntry.ID) {
@@ -234,6 +322,7 @@ public actor LibrarySync {
         }
         line.isErasedHere = true
         line.clash = nil
+        if let sound = line.sound { addStranded(id, contentID: sound.contentID) }
         ledger.lines[id] = line
         try? save()
     }
