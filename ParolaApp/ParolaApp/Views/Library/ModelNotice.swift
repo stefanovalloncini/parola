@@ -1,12 +1,11 @@
 import SwiftUI
 import ParolaCore
 
-/// Home's lower corner: the model Parola suggests, then whatever is coming down, then word that it is here or why it isn't.
-struct ModelDownloadCard: View {
+/// The model Parola suggests, then whatever is coming down, then word that it is here or why it isn't.
+struct ModelNotice: View {
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static let width: CGFloat = 320
     private static let arrivalSeconds: Double = 5
 
     private enum Face: Equatable {
@@ -20,7 +19,7 @@ struct ModelDownloadCard: View {
 
     private var downloads: ModelDownload { model.modelDownload }
 
-    /// Nil until the scan has said which models are here, and an offer waits while a notice has the person's attention.
+    /// Nil until the scan has said which models are here.
     private var face: Face? {
         if let current = downloads.lane.current ?? downloads.lane.downloads.first {
             return .coming(current.id, following: downloads.lane.downloads.count - 1)
@@ -31,7 +30,6 @@ struct ModelDownloadCard: View {
         if downloads.folderIsAway { return .away }
         let selected = model.settings.selectedModel
         if downloads.needsRepair(selected) { return .repair(selected) }
-        guard model.exportNotice == nil else { return nil }
         let downloaded = model.availableModels.filter { $0.isInstalled && ModelCatalog.variant(id: $0.name)?.engineID != .appleSpeech }
         return downloads.offer(selected: selected, downloaded: downloaded.map(\.name)).map(Face.offer)
     }
@@ -49,36 +47,35 @@ struct ModelDownloadCard: View {
             case nil: EmptyView()
             }
         }
-        // A notice stands at the foot of the page, so a download's card makes room above it.
-        .padding(.bottom, model.exportNotice == nil ? 0 : DS.Spacing.large * 2)
-        .animation(reduceMotion ? DS.Motion.crossfade : .spring(response: 0.4, dampingFraction: 0.9), value: face)
+        .animation(reduceMotion ? nil : DS.Motion.listRows, value: face)
     }
 
     @ViewBuilder
     private func coming(_ id: String, following: Int) -> some View {
         if let download = downloads.lane.download(id) {
-            ModelCard {
+            strip("arrow.down.circle") {
                 Text("Downloading \(download.title)")
-                    .modelCardTitle()
+                    .pageStripTitle()
                 DownloadProgress(download: download, lane: downloads.lane, leaf: "ModelCard")
                 if downloads.takesOver(id) {
                     Text("\(IntakeSummary.compactModelLabel(AppModel.modelLabel(model.settings.selectedModel))) does the writing until it's here.")
-                        .modelCardLine()
+                        .pageStripLine()
                 }
                 if following > 0 {
                     Text("\(following) more after this")
-                        .modelCardLine()
+                        .pageStripLine()
                 }
-            }
+            } action: { EmptyView() }
         }
     }
 
     private func stopped(_ id: String) -> some View {
-        ModelCard {
+        strip("exclamationmark.triangle") {
             Text("\(AppModel.modelLabel(id)) isn't here yet")
-                .modelCardTitle()
+                .pageStripTitle()
             Text(verbatim: downloads.failures[id] ?? "")
-                .modelCardLine()
+                .pageStripLine()
+        } action: {
             buttons(
                 "Not Now", leaf: "Dismiss", dismiss: { downloads.forgetFailure(of: id) },
                 "Try Again", leaf: "TryAgain", action: { model.downloadModel(id) }
@@ -87,48 +84,43 @@ struct ModelDownloadCard: View {
     }
 
     private func repair(_ id: String) -> some View {
-        ModelCard {
+        strip("exclamationmark.triangle") {
             Text("\(AppModel.modelLabel(id)) needs a few files again")
-                .modelCardTitle()
+                .pageStripTitle()
             Text(verbatim: DownloadText.repairNote(downloads.incomplete[id]?.reason ?? .damaged))
-                .modelCardLine()
-            HStack {
-                Spacer()
-                Button(downloads.incomplete[id]?.reason == .outdated ? "Update" : "Repair") { model.downloadModel(id) }
-                    .buttonStyle(DSPillButtonStyle(kind: .primary, size: .compact))
-                    .axLeaf("ModelCard.Button.Repair")
-            }
-            .padding(.top, DS.Spacing.tight)
+                .pageStripLine()
+        } action: {
+            Button(downloads.incomplete[id]?.reason == .outdated ? "Update" : "Repair") { model.downloadModel(id) }
+                .buttonStyle(DSPillButtonStyle(kind: .primary, size: .compact))
+                .axLeaf("ModelCard.Button.Repair")
         }
     }
 
     private var away: some View {
-        ModelCard {
+        strip("externaldrive.badge.xmark") {
             Text("Your models aren't here right now")
-                .modelCardTitle()
+                .pageStripTitle()
             Text("Your models folder is on a disk that isn't connected. Connect it, or choose another folder. Your default model stays chosen.")
-                .modelCardLine()
-            HStack {
-                Spacer()
-                Button("Open Settings") { model.openSettings(route: .localModels) }
-                    .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
-                    .axLeaf("ModelCard.Button.OpenSettings")
-            }
-            .padding(.top, DS.Spacing.tight)
+                .pageStripLine()
+        } action: {
+            Button("Open Settings") { model.openSettings(route: .localModels) }
+                .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
+                .axLeaf("ModelCard.Button.OpenSettings")
         }
     }
 
     private func offer(_ id: String) -> some View {
         let bytes = ModelCatalog.variant(id: id)?.sizeBytes ?? 0
-        return ModelCard {
+        return strip("arrow.down.circle") {
             Text("A model that makes fewer mistakes")
-                .modelCardTitle()
+                .pageStripTitle()
             Text("\(AppModel.modelLabel(id)) downloads \(AppFormat.byteSize(bytes)) once. Until it's here, Apple Speech does the writing.")
-                .modelCardLine()
+                .pageStripLine()
             if let room = DownloadText.roomNote(bytes: bytes, free: model.modelsDiskSpace?.freeBytes) {
                 Text(verbatim: room)
-                    .modelCardLine()
+                    .pageStripLine()
             }
+        } action: {
             buttons(
                 "Not Now", leaf: "NotNow", dismiss: { downloads.declineOffer() },
                 "Download", leaf: "Download", action: { model.downloadModel(id, replacing: model.settings.selectedModel) }
@@ -137,18 +129,32 @@ struct ModelDownloadCard: View {
     }
 
     private func arrival(_ id: String) -> some View {
-        ModelCard {
+        strip("checkmark.circle") {
             Text("\(AppModel.modelLabel(id)) is ready.")
-                .modelCardTitle()
+                .pageStripTitle()
             if model.settings.selectedModel == id {
                 Text("Parola uses it from now on.")
-                    .modelCardLine()
+                    .pageStripLine()
             }
-        }
+        } action: { EmptyView() }
         .task {
             try? await Task.sleep(for: .seconds(Self.arrivalSeconds))
             if !Task.isCancelled { downloads.forgetArrival() }
         }
+    }
+
+    private func strip(_ symbol: String, @ViewBuilder text: () -> some View, @ViewBuilder action: () -> some View) -> some View {
+        PageStrip {
+            Image(systemName: symbol)
+                .font(.system(size: 18))
+                .foregroundStyle(DS.Color.accent)
+                .accessibilityHidden(true)
+        } text: { text() } action: { action() }
+            .padding(.top, DS.Spacing.regular)
+            .transition(.opacity)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Model")
+            .axBranch("ModelCard")
     }
 
     private func buttons(
@@ -156,7 +162,6 @@ struct ModelDownloadCard: View {
         _ go: LocalizedStringKey, leaf goLeaf: String, action: @escaping () -> Void
     ) -> some View {
         HStack(spacing: DS.Spacing.small) {
-            Spacer()
             Button(refuse, action: dismiss)
                 .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
                 .axLeaf("ModelCard.Button.\(refuseLeaf)")
@@ -164,31 +169,6 @@ struct ModelDownloadCard: View {
                 .buttonStyle(DSPillButtonStyle(kind: .primary, size: .compact))
                 .axLeaf("ModelCard.Button.\(goLeaf)")
         }
-        .padding(.top, DS.Spacing.tight)
-    }
-}
-
-private struct ModelCard<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.small) { content }
-            .padding(DS.Spacing.medium)
-            .frame(width: ModelDownloadCard.width, alignment: .leading)
-            .raisedCard()
-            .transition(.opacity)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel("Model")
-            .axBranch("ModelCard")
-    }
-}
-
-private extension View {
-    func modelCardTitle() -> some View {
-        font(DS.Font.bodyStrong).foregroundStyle(DS.Color.primaryText).fixedSize(horizontal: false, vertical: true)
-    }
-
-    func modelCardLine() -> some View {
-        font(DS.Font.secondary).foregroundStyle(DS.Color.secondaryText).fixedSize(horizontal: false, vertical: true)
+        .fixedSize()
     }
 }

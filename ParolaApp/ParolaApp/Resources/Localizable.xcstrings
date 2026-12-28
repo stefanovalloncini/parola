@@ -667,6 +667,34 @@
         }
       }
     },
+    "Show the recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l'enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la registrazione"
+          }
+        }
+      }
+    },
     "So Far": {
       "extractionState": "manual",
       "localizations": {
@@ -808,6 +836,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la trascrizione più recente si eliminano: %@."
+          }
+        }
+      }
+    },
+    "The recording is saved. Parola quit before its text was done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist gesichert. Parola wurde beendet, bevor der Text fertig war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está guardada. Parola se cerró antes de terminar el texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est sauvegardé. Parola s'est fermée avant la fin du texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è salvata. Parola si è chiusa prima di finire il testo."
+          }
+        }
+      }
+    },
+    "The recording is saved. You can leave this page while its text is written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist gesichert. Du kannst diese Seite verlassen, während der Text geschrieben wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está guardada. Puedes salir de esta página mientras se escribe el texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est sauvegardé. Vous pouvez quitter cette page pendant que le texte s'écrit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è salvata. Puoi lasciare questa pagina mentre il testo viene scritto."
           }
         }
       }
@@ -86130,35 +86214,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "questo file"
-          }
-        }
-      }
-    },
-    "this recording": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "diese Aufnahme"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "esta grabación"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "cet enregistrement"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "questa registrazione"
           }
         }
       }

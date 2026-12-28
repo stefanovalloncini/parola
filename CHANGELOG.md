@@ -5,6 +5,9 @@
 - Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
 - Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.
+- While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
+- The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
+- If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 
 ### iPhone and iPad
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
