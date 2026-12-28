@@ -237,7 +237,7 @@ struct RootView: View {
         NavigationStack {
             libraryColumn(isSidebar: false)
                 .navigationDestination(item: $selectedEntry) { id in
-                    TranscriptDetailView(entryID: id)
+                    TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                         .id(id)
                         .zoomTransition(sourceID: id, in: zoomNamespace, enabled: !reduceMotion)
                 }

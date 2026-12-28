@@ -3,10 +3,10 @@ import ParolaCore
 
 struct TranscriptDetailView: View {
     let entryID: LibraryEntry.ID
-    var onClosed: () -> Void = {}
+    /// Closes the page. Its own `dismiss` is a new one after every redraw, so a page this large that read it would redraw without end.
+    let onClosed: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var loaded: LoadedEntry?
@@ -432,7 +432,6 @@ struct TranscriptDetailView: View {
             Button("Delete", role: .destructive) {
                 model.deleteEntry(entryID)
                 onClosed()
-                dismiss()
             }
             Button("Cancel", role: .cancel) {}
         }
