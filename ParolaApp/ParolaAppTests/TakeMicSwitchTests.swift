@@ -58,7 +58,7 @@ struct TakeMicSwitchTests {
         model.takeInputNameLookup = { uid in uid == "usb" ? Self.usb.name : Self.builtIn.name }
         try FileManager.default.createDirectory(at: model.inflightRecordingsURL, withIntermediateDirectories: true)
         let capture = SwitchingCapture(file: try makeTakeWAV(label, in: model.inflightRecordingsURL, prefix: "parola-mic"), outcomes: outcomes)
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.takeCaptureOverride = { _ in capture }
         model.startRecording(source: .microphone)
         let up = await waitUntil { model.recording?.state == .recording && model.liveSource != nil && model.recording?.device != nil }

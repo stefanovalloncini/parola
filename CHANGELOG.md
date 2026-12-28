@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+- Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
+- Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.
 
 ### iPhone and iPad
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
+- Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. Settings has Show the words while you record, and says what it costs.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
 
 ## 1.2.0 — 2026-12-28

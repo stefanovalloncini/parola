@@ -664,7 +664,7 @@ extension TranscriberMockSuites {
         func unsavedNotesComeBack() async throws {
             let library = makeTempLibraryURL("unsaved-notes")
             let model = makeRecordingModel("unsaved-notes", library: library)
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.takeCaptureOverride = { _ in VanishedFileCapture() }
             model.beforeLandingSave = { throw CocoaError(.fileWriteOutOfSpace) }
             model.startRecording(source: .microphone)

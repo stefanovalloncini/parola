@@ -35,7 +35,7 @@ extension TranscriberMockSuites {
                 )
                 MockStreamingTranscriberRegistry.shared.install(MockTranscriberResponse(segments: Self.heard, log: liveLog))
                 let model = makeRecordingModel("audio-only")
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingStopAction = .saveAudioOnly
                 try await startTake(model, audio: audio)
@@ -68,7 +68,7 @@ extension TranscriberMockSuites {
                     engineID: nil, response: MockTranscriberResponse(segments: Self.heard)
                 )
                 let model = makeRecordingModel("default-stop")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 try await startTake(model, audio: audio)
                 #expect(model.recording?.savesAudioOnly == false)
 
@@ -91,14 +91,14 @@ extension TranscriberMockSuites {
                     engineID: nil, response: MockTranscriberResponse(segments: Self.heard)
                 )
                 let started = makeRecordingModel("intent-start")
-                started.settings.useStreaming = false
+                started.settings.recordingLiveText = false
                 started.settings.recordingStopAction = .saveAudioOnly
                 try await startTake(started, audio: audio, wantsTranscript: true)
                 #expect(started.recording?.savesAudioOnly == false)
                 #expect(try await started.stopRecordingFromIntent() == "words from the model")
 
                 let stopped = makeRecordingModel("intent-stop")
-                stopped.settings.useStreaming = false
+                stopped.settings.recordingLiveText = false
                 stopped.settings.recordingStopAction = .saveAudioOnly
                 try await startTake(stopped, audio: other)
                 #expect(stopped.recording?.savesAudioOnly == true)

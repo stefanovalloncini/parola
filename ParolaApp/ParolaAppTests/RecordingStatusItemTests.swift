@@ -586,7 +586,7 @@ struct RecordingSurfaceTests {
         let audio = try tempWAV("count-in-front")
         defer { try? FileManager.default.removeItem(at: audio) }
         let model = makeRecordingModel("count-in-front")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.takeCaptureOverride = { _ in StubSource(url: audio) }
         model.settings.recordingCountInSeconds = 3
         defer { model.cancelCurrentWork() }
@@ -607,7 +607,7 @@ struct RecordingSurfaceTests {
         let audio = try tempWAV("tick-arming")
         defer { try? FileManager.default.removeItem(at: audio) }
         let model = makeRecordingModel("tick-arming")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         await model.pinModel("openai_whisper-tiny")
         model.takeCaptureOverride = { _ in StubSource(url: audio) }
         defer { await model.discardTake() }

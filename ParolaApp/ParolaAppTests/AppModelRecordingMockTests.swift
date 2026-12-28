@@ -17,7 +17,7 @@ extension TranscriberMockSuites {
         func streamingWhenNoMock() async {
             await MockAudioSourceRegistry.shared.clear()
             let model = makeModel()
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("openai_whisper-tiny")
 
             #expect(await model.shouldUseStreamingMic())
@@ -29,7 +29,7 @@ extension TranscriberMockSuites {
             await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
             let model = makeModel()
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
 
             #expect(await model.shouldUseStreamingMic() == false)
             await MockAudioSourceRegistry.shared.clear()
@@ -41,7 +41,7 @@ extension TranscriberMockSuites {
             await MockAudioSourceRegistry.shared.install(kind: nil, fixtureURL: fixture)
 
             let model = makeModel()
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
 
             #expect(await model.shouldUseStreamingMic() == false)
             await MockAudioSourceRegistry.shared.clear()
@@ -62,7 +62,7 @@ extension TranscriberMockSuites {
         func captureWhenEngineCannotStream() async {
             await MockAudioSourceRegistry.shared.clear()
             let model = makeModel()
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("nvidia_parakeet-tdt-0.6b-v2")
 
             #expect(await model.shouldUseStreamingMic() == false)
@@ -72,7 +72,7 @@ extension TranscriberMockSuites {
         func captureWhenStreamingOff() async {
             await MockAudioSourceRegistry.shared.clear()
             let model = makeModel()
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
 
             #expect(await model.shouldUseStreamingMic() == false)
         }
@@ -97,7 +97,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.audioSource) {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
 
@@ -116,7 +116,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared([.audioSource, .streaming]) {
                 MockStreamingTranscriberRegistry.shared.install(MockTranscriberResponse(partials: ["hello"], delayMs: 5_000))
                 let model = makeRecordingModel()
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }

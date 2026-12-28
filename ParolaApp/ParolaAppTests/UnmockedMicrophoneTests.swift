@@ -12,7 +12,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared([.audioSource, .streaming]) {
                 await MockAudioSourceRegistry.shared.clear()
                 let model = makeRecordingModel("unmocked-microphone")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
 
                 model.startRecording(source: .microphone)
 
@@ -46,7 +46,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.clear()
                 for on in [false, true] {
                     let model = makeRecordingModel("whole-mac-switch")
-                    model.settings.useStreaming = false
+                    model.settings.recordingLiveText = false
                     if on { model.defaults.set(true, forKey: WholeMacTap.enabledKey) }
                     var asked = 0
                     model.takeTapConsentOverride = {

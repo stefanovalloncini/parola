@@ -29,7 +29,7 @@ extension TranscriberMockSuites {
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
                 model.cardMetadataOperation = { _ in nil }
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 await waitUntil { model.activeTake?.captureRequested == true }
@@ -75,7 +75,7 @@ extension TranscriberMockSuites {
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
                 model.cardMetadataOperation = { _ in nil }
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 await waitUntil { model.activeTake?.captureRequested == true }
@@ -125,7 +125,7 @@ extension TranscriberMockSuites {
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
                 model.cardMetadataOperation = { _ in nil }
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 await waitUntil { model.activeTake?.captureRequested == true }
@@ -170,7 +170,7 @@ extension TranscriberMockSuites {
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
                 model.cardMetadataOperation = { _ in nil }
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 await waitUntil { model.activeTake?.captureRequested == true }

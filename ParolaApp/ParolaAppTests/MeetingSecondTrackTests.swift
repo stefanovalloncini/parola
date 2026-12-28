@@ -202,7 +202,7 @@ extension TranscriberMockSuites {
         ) async throws {
             // The launch's model scan swaps a model that isn't installed for the default, which needn't be Whisper.
             await model.awaitModelListRefresh()
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.selectedModel = "openai_whisper-tiny"
             model.takeCaptureOverride = { _ in capture ?? mac }
             model.micTrackCaptureOverride = micOverride ?? { mic }
@@ -953,7 +953,7 @@ extension TranscriberMockSuites {
                 let files = try meetingFiles(model)
                 let mac = ScriptedTrack(file: files.mac)
                 await model.awaitModelListRefresh()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.selectedModel = "openai_whisper-tiny"
                 model.settings.meetingRecordsMicrophone = false
                 model.takeCaptureOverride = { _ in mac }
@@ -1296,7 +1296,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.clear()
                 let model = makeModel()
                 let files = try meetingFiles(model)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.takeCaptureOverride = { _ in ScriptedTrack(file: files.mac) }
                 model.pendingRecordingCategory = .meeting
                 model.startRecording(source: .systemAudio)
@@ -1959,7 +1959,7 @@ extension TranscriberMockSuites {
                 let files = try meetingFiles(model)
                 let mac = ScriptedTrack(file: files.mac, holdsInFlightRead: true)
                 let mic = ScriptedTrack(file: files.mic)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.takeCaptureOverride = { _ in mac }
                 model.micTrackCaptureOverride = { mic }
                 model.pendingRecordingCategory = .meeting
@@ -2823,7 +2823,7 @@ extension TranscriberMockSuites.MeetingSecondTrackTests {
             let files = try meetingFiles(model)
             let tap = ScriptedAppTap(track: ScriptedTrack(file: files.mac))
             await model.awaitModelListRefresh()
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.selectedModel = "openai_whisper-tiny"
             model.settings.meetingRecordsMicrophone = false
             model.takeCaptureOverride = { _ in tap }
@@ -2925,7 +2925,7 @@ extension TranscriberMockSuites.MeetingSecondTrackTests {
             let files = try meetingFiles(model)
             let tap = ScriptedAppTap(track: ScriptedTrack(file: files.mac, holdsStart: true))
             await model.awaitModelListRefresh()
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.selectedModel = "openai_whisper-tiny"
             model.takeCaptureOverride = { _ in tap }
             model.pendingRecordingCategory = .meeting

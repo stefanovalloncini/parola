@@ -20,6 +20,7 @@ enum UITestHarness {
         defaults.removePersistentDomain(forName: suite)
         defaults.set(ProcessInfo.processInfo.environment["PAROLA_UITEST_ONBOARDING"] == nil, forKey: "onboardingComplete")
         defaults.set(false, forKey: "offerCrashReports")
+        defaults.set(ProcessInfo.processInfo.environment["PAROLA_UITEST_TEXT_AFTER_STOP"] == nil, forKey: "showsLiveText")
         defaults.set(false, forKey: "generateCardMetadata")
         if let modelID = ProcessInfo.processInfo.environment["PAROLA_UITEST_MODEL"] {
             defaults.set(modelID, forKey: "selectedModel")
@@ -32,6 +33,10 @@ enum UITestHarness {
         let audio = root.appending(path: "audio", directoryHint: .isDirectory)
         model.coordinator.makeStreamingSession = { ScriptedTake(audioFolder: audio) }
         model.coordinator.requestMicrophonePermission = { true }
+        model.coordinator.transcribeFile = { url, _, _ in
+            try await Task.sleep(for: .seconds(4))
+            return Transcript(segments: [segment(id: 0, start: 0, text: ScriptedTake.line, speaker: nil)], language: "en", modelName: "uitest", sourceURL: url)
+        }
         model.coordinator.audioSession = SilentAudioSession()
         model.dictation.makeStreamingSession = { ScriptedTake(audioFolder: audio) }
         model.dictation.requestMicrophonePermission = { true }
@@ -131,7 +136,7 @@ private struct IdleKeepAlive: DictationKeepAlive {
     func stop() {}
 }
 
-/// Hears one line a moment after it starts and saves it, with silent audio, when stopped.
+/// Hears one line a moment after it starts, if it may have a model, and saves it with silent audio when stopped.
 private final class ScriptedTake: StreamingTranscriber {
     static let line = "Testing the recorder from the smoke test."
 
@@ -139,12 +144,14 @@ private final class ScriptedTake: StreamingTranscriber {
         var continuation: AsyncStream<StreamingEvent>.Continuation?
         var feeder: Task<Void, Never>?
         var isPaused = false
+        var hasModel = true
     }
 
     private let meter = LevelMeter()
     let backlog = LiveBacklog()
     private let audioFolder: URL
     private let state = OSAllocatedUnfairLock(initialState: State())
+    private let mayFetchModel = OSAllocatedUnfairLock<(@Sendable () async -> Bool)?>(initialState: nil)
 
     init(audioFolder: URL) {
         self.audioFolder = audioFolder
@@ -158,6 +165,7 @@ private final class ScriptedTake: StreamingTranscriber {
         downloadProgress: (@Sendable (Double) -> Void)?
     ) async throws -> AsyncStream<StreamingEvent> {
         let (stream, continuation) = AsyncStream.makeStream(of: StreamingEvent.self)
+        let hasModel = await mayFetchModel.withLock { $0 }?() ?? true
         let feeder = Task { [meter, backlog, state] in
             var ticks = 0
             while !Task.isCancelled {
@@ -165,14 +173,16 @@ private final class ScriptedTake: StreamingTranscriber {
                     meter.record(0.2 + Float(ticks % 5) * 0.1)
                     backlog.heard(1_600)
                 }
-                if ticks == 5 { continuation.yield(.confirmed(UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil))) }
+                if ticks == 5, hasModel { continuation.yield(.confirmed(UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil))) }
                 ticks += 1
                 try? await Task.sleep(for: .milliseconds(100))
             }
         }
-        state.withLock { $0 = State(continuation: continuation, feeder: feeder) }
+        state.withLock { $0 = State(continuation: continuation, feeder: feeder, hasModel: hasModel) }
         return stream
     }
+
+    func askBeforeModel(_ mayFetch: @escaping @Sendable () async -> Bool) async { mayFetchModel.withLock { $0 = mayFetch } }
 
     func setPaused(_ paused: Bool) async {
         state.withLock { $0.isPaused = paused }
@@ -180,9 +190,10 @@ private final class ScriptedTake: StreamingTranscriber {
 
     func stop() async {
         let audio = try? UITestHarness.silentWAV(seconds: 3, named: "parola-recording-\(UUID().uuidString).wav", in: audioFolder)
+        let hasModel = state.withLock { $0.hasModel }
         let transcript = Transcript(
-            segments: [UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil)],
-            language: "en", modelName: "uitest", sourceURL: audio, durationSeconds: 3
+            segments: hasModel ? [UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil)] : [],
+            language: "en", modelName: hasModel ? "uitest" : "", sourceURL: audio, durationSeconds: 3
         )
         end(with: transcript)
     }

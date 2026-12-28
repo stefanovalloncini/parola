@@ -280,7 +280,7 @@ extension TranscriberMockSuites {
                 #expect(refused, "no take is metering yet")
 
                 MockStreamingTranscriberRegistry.shared.install(MockTranscriberResponse(partials: ["Quick note"], delayMs: 60_000))
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 let metering = await waitUntil { model.recordingLevelMeter != nil }
@@ -311,7 +311,7 @@ extension TranscriberMockSuites {
                 _ = try await install.handler(
                     try install.validate(AutomationArgs(["response": response, "holdStart": .bool(true)])), context
                 )
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
 
                 model.startRecording(source: .microphone)

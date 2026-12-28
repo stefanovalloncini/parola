@@ -89,7 +89,7 @@ func startFixtureTake(_ model: AppModel, copyingFixture: Bool = false, seconds: 
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let fixture = try makeTakeWAV("fixture", seconds: seconds, in: folder, prefix: copyingFixture ? "parola-mic" : "parola-test")
     await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-    model.settings.useStreaming = false
+    model.settings.recordingLiveText = false
     model.startRecording(source: .microphone)
     let capturing = await waitUntil { model.recording?.state == .recording && model.recording?.audioURL != nil }
     guard capturing else { throw FixtureTakeDidNotStart() }
@@ -117,7 +117,7 @@ func armMeteredTake(_ model: AppModel, source: AppModel.RecordSource = .micropho
     let prefix = source == .microphone ? "parola-mic" : "parola-system"
     let file = try makeTakeWAV("metered", seconds: seconds, in: model.inflightRecordingsURL, prefix: prefix)
     let capture = DeletingCapture(file: file)
-    model.settings.useStreaming = false
+    model.settings.recordingLiveText = false
     model.takeCaptureOverride = { _ in capture }
     model.startRecording(source: source)
     return file
@@ -153,7 +153,7 @@ func installMockTranscriber(
 /// A mic take that has been capturing for `seconds`, stopped now: `audio` is its file, which transcribes on the batch path.
 @MainActor
 func recordAndStop(_ model: AppModel, audio: URL, seconds: Double) {
-    model.settings.useStreaming = false
+    model.settings.recordingLiveText = false
     model.installTestTake(source: .microphone, liveSource: StubSource(url: audio), startedAt: Date(timeIntervalSinceNow: -seconds))
     model.stopRecordingAndTranscribe()
 }

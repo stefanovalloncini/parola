@@ -30,7 +30,7 @@ extension TranscriberMockSuites {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let fixture = try makeTakeWAV("signal", in: folder, prefix: "parola-test")
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let center = NotificationCenter()
                 let token = AppDelegate.observeStartRecording(for: model, on: center)
                 defer { center.removeObserver(token) }
@@ -56,7 +56,7 @@ extension TranscriberMockSuites {
                 await installMockTranscriber(segments: [(0, 1, "the last take")], gate: engine)
                 let model = makeRecordingModel("start-taken-back")
                 await model.pinModel("openai_whisper-tiny")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let gate = FetchGate()
                 model.installTestTake(source: .microphone, liveSource: HeldSource(url: audio, gate: gate))
                 let last = model.recording?.takeID
@@ -91,7 +91,7 @@ extension TranscriberMockSuites {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let fixture = try makeTakeWAV("next-take", in: folder, prefix: "parola-test")
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let gate = FetchGate()
                 model.installTestTake(source: .microphone, liveSource: HeldSource(url: audio, gate: gate))
                 let last = model.recording?.takeID

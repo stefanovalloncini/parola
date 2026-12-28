@@ -12,7 +12,7 @@ struct TakeWriteFailureTests {
     ])
     func writeFailureStopsTheTake(reason: String) async throws {
         let model = makeRecordingModel("write-failure")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         try FileManager.default.createDirectory(at: model.inflightRecordingsURL, withIntermediateDirectories: true)
         let file = try makeTakeWAV("write-failure", seconds: 1, in: model.inflightRecordingsURL, prefix: "parola-mic")
         let capture = WriteFailingCapture(file: file)
@@ -39,7 +39,7 @@ extension TranscriberMockSuites {
                 segments: [TranscriptSegmentSeed(start: 0, end: 1, text: "said before the disk went away")],
                 partials: ["said"], delayMs: 200, recordedAudio: audio, writeFailure: writeFailure
             ))
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("openai_whisper-tiny")
             model.startRecording(source: .microphone)
         }

@@ -48,6 +48,15 @@ struct MicrophonePane: View {
                 )
                 .help("A recording started from Apple Shortcuts or a connected program is always transcribed.")
                 .axLeaf("Microphone.Toggle.TranscribeRecordings")
+                if settings.recordingStopAction == .transcribe {
+                    SettingToggle(
+                        "Show the words while you record",
+                        description: "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.",
+                        isOn: $settings.recordingLiveText
+                    )
+                    .axLeaf("Microphone.Toggle.LiveText")
+                    .help("Works with Whisper and Parakeet models. The others write the text only after you stop.")
+                }
                 SettingRow("Countdown",
                            description: "Counts down in Parola's window before recording starts. Esc cancels.") {
                     Picker("", selection: $settings.recordingCountInSeconds) {

@@ -108,7 +108,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 3
 
                 model.startRecording(source: .microphone)
@@ -126,7 +126,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 3
                 model.mainWindowPresenceOverride = .hidden
 
@@ -144,7 +144,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 0
 
                 model.startRecording(source: .microphone)
@@ -161,7 +161,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = -5
 
                 model.startRecording(source: .microphone)
@@ -205,7 +205,7 @@ extension TranscriberMockSuites {
                 let appleSpeech = ModelCatalog.all.first { $0.engineID == .appleSpeech }
                 let apple = try #require(appleSpeech)
                 let model = makeRecordingModel(clock: ImmediateClock())
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 // Apple Speech reads as installed without a download, so the mock catches the transcription.
                 model.settings.selectedModel = apple.id
                 model.settings.recordingCountInSeconds = 0
@@ -229,7 +229,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel(clock: ImmediateClock())
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 0
                 model.settings.recordingMaxMinutes = 0
 
@@ -272,7 +272,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
 
@@ -297,7 +297,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
 
@@ -322,7 +322,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
 
@@ -345,7 +345,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeRecordingModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
 
@@ -375,7 +375,7 @@ extension TranscriberMockSuites {
             defer { MockStreamingTranscriberRegistry.shared.clear() }
 
             let model = makeRecordingModel()
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("openai_whisper-tiny")
             model.settings.recordingCountInSeconds = 0
             #expect(await model.shouldUseStreamingMic(), "this test only covers the streaming branch")
@@ -414,7 +414,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.clear()
                 MockStreamingTranscriberRegistry.shared.install(MockTranscriberResponse(partials: ["ciao"]))
                 let model = makeRecordingModel()
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 0
 
@@ -434,7 +434,7 @@ extension TranscriberMockSuites {
                 let appleSpeech = ModelCatalog.all.first { $0.engineID == .appleSpeech }
                 let apple = try #require(appleSpeech)
                 let model = makeRecordingModel()
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 model.settings.selectedModel = apple.id
                 model.settings.recordingCountInSeconds = 0
 

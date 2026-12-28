@@ -349,6 +349,34 @@
         }
       }
     },
+    "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschaltet nimmt Parola nur auf und schreibt den Text nach dem Stoppen. Eingeschaltet arbeitet das Modell während der Aufnahme. Das braucht mehr Strom und Speicher, und wenn das Modell Parola abstürzen lässt, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está desactivado, Parola solo graba y escribe el texto cuando paras. Si está activado, el modelo trabaja durante la grabación. Gasta más energía y memoria y, si el modelo hace que Parola se cierre, la grabación termina ahí. Lo grabado hasta entonces se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé, Parola ne fait qu'enregistrer et écrit le texte après l'arrêt. Activé, le modèle travaille pendant l'enregistrement. Cela consomme plus d'énergie et de mémoire, et si le modèle fait quitter Parola, l'enregistrement s'arrête là. Ce qui a été enregistré jusque-là est conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
     "Saved audio": {
       "extractionState": "manual",
       "localizations": {
@@ -784,6 +812,34 @@
         }
       }
     },
+    "The text is ready sooner when you stop. Off, Parola transcribes once you are done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text ist schneller fertig, wenn du aufhörst. Ausgeschaltet transkribiert Parola erst, wenn du fertig bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El texto está listo antes cuando paras. Si está desactivado, Parola transcribe cuando terminas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le texte est prêt plus tôt quand vous arrêtez. Désactivé, Parola transcrit une fois que vous avez fini."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando ti fermi, il testo è pronto prima. Se è disattivato, Parola trascrive quando hai finito."
+          }
+        }
+      }
+    },
     "Tomorrow, %@": {
       "extractionState": "manual",
       "localizations": {
@@ -809,6 +865,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Domani, %@"
+          }
+        }
+      }
+    },
+    "Transcribe while you speak": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon beim Sprechen transkribieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribir mientras hablas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcrire pendant que vous parlez"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrivi mentre parli"
           }
         }
       }
@@ -1302,6 +1386,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quello che trascrive un programma collegato o il comando parola viene salvato anche qui, con una copia dell'audio."
+          }
+        }
+      }
+    },
+    "What is said, and by whom, as it happens. Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was gesagt wird und von wem, während es passiert. Ausgeschaltet nimmt Parola nur auf und schreibt den Text nach dem Stoppen. Eingeschaltet arbeitet das Modell während der Aufnahme. Das braucht mehr Strom und Speicher, und wenn das Modell Parola abstürzen lässt, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que se dice y quién lo dice, en el momento. Si está desactivado, Parola solo graba y escribe el texto cuando paras. Si está activado, el modelo trabaja durante la grabación. Gasta más energía y memoria y, si el modelo hace que Parola se cierre, la grabación termina ahí. Lo grabado hasta entonces se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qui se dit, et par qui, au fur et à mesure. Désactivé, Parola ne fait qu'enregistrer et écrit le texte après l'arrêt. Activé, le modèle travaille pendant l'enregistrement. Cela consomme plus d'énergie et de mémoire, et si le modèle fait quitter Parola, l'enregistrement s'arrête là. Ce qui a été enregistré jusque-là est conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa viene detto e da chi, mentre succede. Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
           }
         }
       }
@@ -3894,6 +4006,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chi parla quando"
+          }
+        }
+      }
+    },
+    "Works with Whisper and Parakeet models.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert mit Whisper- und Parakeet-Modellen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona con los modelos Whisper y Parakeet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne avec les modèles Whisper et Parakeet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funziona con i modelli Whisper e Parakeet."
+          }
+        }
+      }
+    },
+    "Works with Whisper and Parakeet models. The others write the text only after you stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funktioniert mit Whisper- und Parakeet-Modellen. Die anderen schreiben den Text erst nach dem Stoppen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funciona con los modelos Whisper y Parakeet. Los demás escriben el texto solo cuando paras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonctionne avec les modèles Whisper et Parakeet. Les autres n'écrivent le texte qu'après l'arrêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Funziona con i modelli Whisper e Parakeet. Gli altri scrivono il testo solo dopo che ti fermi."
           }
         }
       }
@@ -67883,35 +68051,6 @@
         }
       }
     },
-    "With Parakeet, the full transcript follows when you stop. Other models write it only when you stop.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit Parakeet folgt das vollständige Transkript nach dem Stoppen. Andere Modelle schreiben es erst nach dem Stoppen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con Parakeet, la transcripción completa llega al detener la grabación. Los demás modelos la escriben solo al detenerla."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec Parakeet, la transcription complète arrive à l'arrêt. Les autres modèles ne l'écrivent qu'à l'arrêt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con Parakeet la trascrizione completa arriva quando ti fermi. Gli altri modelli la scrivono solo allora."
-          }
-        }
-      }
-    },
     "Show the words while you record": {
       "extractionState": "manual",
       "localizations": {
@@ -97096,35 +97235,6 @@
         }
       }
     },
-    "With a Whisper or Parakeet model, text appears as you speak. Off, Parola records first and transcribes afterward.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit einem Whisper- oder Parakeet-Modell erscheint der Text beim Sprechen. Wenn aus, nimmt Parola zuerst auf und transkribiert danach."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con un modelo Whisper o Parakeet, el texto aparece mientras hablas. Si está desactivado, Parola graba primero y transcribe después."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Avec un modèle Whisper ou Parakeet, le texte s'affiche pendant que vous parlez. Désactivé, Parola enregistre d'abord et transcrit ensuite."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Con un modello Whisper o Parakeet il testo compare mentre parli. Se disattivato, Parola prima registra e poi trascrive."
-          }
-        }
-      }
-    },
     "Unavailable. Click to locate it.": {
       "extractionState": "manual",
       "localizations": {
@@ -100018,35 +100128,6 @@
         }
       }
     },
-    "What is said, and by whom, as it happens. The full transcript replaces it when you stop.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Was gesagt wird und von wem, noch während der Aufnahme. Nach dem Stoppen ersetzt es das vollständige Transkript."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo que se dice, y quién lo dice, al momento. Al detener la grabación lo sustituye la transcripción completa."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce qui est dit, et par qui, au fur et à mesure. À l'arrêt, la transcription complète le remplace."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cosa viene detto, e da chi, mentre succede. Quando ti fermi, la trascrizione completa la sostituisce."
-          }
-        }
-      }
-    },
     "Live text model": {
       "extractionState": "manual",
       "localizations": {
@@ -102860,35 +102941,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una registrazione avviata da Comandi rapidi o da un programma collegato viene sempre trascritta."
-          }
-        }
-      }
-    },
-    "Recordings ignore this while they save the audio only.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahmen ignorieren das, solange sie nur Audio sichern."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las grabaciones lo ignoran mientras solo guardan el audio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les enregistrements l'ignorent tant qu'ils n'enregistrent que l'audio."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le registrazioni lo ignorano finché salvano solo l'audio."
           }
         }
       }

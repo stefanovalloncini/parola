@@ -102,7 +102,7 @@ struct CalendarMeetingTitleTests {
 
     func meetingModel(_ label: String, calendar: FakeCalendar, on: Bool = true) throws -> AppModel {
         let model = makeRecordingModel("calendar-title-\(label)")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.settings.meetingRecordsMicrophone = false
         model.settings.meetingLiveTranscript = false
         model.calendarMeetings.calendar = calendar

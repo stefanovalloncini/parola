@@ -352,7 +352,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "the Mac side")])
                 let model = makeRecordingModel("out-of-sight-on-its-own")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let pill = RecordingPill(makesPanel: false, appIsActive: { false })
                 pill.bind(model, appActive: false)
                 let item = RecordingStatusItem(statusBar: nil, appIsActive: { false })
@@ -399,7 +399,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "the Mac side")])
                 let model = makeRecordingModel("out-of-sight-on-its-own-front")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let item = RecordingStatusItem(statusBar: nil, appIsActive: { true })
                 item.bind(model)
                 let bounces = Calls()
@@ -433,7 +433,7 @@ extension TranscriberMockSuites {
                     failure: MockTranscriberFailure(code: .transcriptionFailed, message: "The microphone stopped.")
                 ))
                 let model = makeRecordingModel("out-of-sight-live")
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 let pill = RecordingPill(makesPanel: false, appIsActive: { false })
                 pill.bind(model, appActive: false)
@@ -679,7 +679,7 @@ extension TranscriberMockSuites {
                     gate: gate
                 ))
                 let model = makeRecordingModel("later-failure-\(stop.rawValue)-\(failure.rawValue)")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let front = Front()
                 let pill = RecordingPill(makesPanel: false, appIsActive: { front.active })
                 pill.bind(model, appActive: true)
@@ -736,7 +736,7 @@ extension TranscriberMockSuites {
             defer { try? FileManager.default.removeItem(at: audio) }
             try await withMocksCleared(.transcriber) {
                 let model = makeRecordingModel("later-failure-seen-between")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let front = Front()
                 front.active = false
                 let bounces = Calls()
@@ -767,7 +767,7 @@ extension TranscriberMockSuites {
             defer { try? FileManager.default.removeItem(at: audio) }
             try await withMocksCleared(.transcriber) {
                 let model = makeRecordingModel("later-failure-unseen")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let bounces = Calls()
                 let badge = DockBadge(show: { _ in }, appIsActive: { false }, requestAttention: { bounces.count += 1 })
                 badge.bind(model)
@@ -803,7 +803,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "the Mac side")])
                 let model = makeRecordingModel("covered-notice")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let unfoldable = unfoldableNotice()
                 model.exportNotice = unfoldable
                 model.installTestTake(source: .systemAudio, liveSource: StubSource(url: audio), startedAt: Date(timeIntervalSinceNow: -1))
@@ -914,7 +914,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "the Mac side")])
                 let model = makeRecordingModel("covered-notice-not")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.installTestTake(source: .systemAudio, liveSource: StubSource(url: audio), startedAt: Date(timeIntervalSinceNow: -1))
                 let take = try #require(model.recording?.takeID)
                 model.exportNotice = ExportNotice(message: "Finish the recording first.", failures: [], folder: nil, tone: .info)

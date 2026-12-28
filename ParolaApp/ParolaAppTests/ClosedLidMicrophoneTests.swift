@@ -64,7 +64,7 @@ extension TranscriberMockSuites {
         func micTakeWarns() async throws {
             try await withMocksCleared(.audioSource) {
                 let model = makeRecordingModel("closed-lid-take")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let audio = try makeTakeWAV("closed-lid-take")
                 defer { try? FileManager.default.removeItem(at: audio) }
                 model.takeCaptureOverride = { _ in StubSource(url: audio) }
@@ -86,7 +86,7 @@ extension TranscriberMockSuites {
         func openLidSaysNothing() async throws {
             try await withMocksCleared(.audioSource) {
                 let model = makeRecordingModel("open-lid-take")
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let audio = try makeTakeWAV("open-lid-take")
                 defer { try? FileManager.default.removeItem(at: audio) }
                 model.takeCaptureOverride = { _ in StubSource(url: audio) }

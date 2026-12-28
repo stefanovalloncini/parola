@@ -93,7 +93,7 @@ extension TranscriberMockSuites {
     @Suite("Take controls", .serialized)
     struct TakeControlsTests {
         private func startScriptedTake(_ model: AppModel, _ capture: ScriptedCapture) async throws {
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.takeCaptureOverride = { _ in capture }
             model.startRecording(source: .microphone)
             let up = await waitUntil { model.liveSource != nil }
@@ -105,7 +105,7 @@ extension TranscriberMockSuites {
 
         private func startLiveTake(_ model: AppModel, _ response: MockTranscriberResponse) async {
             MockStreamingTranscriberRegistry.shared.install(response)
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("openai_whisper-tiny")
             model.startRecording(source: .microphone)
         }

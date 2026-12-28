@@ -259,8 +259,12 @@ extension AppModel {
                 folder: folder, library: library,
                 isInUse: { await coordinator.isWritingTake($0) },
                 finish: { await coordinator.postProcessed($0) },
-                landed: { await takeCompression.add($0) }
+                landed: { id in
+                    await takeCompression.add(id)
+                    await coordinator.waitsForText(id)
+                }
             )
+            coordinator.transcribeWaitingTakes()
             takeCompression.run()
             if outcome.deleted > 0 {
                 ParolaLog.notice(.appRecovery, "stale in-flight takes deleted", [.count: .int(outcome.deleted)])

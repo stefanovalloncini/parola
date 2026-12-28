@@ -32,12 +32,12 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Record** your microphone, everything the Mac plays, or a single app. [Record a meeting](record-a-meeting.md)
 - **Calls.** Parola asks to record when a call starts in Zoom, Teams, FaceTime, Slack or a browser. It can also start and stop by itself.
 - **Nobody joins the call.** Parola records what your Mac plays and your microphone beside it.
-- **Live text** while people speak, then a full transcription at the end.
+- **Audio first**: a recording is saved as it comes in, and the text is written when you stop. Live text while people speak is a switch.
 - **Only the audio**, if you like: record now and transcribe when you want the text.
 - **Notes with times.** Write as you record. A click on a note's time plays that moment.
 - **Marks.** Flag a moment, with a label such as Decision or Question.
 - **Pause, mute and change the microphone** without ending the recording.
-- **Catch Me Up** sums up a meeting that is still running.
+- **Catch Me Up** sums up a meeting that is still running, if live text is on.
 - **Calendar.** See your next meetings, join and record with one button, and take titles and names from the event.
 - **A line for the call's chat** that tells the others you're recording.
 - **Warnings** when a microphone or the call sends no sound, or the disk is almost full.
@@ -139,12 +139,13 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 
 The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/app/id6852021587). [What it does and doesn't do](iphone-and-ipad.md)
 
-- **Record with the screen locked.** The Lock Screen shows the time and the last line heard.
+- **Record with the screen locked.** The Lock Screen shows the time and buttons to pause and stop.
 - **Start from** the Action Button, Control Center or a widget.
-- **Live text and Live Captions.** Or only the audio, to transcribe when you want.
+- **Audio first**, then the text. Live text while you record is a switch, and so is saving only the audio.
+- **Live Captions** for what you say.
 - **Files** from other apps, through Share.
 - **Notes with times, favorites, labels and search.**
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
-- **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence.
+- **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.
 - **Pocket Mode** keeps the screen dark and ignores touches.

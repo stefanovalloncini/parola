@@ -4,11 +4,13 @@ Get Parola for iPhone and iPad from the [App Store](https://apps.apple.com/app/i
 
 ## Record
 
-Tap the red microphone. The recording goes on when you lock the phone, and the Lock Screen shows the time, the last line it heard, and buttons to pause and stop.
+Tap the red microphone. The recording goes on when you lock the phone, and the Lock Screen shows the time and buttons to pause and stop.
 
-When you stop, Parola reads the whole recording once more and replaces the live words with better ones. For a long recording that takes a few minutes. It leaves a transcript alone that you have changed meanwhile, and skips this in Low Power Mode. You can switch it off with **Improve text after recording** in Settings.
+Parola saves the audio as it comes in and writes the text after you stop. For a long recording that takes a few minutes. If you stop from the Lock Screen, or iOS closes the app before the text is done, Parola goes on with it the next time you open it.
 
-To record without any text, switch off **Transcribe recordings** in Settings. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none while this is off.
+To see the words as they are spoken, switch on **Show the words while you record** in Settings. The model then runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there; what was recorded until then is kept. The live words are quick and rough, so Parola reads the whole recording again after you stop, unless you switch off **Improve text after recording** or the phone is in Low Power Mode. It leaves a transcript alone that you have changed meanwhile.
+
+To record without any text, switch off **Transcribe recordings** in Settings. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none while this is off, and has to wait for it otherwise: iOS gives it half a minute, enough for a short recording. For longer ones, switch on **Show the words while you record**.
 
 **Notes** opens a page to write on while it records. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
@@ -26,7 +28,7 @@ If a transcription is long, keep an eye on the battery: when it's low, iOS may s
 
 Tap a time to play from there. Hold a line to copy it, star it, or name its speaker. The sparkles menu has **Summarize** and the other prompts, and beside it is Chat. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
 
-The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". On the recording page, the sparkles are **Catch Me Up**: a few points on what has been said so far.
+The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
 
 ## What it doesn't do
 

@@ -101,6 +101,12 @@ struct SettingsSheet: View {
                 Text("Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.")
             }
             if settings.transcribesRecordings {
+                Toggle(isOn: $settings.showsLiveText) {
+                    Text("Show the words while you record")
+                    Text("Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there. What was recorded until then is kept.")
+                }
+            }
+            if settings.recordsWithModel {
                 Toggle(isOn: $settings.readsTakesAgain) {
                     Text("Improve text after recording")
                     if ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet {
@@ -114,7 +120,7 @@ struct SettingsSheet: View {
         } header: {
             Text("Transcription")
         } footer: {
-            if !settings.transcribesRecordings {
+            if !settings.recordsWithModel {
                 EmptyView()
             } else if let recordingModel, settings.readsTakesAgain, capabilities.supportedLanguages.allows(settings.language) {
                 Text("\(AppModel.modelLabel(recordingModel)) writes the text while you record. After Stop, this model reads the recording again.")
