@@ -58,7 +58,7 @@ struct IgnoredSegmentsSettings: View {
             if !own.isEmpty { phrases(own, title: "Phrases") }
             if !suggested.isEmpty { phrases(suggested, title: "Suggested") }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .onChange(of: focusedPhrase) { old, _ in
             if old != nil, old == draft?.id { keepDraft() }
         }

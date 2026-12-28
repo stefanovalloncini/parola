@@ -29,7 +29,7 @@ struct SettingsSheet: View {
             appSection
             aboutSection
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
     }
 
     private var recordingsSection: some View {

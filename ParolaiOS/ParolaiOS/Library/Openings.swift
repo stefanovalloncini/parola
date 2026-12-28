@@ -33,6 +33,6 @@ final class Openings {
 
     /// For a page that shows the words anyway.
     static func plainTitle(for entry: LibraryEntry) -> String? {
-        LibraryEntryDisplay.isUnnamed(entry) && !InflightRecovery.isRecovered(entry) ? String(localized: "Recording") : nil
+        LibraryEntryDisplay.isUnnamed(entry) && !InflightRecovery.isRecovered(entry) ? String(localized: "Voice recording") : nil
     }
 }

@@ -29,7 +29,7 @@ struct OpeningsTests {
 
         #expect(openings.title(for: take) == "Buy the bread before eight.")
         #expect(openings.title(for: named) == nil)
-        #expect(openings.title(for: silent) == String(localized: "Recording"), "the date is beside it anyway")
+        #expect(openings.title(for: silent) == String(localized: "Voice recording"), "the date is beside it anyway")
         #expect(openings.title(for: recovered) == nil)
     }
 }

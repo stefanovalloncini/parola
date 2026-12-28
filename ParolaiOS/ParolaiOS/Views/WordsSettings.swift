@@ -72,7 +72,7 @@ struct WordsSettings: View {
                 }
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationDestination(isPresented: $isAdding) {
             WordEditor(rule: RuleList.binding(adding: $added, to: $model.wordRules, isBlank: \.isBlank), isNew: true) {
                 model.wordRules.removeAll { $0.id == added.id }
@@ -243,7 +243,7 @@ private struct WordEditor: View {
             }
         }
         .onAppear { showsOptions = rule.caseSensitive || rule.regex || !rule.wholeWord }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationTitle(isNew ? "New Word" : "Word")
         .navigationBarTitleDisplayMode(.inline)
         .task { if isNew { focused = .heard } }

@@ -54,7 +54,7 @@ struct AutoExportSettings: View {
                 Text("Auto-export writes extra files to Parola’s Exports folder in the Files app when a transcription finishes.")
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationDestination(isPresented: $isAdding) {
             AutoExportRuleEditor(
                 rule: RuleList.binding(adding: $added, to: $model.autoExportRules) { $0.sourceExtensions.isEmpty && $0.presetIDs.isEmpty },
@@ -182,7 +182,7 @@ private struct AutoExportRuleEditor: View {
                 }
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationTitle(isNew ? "New Rule" : "Rule")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
