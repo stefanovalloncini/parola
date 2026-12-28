@@ -184,7 +184,7 @@ struct FavoritesBand: View {
                     .foregroundStyle(DS.Color.secondaryText)
                 Spacer(minLength: DS.Spacing.small)
                 Button("Show All") { model.favoritesOnly = false }
-                    .buttonStyle(.bordered)
+                    .sheetButton()
                     .controlSize(.small)
                     .axLeaf("Favorites.Button.ShowAll")
             }

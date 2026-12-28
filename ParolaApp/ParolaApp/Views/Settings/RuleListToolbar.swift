@@ -75,9 +75,7 @@ struct RuleListToolbar: View {
     var body: some View {
         HStack(spacing: 8) {
             SearchPill(text: $query.search, placeholder: placeholder, leaf: "\(leafPrefix).TextField.Search")
-                .frame(maxWidth: 240)
             RuleEnabledFilterPicker(filter: $query.filter, leaf: "\(leafPrefix).Picker.Filter")
-            Spacer()
             RuleListSortMenu(leaf: "\(leafPrefix).Menu.Sort") {
                 Picker("Sort", selection: $query.sort) {
                     ForEach(RuleListSort.allCases, id: \.self) { option in
@@ -104,7 +102,8 @@ struct RuleListSortMenu<Options: View>: View {
             Image(systemName: "arrow.up.arrow.down")
         }
         .menuStyle(.button)
-        .buttonStyle(.borderless)
+        .buttonStyle(.rowAction)
+        .frame(width: 22)
         .menuIndicator(.hidden)
         .fixedSize()
         .help(title)

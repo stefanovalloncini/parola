@@ -11,6 +11,24 @@ struct DSPillButtonStyle: ButtonStyle {
     enum Size {
         case regular
         case compact
+        /// As tall as the chips of a page's header, to stand in their row.
+        case chip
+
+        var height: CGFloat {
+            switch self {
+            case .regular: 36
+            case .compact: 28
+            case .chip: 22
+            }
+        }
+
+        var padding: CGFloat {
+            switch self {
+            case .regular: DS.Spacing.medium
+            case .compact: DS.Spacing.regular
+            case .chip: 10
+            }
+        }
     }
 
     let kind: Kind
@@ -34,10 +52,10 @@ struct DSPillButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(DS.Font.bodyStrong)
+                .font(size == .chip ? DS.Font.secondary.weight(.medium) : DS.Font.bodyStrong)
                 .foregroundStyle(foreground)
-                .frame(minWidth: size == .regular ? 104 : nil, minHeight: size == .regular ? 36 : 28)
-                .padding(.horizontal, size == .regular ? DS.Spacing.medium : DS.Spacing.regular)
+                .frame(minWidth: size == .regular ? 104 : nil, minHeight: size.height)
+                .padding(.horizontal, size.padding)
                 .background(background(pressed: configuration.isPressed))
                 .clipShape(Capsule())
                 .overlay {
@@ -90,6 +108,21 @@ extension View {
     }
 }
 
+/// What a form gives a button that names no style: the system's bordered one in its own grey. In a key window the accent would wash
+/// its fill away and colour its word, and it is there to say what is on and what comes next.
+struct FormButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(configuration).sheetButton()
+    }
+}
+
+extension View {
+    /// A pop-up menu whose value stays in the system's own ink, for the same reason.
+    func menuPicker() -> some View {
+        pickerStyle(.menu).tint(nil)
+    }
+}
+
 /// A drawn icon chip for a pull-down: `.borderlessButton` hands the label to AppKit, which drops it.
 struct DSIconChipButtonStyle: ButtonStyle {
     var side: CGFloat = 22
@@ -120,12 +153,9 @@ struct DSIconChipButtonStyle: ButtonStyle {
                 .foregroundStyle(DS.Color.secondaryText)
                 .padding(.horizontal, fitsLabel ? DS.Spacing.snug : 0)
                 .frame(width: fitsLabel ? nil : side, height: side)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                        .fill(lit ? DS.Palette.pillFillHover : DS.Color.surfaceElevated)
-                )
+                .background(Capsule(style: .continuous).fill(lit ? DS.Palette.pillFillHover : DS.Color.surfaceElevated))
                 .opacity(DSIconChipButtonStyle.opacity(enabled: isEnabled, pressed: configuration.isPressed))
-                .contentShape(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous))
+                .contentShape(Capsule(style: .continuous))
                 .rowStateAnimation(hovering)
                 .onHover { hovering = $0 }
         }

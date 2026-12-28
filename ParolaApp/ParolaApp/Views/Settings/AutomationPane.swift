@@ -64,7 +64,7 @@ struct AutomationPane: View {
                             ForEach(MCPProgram.allCases) { Text(verbatim: $0.name).tag($0) }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .axLeaf("Automation.Picker.Program")
                     }
                     if let programs {

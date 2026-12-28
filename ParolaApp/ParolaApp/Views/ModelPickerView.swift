@@ -30,7 +30,7 @@ struct ModelPickerView: View {
             }
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .fixedSize()
         .help("Default model. Installed models only.")
         .task { model.refreshModelList() }

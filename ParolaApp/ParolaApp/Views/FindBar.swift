@@ -126,7 +126,7 @@ struct FindBar: View {
             }
 
             Button("Done") { find.close() }
-                .buttonStyle(.bordered)
+                .sheetButton()
                 .controlSize(.small)
                 .keyboardShortcut(.escape, modifiers: [])
                 .help("Close find")
@@ -151,7 +151,7 @@ struct FindBar: View {
             }
 
             Button("Replace") { replace.replaceCurrent() }
-                .buttonStyle(.bordered)
+                .sheetButton()
                 .controlSize(.small)
                 .keyboardShortcut("=", modifiers: [.command])
                 .disabled(find.matches.isEmpty)

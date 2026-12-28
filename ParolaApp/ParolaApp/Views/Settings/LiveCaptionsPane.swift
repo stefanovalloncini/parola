@@ -22,7 +22,7 @@ struct LiveCaptionsPane: View {
                         ForEach(choices) { Text(verbatim: $0.title).tag($0.setting) }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(minWidth: 220, alignment: .trailing)
                     .axLeaf("LiveCaptions.Picker.Source")
                 }
@@ -43,7 +43,7 @@ struct LiveCaptionsPane: View {
                         CaptionTranslateChoices(model: model)
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(minWidth: 220, alignment: .trailing)
                     .disabled(model.captionTranslateDownload != nil)
                     .axLeaf("LiveCaptions.Picker.TranslateTo")
@@ -70,7 +70,7 @@ struct LiveCaptionsPane: View {
                         if matchingStyle == nil { Text("Custom").tag(Optional<LiveCaptionStylePreset>.none) }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(minWidth: 140, alignment: .trailing)
                     .axLeaf("LiveCaptions.Picker.Style")
                 }

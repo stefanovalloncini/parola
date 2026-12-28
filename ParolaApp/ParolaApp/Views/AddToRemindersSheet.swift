@@ -143,8 +143,7 @@ struct AddToRemindersSheet: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
-            .tint(nil)
+            .menuPicker()
             .help("The list in Reminders these tasks go to")
             .axLeaf("Picker.List")
         }

@@ -26,7 +26,7 @@ struct SegmentTimingPopover: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .fixedSize()
                     .axLeaf("Timing.Picker.Fps")
                 }
@@ -75,13 +75,11 @@ struct SegmentTimingPopover: View {
                 .font(DS.Font.bodyStrong)
                 .frame(width: 26, height: 22)
                 .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                        .fill(Color.primary.opacity(0.08))
+                    Capsule(style: .continuous)
+                        .fill(DS.Palette.pillFill)
                 )
-                .contentShape(Rectangle())
-                .opacity(enabled ? 1 : DS.Opacity.disabled)
         }
-        .buttonStyle(QuietButtonStyle(reach: .zero))
+        .buttonStyle(WashOverButtonStyle(tinted: false))
         .disabled(!enabled)
         .help(enabled ? help : limitHelp(bound, by: delta))
         .accessibilityLabel(label)

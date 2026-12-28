@@ -56,26 +56,22 @@ struct HotkeyRecorder: View {
                         .foregroundStyle(.secondary)
                 } else if keyCode < 0 {
                     Text("Record Shortcut")
-                        .foregroundStyle(.secondary)
                 } else {
                     Text(HotkeyDisplay.description(keyCode: keyCode, modifiers: modifiers))
-                        .font(.system(.body, design: .rounded).weight(.medium))
+                        .fontWeight(.medium)
                 }
                 Image(systemName: recording ? "stop.circle.fill" : "record.circle")
                     .foregroundStyle(recording ? .red : .secondary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                    .fill(.background.tertiary)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                    .strokeBorder(recording ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: recording ? 1.5 : 1)
-            )
+            .foregroundStyle(DS.Color.primaryText)
+            .padding(.horizontal, DS.Spacing.regular)
+            .frame(height: 24)
+            .background(Capsule(style: .continuous).fill(DS.Palette.pillFill))
+            .overlay {
+                if recording { Capsule(style: .continuous).strokeBorder(DS.Color.accent, lineWidth: 1.5) }
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(WashOverButtonStyle(tinted: false, isChosen: recording))
         .onDisappear { stop() }
     }
 

@@ -44,7 +44,7 @@ struct GeneralPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 180, alignment: .trailing)
                     .axLeaf("General.Picker.AppVisibility")
                 }
@@ -60,7 +60,7 @@ struct GeneralPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 180, alignment: .trailing)
                     .axLeaf("General.Picker.DuplicateImportPolicy")
                 }
@@ -73,7 +73,7 @@ struct GeneralPane: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .frame(width: 180, alignment: .trailing)
                         .axLeaf("General.Picker.SeveralFilesPolicy")
                     }
@@ -97,7 +97,7 @@ struct GeneralPane: View {
                             Text("Longer than 30 minutes").tag(30)
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .frame(width: 180, alignment: .trailing)
                         .disabled(!model.settings.notifyWhenFinished)
                         .axLeaf("General.Picker.NotifyWhenFinishedMinutes")
@@ -136,7 +136,7 @@ struct GeneralPane: View {
                         Text("Never").tag(AITitles.never)
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .fixedSize()
                     .axLeaf("General.Picker.ShowAITitles")
                 }
@@ -194,7 +194,7 @@ struct GeneralPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 180, alignment: .trailing)
                     .axLeaf("General.Picker.AudioRetention")
                 }

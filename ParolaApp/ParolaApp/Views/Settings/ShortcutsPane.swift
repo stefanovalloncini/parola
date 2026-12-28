@@ -190,7 +190,7 @@ private struct DictateAndTranslateRow: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .fixedSize()
                     .axLeaf("Shortcuts.Picker.TranslateTarget")
                     OwnKeyRecorder(
@@ -341,6 +341,7 @@ private struct ShortcutButtonsSection: View {
                 }
                 .labelsHidden()
                 .fixedSize()
+                .menuPicker()
                 .axLeaf("Shortcuts.Picker.LibraryPage")
             }
             ForEach(store.items) { shortcut in
@@ -349,7 +350,7 @@ private struct ShortcutButtonsSection: View {
             .onMove { store.move(fromOffsets: $0, toOffset: $1) }
             HStack {
                 ShortcutAddMenu(label: { Label("Add Shortcut", systemImage: "plus") }, axID: "Shortcuts.Add", reach: CGSize(width: 5, height: 3))
-                    .buttonStyle(.bordered)
+                    .sheetButton()
                 Spacer()
             }
         }

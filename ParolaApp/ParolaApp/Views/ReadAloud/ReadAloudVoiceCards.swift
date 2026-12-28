@@ -115,8 +115,7 @@ private struct BuiltInVoiceCard: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
-                .tint(nil)
+                .menuPicker()
                 .fixedSize()
                 .axLeaf("Picker.Voice")
             }
@@ -220,8 +219,7 @@ private struct NeuralVoiceCard: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
-                    .tint(nil)
+                    .menuPicker()
                     .fixedSize()
                     .disabled(isDownloading)
                     .axLeaf("Picker.Voice.\(pack.id)")

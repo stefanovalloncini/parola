@@ -53,7 +53,7 @@ struct WatchedFolderOptionsSheet: View {
                     Text("Include Subfolders").tag(true)
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 200, alignment: .trailing)
                 .axLeaf("WatchedFolders.Options.Picker.Depth")
             }
@@ -90,7 +90,7 @@ struct WatchedFolderOptionsSheet: View {
             }
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .frame(width: 200, alignment: .trailing)
         .axLeaf("WatchedFolders.Options.Picker.TranscribeWith")
     }
@@ -119,7 +119,7 @@ struct WatchedFolderOptionsSheet: View {
             }
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .frame(width: 200, alignment: .trailing)
         .disabled(!options.keepsTranscriptInLibrary)
         .axLeaf("WatchedFolders.Options.Picker.LibraryFolder")
@@ -139,7 +139,7 @@ struct WatchedFolderOptionsSheet: View {
                     Text("Don't Translate").tag(Bool?.some(false))
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 200, alignment: .trailing)
                 .disabled(!options.keepsTranscriptInLibrary)
                 .axLeaf("WatchedFolders.Options.Picker.Translate")
@@ -153,7 +153,7 @@ struct WatchedFolderOptionsSheet: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 200, alignment: .trailing)
                     .axLeaf("WatchedFolders.Options.Picker.TranslationTarget")
                 }
@@ -191,7 +191,7 @@ struct WatchedFolderOptionsSheet: View {
                         .disabled(!options.offersAutoExportFolder(chosen: model.settings.autoExportFolder != nil))
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 200, alignment: .trailing)
                 .disabled(!options.exportsFiles)
                 .axLeaf("WatchedFolders.Options.Picker.ExportTo")
@@ -216,7 +216,7 @@ struct WatchedFolderOptionsSheet: View {
                         Text("Don't Export").tag(Bool?.some(false))
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 200, alignment: .trailing)
                     .disabled(!extrasAreAvailable)
                     .axLeaf("WatchedFolders.Options.Picker.ExportSummary")
@@ -255,7 +255,7 @@ struct WatchedFolderOptionsSheet: View {
                     Text("Don't Send").tag(Bool?.some(false))
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 200, alignment: .trailing)
                 .disabled(!options.keepsTranscriptInLibrary || (destinations.isEmpty && options.sends == nil))
                 .axLeaf("WatchedFolders.Options.Picker.Send")

@@ -49,7 +49,7 @@ struct SummaryRow: View {
                     Text("Stop")
                 }
             }
-            .buttonStyle(.bordered)
+            .sheetButton()
             .controlSize(.small)
             .axLeaf("Summary.Button.Stop")
         } else {
@@ -64,7 +64,7 @@ struct SummaryRow: View {
                 if canRun { model.summariseTranscript() }
             }
             .menuStyle(.button)
-            .buttonStyle(.bordered)
+            .sheetButton()
             .controlSize(.small)
             .help(canRun ? Text("Write the summary again") : Text(verbatim: model.aiUnavailableReason ?? ""))
             .popover(isPresented: $showsOptions, arrowEdge: .bottom) { SummaryOptionsPopover() }

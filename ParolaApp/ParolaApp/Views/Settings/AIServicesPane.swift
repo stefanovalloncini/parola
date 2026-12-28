@@ -144,6 +144,7 @@ struct AIServicesPane: View {
 
     private var addMenu: some View {
         Menu("Add Service") { addMenuItems }
+            .tint(nil)
             .fixedSize()
             // Hosted in this pane, the Menu's own AXMenuButton comes out unnamed; the stand-in carries the title.
             .accessibilityRepresentation { Menu("Add Service") { addMenuItems } }
@@ -247,7 +248,7 @@ struct AIServicesPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 200, alignment: .trailing)
                     .axLeaf("AIServices.Picker.\(task.rawValue)")
                 }

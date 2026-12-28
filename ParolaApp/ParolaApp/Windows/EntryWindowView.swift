@@ -104,7 +104,7 @@ struct EntryWindowView: View {
                             .axLeaf("Label.EditHint")
                         Spacer(minLength: DS.Spacing.small)
                         Button("Open in Main Window") { model.openInMainWindow(entryID) }
-                            .buttonStyle(.bordered)
+                            .sheetButton()
                             .controlSize(.small)
                             .axLeaf("Button.EditHintOpenInMainWindow")
                     }

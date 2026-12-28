@@ -69,7 +69,7 @@ struct URLRuleRow: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .menuPicker()
             .frame(width: 130)
             .axLeaf("URLRule.Picker.Prompt")
 
@@ -90,7 +90,7 @@ struct URLRuleRow: View {
                 Text("Keystrokes").tag(DictationInsertionMode?.some(.keystroke))
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .menuPicker()
             .frame(width: 130)
             .axLeaf("URLRule.Picker.Insertion")
 

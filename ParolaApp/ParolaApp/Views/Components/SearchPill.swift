@@ -75,12 +75,9 @@ struct SearchPill: View {
                 .axLeaf("\(leaf).Clear")
             }
         }
-        .padding(.horizontal, DS.Spacing.small)
+        .padding(.horizontal, 10)
         .padding(.vertical, DS.Spacing.snug)
-        .background(
-            RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                .fill(DS.Palette.subtleFill)
-        )
+        .background(Capsule(style: .continuous).fill(DS.Palette.subtleFill))
         // A popover's field is not first responder on the frame it appears in, so the ask waits a runloop turn.
         .onAppear {
             guard focusesOnAppear else { return }

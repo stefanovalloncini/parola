@@ -78,7 +78,7 @@ struct IgnoredSegmentsPane: View {
                     .axLeaf("IgnoredSegments.Text.AddedCount")
             }
         }
-        .buttonStyle(.bordered)
+        .sheetButton()
     }
 
     private var hasMissingSuggestions: Bool {
