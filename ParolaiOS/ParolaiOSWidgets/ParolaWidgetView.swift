@@ -248,12 +248,14 @@ enum ParolaWidgetFormat {
         return length.isEmpty ? when : "\(when) · \(length)"
     }
 
+    /// As the library writes it. The units read the same in every language of the app.
     static func length(_ seconds: Double?) -> String {
         guard let seconds, seconds > 0 else { return "" }
         let whole = max(1, Int(seconds))
-        guard whole >= 60 else {
-            return Duration.seconds(whole).formatted(.units(allowed: [.seconds], width: .abbreviated))
-        }
-        return Duration.seconds(whole / 60 * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        guard whole >= 60 else { return "\(whole) s" }
+        let hours = whole / 3600
+        let minutes = whole % 3600 / 60
+        guard hours > 0 else { return "\(minutes) min" }
+        return minutes == 0 ? "\(hours) h" : "\(hours) h \(minutes) min"
     }
 }
