@@ -12,7 +12,15 @@ public actor CloudSync: CKSyncEngineDelegate {
         case full
     }
 
+    public enum Sounds: Equatable, Sendable {
+        case off
+        /// This device sends its sounds and fetches one when asked, as an iPhone does, which couldn't hold them all.
+        case onRequest
+        case all
+    }
+
     public private(set) var pause: Pause?
+    public private(set) var sounds = Sounds.off
     /// Recordings a newer Parola wrote, or that came damaged. They stay in iCloud as they are.
     public private(set) var unreadable: Set<LibraryEntry.ID> = []
 
@@ -21,7 +29,9 @@ public actor CloudSync: CKSyncEngineDelegate {
     private let folder = FileManager.default.temporaryDirectory.appendingPathComponent("parola-sync-\(UUID().uuidString)", isDirectory: true)
     private let changed: @Sendable () -> Void
     private var engine: CKSyncEngine?
-    private var underway: [LibraryEntry.ID: SyncedRecording] = [:]
+    private var underway: [LibraryEntry.ID: (recording: SyncedRecording, sound: SyncedSound?)] = [:]
+    private var soundsUnderway: Task<Void, Never>?
+    private var hasSoundZone = false
 
     /// `changed` is told when the library, the clashes or the pause may read differently.
     public init(sync: LibrarySync, database: CKDatabase, changed: @escaping @Sendable () -> Void) {
@@ -44,6 +54,8 @@ public actor CloudSync: CKSyncEngineDelegate {
     }
 
     public func stop() async {
+        soundsUnderway?.cancel()
+        await soundsUnderway?.value
         await engine?.cancelOperations()
         engine = nil
         await sync.stop()
@@ -72,6 +84,90 @@ public actor CloudSync: CKSyncEngineDelegate {
         }
     }
 
+    // MARK: - Sounds
+
+    public func setSounds(_ sounds: Sounds) {
+        self.sounds = sounds
+        moveSounds()
+    }
+
+    /// Sends the sounds iCloud doesn't have and fetches the ones wanted here, one after another. What fails is tried again at the next change.
+    public func moveSounds() {
+        guard sounds != .off, pause == nil, engine != nil, soundsUnderway == nil else { return }
+        soundsUnderway = Task {
+            await clearStrandedSounds()
+            for id in await sync.soundsToSend() where await !sendSound(of: id) { break }
+            if sounds == .all {
+                for id in await sync.soundsToFetch() where !Task.isCancelled { _ = try? await fetchSound(of: id) }
+            }
+            soundsUnderway = nil
+            await libraryChanged()
+        }
+    }
+
+    /// Waits for the sounds on their way now.
+    public func soundsSettled() async { await soundsUnderway?.value }
+
+    /// Fetches one sound into the library. False when it isn't wanted there any more.
+    public func fetchSound(of id: LibraryEntry.ID) async throws -> Bool {
+        guard let sound = await sync.soundElsewhere(for: id) else { return false }
+        let record = try await database.record(for: SyncedRecord.soundRecordID(for: id, contentID: sound.contentID))
+        guard let file = (record["file"] as? CKAsset)?.fileURL else { throw SyncedRecord.Unreadable(reason: .damaged) }
+        // CloudKit keeps its download and may clear it at any time, so the library gets a copy.
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let copy = folder.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: copy) }
+        try FileManager.default.copyItem(at: file, to: copy)
+        let isIn = try await sync.soundArrived(copy, sound, id: id)
+        if isIn { changed() }
+        return isIn
+    }
+
+    /// False when there is no point in trying the next one now.
+    private func sendSound(of id: LibraryEntry.ID) async -> Bool {
+        guard !Task.isCancelled, let own = await sync.soundFile(of: id) else { return !Task.isCancelled }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let packed = try await SoundPacking.pack(own.file, into: folder)
+            defer { try? FileManager.default.removeItem(at: packed) }
+            if !hasSoundZone {
+                _ = try await database.save(CKRecordZone(zoneID: SyncedRecord.soundZoneID))
+                hasSoundZone = true
+            }
+            let record = SyncedRecord.soundRecord(for: id, contentID: own.contentID, file: packed)
+            let (saved, _) = try await database.modifyRecords(saving: [record], deleting: [], savePolicy: .allKeys)
+            _ = try saved[record.recordID]?.get()
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: packed.path)[.size] as? Int) ?? 0
+            try await sync.soundSent(SyncedSound(contentID: own.contentID, bytes: bytes, fileExtension: packed.pathExtension), id: id)
+            await libraryChanged()
+            changed()
+            return true
+        } catch let error as CKError {
+            if error.code == .quotaExceeded { hold(.full) }
+            if error.code == .zoneNotFound || error.code == .userDeletedZone { hasSoundZone = false }
+            return false
+        } catch {
+            // One file that can't be read doesn't hold up the others.
+            ParolaLog.error(.library, "a sound could not be sent", [.error: .error(error)])
+            return !Task.isCancelled
+        }
+    }
+
+    private func clearStrandedSounds() async {
+        for sound in await sync.strandedSounds {
+            do {
+                let recordID = SyncedRecord.soundRecordID(for: sound.id, contentID: sound.contentID)
+                let (_, deleted) = try await database.modifyRecords(saving: [], deleting: [recordID])
+                _ = try deleted[recordID]?.get()
+            } catch let error as CKError where [.unknownItem, .zoneNotFound, .userDeletedZone].contains(error.code) {
+                // Gone already.
+            } catch {
+                continue
+            }
+            try? await sync.strandedSoundGone(sound)
+        }
+    }
+
     // MARK: - CKSyncEngineDelegate
 
     public func nextRecordZoneChangeBatch(
@@ -84,6 +180,14 @@ public actor CloudSync: CKSyncEngineDelegate {
             syncEngine.state.remove(pendingRecordZoneChanges: [.saveRecord(recordID)])
             return nil
         }
+    }
+
+    public func nextFetchChangesOptions(
+        _ context: CKSyncEngine.FetchChangesContext, syncEngine: CKSyncEngine
+    ) async -> CKSyncEngine.FetchChangesOptions {
+        var options = context.options
+        if case .all = options.scope { options.scope = .allExcluding([SyncedRecord.soundZoneID]) }
+        return options
     }
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
@@ -99,6 +203,7 @@ public actor CloudSync: CKSyncEngineDelegate {
             for modification in changes.modifications { await take(modification.record) }
             for deletion in changes.deletions { try? await sync.deletionArrived(deletion.recordID.recordName) }
             await libraryChanged()
+            moveSounds()
             changed()
         case .sentRecordZoneChanges(let sent):
             await took(sent)
@@ -114,15 +219,17 @@ public actor CloudSync: CKSyncEngineDelegate {
 
     private func outgoing(_ id: LibraryEntry.ID) async -> CKRecord? {
         guard let out = try? await sync.outgoing(id),
-              let record = try? SyncedRecord.record(for: out.recording, id: id, version: out.version, folder: folder) else { return nil }
-        underway[id] = out.recording
+              let record = try? SyncedRecord.record(for: out.recording, sound: out.sound, id: id, version: out.version, folder: folder) else { return nil }
+        underway[id] = (out.recording, out.sound)
         return record
     }
 
     private func take(_ record: CKRecord) async {
         let id = record.recordID.recordName
         do {
-            try await sync.arrived(SyncedRecord.recording(from: record), id: id, version: SyncedRecord.version(of: record))
+            try await sync.arrived(
+                SyncedRecord.recording(from: record), sound: SyncedRecord.sound(from: record), id: id, version: SyncedRecord.version(of: record)
+            )
             unreadable.remove(id)
         } catch is SyncedRecord.Unreadable {
             unreadable.insert(id)
@@ -135,10 +242,11 @@ public actor CloudSync: CKSyncEngineDelegate {
         for record in sent.savedRecords {
             let id = record.recordID.recordName
             removeFile(of: record)
-            guard let recording = underway.removeValue(forKey: id) else { continue }
-            try? await sync.sent(recording, id: id, version: SyncedRecord.version(of: record))
+            guard let out = underway.removeValue(forKey: id) else { continue }
+            try? await sync.sent(out.recording, sound: out.sound, id: id, version: SyncedRecord.version(of: record))
         }
         for id in sent.deletedRecordIDs { try? await sync.deletionSent(id.recordName) }
+        if !sent.savedRecords.isEmpty || !sent.deletedRecordIDs.isEmpty { moveSounds() }
         for (id, error) in sent.failedRecordDeletes where error.code == .unknownItem { try? await sync.deletionSent(id.recordName) }
         for failure in sent.failedRecordSaves {
             let id = failure.record.recordID.recordName

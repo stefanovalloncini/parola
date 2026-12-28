@@ -268,6 +268,11 @@ public actor LibrarySync {
         return sound
     }
 
+    public func soundElsewhere(for id: LibraryEntry.ID) async -> SyncedSound? {
+        guard let entry = try? await library.load(id).entry else { return nil }
+        return soundElsewhere(for: entry)
+    }
+
     public func soundFile(of id: LibraryEntry.ID) -> (file: URL, contentID: UUID?)? { library.syncedSoundFile(of: id) }
 
     /// iCloud has the sound: the recording there is to say so, and one it replaces goes.

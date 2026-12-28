@@ -18,11 +18,14 @@ enum SyncedRecord {
     }
 
     /// `version` is what iCloud gave with the version this one follows. The words go through a file in `folder`, which has to stay until the record is sent.
-    static func record(for recording: SyncedRecording, id: LibraryEntry.ID, version: Data?, folder: URL) throws -> CKRecord {
+    static func record(
+        for recording: SyncedRecording, sound: SyncedSound? = nil, id: LibraryEntry.ID, version: Data?, folder: URL
+    ) throws -> CKRecord {
         let record = version.flatMap(record(fromVersion:)) ?? CKRecord(recordType: recordType, recordID: recordID(for: id))
         record["format"] = format
         record.encryptedValues["manifest"] = try encoder.encode(recording.manifest)
         record.encryptedValues["editedAt"] = recording.editedAt
+        record.encryptedValues["sound"] = try sound.map { try encoder.encode($0) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(UUID().uuidString)
         try (try encoder.encode(recording.transcript) as NSData).compressed(using: .lzfse).write(to: file)
@@ -44,6 +47,26 @@ enum SyncedRecord {
         } catch {
             throw Unreadable(reason: .damaged)
         }
+    }
+
+    static func sound(from record: CKRecord) -> SyncedSound? {
+        (record.encryptedValues["sound"] as? Data).flatMap { try? decoder.decode(SyncedSound.self, from: $0) }
+    }
+
+    // MARK: - Sounds
+
+    /// A zone of their own, which the engine leaves out: it would download every sound to every device.
+    static let soundZoneID = CKRecordZone.ID(zoneName: "Sounds")
+
+    static func soundRecordID(for id: LibraryEntry.ID, contentID: UUID?) -> CKRecord.ID {
+        CKRecord.ID(recordName: "\(id)_\(contentID?.uuidString ?? "whole")", zoneID: soundZoneID)
+    }
+
+    static func soundRecord(for id: LibraryEntry.ID, contentID: UUID?, file: URL) -> CKRecord {
+        let record = CKRecord(recordType: "Sound", recordID: soundRecordID(for: id, contentID: contentID))
+        record["format"] = format
+        record["file"] = CKAsset(fileURL: file)
+        return record
     }
 
     /// What iCloud wants to see again with the next save: the record without its fields.
