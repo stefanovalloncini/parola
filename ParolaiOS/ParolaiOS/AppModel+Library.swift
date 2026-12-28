@@ -254,12 +254,14 @@ extension AppModel {
         InflightRecovery.prepareFolder(folder)
         InflightRecovery.rescueLegacyTakes(from: URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true), into: folder)
         RecordingScratch.setDirectory(folder)
-        Task(priority: .utility) { [library, coordinator, weak self] in
+        Task(priority: .utility) { [library, coordinator, takeCompression, weak self] in
             let outcome = await InflightRecovery.sweep(
                 folder: folder, library: library,
                 isInUse: { await coordinator.isWritingTake($0) },
-                finish: { await coordinator.postProcessed($0) }
+                finish: { await coordinator.postProcessed($0) },
+                landed: { await takeCompression.add($0) }
             )
+            takeCompression.run()
             if outcome.deleted > 0 {
                 ParolaLog.notice(.appRecovery, "stale in-flight takes deleted", [.count: .int(outcome.deleted)])
             }

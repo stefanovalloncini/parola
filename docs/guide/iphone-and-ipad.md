@@ -49,4 +49,6 @@ It has fewer [speech models](speech-models.md) to choose from than the Mac, and 
 
 Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared six recordings on an iPhone 12 Pro Max. Do the first download on Wi-Fi. After it the model gets ready, for half a minute to a minute; what you record meanwhile gets its text a little later.
 
+An hour of recording takes about 20 MB. While you record it takes ten times that, and Parola makes it smaller soon after the text is done.
+
 Your recordings are on the device and in its backups, nowhere else. If you delete the app, you delete them too.

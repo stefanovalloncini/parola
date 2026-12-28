@@ -6,6 +6,7 @@
 
 ### iPhone and iPad
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
+- An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
 
 ## 1.2.0 — 2026-12-28
 

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import ParolaCore
@@ -255,6 +256,31 @@ struct LibrarySyncTests {
         try await mac.erase(onMac)
         try await Self.settleDown([phone, mac], cloud)
         #expect(cloud.sounds.isEmpty)
+    }
+
+    @Test("a take made smaller after it was sent isn't sent again, and nothing changes elsewhere")
+    func soundMadeSmaller() async throws {
+        let (cloud, phone, mac) = (Cloud(), try await Device(fetchesSounds: false), try await Device())
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("parola-smaller-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        do {
+            let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1))
+            let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 80_000))
+            buffer.frameLength = 80_000
+            for i in 0..<80_000 { try #require(buffer.floatChannelData)[0][i] = 0.3 * sin(Float(i) * 0.05) }
+            try AVAudioFile(forWriting: file, settings: format.settings).write(from: buffer)
+        }
+        let samples = try Data(contentsOf: file)
+        let take = try await phone.add("From the phone.", sound: samples)
+        try await Self.settleDown([phone, mac], cloud)
+
+        #expect(try await phone.library.compressAudio(of: take))
+        #expect(await phone.sync.soundsToSend().isEmpty)
+        #expect(try await phone.sync.changes().isEmpty)
+        try await phone.library.removeReplacedAudio(of: take)
+        try await Self.settleDown([phone, mac], cloud)
+        #expect(try await mac.sound(of: take) == samples)
+        #expect(try await phone.library.load(take).document.audioURL?.lastPathComponent == "audio.m4a")
     }
 
     @Test("an edit typed while another device's words come in never overwrites them: it is asked about, or kept in Recently Deleted")

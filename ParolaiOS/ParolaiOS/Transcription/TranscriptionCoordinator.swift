@@ -128,6 +128,7 @@ final class TranscriptionCoordinator {
     @ObservationIgnored var downloadGate: CellularDownloadGate?
     @ObservationIgnored var onSalvage: (@MainActor () -> Void)?
     @ObservationIgnored var onTakeSaved: (@MainActor () -> Void)?
+    @ObservationIgnored var onTakeAudioSaved: (@MainActor (LibraryEntry.ID) -> Void)?
     /// A file's failure that another file run keeps off the banner.
     @ObservationIgnored var onFileFailure: (@MainActor (String) -> Void)?
     /// Notes written after their take was saved reached its entry, or could not.
@@ -1332,6 +1333,7 @@ final class TranscriptionCoordinator {
             source: .microphone, takeMarkers: extras.markers.isEmpty ? nil : extras.markers, takeNotes: written,
             startedAt: audio.flatMap(InflightRecovery.creationDate), isLiveText: isLiveText
         )
+        if audio != nil { onTakeAudioSaved?(entry.id) }
         if await extras.notes.landed(in: entry.id) { await removeFiles(audio: audio, extras: extras) }
         if audio != nil, !extras.savesAudioOnly, transcript.modelName.isEmpty, !isModelInstalled(extras.model) { waitingForModel.append(entry) }
         return entry
