@@ -42,7 +42,7 @@ extension AppModel {
     }
 
     /// The name as the people list spells it, counted as a use. Another speaker of the transcript is no new person.
-    private func spelling(of typed: String, among labels: [String]) async -> String {
+    func spelling(of typed: String, among labels: [String]) async -> String {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !labels.contains(name) else { return name }
         return await peopleStore.recordUsage(name: name).name

@@ -23,12 +23,14 @@ enum LineChange: Equatable, Sendable {
     case reword(from: LineState, to: LineState)
     case remove(RemovedLine)
     case restore(RemovedLine)
+    case reshape(LineReshape)
 
     var reversed: LineChange {
         switch self {
         case .reword(let old, let new): .reword(from: new, to: old)
         case .remove(let gone): .restore(gone)
         case .restore(let back): .remove(back)
+        case .reshape(let reshape): .reshape(reshape.reversed)
         }
     }
 
@@ -36,6 +38,7 @@ enum LineChange: Equatable, Sendable {
         switch self {
         case .reword: String(localized: "Edit Text")
         case .remove, .restore: String(localized: "Delete Line")
+        case .reshape(let reshape): reshape.name
         }
     }
 }
@@ -52,8 +55,8 @@ final class LineEdits {
     private(set) var reverts = 0
     /// Why the last one could not be.
     private(set) var failure: (any Error)?
-    @ObservationIgnored private let library: LibraryStore
-    @ObservationIgnored private let entryID: LibraryEntry.ID
+    @ObservationIgnored let library: LibraryStore
+    @ObservationIgnored let entryID: LibraryEntry.ID
     @ObservationIgnored private let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
@@ -98,7 +101,7 @@ final class LineEdits {
         hasHistory = false
     }
 
-    private func register(_ change: LineChange) {
+    func register(_ change: LineChange) {
         undoManager.registerUndo(withTarget: self) { edits in
             MainActor.assumeIsolated { edits.revert(change) }
         }
@@ -126,22 +129,26 @@ final class LineEdits {
         }
     }
 
-    private func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
+    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil.
+    func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
         let made = OSAllocatedUnfairLock<LineChange?>(initialState: nil)
         try await library.mutateTranscript(for: entryID) { stored in
-            let change = edit(&stored)
+            var edited = stored
+            guard let change = edit(&edited) else { return }
+            stored = edited
             made.withLock { $0 = change }
         }
         guard let change = made.withLock(\.self) else { throw LibraryStore.LibraryError.staleContent(entryID) }
         return change
     }
 
-    private func moveMarks(of change: LineChange) async throws {
+    func moveMarks(of change: LineChange) async throws {
         let (line, stays): (RemovedLine, Bool)
         switch change {
         case .reword: return
         case .remove(let gone): (line, stays) = (gone, false)
         case .restore(let back): (line, stays) = (back, true)
+        case .reshape(let reshape): return try await moveMarks(of: reshape)
         }
         let id = line.state.line.id
         if line.isStarred { try await library.setSegmentFavorite(stays, segmentID: id, for: entryID) }
@@ -149,9 +156,16 @@ final class LineEdits {
     }
 }
 
-private extension Transcript {
+extension TranscriptSegment {
+    /// Whether this is `line` with the words it was seen with.
+    func isStill(_ line: TranscriptSegment) -> Bool {
+        id == line.id && text == line.text && start == line.start
+    }
+}
+
+extension Transcript {
     func position(of line: TranscriptSegment) -> Int? {
-        segments.firstIndex { $0.id == line.id && $0.text == line.text && $0.start == line.start }
+        segments.firstIndex { $0.isStill(line) }
     }
 
     func state(at index: Int) -> LineState {
@@ -161,10 +175,10 @@ private extension Transcript {
     }
 
     mutating func setTranslations(_ kept: [String: String], of id: TranscriptSegment.ID) {
-        updateTranslations { translation in
-            var translation = translation
-            translation.segments[id] = kept[translation.targetLanguage]
-            return translation
+        if let language = translation?.targetLanguage { translation?.segments[id] = kept[language] }
+        for index in otherTranslations?.indices ?? 0..<0 {
+            guard let language = otherTranslations?[index].targetLanguage else { continue }
+            otherTranslations?[index].segments[id] = kept[language]
         }
     }
 
@@ -184,7 +198,7 @@ private extension Transcript {
         return gone
     }
 
-    /// Makes a change that was made or undone before; false where the lines are not what it left.
+    /// Makes a change that was made or undone before; false where the lines are not what it left, and then this copy may be half changed.
     mutating func make(_ change: LineChange) -> Bool {
         switch change {
         case .reword(let old, let new):
@@ -205,6 +219,8 @@ private extension Transcript {
                 segments.insert(line, at: segments.firstIndex { $0.start > line.start } ?? segments.endIndex)
             }
             setTranslations(back.state.translations, of: line.id)
+        case .reshape(let reshape):
+            return make(reshape)
         }
         return true
     }

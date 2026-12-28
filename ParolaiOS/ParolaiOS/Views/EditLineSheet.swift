@@ -1,7 +1,7 @@
 import SwiftUI
 import ParolaCore
 
-/// The words of one line, to correct them while listening to it. An empty line asks before it leaves the transcript.
+/// The words of one line, to correct them while listening to it, or to cut the line in two. An empty line asks before it leaves the transcript.
 struct EditLineSheet: View {
     let line: TranscriptSegment
     /// Nil where the page names nobody.
@@ -10,23 +10,32 @@ struct EditLineSheet: View {
     /// Whether the words are in the library: until they are, they stay in the field.
     let save: (String) async -> Bool
     let remove: () async -> Bool
+    /// The speakers of the transcript, one of whom may say the second part of a line cut in two.
+    let speakers: [String]
+    let split: (_ cut: LineCut, _ name: String?) async -> Bool
     @Environment(PlaybackController.self) private var playback
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var text: String
+    @State private var selection: TextSelection?
+    /// The cut whose two lines are on the page after this one.
+    @State private var chosenCut: LineCut?
+    @State private var detent = PresentationDetent.medium
     @State private var isSaving = false
     @State private var confirmingRemoval = false
     @FocusState private var isWriting: Bool
 
     init(
         line: TranscriptSegment, speaker: String?, color: Color,
-        save: @escaping (String) async -> Bool, remove: @escaping () async -> Bool
+        save: @escaping (String) async -> Bool, remove: @escaping () async -> Bool,
+        speakers: [String], split: @escaping (_ cut: LineCut, _ name: String?) async -> Bool
     ) {
         self.line = line
         self.speaker = speaker
         self.color = color
         self.save = save
         self.remove = remove
+        self.speakers = speakers
+        self.split = split
         _text = State(initialValue: TranscriptDetailView.displayText(line.text))
     }
 
@@ -34,26 +43,20 @@ struct EditLineSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Text", text: $text, axis: .vertical)
+                    TextField("Text", text: $text, selection: $selection, axis: .vertical)
                         .lineSpacing(DS.Spacing.transcriptLeading)
                         .focused($isWriting)
                         .submitLabel(.done)
                         .onChange(of: text) { old, new in keepOnOneLine(old, new) }
                 } header: {
-                    HStack(spacing: DS.Spacing.small) {
-                        if let speaker {
-                            Text(verbatim: speaker)
-                                .fontWeight(.semibold)
-                                .foregroundStyle(color)
-                                .lineLimit(1)
-                        }
-                        Text(verbatim: TranscriptDetailView.segmentTimecode(line.start))
-                            .monospacedDigit()
-                        Spacer(minLength: DS.Spacing.small)
-                        if playback.hasAudio { playButton }
-                    }
-                    .font(.subheadline)
-                    .textCase(nil)
+                    LineHeader(line: line, speaker: speaker, color: color)
+                }
+                Section {
+                    Button("Split at the Cursor", systemImage: "scissors", action: splitAtCursor)
+                        .foregroundStyle(cut == nil ? Color.secondary : DS.Color.accentInk)
+                        .disabled(isSaving || cut == nil)
+                } footer: {
+                    Text("Put the cursor where the second line begins.")
                 }
             }
             .formColors()
@@ -68,6 +71,9 @@ struct EditLineSheet: View {
                         .disabled(isSaving)
                 }
             }
+            .navigationDestination(item: $chosenCut) { cut in
+                SplitLinePage(line: line, cut: cut, speakers: speakers, split: { await split(cut, $0) }, done: { dismiss() })
+            }
             .alert("Delete this line?", isPresented: $confirmingRemoval) {
                 Button("Delete Line", role: .destructive) { write(remove) }
                 Button("Cancel", role: .cancel) {}
@@ -76,41 +82,40 @@ struct EditLineSheet: View {
             }
         }
         .interactiveDismissDisabled(hasChanges)
+        .halfHeightForm(detent: $detent)
         .onAppear {
             playback.pause()
             isWriting = true
         }
-    }
-
-    private var playButton: some View {
-        Button {
-            playback.isPlaying ? playback.pause() : playback.play(from: line.start, to: line.end)
-        } label: {
-            // Both stand in it, so the button keeps its width.
-            ZStack {
-                playFace("Play", symbol: "play.fill").opacity(playback.isPlaying ? 0 : 1)
-                playFace("Pause", symbol: "pause.fill").opacity(playback.isPlaying ? 1 : 0)
-            }
-            .font(.subheadline.weight(.medium))
-            .fixedSize()
-        }
-        .buttonBorderShape(.capsule)
-        .quietButton()
-        .accessibilityLabel(playback.isPlaying ? Text("Pause") : Text("Play"))
-    }
-
-    /// Large text leaves no room for the word beside a name and a time.
-    @ViewBuilder
-    private func playFace(_ title: LocalizedStringKey, symbol: String) -> some View {
-        if typeSize.isAccessibilitySize {
-            Image(systemName: symbol)
-        } else {
-            Label(title, systemImage: symbol)
+        .task {
+            // With a selection to report, the field puts the cursor after the first letter as it takes the keyboard.
+            try? await Task.sleep(for: .milliseconds(100))
+            selection = TextSelection(insertionPoint: text.endIndex)
         }
     }
 
     private var typed: String {
         text.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Where the cursor cuts the line; nil at its ends.
+    private var cut: LineCut? {
+        // The cursor can still be one of the text before this one.
+        guard case .selection(let range)? = selection?.indices, let index = String.Index(range.lowerBound, within: text) else { return nil }
+        return LineCut(text, at: index)
+    }
+
+    /// Where the page names nobody there is nothing to ask.
+    private func splitAtCursor() {
+        guard !isSaving, let cut else { return }
+        playback.pause()
+        if speakers.isEmpty {
+            write { await split(cut, nil) }
+        } else {
+            // Who says the second line is chosen at the foot of that page.
+            detent = .large
+            chosenCut = cut
+        }
     }
 
     private var hasChanges: Bool { typed != TranscriptDetailView.displayText(line.text) }
@@ -122,6 +127,7 @@ struct EditLineSheet: View {
             text = old
             finish()
         } else {
+            selection = nil
             text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
         }
     }

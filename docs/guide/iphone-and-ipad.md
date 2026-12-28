@@ -28,7 +28,11 @@ If a transcription is long, keep an eye on the battery: when it's low, iOS may s
 
 Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
 
-To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. To undo, shake the phone or choose **Undo Edit** in the ••• menu, as long as the transcript is open. While Parola is writing the text of a recording, its lines can't be edited.
+To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. While Parola is writing the text of a recording, its lines can't be edited.
+
+When two people ended up in one line, open **Edit Text…**, put the cursor where the second one begins and tap **Split at the Cursor**. Parola shows both lines, and you can choose who says the second. To make two lines one again, hold the lower one and choose **Join with Line Above**. The joined line keeps the speaker of the upper one.
+
+You can take back any of this as long as the transcript is open: shake the phone or choose **Undo Edit** in the **⋯** menu.
 
 To read a transcript in another language, choose **Translate…** in the **⋯** menu. Each line gets its translation under it, or in its place if you prefer. This works on the device, also without Apple Intelligence. iOS may ask to download the language first.
 

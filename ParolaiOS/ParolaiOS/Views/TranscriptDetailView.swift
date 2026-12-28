@@ -20,6 +20,8 @@ struct TranscriptDetailView: View {
     @State private var namingLine: TranscriptSegment?
     @State private var editingLine: TranscriptSegment?
     @State private var lineEdits: LineEdits?
+    /// While an edit made on the page itself is on its way to the library.
+    @State private var isEditing = false
     @State private var showingLabels = false
     @State private var showingLanguages = false
     @State private var isFinding = false
@@ -107,10 +109,15 @@ struct TranscriptDetailView: View {
                         EditLineSheet(
                             line: line, speaker: speaker,
                             color: speaker.map { DS.speakerColor(for: $0, slots: DS.speakerSlots(labels: speakers)) } ?? .primary,
-                            save: { words in await edit { try await $0.reword(line, to: words) } },
-                            remove: { await edit { try await $0.remove(line) } }
+                            save: { words in await editInSheet { try await $0.reword(line, to: words) } },
+                            remove: { await editInSheet { try await $0.remove(line) } },
+                            speakers: speakers,
+                            split: { cut, name in
+                                let name = if let name { await model.spelling(of: name, among: speakers) } else { String?.none }
+                                return await editInSheet { try await $0.split(line, head: cut.head, tail: cut.tail, speaker: name) }
+                            }
                         )
-                        .halfHeightForm()
+                        .environment(model)
                         .pageMessages()
                     }
                     .sheet(item: $sharingFrom) { first in
@@ -400,6 +407,9 @@ struct TranscriptDetailView: View {
         .animation(.easeInOut(duration: 0.25), value: isFinding)
     }
 
+    /// A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
+    private var canEdit: Bool { model.coordinator.transcribingEntryID != entryID && !awaitsText }
+
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
         editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
@@ -435,8 +445,9 @@ struct TranscriptDetailView: View {
             notes: loaded.entry.segmentNotes,
             measure: measure,
             titleVisible: $titleVisible,
-            // A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
-            onEdit: isBeingWritten ? nil : { editingLine = $0 },
+            onEdit: canEdit ? { editingLine = $0 } : nil,
+            // With one speaker's lines on the page, the one above may not be the one before it.
+            onJoin: canEdit && selectedSpeaker == nil ? { join($0) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
@@ -644,13 +655,18 @@ struct TranscriptDetailView: View {
         }
     }
 
-    /// Whether the edit is in the library; if not, the message comes up over the sheet, which keeps the words.
-    private func edit(_ change: (LineEdits) async throws -> Void) async -> Bool {
+    /// An edit made in the sheet: if it isn't in the library, the message comes up over the sheet, which keeps the words.
+    private func editInSheet(_ change: (LineEdits) async throws -> Void) async -> Bool {
+        await edit(whenChanged: String(localized: "This line has changed since you opened it. Copy your words before you close the sheet."), change)
+    }
+
+    /// Whether the edit is in the library.
+    private func edit(whenChanged warning: String, _ change: (LineEdits) async throws -> Void) async -> Bool {
         guard let lineEdits else { return false }
         do {
             try await change(lineEdits)
         } catch LibraryStore.LibraryError.staleContent(_) {
-            model.lastError = String(localized: "This line has changed since you opened it. Copy your words before you close the sheet.")
+            model.lastError = warning
             return false
         } catch {
             model.lastError = FailureText.message(for: error)
@@ -717,6 +733,22 @@ struct TranscriptDetailView: View {
     private func endFinding() {
         query = ""
         isFinding = false
+    }
+
+    private func join(_ line: TranscriptSegment) {
+        guard !isEditing, let lines = loaded?.document.transcript.segments,
+              let index = lines.firstIndex(where: { $0.id == line.id }), index > 0 else { return }
+        Task { await change { try await $0.join(line, to: lines[index - 1]) } }
+    }
+
+    /// An edit made on the page itself: where the text is another by now, the page shows it and says that nothing was changed.
+    @discardableResult
+    private func change(_ make: (LineEdits) async throws -> Void) async -> Bool {
+        isEditing = true
+        defer { isEditing = false }
+        let isMade = await edit(whenChanged: String(localized: "This transcript has changed, so your edit wasn't made. Look at the text and try again."), make)
+        if !isMade { await reload() }
+        return isMade
     }
 
     private func toggleFavorite(_ segmentID: Int) {
@@ -1132,6 +1164,7 @@ private struct TranscriptScrollView<Header: View>: View {
     @Binding var titleVisible: Bool
     /// Nil while the lines can't be edited.
     let onEdit: ((TranscriptSegment) -> Void)?
+    let onJoin: ((TranscriptSegment) -> Void)?
     let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
@@ -1192,6 +1225,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
                                     onEdit: onEdit.map { edit in { edit(segment) } },
+                                    onJoin: segment.id == segments.first?.id ? nil : onJoin.map { join in { join(segment) } },
                                     onShare: { onShare(segment) },
                                     onToggleFavorite: { onToggleFavorite(segment.id) },
                                     onRenameSpeaker: { onRenameSpeaker(segment) },
@@ -1249,6 +1283,7 @@ private struct SegmentView: View {
     let isFavorite: Bool
     let note: String?
     let onEdit: (() -> Void)?
+    let onJoin: (() -> Void)?
     let onShare: () -> Void
     let onToggleFavorite: () -> Void
     let onRenameSpeaker: () -> Void
@@ -1280,30 +1315,14 @@ private struct SegmentView: View {
         .opacity(isDimmed ? 0.55 : 1)
         .contentShape(Rectangle())
         .contextMenu {
-            if playback.hasAudio {
-                Button { playback.seek(to: segment.start) } label: { Label("Play from Here", systemImage: "play") }
-            }
-            Button { onEdit?() } label: { Label("Edit Text…", systemImage: "pencil") }
-                .disabled(onEdit == nil)
-            Button { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) } label: {
-                Label("Copy", systemImage: "doc.on.doc")
-            }
-            Button { UIPasteboard.general.string = stampedText } label: {
-                Label("Copy with Time", systemImage: "clock")
-            }
-            if let translated = translation?.words(for: segment.id) {
-                Button { UIPasteboard.general.string = translated } label: { Label("Copy Translation", systemImage: "translate") }
-            }
-            Button(action: onShare) { Label("Share from Here…", systemImage: "square.and.arrow.up") }
-            Button(action: onToggleFavorite) {
-                isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
-            }
-            if showSpeaker {
-                Button(action: onRenameSpeaker) { Label("Rename Speaker…", systemImage: "person.crop.circle") }
-            }
-            if IgnoredSegments.offersAsPhrase(segment.text) {
-                Button(action: onIgnorePhrase) { Label("Ignore This Phrase…", systemImage: "eye.slash") }
-            }
+            LineMenu(
+                text: TranscriptDetailView.displayText(segment.text), stampedText: { stampedText }, translated: translation?.words(for: segment.id),
+                isFavorite: isFavorite,
+                play: playback.hasAudio ? { playback.seek(to: segment.start) } : nil,
+                edit: onEdit, join: onJoin, share: onShare, toggleFavorite: onToggleFavorite,
+                renameSpeaker: showSpeaker ? onRenameSpeaker : nil,
+                ignorePhrase: IgnoredSegments.offersAsPhrase(segment.text) ? onIgnorePhrase : nil
+            )
         } preview: {
             lifted
         }
@@ -1315,6 +1334,7 @@ private struct SegmentView: View {
             if let onEdit { Button("Edit Text…", action: onEdit) }
             Button("Copy") { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) }
             Button("Copy with Time") { UIPasteboard.general.string = stampedText }
+            if let onJoin { Button("Join with Line Above", action: onJoin) }
             Button("Share from Here…", action: onShare)
             Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }

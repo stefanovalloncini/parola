@@ -9,4 +9,9 @@ extension View {
     func halfHeightForm() -> some View {
         halfHeightSheet(on: Color(.systemGroupedBackground))
     }
+
+    /// As `halfHeightForm`, for a form with a page that needs the whole height.
+    func halfHeightForm(detent: Binding<PresentationDetent>) -> some View {
+        presentationDetents([.medium, .large], selection: detent).presentationBackground(Color(.systemGroupedBackground))
+    }
 }
