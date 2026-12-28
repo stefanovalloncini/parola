@@ -89,6 +89,7 @@ final class UserSettings {
         self.dictationPerAppOverridesJSON = defaults.string(.dictationPerAppOverridesJSON)
         self.transcriptDisplayModeRaw = defaults.string(.transcriptDisplayMode)
         self.useStreaming = defaults.bool(.useStreaming)
+        self.recordingLiveText = defaults.bool(.recordingLiveText)
         self.wordTimestamps = defaults.bool(.wordTimestamps)
         self.karaokeHighlight = defaults.bool(.karaokeHighlight)
         self.seeksOnDoubleClick = defaults.bool(.seekOnDoubleClick)
@@ -843,6 +844,9 @@ final class UserSettings {
 
     // MARK: - Microphone
 
+    /// Off, no model runs during a microphone recording, and nothing the model does can end it. The text is written after Stop.
+    var recordingLiveText: Bool = SettingKey.recordingLiveText.defaultBool { didSet { defaults.set(recordingLiveText, for: .recordingLiveText) } }
+    /// Dictation is transcribed while it is spoken.
     var useStreaming: Bool = SettingKey.useStreaming.defaultBool {
         didSet {
             defaults.set(useStreaming, for: .useStreaming)
@@ -880,7 +884,7 @@ final class UserSettings {
     var meetingCaptureAppOnly: Bool = SettingKey.meetingCaptureAppOnly.defaultBool { didSet { defaults.set(meetingCaptureAppOnly, for: .meetingCaptureAppOnly) } }
     /// A meeting take records your microphone too, as a second track beside the Mac audio.
     var meetingRecordsMicrophone: Bool = SettingKey.meetingRecordsMicrophone.defaultBool { didSet { defaults.set(meetingRecordsMicrophone, for: .meetingRecordsMicrophone) } }
-    /// A Mac take shows its transcript as it records and swaps in the full transcription when it stops.
+    /// A Mac take shows its transcript as it records and swaps in the full transcription when it stops. Off for the reason `recordingLiveText` is.
     var meetingLiveTranscript: Bool = SettingKey.meetingLiveTranscript.defaultBool { didSet { defaults.set(meetingLiveTranscript, for: .meetingLiveTranscript) } }
     /// A meeting take is named after the calendar event under way when it starts.
     var meetingTitlesFromCalendar: Bool = SettingKey.meetingTitlesFromCalendar.defaultBool {

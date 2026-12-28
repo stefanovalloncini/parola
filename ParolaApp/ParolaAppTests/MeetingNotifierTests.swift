@@ -82,7 +82,7 @@ struct MeetingNotifierTests {
         _ label: String, center: FakeNotificationCenter = FakeNotificationCenter(), inView: Bool = false, stageInView: Bool = false
     ) -> Rig {
         let model = makeRecordingModel("meeting-notifier-\(label)")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.settings.meetingRecordsMicrophone = false
         model.takeCaptureOverride = { _ in StubSource(url: URL(fileURLWithPath: "/dev/null")) }
         model.meetingDetector.isEnabled = true

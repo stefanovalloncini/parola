@@ -102,6 +102,13 @@ struct DictationPane: View {
         SettingsSection("Model and language") {
             DictationModelRow()
             SettingToggle(
+                "Transcribe while you speak",
+                description: "The text is ready sooner when you stop. Off, Parola transcribes once you are done.",
+                isOn: $userSettings.useStreaming
+            )
+            .axLeaf("Dictation.Toggle.UseStreaming")
+            .help("Works with Whisper and Parakeet models.")
+            SettingToggle(
                 "Use the keyboard's language",
                 description: "Listens in the language of the keyboard layout you're typing with.",
                 isOn: $userSettings.dictationMatchesKeyboardLanguage

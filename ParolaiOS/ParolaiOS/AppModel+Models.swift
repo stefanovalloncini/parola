@@ -20,7 +20,7 @@ extension AppModel {
     /// The model that writes the recordings and the one that reads them again, mostly the same.
     func prepareChosenModel() {
         guard !LibraryStore.isTestProcess else { return }
-        modelPreparation.prepare([settings.takeModel(), settings.modelName])
+        modelPreparation.prepare(settings.recordsWithModel ? [settings.takeModel(), settings.modelName] : [settings.modelName])
     }
 
     private func installModelList(_ listed: [ModelInfo]) {

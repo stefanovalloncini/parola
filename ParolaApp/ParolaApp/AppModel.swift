@@ -4518,7 +4518,7 @@ final class AppModel {
     }
 
     private var streamsMicTakes: Bool {
-        settings.useStreaming && ModelCatalog.canStream(id: settings.selectedModel, for: .take)
+        settings.recordingLiveText && ModelCatalog.canStream(id: settings.selectedModel, for: .take)
     }
 
     /// A take from its count-in until its capture has wound down: arming, recording, paused or finishing.

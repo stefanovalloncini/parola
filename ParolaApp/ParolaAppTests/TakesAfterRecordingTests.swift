@@ -45,7 +45,7 @@ extension TranscriberMockSuites {
 
         private func makeModel(_ label: String) async -> AppModel {
             let model = makeRecordingModel(label)
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             await model.pinModel("openai_whisper-tiny")
             return model
         }

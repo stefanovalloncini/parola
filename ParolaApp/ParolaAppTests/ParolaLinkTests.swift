@@ -96,7 +96,7 @@ extension TranscriberMockSuites {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let fixture = try makeTakeWAV("link", in: folder, prefix: "parola-test")
             await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             return model
         }
 

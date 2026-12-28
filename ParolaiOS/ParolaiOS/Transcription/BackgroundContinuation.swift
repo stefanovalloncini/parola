@@ -10,11 +10,16 @@ enum FileRunStop: Equatable, Sendable {
     case tooHot
     case failed
     case byPerson
+
+    /// iOS ended the run for reasons of its own, which say nothing about the recording.
+    var comesBack: Bool { self == .expired || self == .tooHot }
 }
 
 enum FileRunEnd {
     case saved(entryID: LibraryEntry.ID)
     case landed(entryID: LibraryEntry.ID, FileRunStop)
+    /// Taken up again by itself the next time the app is open.
+    case putOff(entryID: LibraryEntry.ID)
     case stopped(FileRunStop)
     case failed
     case cancelled
@@ -112,9 +117,12 @@ final class ContinuedProcessingSubmitter: ContinuedProcessing {
 final class BackgroundTime {
     private var task = UIBackgroundTaskIdentifier.invalid
 
-    init(named name: String) {
+    init(named name: String, ranOut: @escaping @MainActor () -> Void = {}) {
         // iOS kills an app that lets the time run out without ending it, so the handler holds on to this.
-        task = UIApplication.shared.beginBackgroundTask(withName: name) { self.end() }
+        task = UIApplication.shared.beginBackgroundTask(withName: name) {
+            ranOut()
+            self.end()
+        }
     }
 
     func end() {
@@ -216,6 +224,9 @@ final class BackgroundRunController: FileRunObserving {
         }
         closeBatch(notify: true)
     }
+
+    /// Whether iOS lets the run that is going finish with the app out of sight.
+    var goesOnOutOfSight: Bool { batch?.handle != nil }
 
     func fileRunBegan(runID: Int, name: String, onStop: @escaping @MainActor (FileRunStop) -> Void) {
         if batch == nil || (batch?.isExplicit == false && batch?.currentRun != nil) {
@@ -345,6 +356,10 @@ final class BackgroundRunController: FileRunObserving {
             switch outcome.end {
             case .landed(_, .byPerson): continue
             case .landed(let id, let reason): return stoppedNotification(name: outcome.name, reason: reason, entryID: id)
+            case .putOff(let id):
+                return RunNotification(
+                    title: "Parola", body: String(localized: "\(outcome.name) is in your library. Parola writes its text the next time you open the app."), entryID: id
+                )
             case .stopped: return RunNotification(title: "Parola", body: String(localized: "Couldn't transcribe \(outcome.name)."), entryID: nil)
             default: continue
             }

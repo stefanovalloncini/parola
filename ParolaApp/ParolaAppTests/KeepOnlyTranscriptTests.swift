@@ -892,7 +892,7 @@ extension TranscriberMockSuites {
                     segments: Self.heard, partials: ["words"], delayMs: 100, recordedAudio: wav
                 ))
                 let model = await makeModel("live-\(translating)", translating: translating)
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 model.startRecording(source: .microphone)
                 let recording = await waitUntil(timeoutMs: 30_000) { model.recording?.state == .recording }
                 try #require(recording)

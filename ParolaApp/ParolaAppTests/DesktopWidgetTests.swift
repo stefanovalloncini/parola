@@ -241,7 +241,7 @@ extension TranscriberMockSuites {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let fixture = try makeTakeWAV("widget", in: folder, prefix: "parola-test")
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 let link = DesktopWidgetLink.record(scheme: AppVariant.current.urlScheme)
 
                 handleParolaOpen(link, model: model)
@@ -271,7 +271,7 @@ extension TranscriberMockSuites {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let fixture = try makeTakeWAV("titled", in: folder, prefix: "parola-test")
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
 
                 handleParolaOpen(try #require(URL(string: "parola://record?title=Standup%20notes")), model: model)
                 let capturing = await waitUntil { model.recording?.state == .recording }

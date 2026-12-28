@@ -25,7 +25,7 @@ struct SettingsTableTests {
     }
 
     private static let tableKeys = [
-        "useStreaming", "karaokeHighlight", "seekOnDoubleClick", "generateCardMetadata", "showAITitles", "showAISummaries",
+        "useStreaming", "recordingLiveText", "karaokeHighlight", "seekOnDoubleClick", "generateCardMetadata", "showAITitles", "showAISummaries",
         "customTitlePrompt", "customSummaryPrompt", "openEntriesInNewWindow", "playSoundWhenFinished",
         "notifyWhenFinished", "notifyWhenFinishedMinutes", "appVisibilityMode", "duplicateImportPolicy", "severalFilesPolicy", "showTips",
         "removesTranscribedAudio", "audioRetentionDays",
@@ -92,7 +92,7 @@ struct SettingsTableTests {
 
     private static let defaultsKeys: [SettingsPaneScope: [String]] = [
         .general: [
-            "useStreaming", "karaokeHighlight", "seekOnDoubleClick", "generateCardMetadata", "showAITitles", "showAISummaries",
+            "karaokeHighlight", "seekOnDoubleClick", "generateCardMetadata", "showAITitles", "showAISummaries",
             "customTitlePrompt", "customSummaryPrompt", "openEntriesInNewWindow", "playSoundWhenFinished",
             "notifyWhenFinished", "notifyWhenFinishedMinutes", "appVisibilityMode", "duplicateImportPolicy", "severalFilesPolicy", "showTips",
             "removesTranscribedAudio", "audioRetentionDays",
@@ -118,12 +118,12 @@ struct SettingsTableTests {
             "libraryShortcuts", "shortcutsInSidebar", "shortcutsOnLibraryPage", "hiddenRecordApps",
         ],
         .microphone: [
-            "inputDeviceUID", "inputDeviceOrder", "recordingMaxMinutes", "recordingCountInSeconds", "recordingStopAction", "autoMuteWhileRecording",
+            "recordingLiveText", "inputDeviceUID", "inputDeviceOrder", "recordingMaxMinutes", "recordingCountInSeconds", "recordingStopAction", "autoMuteWhileRecording",
             "autoPauseMediaWhileRecording", "showRecordingStatusItem", "showRecordingPill", "markerLabels",
         ],
         .liveCaptions: ["liveCaptionsTranslateTarget", "liveCaptionsSource", "liveTextModel", "liveCaptions.fontSize", "liveCaptions.opacity"],
         .dictation: [
-            "dictationEnabled", "dictationModeRaw", "dictationModel", "dictationKeyCode", "dictationKeyModifiers", "dictationIndicatorStyleRaw",
+            "useStreaming", "dictationEnabled", "dictationModeRaw", "dictationModel", "dictationKeyCode", "dictationKeyModifiers", "dictationIndicatorStyleRaw",
             "dictationCleanupPromptID", "dictationPerAppOverridesJSON", "dictationHudOpacity", "dictationStripSelfCorrections", "dictationSpokenPunctuation",
             "dictationPasteDelayMs", "dictationMatchesKeyboardLanguage", "dictationSounds", "dictationPressesReturn", "dictationEndWordSends", "dictationContextSelection", "dictationContextClipboard", "dictationContextScreen", "dictationContextField", "dictationContextFieldOnline",
         "dictationHistoryEnabled", "dictationHistoryRetentionRaw", "dictationHistoryKeepsAudio",
@@ -161,11 +161,11 @@ struct SettingsTableTests {
     private static let resetKeysThatDiffer: [SettingsPaneScope: [String]] = [
         .watchedFolders: [],
         .microphone: [
-            "inputDeviceUID", "inputDeviceOrder", "recordingMaxMinutes", "recordingCountInSeconds", "recordingStopAction", "autoMuteWhileRecording",
+            "recordingLiveText", "inputDeviceUID", "inputDeviceOrder", "recordingMaxMinutes", "recordingCountInSeconds", "recordingStopAction", "autoMuteWhileRecording",
             "autoPauseMediaWhileRecording", "showRecordingStatusItem", "showRecordingPill",
         ],
         .dictation: [
-            "dictationEnabled", "dictationModeRaw", "dictationModel", "dictationKeyCode", "dictationKeyModifiers", "dictationIndicatorStyleRaw",
+            "useStreaming", "dictationEnabled", "dictationModeRaw", "dictationModel", "dictationKeyCode", "dictationKeyModifiers", "dictationIndicatorStyleRaw",
             "dictationCleanupPromptID", "dictationHudOpacity", "dictationStripSelfCorrections", "dictationSpokenPunctuation", "dictationPasteDelayMs",
             "dictationMatchesKeyboardLanguage", "dictationSounds", "dictationPressesReturn", "dictationEndWordSends", "dictationContextSelection", "dictationContextClipboard", "dictationContextScreen", "dictationContextField", "dictationContextFieldOnline", "dictationHistoryEnabled", "dictationHistoryRetentionRaw", "dictationHistoryKeepsAudio", "dictationHUDSpots",
         ],
@@ -191,7 +191,7 @@ struct SettingsTableTests {
     private static let dragSpotKeys = ["recordingPillOrigin", "dictationHUDSpots"]
 
     private static let writableKeys: Set<String> = [
-        "useStreaming", "wordTimestamps", "karaokeHighlight", "seekOnDoubleClick", "initialPrompt",
+        "useStreaming", "recordingLiveText", "wordTimestamps", "karaokeHighlight", "seekOnDoubleClick", "initialPrompt",
         "diarize", "removeHesitations", "joinSentences", "removeRepeatedLines", "removeLeadingDashes", "maximumSegmentLength", "dictationMatchesKeyboardLanguage", "dictationSounds", "dictationHistoryEnabled", "dictationHistoryRetentionRaw", "dictationHistoryKeepsAudio", "selectedModel", "selectedLanguageRaw",
         "translate", "dictationEnabled", "appTheme", "monospacedTimestamps", "serifTranscript",
         "showTranscriptTimestamps", "showTimestampMilliseconds", "videoCaptionSize", "videoCaptionSpeakerNames",
@@ -233,8 +233,8 @@ struct SettingsTableTests {
         #expect(ManagedConfiguration.userPrivacyModeKey == "parola.userPrivacyMode")
 
         let expected = Set(Self.tableKeys).subtracting(Self.neverExported)
-        #expect(Self.tableKeys.count == 212)
-        #expect(expected.count == 198)
+        #expect(Self.tableKeys.count == 213)
+        #expect(expected.count == 199)
 
         let defaults = temporaryDefaults()
         for key in Self.tableKeys + Self.keptOutsideTheTable {
@@ -249,6 +249,7 @@ struct SettingsTableTests {
     private static let launchStoresScalars: [String: Scalar] = {
         var stored: [String: Scalar] = [
             "useStreaming": .bool(true),
+            "recordingLiveText": .bool(false),
             "karaokeHighlight": .bool(true),
             "seekOnDoubleClick": .bool(false),
             "generateCardMetadata": .bool(true),
@@ -276,7 +277,7 @@ struct SettingsTableTests {
             "meetingAutoStop": .bool(false),
             "meetingCaptureAppOnly": .bool(false),
             "meetingRecordsMicrophone": .bool(true),
-            "meetingLiveTranscript": .bool(true),
+            "meetingLiveTranscript": .bool(false),
             "meetingTitlesFromCalendar": .bool(false),
             "meetingSpeakersFromCalendar": .bool(false),
             "upcomingMeetingsFromCalendar": .bool(false),

@@ -212,7 +212,7 @@ struct ModelResidencyTests {
     func streamingOffReleases() async {
         let rig = makeRig()
         let model = rig.model
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.dictationController.recorderFactory = { [log = rig.log] _ in ListeningRecorder(log: log) }
 
         model.settings.dictationEnabled = true

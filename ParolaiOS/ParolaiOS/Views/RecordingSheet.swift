@@ -63,7 +63,7 @@ struct RecordingSheet: View {
                             if !coordinator.notes.isEmpty { Text("The audio and any notes are deleted.") }
                         }
                 }
-                if model.intelligence.isOffered, !coordinator.savesAudioOnly {
+                if model.intelligence.isOffered, !coordinator.savesAudioOnly, !coordinator.writesAfterStop {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Catch Me Up", systemImage: "sparkles") { showingCatchUp = true }
                             .disabled(coordinator.liveSegments.isEmpty || isFinishing || waitsForWriter)
@@ -228,7 +228,7 @@ struct RecordingSheet: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, DS.Spacing.large)
-        } else if !coordinator.savesAudioOnly, let download = model.downloadLane.download(model.settings.takeModel()), coordinator.liveSegments.isEmpty {
+        } else if !coordinator.savesAudioOnly, !coordinator.writesAfterStop, let download = model.downloadLane.download(model.settings.takeModel()), coordinator.liveSegments.isEmpty {
             // Asked for by the introduction or in Settings: the take waits for it and hears nothing of how far it is.
             Text("Downloading \(AppModel.modelLabel(download.id)) · \(download.fraction.formatted(.percent.precision(.fractionLength(0))))")
                 .font(.footnote)
@@ -287,6 +287,8 @@ struct RecordingSheet: View {
                 if coordinator.modelIsMissing, !isFinishing {
                     Text(coordinator.savesAudioOnly
                         ? "Recording audio only. You can transcribe it after you stop."
+                        : coordinator.writesAfterStop
+                        ? "Parola writes the text after you stop."
                         : coordinator.downloadIsPutOff
                         ? "Recording without words, because the model isn’t downloaded. You can transcribe it later."
                         : "Parola couldn’t get the model ready. The recording goes on, and you can transcribe it later.")

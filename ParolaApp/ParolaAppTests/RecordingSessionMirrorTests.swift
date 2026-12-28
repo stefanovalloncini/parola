@@ -65,13 +65,13 @@ extension TranscriberMockSuites {
 
         private func startLiveTake(_ model: AppModel, _ response: MockTranscriberResponse) async {
             MockStreamingTranscriberRegistry.shared.install(response)
-            model.settings.useStreaming = true
+            model.settings.recordingLiveText = true
             await model.pinModel("openai_whisper-tiny")
             model.startRecording(source: .microphone)
         }
 
         private func startStubTake(_ model: AppModel, _ capture: StubCapture, source: AppModel.RecordSource = .microphone) {
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.takeCaptureOverride = { _ in capture }
             model.startRecording(source: source)
         }
@@ -171,7 +171,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.clear()
                 MockStreamingTranscriberRegistry.shared.install(MockTranscriberResponse(partials: ["live"], gate: MockTranscriberGate()))
                 let model = makeModel()
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.settings.recordingCountInSeconds = 60
                 model.startRecording(source: .microphone)
@@ -196,7 +196,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.audioSource) {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
                 let model = makeModel()
-                model.settings.useStreaming = true
+                model.settings.recordingLiveText = true
                 await model.pinModel("openai_whisper-tiny")
                 model.startRecording(source: .microphone)
                 #expect(model.recording?.isStreaming == true)

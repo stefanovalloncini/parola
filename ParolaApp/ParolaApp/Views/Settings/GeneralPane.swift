@@ -9,19 +9,6 @@ struct GeneralPane: View {
     @AppStorage(SettingKey.showTitlesInWidgets.rawValue, store: DefaultsStore.current)
     private var showsTitlesInWidgets = SettingKey.showTitlesInWidgets.defaultBool
 
-    static func showsStreamMicrophoneRow(features: FeatureSet) -> Bool {
-        features.isEnabled(.micRecording) || features.isEnabled(.dictation) || features.isEnabled(.liveCaptions)
-    }
-
-    static func streamDescription(recordingStopAction: RecordingStopAction, bundle: Bundle = .main) -> String {
-        let base = String(
-            localized: "With a Whisper or Parakeet model, text appears as you speak. Off, Parola records first and transcribes afterward.",
-            bundle: bundle
-        )
-        guard recordingStopAction == .saveAudioOnly else { return base }
-        return base + " " + String(localized: "Recordings ignore this while they save the audio only.", bundle: bundle)
-    }
-
     static func title(ofRetentionDays days: Int, bundle: Bundle = .main) -> String {
         switch days {
         case 30: String(localized: "30 days", bundle: bundle)
@@ -65,15 +52,6 @@ struct GeneralPane: View {
             }
 
             SettingsSection("Recordings and files") {
-                if Self.showsStreamMicrophoneRow(features: model.features) {
-                    SettingToggle(
-                        "Show the words while you record",
-                        descriptionVerbatim: Self.streamDescription(recordingStopAction: model.settings.recordingStopAction),
-                        isOn: $settings.useStreaming
-                    )
-                    .axLeaf("General.Toggle.UseStreaming")
-                    .help("With Parakeet, the full transcript follows when you stop. Other models write it only when you stop.")
-                }
                 SettingRow("When a file was already transcribed",
                            description: "A renamed copy counts as the same file. Among several files, “Ask me” skips it.") {
                     Picker("", selection: $settings.duplicateImportPolicy) {

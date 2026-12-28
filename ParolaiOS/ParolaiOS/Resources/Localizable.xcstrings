@@ -26825,6 +26825,146 @@
           }
         }
       }
+    },
+    "Show the words while you record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wörter schon beim Aufnehmen zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar las palabras mientras grabas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les mots pendant l'enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra le parole mentre registri"
+          }
+        }
+      }
+    },
+    "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there. What was recorded until then is kept.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschaltet nimmt Parola nur auf und schreibt den Text nach dem Stoppen. Eingeschaltet arbeitet das Modell während der Aufnahme. Das braucht mehr Akku und Speicher, und wenn iOS Parola deshalb beendet, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, bleibt erhalten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está desactivado, Parola solo graba y escribe el texto cuando paras. Si está activado, el modelo trabaja durante la grabación. Gasta más batería y memoria y, si iOS cierra Parola por eso, la grabación termina ahí. Lo grabado hasta entonces se conserva."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé, Parola ne fait qu'enregistrer et écrit le texte après l'arrêt. Activé, le modèle travaille pendant l'enregistrement. Cela consomme plus de batterie et de mémoire, et si iOS ferme Parola pour cette raison, l'enregistrement s'arrête là. Ce qui a été enregistré jusque-là est conservé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più batteria e memoria e, se iOS chiude Parola per questo, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
+    "Parola writes the text after you stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schreibt den Text, nachdem du gestoppt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola escribe el texto cuando paras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola écrit le texte après l'arrêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola scrive il testo dopo che ti fermi."
+          }
+        }
+      }
+    },
+    "%@ is in your library. Parola writes its text the next time you open the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ liegt in der Mediathek. Parola schreibt den Text, wenn du die App das nächste Mal öffnest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ está en tu biblioteca. Parola escribirá su texto la próxima vez que abras la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ est dans votre bibliothèque. Parola écrira son texte la prochaine fois que vous ouvrirez l'app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ è nella libreria. Parola ne scriverà il testo la prossima volta che apri l'app."
+          }
+        }
+      }
+    },
+    "The recording is in your library. Parola writes its text the next time you open the app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme liegt in der Mediathek. Parola schreibt den Text, wenn du die App das nächste Mal öffnest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está en tu biblioteca. Parola escribirá su texto la próxima vez que abras la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est dans votre bibliothèque. Parola écrira son texte la prochaine fois que vous ouvrirez l'app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è nella libreria. Parola ne scriverà il testo la prossima volta che apri l'app."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

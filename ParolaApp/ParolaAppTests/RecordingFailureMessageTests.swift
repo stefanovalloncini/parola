@@ -164,7 +164,7 @@ struct RefusedPermissionTests {
     @Test("a take that couldn't start for want of Screen Recording leaves its Stage a way to the pane")
     func refusedTakeKeepsThePermission() async {
         let model = makeRecordingModel("refused-screen-recording")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.screenRecordingCheck = { false }
         model.takeCaptureOverride = { _ in RefusedCapture() }
 
@@ -180,7 +180,7 @@ struct RefusedPermissionTests {
     @Test("a refused non-tap capture keeps the Screen Recording permission even with capture targets")
     func refusedNonTapCaptureKeepsScreenRecordingPermission() async {
         let model = makeRecordingModel("refused-non-tap-with-targets")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.pendingCaptureBundleIDs = ["us.zoom.xos"]
         model.screenRecordingCheck = { false }
         model.takeCaptureOverride = { _ in RefusedCapture() }
@@ -237,7 +237,7 @@ struct AppTapConsentTests {
     @Test("a tap take whose consent answers no fails at start with the System Audio Recording banner, and never starts the tap")
     func deniedConsentNeverStartsTheTap() async {
         let model = makeRecordingModel("tap-consent-denied")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         let tap = CountingTap()
         model.takeCaptureOverride = { _ in tap }
         model.takeTapConsentOverride = { false }
@@ -255,7 +255,7 @@ struct AppTapConsentTests {
     @Test("a whole-Mac take on the tap asks System Audio Recording before its capture reads anything, as a tap on one app does; screen capture doesn't")
     func wholeMacTakeAsksFirst() async {
         let model = makeRecordingModel("whole-mac-consent-denied")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         let reads = OSAllocatedUnfairLock(initialState: 0)
         let check = CapturePermissionCheck(
             screenRecordingGranted: { true },
@@ -285,7 +285,7 @@ struct AppTapConsentTests {
     @Test("Stop while the consent dialog is up ends the take at once, and a yes afterwards cancels the tap without starting it")
     func stopDuringConsentStartsNothing() async {
         let model = makeRecordingModel("tap-consent-stop")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         let tap = CountingTap()
         let gate = Gate()
         model.takeCaptureOverride = { _ in tap }

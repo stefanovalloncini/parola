@@ -6,6 +6,7 @@ import ParolaDictation
 enum SettingKey: String, CaseIterable, Sendable {
     // MARK: - General
     case useStreaming
+    case recordingLiveText
     case karaokeHighlight
     case seekOnDoubleClick
     case generateCardMetadata
@@ -304,7 +305,8 @@ struct SettingDescriptor: Sendable {
 extension SettingKey {
     var descriptor: SettingDescriptor {
         switch self {
-        case .useStreaming: .bool(true, .pane(.general)) { $0.settings.useStreaming = try $1.settingBool() }
+        case .recordingLiveText: .bool(false, .pane(.microphone)) { $0.settings.recordingLiveText = try $1.settingBool() }
+        case .useStreaming: .bool(true, .pane(.dictation)) { $0.settings.useStreaming = try $1.settingBool() }
         case .seekOnDoubleClick: .bool(false, .pane(.general)) { $0.settings.seeksOnDoubleClick = try $1.settingBool() }
         case .karaokeHighlight: .bool(true, .pane(.general)) { $0.settings.karaokeHighlight = try $1.settingBool() }
         case .generateCardMetadata: .bool(true, .pane(.general)) { $0.settings.generatesCardMetadata = try $1.settingBool() }
@@ -354,7 +356,7 @@ extension SettingKey {
         case .meetingAutoStop: .bool(false, .pane(.recordMeetings)) { $0.settings.meetingAutoStop = try $1.settingBool() }
         case .meetingCaptureAppOnly: .bool(false, .pane(.recordMeetings))
         case .meetingRecordsMicrophone: .bool(true, .pane(.recordMeetings)) { $0.settings.meetingRecordsMicrophone = try $1.settingBool() }
-        case .meetingLiveTranscript: .bool(true, .pane(.recordMeetings)) { $0.settings.meetingLiveTranscript = try $1.settingBool() }
+        case .meetingLiveTranscript: .bool(false, .pane(.recordMeetings)) { $0.settings.meetingLiveTranscript = try $1.settingBool() }
         case .meetingTitlesFromCalendar: .bool(false, .pane(.recordMeetings))
         case .meetingSpeakersFromCalendar: .bool(false, .pane(.recordMeetings))
         case .upcomingMeetingsFromCalendar: .bool(false, .pane(.recordMeetings))

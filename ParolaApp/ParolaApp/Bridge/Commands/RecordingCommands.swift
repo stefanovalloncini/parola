@@ -330,7 +330,7 @@ extension ParolaAutomationServer {
             AutomationCommand(
                 name: "setUseStreaming",
                 area: .recording,
-                summary: "Enables or disables streaming decoding.",
+                summary: "Whether dictation is transcribed while it is spoken. For recordings, set recordingLiveText with setSetting.",
                 kind: .mutating,
                 args: [
                     .init(name: "on", kind: .boolean, required: true, summary: "true to enable streaming"),

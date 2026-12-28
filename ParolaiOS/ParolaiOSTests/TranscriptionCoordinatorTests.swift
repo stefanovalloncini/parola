@@ -12,6 +12,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.showsLiveText = true
         settings.readsTakesAgain = false
         return (TranscriptionCoordinator(library: library, settings: settings), library)
     }
@@ -152,6 +153,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp.appendingPathComponent("Library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.showsLiveText = true
         settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)
@@ -266,6 +268,7 @@ struct TranscriptionCoordinatorTests {
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp.appendingPathComponent("Library", isDirectory: true))
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.showsLiveText = true
         settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)

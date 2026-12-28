@@ -213,7 +213,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "hi")])
                 let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("unseen-failure-file"))
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel(Self.pinnedModel)
                 model.route = .statistics
                 model.phase = .failed(message: "Couldn't start live captions")
@@ -234,7 +234,7 @@ extension TranscriberMockSuites {
             try await withMocksCleared(.transcriber) {
                 await installMockTranscriber(segments: [(0, 1, "hi")])
                 let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("unseen-failure-drop"))
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel(Self.pinnedModel)
                 model.route = .statistics
                 model.phase = .failed(message: "Couldn't start live captions")
@@ -258,7 +258,7 @@ extension TranscriberMockSuites {
                     skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("unseen-failure-queue-fallback"),
                     features: Set(ParolaFeature.allCases).subtracting([.batch])
                 )
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 await model.pinModel(Self.pinnedModel)
                 model.route = .statistics
                 model.phase = .failed(message: "Couldn't start live captions")

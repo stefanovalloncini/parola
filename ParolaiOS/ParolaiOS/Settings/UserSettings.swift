@@ -37,6 +37,10 @@ final class UserSettings {
     var wordTimestamps: Bool { didSet { defaults.set(wordTimestamps, forKey: "wordTimestamps") } }
     /// Off, a recording saves its sound alone, and is transcribed when somebody asks for it.
     var transcribesRecordings: Bool { didSet { defaults.set(transcribesRecordings, forKey: "transcribesRecordings") } }
+    /// Off, no model runs during a recording and its text is written after Stop: iOS closes an app that needs too much memory, and the recording with it.
+    var showsLiveText: Bool { didSet { defaults.set(showsLiveText, forKey: "showsLiveText") } }
+    /// Takes whose text is still to be written, with how often that was tried.
+    @ObservationIgnored var takesWaitingForText: [LibraryEntry.ID: Int] { didSet { defaults.set(takesWaitingForText, forKey: "takesWaitingForText") } }
     /// The whole recording is read once more after Stop, which corrects the words written while it ran.
     var readsTakesAgain: Bool { didSet { defaults.set(readsTakesAgain, forKey: "readsTakesAgain") } }
     var initialPrompt: String { didSet { defaults.set(initialPrompt, forKey: "initialPrompt") } }
@@ -44,6 +48,9 @@ final class UserSettings {
     var offerCrashReports: Bool { didSet { defaults.set(offerCrashReports, forKey: "offerCrashReports") } }
     var appearance: AppTheme { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
     var generatesCardMetadata: Bool { didSet { defaults.set(generatesCardMetadata, forKey: "generateCardMetadata") } }
+
+    /// Whether a recording loads a model while it runs.
+    var recordsWithModel: Bool { transcribesRecordings && showsLiveText }
 
     init(defaults: UserDefaults = .standard, memory: UInt64? = ModelCatalog.deviceMemory) {
         self.defaults = defaults
@@ -56,6 +63,8 @@ final class UserSettings {
         translate = defaults.bool(forKey: "translate")
         wordTimestamps = defaults.object(forKey: "wordTimestamps") == nil ? true : defaults.bool(forKey: "wordTimestamps")
         transcribesRecordings = defaults.object(forKey: "transcribesRecordings") == nil ? true : defaults.bool(forKey: "transcribesRecordings")
+        showsLiveText = defaults.bool(forKey: "showsLiveText")
+        takesWaitingForText = defaults.dictionary(forKey: "takesWaitingForText") as? [LibraryEntry.ID: Int] ?? [:]
         readsTakesAgain = defaults.object(forKey: "readsTakesAgain") == nil ? true : defaults.bool(forKey: "readsTakesAgain")
         initialPrompt = defaults.string(forKey: "initialPrompt") ?? ""
         onboardingComplete = defaults.bool(forKey: "onboardingComplete")

@@ -16,7 +16,7 @@ struct CallEndTests {
     private func makeRig(_ label: String, autoStop: Bool = false, byHand: Bool = false) async throws -> Rig {
         let clock = TestClock()
         let model = makeRecordingModel("call-end-\(label)", clock: clock)
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.settings.meetingRecordsMicrophone = false
         model.settings.meetingAutoStop = autoStop
         model.meetingDetector.isEnabled = true
@@ -77,7 +77,7 @@ struct CallEndTests {
     /// A model with an app-only take on a Zoom call and no microphone track.
     private func makeAppOnlyModel(_ label: String) async throws -> AppModel {
         let model = makeRecordingModel("call-end-app-only-\(label)")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.settings.meetingRecordsMicrophone = false
         model.settings.meetingCaptureAppOnly = true
         model.meetingDetector.isEnabled = true
@@ -258,7 +258,7 @@ extension TranscriberMockSuites {
         private func makeRig(_ label: String, autoStop: Bool) async throws -> (model: AppModel, clock: TestClock) {
             let clock = TestClock()
             let model = makeRecordingModel("call-end-stop-\(label)", clock: clock)
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.meetingRecordsMicrophone = false
             model.settings.meetingAutoStop = autoStop
             model.meetingDetector.isEnabled = true

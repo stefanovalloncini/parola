@@ -64,7 +64,7 @@ struct TakeMicMuteTests {
     }
 
     private func startTake(_ model: AppModel, on capture: HearingCapture) async throws {
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.takeCaptureOverride = { [unowned model] _ in capture.handed(model.takeCaptureMute) }
         model.startRecording(source: .microphone)
         let capturing = await waitUntil { model.recording?.state == .recording && model.liveSource != nil }

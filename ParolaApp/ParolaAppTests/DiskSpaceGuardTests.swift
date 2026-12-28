@@ -106,7 +106,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 500_000_000 }
 
@@ -126,7 +126,7 @@ extension TranscriberMockSuites {
                 await MockAudioSourceRegistry.shared.install(kind: .mic, fixtureURL: fixture)
 
                 let model = makeModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.recordingDiskSpaceLow = true
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
@@ -216,7 +216,7 @@ extension TranscriberMockSuites {
                 ))
 
                 let model = makeModel()
-                model.settings.useStreaming = false
+                model.settings.recordingLiveText = false
                 model.settings.recordingCountInSeconds = 0
                 model.freeDiskSpaceProvider = { 50_000_000_000 }
 

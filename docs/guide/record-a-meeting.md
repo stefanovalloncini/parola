@@ -12,12 +12,14 @@ The first time, macOS wants two permissions: the microphone, for your side, and 
 
 ## While it runs
 
-The recording page shows the time, the sound of both sides, and the text as people speak. That text is quick and rough. When you stop, Parola goes through the whole recording again and writes the proper transcript.
+The recording page shows the time and the sound of both sides. Parola saves the audio as it comes in, and writes the transcript when you stop.
+
+To read along, switch on **Show a live transcript while recording** in Settings ▸ Meetings. The model then runs during the call. That takes more power and memory, and if the model brings Parola down, the recording ends there; what was recorded until then is kept. The live text is quick and rough, and the proper transcript replaces it when you stop.
 
 - **Mark** (⌘B) flags the moment. Hold the button to give the mark a name, such as Decision.
 - **Notes** opens a page beside the text. Each line remembers when you started it, and a click on its time plays from there afterward.
 - **Mute** silences your side only. The others are still recorded.
-- **Catch Me Up**, in the **Live transcript** menu, sums up what was said so far if you came in late.
+- **Catch Me Up**, in the **Live transcript** menu if you have one, sums up what was said so far if you came in late.
 - **Recording ▸ Copy Notice for Participants** copies a line for the call's chat that says you're recording.
 
 When you switch to another app, a small panel stays on top with the time and a Stop button.
@@ -39,7 +41,7 @@ These are in Settings ▸ Meetings, all off until you turn them on:
 
 ## Just your microphone
 
-For a lecture, an interview or a note to yourself, click **Record** with **Microphone** chosen. The controls are the same. With a Whisper or Parakeet model the text appears as you speak; with the others it comes when you stop.
+For a lecture, an interview or a note to yourself, click **Record** with **Microphone** chosen. The controls are the same. The text comes when you stop. To see it as you speak, switch on **Show the words while you record** in Settings ▸ Microphone. It needs a Whisper or Parakeet model.
 
 ## What can go wrong
 

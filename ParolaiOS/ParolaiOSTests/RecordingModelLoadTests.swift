@@ -98,13 +98,14 @@ private struct SlowAudioSession: RecordingAudioSessioning {
 @Suite("Recording while the model loads")
 @MainActor
 struct RecordingModelLoadTests {
-    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false, transcribes: Bool = true, model: String = "openai_whisper-small") throws -> (TranscriptionCoordinator, LibraryStore) {
+    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false, transcribes: Bool = true, showsLiveText: Bool = true, defaults: UserDefaults? = nil, model: String = "openai_whisper-small") throws -> (TranscriptionCoordinator, LibraryStore) {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("parola-load-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
-        let settings = UserSettings(defaults: temporaryDefaults())
+        let settings = UserSettings(defaults: defaults ?? temporaryDefaults())
         settings.readsTakesAgain = readsTakesAgain
+        settings.showsLiveText = showsLiveText
         settings.transcribesRecordings = transcribes
         settings.modelName = model
         let coord = TranscriptionCoordinator(library: library, settings: settings)
@@ -204,6 +205,95 @@ struct RecordingModelLoadTests {
         #expect(entry.manifest.audioFilename != nil)
         coord.isModelInstalled = { _ in true }
         #expect(coord.transcribeWaitingTakes() == nil)
+    }
+
+    private static func words(_ text: String, model: String?, from url: URL) -> Transcript {
+        Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: text)], language: "en", modelName: model ?? "", sourceURL: url)
+    }
+
+    private func soundOnly(_ audio: URL) -> LoadingSession {
+        LoadingSession(load: .finishes(Transcript(segments: [], language: "auto", modelName: "", sourceURL: audio)), audio: audio)
+    }
+
+    @Test("Without live text a take asks for no model while it records; its text is written from the whole recording after Stop", .timeLimit(.minutes(1)))
+    func textAfterStop() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = soundOnly(audio)
+        let (coord, library) = try makeCoordinator(session: session, showsLiveText: false)
+        let gate = CellularDownloadGate(path: MeteredPath(), isInstalled: { _ in false })
+        coord.downloadGate = gate
+        coord.isModelInstalled = { _ in true }
+        coord.transcribeFile = { url, options, _ in Self.words("All of it.", model: options.model, from: url) }
+        var completed = 0
+        coord.onComplete = { _ in completed += 1 }
+
+        coord.startRecording()
+        #expect(coord.writesAfterStop && coord.modelIsMissing && !coord.savesAudioOnly)
+        while await !session.loading { await Task.yield() }
+        #expect(gate.pending == nil)
+        coord.downloadGate = nil
+        async let text = coord.stopAndWaitForText()
+        await session.release()
+
+        #expect(await text == "All of it.")
+        let entry = try #require(await library.list().first)
+        #expect(try await library.load(entry.id).document.transcript.text == "All of it.")
+        #expect(completed == 1)
+        #expect(coord.transcribeWaitingTakes() == nil)
+    }
+
+    @Test("a take whose app was closed before its text was written gets it at the next start; one that failed three times waits for the person", .timeLimit(.minutes(1)))
+    func textAfterRestart() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        var ids: [LibraryEntry.ID] = []
+        for tries in [0, 3] {
+            let empty = Transcript(segments: [], language: "auto", modelName: "")
+            ids.append(try await library.add(transcript: empty, audioSource: audio, title: "Take \(tries)", source: .microphone).id)
+        }
+        defaults.set([ids[0]: 0, ids[1]: 3], forKey: "takesWaitingForText")
+
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        coord.transcribeFile = { url, options, _ in Self.words("Written later.", model: options.model, from: url) }
+        await coord.transcribeWaitingTakes()?.value
+
+        #expect(try await library.load(ids[0]).document.transcript.text == "Written later.")
+        #expect(try await library.load(ids[1]).document.transcript.segments.isEmpty)
+        #expect(UserSettings(defaults: defaults).takesWaitingForText.isEmpty)
+    }
+
+    @Test("a new recording stops the run for the last one, which goes on once it is over", .timeLimit(.minutes(1)))
+    func runMakesWay() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = soundOnly(audio)
+        let (coord, library) = try makeCoordinator(session: session, showsLiveText: false)
+        coord.isModelInstalled = { _ in true }
+        let runs = Mutex(0)
+        coord.transcribeFile = { url, options, _ in
+            if runs.withLock({ $0 += 1; return $0 }) == 1 { try await Task.sleep(for: .seconds(600)) }
+            return Self.words("After all.", model: options.model, from: url)
+        }
+        let empty = Transcript(segments: [], language: "auto", modelName: "")
+        let earlier = try await library.add(transcript: empty, audioSource: audio, title: "Earlier", source: .microphone)
+        coord.waitsForText(earlier.id)
+        let waiting = coord.transcribeWaitingTakes()
+        try await pollUntil { runs.withLock { $0 } == 1 }
+
+        coord.startRecording()
+        try await pollUntil { coord.transcribingEntryID == nil }
+        #expect(coord.phase == .recording)
+        while await !session.loading { await Task.yield() }
+        coord.cancelRecording()
+        coord.reset()
+        await waiting?.value
+        #expect(try await library.load(earlier.id).document.transcript.text == "After all.")
+        #expect(runs.withLock { $0 } == 2)
     }
 
     @Test("Cancel after Finish during the load cancels the waiting session and leaves nothing behind", .timeLimit(.minutes(1)))

@@ -13,7 +13,7 @@ extension TranscriberMockSuites {
         /// A model recording a Zoom call it was asked to record.
         private func recordingZoom(_ label: String) async throws -> AppModel {
             let model = makeRecordingModel("second-call-\(label)")
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.meetingRecordsMicrophone = false
             model.settings.meetingLiveTranscript = false
             model.meetingDetector.isEnabled = true
@@ -60,7 +60,7 @@ extension TranscriberMockSuites {
         @Test("a meeting recorded by hand before the call began records that call, so its end neither offers nor records it again")
         func handStartedMeetingKeepsItsCall() async throws {
             let model = makeRecordingModel("second-call-by-hand")
-            model.settings.useStreaming = false
+            model.settings.recordingLiveText = false
             model.settings.meetingRecordsMicrophone = false
             model.settings.meetingLiveTranscript = false
             model.settings.meetingAutoRecord = true

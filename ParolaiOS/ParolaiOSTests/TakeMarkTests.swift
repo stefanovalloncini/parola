@@ -91,6 +91,7 @@ struct TakeMarkTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: folder)
         let settings = UserSettings(defaults: temporaryDefaults())
+        settings.showsLiveText = true
         settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: library, settings: settings)
         let log = CallLog()

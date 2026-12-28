@@ -226,7 +226,7 @@ struct ReadAloudModelTests {
         await waitUntil { model.readAloud.state == .reading }
         model.settings.recordingCountInSeconds = 0
         model.freeDiskSpaceProvider = { 50_000_000_000 }
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
 
         model.startRecording(source: .microphone)
 

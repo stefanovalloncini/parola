@@ -39,8 +39,16 @@ final class TranscriptionCoordinator {
     private(set) var captureIsUp = false
     /// The take's model could not be downloaded, or the person put the download off, so it records on without words.
     private(set) var modelIsMissing = false
-    /// Takes saved without words while their model was still coming down.
-    @ObservationIgnored private var waitingForModel: [LibraryEntry] = []
+    /// The take records without a model, and its text is written after Stop.
+    private(set) var writesAfterStop = false
+    @ObservationIgnored private var entryRunStop: FileRunStop?
+    @ObservationIgnored private var waitingTakesTask: Task<Void, Never>?
+    /// A new take needs the phone to itself, so the run for an earlier one ended and is taken up again after it.
+    @ObservationIgnored private var runMadeWay = false
+    @ObservationIgnored var runGoesOnOutOfSight: () -> Bool = { false }
+    /// iOS gives an intent half a minute.
+    @ObservationIgnored var textWaitLimit = Duration.seconds(25)
+    private static let mostTriesForText = 3
     @ObservationIgnored var isSparingPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
     @ObservationIgnored var isModelInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     private(set) var downloadIsPutOff = false
@@ -667,7 +675,12 @@ final class TranscriptionCoordinator {
                 finishRun(token: generation, replaced ? .saved(entryID: id) : .cancelled)
                 return replaced
             } catch is CancellationError {
-                finishRun(token: generation, stopReason(token: generation).map { .landed(entryID: id, $0) } ?? .cancelled)
+                entryRunStop = stopReason(token: generation)
+                if entryRunStop?.comesBack == true, settings.takesWaitingForText[id] != nil {
+                    finishRun(token: generation, .putOff(entryID: id))
+                } else {
+                    finishRun(token: generation, entryRunStop.map { .landed(entryID: id, $0) } ?? .cancelled)
+                }
                 return false
             } catch LibraryStore.LibraryError.notFound(_) {
                 finishRun(token: generation, .cancelled)
@@ -708,7 +721,9 @@ final class TranscriptionCoordinator {
         takeFileFailure = nil
         captureIsUp = false
         savesAudioOnly = !settings.transcribesRecordings
-        modelIsMissing = savesAudioOnly
+        writesAfterStop = settings.transcribesRecordings && !settings.showsLiveText
+        modelIsMissing = !settings.recordsWithModel
+        if !settings.recordsWithModel { makeWayForTake() }
         downloadIsPutOff = false
         sessionStarted = false
         liveSegments = []
@@ -808,6 +823,7 @@ final class TranscriptionCoordinator {
                 let reason = takeFileFailure ?? FailureText.message(for: error)
                 let landing = await landInterruptedTake(from: session, reason: reason, extras: takeExtras)
                 endTake(generation, outcome: landing.isSaved ? .saved : .stopped)
+                transcribeWaitingTakes()
                 if takeFileFailure == nil { postTakeNotice?(landing.message) }
                 guard generation == recordingGeneration else { return }
                 deactivateAudioSessionIfIdle()
@@ -846,7 +862,7 @@ final class TranscriptionCoordinator {
 
     /// Asked while the take records, so nothing said meanwhile is lost. A stop takes the question back, and the take has no words.
     private func mayFetchModel(_ model: String, generation: Int) async -> Bool {
-        guard !savesAudioOnly else { return false }
+        guard !savesAudioOnly, !writesAfterStop else { return false }
         guard let downloadGate, await downloadGate.asksFirst(for: model) else { return true }
         guard takeIsLive(generation) else { return false }
         let question = Task { await downloadGate.allowsDownload(of: model) }
@@ -897,10 +913,8 @@ final class TranscriptionCoordinator {
     }
 
     /// Ends a take's Lock Screen card and wakes whoever waits for its text. A take that isn't the latest one leaves the card alone.
-    private func endTake(_ take: Int, outcome: RecordingActivityPlan.Outcome, elapsed: Double? = nil, text: String = "") {
-        let waiting = textWaiters.filter { $0.take == take }
-        textWaiters.removeAll { $0.take == take }
-        for waiter in waiting { waiter.continuation.resume(returning: text) }
+    private func endTake(_ take: Int, outcome: RecordingActivityPlan.Outcome, elapsed: Double? = nil, text: String? = "") {
+        if let text { wakeTextWaiters(of: take, with: text) }
         savingTime.removeValue(forKey: take)?.end()
         guard activityTake == take else { return }
         withdrawPauseNotice()
@@ -909,6 +923,12 @@ final class TranscriptionCoordinator {
         activityLevelTask = nil
         let final = RecordingActivityPlan.final(outcome: outcome, elapsed: elapsed ?? lastActivityElapsed, now: .now)
         activityChanged?(.end(take: take, final.state, immediately: final.immediately))
+    }
+
+    private func wakeTextWaiters(of take: Int, with text: String) {
+        let waiting = textWaiters.filter { $0.take == take }
+        textWaiters.removeAll { $0.take == take }
+        for waiter in waiting { waiter.continuation.resume(returning: text) }
     }
 
     /// A new take only starts once the last one is gone, so anyone still waiting on an older take would wait forever.
@@ -941,6 +961,12 @@ final class TranscriptionCoordinator {
         }
         let take = recordingGeneration
         stopRecording()
+        if writesAfterStop {
+            Task {
+                try? await Task.sleep(for: textWaitLimit)
+                wakeTextWaiters(of: take, with: "")
+            }
+        }
         return await withCheckedContinuation { textWaiters.append((take, $0)) }
     }
 
@@ -1236,9 +1262,22 @@ final class TranscriptionCoordinator {
                         return
                     }
                     if generation == recordingGeneration { phase = ended }
-                    endTake(take, outcome: fileFailure == nil ? .saved : .stopped, text: processed.text)
+                    let textFollows = extras.writesAfterStop && final.sourceURL != nil
+                    endTake(take, outcome: fileFailure == nil ? .saved : .stopped, text: textFollows ? nil : processed.text)
                     savedTakes += 1
                     onTakeSaved?()
+                    if textFollows {
+                        onSalvage?()
+                        // Stopped from the Lock Screen, the app has half a minute.
+                        let time = BackgroundTime(named: "Write the text") {
+                            guard !self.runGoesOnOutOfSight() else { return }
+                            self.postTakeNotice?(String(localized: "The recording is in your library. Parola writes its text the next time you open the app."))
+                        }
+                        await transcribeWaitingTakes(mayDownload: true)?.value
+                        time.end()
+                        wakeTextWaiters(of: take, with: (try? await library.load(entry.id).document.transcript.text) ?? "")
+                        return
+                    }
                     if missedWords || readsAgain(final), fileFailure == nil, !final.modelName.isEmpty {
                         if await transcribeWhole(entry, missesWords: missedWords) { return }
                         guard let kept = try? await library.load(entry.id).entry, kept.deletedAt == nil else { return }
@@ -1300,6 +1339,7 @@ final class TranscriptionCoordinator {
         Task {
             let landing = await landInterruptedTake(from: session, reason: reason, extras: extras)
             endTake(take, outcome: landing.isSaved ? .saved : .stopped)
+            transcribeWaitingTakes()
             postTakeNotice?(landing.message)
             guard landing.message != reason, generation == recordingGeneration, takePhase == .failed(message: reason) else { return }
             phase = .failed(message: landing.message)
@@ -1315,10 +1355,11 @@ final class TranscriptionCoordinator {
         let lines: [TranscriptSegment]
         let model: String
         let savesAudioOnly: Bool
+        let writesAfterStop: Bool
     }
 
     private var takeExtras: TakeExtras {
-        TakeExtras(markers: takeMarkers, notes: notes, checkpoint: takeCheckpoint, lines: liveSegments, model: takeModel, savesAudioOnly: savesAudioOnly)
+        TakeExtras(markers: takeMarkers, notes: notes, checkpoint: takeCheckpoint, lines: liveSegments, model: takeModel, savesAudioOnly: savesAudioOnly, writesAfterStop: writesAfterStop)
     }
 
     /// Saves a take, then what was written while it was being saved. Until both are done the audio and its checkpoint stay for a launch after a crash.
@@ -1335,18 +1376,62 @@ final class TranscriptionCoordinator {
         )
         if audio != nil { onTakeAudioSaved?(entry.id) }
         if await extras.notes.landed(in: entry.id) { await removeFiles(audio: audio, extras: extras) }
-        if audio != nil, !extras.savesAudioOnly, transcript.modelName.isEmpty, !isModelInstalled(extras.model) { waitingForModel.append(entry) }
+        if audio != nil, !extras.savesAudioOnly, transcript.modelName.isEmpty, extras.writesAfterStop || !isModelInstalled(extras.model) { waitsForText(entry.id) }
         return entry
     }
 
-    /// Writes the words of the takes that were recorded before their model was here, now that a model may have arrived.
+    /// Has the take's text written as soon as nothing else runs, also after a restart.
+    func waitsForText(_ id: LibraryEntry.ID) {
+        guard settings.transcribesRecordings else { return }
+        settings.takesWaitingForText[id] = 0
+    }
+
+    /// Writes the words of the takes that have none: recorded without a model, or before theirs was here. Oldest first.
     @discardableResult
-    func transcribeWaitingTakes() -> Task<Void, Never>? {
-        guard !waitingForModel.isEmpty, isModelInstalled(settings.modelName) else { return nil }
-        let takes = waitingForModel
-        waitingForModel = []
-        return Task {
-            for take in takes { _ = await transcribeWhole(take) }
+    func transcribeWaitingTakes(mayDownload: Bool = false) -> Task<Void, Never>? {
+        if let waitingTakesTask { return waitingTakesTask }
+        guard !settings.takesWaitingForText.isEmpty, mayDownload || isModelInstalled(settings.modelName) else { return nil }
+        let task = Task {
+            var tried: Set<LibraryEntry.ID> = []
+            while let id = settings.takesWaitingForText.keys.sorted().first(where: { !tried.contains($0) }) {
+                if await transcribeWaitingTake(id) { tried.insert(id) }
+            }
+            waitingTakesTask = nil
+        }
+        waitingTakesTask = task
+        return task
+    }
+
+    /// False when the run made way for a new take and goes on after it.
+    private func transcribeWaitingTake(_ id: LibraryEntry.ID) async -> Bool {
+        // What was tried this often may be what ends the app. The entry still offers Transcribe.
+        guard let tries = settings.takesWaitingForText[id], tries < Self.mostTriesForText,
+              let entry = try? await library.load(id).entry, entry.deletedAt == nil, entry.modelName.isEmpty
+        else {
+            settings.takesWaitingForText[id] = nil
+            return true
+        }
+        settings.takesWaitingForText[id] = tries + 1
+        runMadeWay = false
+        entryRunStop = nil
+        let isWritten = await transcribeWhole(entry, missesWords: false)
+        let madeWay = !isWritten && runMadeWay
+        let isPutOff = !isWritten && (entryRunStop?.comesBack == true || !isModelInstalled(settings.modelName))
+        settings.takesWaitingForText[id] = madeWay || isPutOff ? tries : nil
+        return !madeWay
+    }
+
+    /// Only a take's own run ends for a new take: it can be done again from the audio. No model stays in memory beside the recording.
+    private func makeWayForTake() {
+        if let transcribingEntryID, settings.takesWaitingForText[transcribingEntryID] != nil {
+            runMadeWay = true
+            transcribeTask?.cancel()
+        }
+        Task {
+            await transcribeTask?.value
+            guard hasTake, !filePhase.isBusy else { return }
+            await session.unloadModel()
+            await StreamingTranscriberFactory.releaseIdleModels()
         }
     }
 

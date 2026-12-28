@@ -73,11 +73,11 @@ struct RecordMeetingsPane: View {
                 .axLeaf("RecordMeetings.Toggle.Microphone")
                 SettingToggle(
                     "Show a live transcript while recording",
-                    description: "What is said, and by whom, as it happens. The full transcript replaces it when you stop.",
+                    description: "What is said, and by whom, as it happens. Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.",
                     isOn: $settings.meetingLiveTranscript
                 )
                 .axLeaf("RecordMeetings.Toggle.LiveTranscript")
-                LiveTextModelRow(axID: "RecordMeetings.Picker.LiveModel")
+                if settings.meetingLiveTranscript { LiveTextModelRow(axID: "RecordMeetings.Picker.LiveModel") }
             }
             SettingsSection("Calendar") {
                 SettingToggle(

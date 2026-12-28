@@ -22,6 +22,7 @@ extension AppModel {
             guard !backgroundRuns.isForeground() else { return }
             runNotifier.post(RunNotification(title: "Parola", body: body, entryID: nil))
         }
+        coordinator.runGoesOnOutOfSight = { [backgroundRuns] in backgroundRuns.goesOnOutOfSight }
         coordinator.setPauseNotice = { [runNotifier] in runNotifier.setPauseNotice($0) }
     }
 
@@ -35,7 +36,7 @@ extension AppModel {
             refusal = .microphoneNotAllowed
         } else if !recordingActivity.isEnabled {
             refusal = .liveActivitiesOff
-        } else if await downloadGate.asksFirst(for: settings.takeModel()) {
+        } else if settings.recordsWithModel, await downloadGate.asksFirst(for: settings.takeModel()) {
             refusal = .downloadNeedsApp
         } else {
             return

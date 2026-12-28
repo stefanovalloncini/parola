@@ -9,7 +9,7 @@ import ParolaTestSupport
 struct CallAutoRecordTests {
     private func makeModel(_ label: String, autoRecord: Bool = true) throws -> AppModel {
         let model = makeRecordingModel("call-auto-\(label)")
-        model.settings.useStreaming = false
+        model.settings.recordingLiveText = false
         model.settings.meetingRecordsMicrophone = false
         model.settings.meetingAutoRecord = autoRecord
         model.meetingDetector.isEnabled = true
