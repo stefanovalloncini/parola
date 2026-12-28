@@ -30,6 +30,12 @@ Tap a time to play from there. Hold a line to copy it, star it, or name its spea
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
 
+## Find and tidy
+
+The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.
+
+To share, label, pin or delete several recordings at once, choose **Select** there, or draw two fingers down the list. What you delete can be brought back with **Undo** for a few seconds, and from **Recently Deleted** for 30 days.
+
 ## What it doesn't do
 
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.

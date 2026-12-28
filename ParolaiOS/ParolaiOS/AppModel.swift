@@ -11,6 +11,7 @@ final class AppModel {
     let settings: UserSettings
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
+    let people: LibraryPeople
     let deletions = LibraryDeletions()
     let openings: Openings
     let takeCompression: TakeCompression
@@ -146,6 +147,7 @@ final class AppModel {
         let store = LibraryStore(libraryURL: libraryURL, mirrorsToSpotlight: !LibraryStore.isTestProcess)
         self.library = store
         labels = LibraryLabels(library: store)
+        people = LibraryPeople(libraryURL: libraryURL)
         openings = Openings(library: store)
         takeCompression = TakeCompression(library: store, defaults: defaults)
         let summaries = SummaryRuns(library: store)

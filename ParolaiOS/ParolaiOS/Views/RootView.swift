@@ -14,6 +14,7 @@ struct RootView: View {
     @State private var layoutSize: UserInterfaceSizeClass?
     @State private var selectedEntry: LibraryEntry.ID?
     @State private var category: EntryCategory?
+    @State private var span: LibrarySpan?
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
@@ -108,6 +109,7 @@ struct RootView: View {
             if model.libraryEntries.isEmpty {
                 searchText = ""
                 category = nil
+                span = nil
                 picking.mode = .inactive
             }
         }
@@ -165,6 +167,7 @@ struct RootView: View {
             LibraryListView(
                 selection: $selectedEntry,
                 category: $category,
+                span: $span,
                 sort: sort,
                 picking: picking,
                 isSidebar: isSidebar,
@@ -346,6 +349,28 @@ struct RootView: View {
                     }
                 } label: {
                     Label("Labels", systemImage: "tag")
+                }
+                .pickerStyle(.menu)
+            }
+            if !model.people.known.isEmpty {
+                Picker(selection: Bindable(model.people).filter) {
+                    Text("All People").tag(String?.none)
+                    ForEach(model.people.known, id: \.self) { name in
+                        Text(verbatim: name).tag(String?.some(name))
+                    }
+                } label: {
+                    Label("People", systemImage: "person.2")
+                }
+                .pickerStyle(.menu)
+            }
+            if !model.libraryEntries.isEmpty {
+                Picker(selection: $span) {
+                    Text("Any Time").tag(LibrarySpan?.none)
+                    ForEach(LibrarySpan.allCases) { span in
+                        Text(span.label).tag(LibrarySpan?.some(span))
+                    }
+                } label: {
+                    Label("Date", systemImage: "calendar")
                 }
                 .pickerStyle(.menu)
             }

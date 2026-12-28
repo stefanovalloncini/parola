@@ -86,6 +86,7 @@ struct LibraryListView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var selection: LibraryEntry.ID?
     @Binding var category: EntryCategory?
+    @Binding var span: LibrarySpan?
     let sort: LibrarySort
     let picking: LibrarySelection
     /// Beside an open transcript, whose row then stays marked.
@@ -108,7 +109,7 @@ struct LibraryListView: View {
         VStack(spacing: 0) {
             if !model.libraryEntries.isEmpty {
                 filterChips
-                if let label = model.labels.filter { labelFilter(label) }
+                if isNarrowed { filterTags }
             }
             content
         }
@@ -118,6 +119,9 @@ struct LibraryListView: View {
         .onChange(of: model.searchSnippets) { _, _ in recompute() }
         .onChange(of: category) { _, _ in recompute() }
         .onChange(of: model.labels.filter) { _, _ in recompute() }
+        .onChange(of: model.people.filter) { _, _ in recompute() }
+        .onChange(of: model.people.revision) { _, _ in if model.people.filter != nil { recompute() } }
+        .onChange(of: span) { _, _ in recompute() }
         .onChange(of: model.coordinator.transcribingEntryID) { _, _ in listForPicking() }
         .onChange(of: sort) { _, _ in recompute() }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
@@ -154,11 +158,13 @@ struct LibraryListView: View {
 
     private func recompute() {
         let searching = model.searchResults != nil
-        let base = model.searchResults ?? model.libraryEntries
-        let ofCategory = category.map { c in base.filter { $0.category == c } } ?? base
-        let filtered = model.labels.filter.map { label in
-            ofCategory.filter { LibraryLabel.contains(label, in: $0.labels) }
-        } ?? ofCategory
+        let earliest = span?.start()
+        let filtered = (model.searchResults ?? model.libraryEntries).filter { entry in
+            (category.map { entry.category == $0 } ?? true)
+                && (earliest.map { entry.createdAt >= $0 } ?? true)
+                && (model.labels.filter.map { LibraryLabel.contains($0, in: entry.labels) } ?? true)
+                && (model.people.filter.map { model.people.isHeard($0, in: entry.id) } ?? true)
+        }
         let ordered = searching ? filtered : sort.sorted(filtered)
         cache.prune(keeping: ordered.map(\.id))
         let headers = LibraryDateGroups.Headers(sortOrder: sort.shared, groupsByDate: !searching)
@@ -182,22 +188,28 @@ struct LibraryListView: View {
     /// The recording being written stays as it is while others are picked.
     private func isLeftOut(_ id: LibraryEntry.ID) -> Bool { picking.isOn && model.coordinator.transcribingEntryID == id }
 
+    private var isNarrowed: Bool { model.labels.filter != nil || model.people.filter != nil || span != nil }
+
+    private func showAll() {
+        model.labels.filter = nil
+        model.people.filter = nil
+        span = nil
+        category = nil
+    }
+
     @ViewBuilder
     private var content: some View {
         if groups.isEmpty {
-            if isSearching {
-                ContentUnavailableView.search
-            } else if let label = model.labels.filter {
+            if isNarrowed {
                 ContentUnavailableView {
-                    Label { Text(verbatim: label) } icon: { Image(systemName: "tag") }
+                    Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
                 } description: {
-                    Text("Nothing here has this label.")
+                    Text("No recording matches everything chosen here.")
                 } actions: {
-                    Button("Show All") {
-                        model.labels.filter = nil
-                        category = nil
-                    }
+                    Button("Show All", action: showAll)
                 }
+            } else if isSearching {
+                ContentUnavailableView.search
             } else if let category {
                 ContentUnavailableView(
                     Self.emptyTitle(for: category),
@@ -279,25 +291,27 @@ struct LibraryListView: View {
         .padding(.bottom, isSidebar ? DS.Spacing.snug : 0)
     }
 
-    private func labelFilter(_ name: String) -> some View {
-        Button { model.labels.filter = nil } label: {
-            HStack(spacing: DS.Spacing.snug) {
-                LabelDot(tint: model.labels.tint(of: name))
-                Text(verbatim: name)
-                    .multilineTextAlignment(.leading)
-                Image(systemName: "xmark")
-                    .font(.footnote.weight(.bold))
-                    .foregroundStyle(.secondary)
-            }
-            .font(.subheadline.weight(.medium))
-            .frame(minHeight: DS.Layout.chipTarget)
-            .contentShape(Rectangle())
+    private var filterTags: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DS.Spacing.small) { tags }
         }
-        .buttonStyle(.plain)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, DS.Layout.screenMargin)
-        .accessibilityLabel(Text("Labels: \(name)"))
-        .accessibilityHint(Text("Shows all transcripts"))
+        .contentMargins(.horizontal, DS.Layout.screenMargin, for: .scrollContent)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    @ViewBuilder
+    private var tags: some View {
+        if let label = model.labels.filter {
+            FilterTag(title: Text(verbatim: label)) { model.labels.filter = nil } icon: { LabelDot(tint: model.labels.tint(of: label)) }
+                .accessibilityLabel(Text("Labels: \(label)"))
+        }
+        if let person = model.people.filter {
+            FilterTag(title: Text(verbatim: person)) { model.people.filter = nil } icon: { Image(systemName: "person") }
+                .accessibilityLabel(Text("People: \(person)"))
+        }
+        if let span {
+            FilterTag(title: Text(span.label)) { self.span = nil } icon: { Image(systemName: "calendar") }
+        }
     }
 
     /// Without the keyboard no dictation can be made; one from before is in the whole list.
