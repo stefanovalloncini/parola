@@ -52,6 +52,7 @@ struct AskLibrarySheet: View {
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .frame(maxWidth: 300)
                 if let obstacle = model.intelligence.note {
                     Text(verbatim: obstacle)
                         .font(.footnote)
@@ -100,7 +101,7 @@ struct AskLibrarySheet: View {
                     .font(.subheadline)
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, DS.Spacing.medium)
-                    .background(Color(.secondarySystemFill), in: RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous))
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

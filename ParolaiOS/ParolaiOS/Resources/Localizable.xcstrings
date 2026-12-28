@@ -86,6 +86,34 @@
         }
       }
     },
+    "A label groups recordings that belong together. The library’s menu can then show only those.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Etikett fasst Aufnahmen zusammen, die zusammengehören. Das Menü der Mediathek kann dann nur diese zeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una etiqueta agrupa grabaciones que van juntas. El menú de la biblioteca puede mostrar luego solo esas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une étiquette regroupe des enregistrements qui vont ensemble. Le menu de la bibliothèque peut ensuite n'afficher que ceux-là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'etichetta raggruppa le registrazioni che vanno insieme. Il menu della libreria può poi mostrare solo quelle."
+          }
+        }
+      }
+    },
     "A line that says exactly one of these is left out of new transcripts. The suggested ones are what speech models make up over silence or music.": {
       "localizations": {
         "de": {
@@ -198,6 +226,34 @@
         }
       }
     },
+    "Audio or a video, from Files or another app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio oder Video, aus Dateien oder einer anderen App."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio o vídeo, de Archivos o de otra app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio ou vidéo, depuis Fichiers ou une autre app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio o video, da File o da un'altra app."
+          }
+        }
+      }
+    },
     "Download %@?": {
       "localizations": {
         "de": {
@@ -278,6 +334,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "File da scrivere"
+          }
+        }
+      }
+    },
+    "Import a File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei importieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar un archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un fichier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un file"
           }
         }
       }
@@ -530,6 +614,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nota a %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "One question to all your recordings, with a link to each line.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Frage an alle Aufnahmen, mit einem Link zu jeder Zeile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una pregunta a todas tus grabaciones, con un enlace a cada línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une question à tous vos enregistrements, avec un lien vers chaque ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una domanda a tutte le tue registrazioni, con un link a ogni riga."
           }
         }
       }
@@ -988,6 +1100,34 @@
         }
       }
     },
+    "Tap a name to change it. If one person is listed twice, the arrows make them one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Namen, um ihn zu ändern. Steht eine Person zweimal da, machen die Pfeile eine daraus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un nombre para cambiarlo. Si una persona aparece dos veces, las flechas las unen en una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez un nom pour le modifier. Si une personne figure deux fois, les flèches n'en font qu'une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca un nome per cambiarlo. Se una persona compare due volte, le frecce la riuniscono in una."
+          }
+        }
+      }
+    },
     "The recording ended while it was paused. What was recorded is in your library.": {
       "extractionState": "manual",
       "localizations": {
@@ -1069,6 +1209,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola giusta"
+          }
+        }
+      }
+    },
+    "The sound is saved as it comes in, the text follows when you stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton wird laufend gesichert, der Text folgt nach dem Stoppen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido se guarda sobre la marcha, el texto llega cuando paras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son est enregistré au fur et à mesure, le texte suit après l'arrêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio si salva man mano, il testo arriva quando ti fermi."
           }
         }
       }
@@ -6452,76 +6620,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Audio, in parola."
-          }
-        }
-      }
-    },
-    "root.picktranscript": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transkript auswählen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a transcript"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige una transcripción"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez une transcription"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli una trascrizione"
-          }
-        }
-      }
-    },
-    "root.picktranscript.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einen Eintrag in der Seitenleiste auswählen oder zum Aufnehmen auf das Mikrofon tippen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an entry from the sidebar, or tap the microphone to record."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un elemento de la barra lateral o toca el micrófono para grabar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez un élément dans la barre latérale ou touchez le microphone pour enregistrer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli una voce dalla barra laterale o tocca il microfono per registrare."
           }
         }
       }

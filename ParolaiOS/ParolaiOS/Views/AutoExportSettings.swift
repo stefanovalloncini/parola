@@ -119,13 +119,19 @@ private struct AutoExportRuleEditor: View {
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var extensionsText: String = ""
-    @FocusState private var extensionsFocused: Bool
+    @State private var showsAllFormats = false
+
+    /// What people read and send; the formats for programs come with More, or when one is chosen.
+    private var shownFormats: [ExportPreset] {
+        let all = AutoExportSettings.formats
+        return showsAllFormats || all.dropFirst(6).contains { rule.presetIDs.contains($0.id) } ? all : Array(all.prefix(6))
+    }
 
     var body: some View {
         Form {
             Section {
                 FlowLayout(spacing: DS.Spacing.small) {
-                    ForEach(AutoExportSettings.formats) { preset in
+                    ForEach(shownFormats) { preset in
                         let isOn = rule.presetIDs.contains(preset.id)
                         FilterChip(title: AutoExportSettings.title(of: preset), isSelected: isOn) {
                             if isOn {
@@ -135,6 +141,13 @@ private struct AutoExportRuleEditor: View {
                             }
                         }
                     }
+                    if shownFormats.count < AutoExportSettings.formats.count {
+                        Button("More") { showsAllFormats = true }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(DS.Color.accentInk)
+                            .frame(minHeight: DS.Layout.chipTarget)
+                            .padding(.horizontal, DS.Spacing.regular)
+                    }
                 }
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
@@ -143,7 +156,6 @@ private struct AutoExportRuleEditor: View {
             }
             Section {
                 TextField("mp4, mov", text: $extensionsText)
-                    .focused($extensionsFocused)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .onChange(of: extensionsText) { _, new in
@@ -176,6 +188,5 @@ private struct AutoExportRuleEditor: View {
         .onAppear {
             extensionsText = rule.sourceExtensions.sorted().joined(separator: ", ")
         }
-        .task { if isNew { extensionsFocused = true } }
     }
 }

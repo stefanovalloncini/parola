@@ -216,8 +216,6 @@ struct LibraryListView: View {
             }
         }
         .listStyle(.plain)
-        // A plain list keeps a gap above its first heading that nothing else takes away.
-        .contentMargins(.top, -DS.Spacing.medium, for: .scrollContent)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
 
@@ -244,7 +242,9 @@ struct LibraryListView: View {
             clearHint: "Shows all transcripts",
             selection: $category
         )
-        .padding(.vertical, DS.Spacing.snug)
+        .padding(.top, DS.Spacing.snug)
+        // A plain list brings a gap of its own above its first heading; a sidebar's doesn't.
+        .padding(.bottom, isSidebar ? DS.Spacing.snug : 0)
     }
 
     private func labelFilter(_ name: String) -> some View {

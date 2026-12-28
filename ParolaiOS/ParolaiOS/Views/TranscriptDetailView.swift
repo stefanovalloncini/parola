@@ -59,8 +59,8 @@ struct TranscriptDetailView: View {
                     .onChange(of: selectedSpeaker) { _, _ in
                         recomputeFiltered(resetsPosition: true)
                     }
-                    .sheet(isPresented: $showingChat) {
-                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript)
+                    .sidePanel(isPresented: $showingChat) {
+                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript) { showingChat = false }
                             .environment(model)
                             .presentationDetents([.large])
                             .pageMessages()
@@ -332,7 +332,7 @@ struct TranscriptDetailView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.intelligence.isOffered { promptMenu(loaded) }
                 if model.intelligence.isOffered || hasChat {
-                    Button { showingChat = true } label: {
+                    Button { showingChat.toggle() } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                     }
                     .accessibilityLabel(Text("Chat"))

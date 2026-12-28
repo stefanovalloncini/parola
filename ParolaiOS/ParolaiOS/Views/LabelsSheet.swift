@@ -20,11 +20,17 @@ struct LabelsSheet: View {
                 Section {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
                     layout {
-                        TextField("New Label", text: $newName)
-                            .submitLabel(.done)
-                            .onSubmit(add)
+                        Label {
+                            TextField("New Label", text: $newName)
+                                .submitLabel(.done)
+                                .onSubmit(add)
+                        } icon: {
+                            Image(systemName: "tag").foregroundStyle(DS.Color.accentInk)
+                        }
                         if !cleanedName.isEmpty { Button("Add", action: add) }
                     }
+                } footer: {
+                    if names.isEmpty { Text("A label groups recordings that belong together. The library’s menu can then show only those.") }
                 }
                 if !names.isEmpty {
                     Section {

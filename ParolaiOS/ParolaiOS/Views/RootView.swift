@@ -51,6 +51,7 @@ struct RootView: View {
                 showingRecording = false
             })
             .presentationDetents([.large])
+            .presentationSizing(.page)
             .pageMessages(.quietSheet)
         }
         .sheet(isPresented: $showingTrash) {
@@ -253,10 +254,10 @@ struct RootView: View {
                 TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                     .id(id)
             } else {
-                ContentUnavailableView(
-                    "root.picktranscript",
-                    systemImage: "waveform",
-                    description: Text("root.picktranscript.body")
+                StartPage(
+                    canRecord: model.coordinator.takePhase != .finishing,
+                    record: startRecording, importFile: { showingImporter = true },
+                    askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
             }
         }

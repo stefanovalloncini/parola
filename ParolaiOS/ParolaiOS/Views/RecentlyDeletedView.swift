@@ -5,6 +5,7 @@ struct RecentlyDeletedView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     /// The entries the question on screen counts, and the only ones its answer deletes.
+    @ScaledMetric(relativeTo: .subheadline) private var gaugeSide: CGFloat = 12
     @State private var confirming: [LibraryEntry.ID] = []
     @State private var searchText = ""
     @State private var sortOrder: SortOrder = .recentlyDeleted
@@ -183,6 +184,8 @@ struct RecentlyDeletedView: View {
                     .lineLimit(2)
                 HStack(spacing: DS.Spacing.tight) {
                     if let left {
+                        daysGauge(left, urgent: urgent)
+                            .padding(.trailing, DS.Spacing.tight)
                         Text("\(left) days left")
                             .foregroundStyle(urgent ? Color.red : Color.secondary)
                     }
@@ -192,9 +195,6 @@ struct RecentlyDeletedView: View {
                 }
                 .font(.subheadline.monospacedDigit())
                 .lineLimit(1)
-                if let left {
-                    decayStrip(daysLeft: left)
-                }
             }
             Spacer(minLength: 0)
         }
@@ -219,17 +219,18 @@ struct RecentlyDeletedView: View {
         .tag(entry.id)
     }
 
-    private func decayStrip(daysLeft: Int) -> some View {
-        Capsule()
-            .fill(Color(.tertiarySystemFill))
-            .frame(height: 2)
-            .overlay(alignment: .leading) {
-                GeometryReader { proxy in
-                    Capsule()
-                        .fill(DS.Color.accentFill)
-                        .frame(width: proxy.size.width * min(max(Double(daysLeft) / Double(AppModel.trashRetentionDays), 0), 1))
-                }
+    /// A small ring that empties as the days run out.
+    private func daysGauge(_ daysLeft: Int, urgent: Bool) -> some View {
+        let share = min(max(Double(daysLeft) / Double(AppModel.trashRetentionDays), 0), 1)
+        return Circle()
+            .stroke(Color(.tertiarySystemFill), lineWidth: 2.5)
+            .overlay {
+                Circle()
+                    .trim(from: 0, to: share)
+                    .stroke(urgent ? Color.red : DS.Color.accentFill, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
             }
+            .frame(width: gaugeSide, height: gaugeSide)
             .accessibilityHidden(true)
     }
 

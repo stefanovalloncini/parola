@@ -10,7 +10,9 @@
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
 - Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. If you want to see the words while you record, choose that in Settings, which says what it costs.
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
-- The recording page shows the sound larger, and the marks and notes you make with their times.
+- The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
+- An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
+- The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.
 - A recording without a name is listed as Recording until it has words, not by a date that stands beside it anyway.
 - Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
 - An error message says in its title what happened, not Something went wrong.

@@ -31,7 +31,11 @@ struct SpeakersSheet: View {
                 } header: {
                     Text("Speakers in this transcript")
                 } footer: {
-                    if !transcript.uniqueSpeakers.isEmpty { Text("Tap a name to change it.") }
+                    if transcript.uniqueSpeakers.count > 1 {
+                        Text("Tap a name to change it. If one person is listed twice, the arrows make them one.")
+                    } else if !transcript.uniqueSpeakers.isEmpty {
+                        Text("Tap a name to change it.")
+                    }
                 }
                 if !suggestions.isEmpty, focused != nil {
                     Section {
