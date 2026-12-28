@@ -83,6 +83,9 @@ public actor LibrarySync {
         try save()
     }
 
+    /// Whether anything of this library is in iCloud as far as this device knows.
+    public var hasAgreed: Bool { ledger.lines.values.contains { $0.base != nil } }
+
     /// What iCloud has and this library doesn't, though nobody erased it here. Empty while the library folder itself is gone.
     public func missing() -> [LibraryEntry.ID] {
         guard FileManager.default.fileExists(atPath: library.libraryURL.path) else { return [] }

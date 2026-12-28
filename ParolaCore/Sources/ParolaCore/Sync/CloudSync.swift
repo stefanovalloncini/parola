@@ -65,7 +65,11 @@ public actor CloudSync: CKSyncEngineDelegate {
         guard let engine, pause == nil else { return }
         await libraryChanged()
         try await engine.fetchChanges()
-        try await engine.sendChanges()
+        do {
+            try await engine.sendChanges()
+        } catch let error as CKError where error.code == .partialFailure {
+            // What stood in the way of single records came as an event and is dealt with there.
+        }
     }
 
     // MARK: - CKSyncEngineDelegate
@@ -89,7 +93,8 @@ public actor CloudSync: CKSyncEngineDelegate {
         case .accountChange(let change):
             await accountChanged(change.changeType)
         case .fetchedDatabaseChanges(let changes):
-            if changes.deletions.contains(where: { $0.zoneID == SyncedRecord.zoneID }) { hold(.emptied) }
+            // A device new to iCloud also hears of a copy that was deleted before its time.
+            if changes.deletions.contains(where: { $0.zoneID == SyncedRecord.zoneID }), await sync.hasAgreed { hold(.emptied) }
         case .fetchedRecordZoneChanges(let changes):
             for modification in changes.modifications { await take(modification.record) }
             for deletion in changes.deletions { try? await sync.deletionArrived(deletion.recordID.recordName) }
