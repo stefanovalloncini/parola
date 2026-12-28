@@ -243,7 +243,7 @@ struct TranscriptDetailView: View {
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
         .onDisappear {
             model.summaries.forgetFailure(of: entryID)
-            lineEdits?.forget()
+            lineEdits?.close()
             sharing.stop()
         }
     }
@@ -255,6 +255,7 @@ struct TranscriptDetailView: View {
             model.markOpened(entryID)
             favorites = Set(result.entry.manifest.favoriteSegments)
             openNotes(of: result)
+            lineEdits?.close()
             lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
             install(result)
             recomputeFiltered()
@@ -413,7 +414,7 @@ struct TranscriptDetailView: View {
     }
 
     /// A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
-    private var canEdit: Bool { model.coordinator.transcribingEntryID != entryID && !awaitsText }
+    private var canEdit: Bool { !isBeingWritten }
 
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {

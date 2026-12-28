@@ -421,4 +421,17 @@ struct RenamedSpeakerUndoTests {
         await rig.goForward()
         #expect(try await rig.stored().uniqueSpeakers == ["Anna", "Carl"])
     }
+
+    @Test("an edit that lands after its page closed is saved and leaves nothing to undo")
+    func landsAfterClosing() async throws {
+        let rig = try await Rig()
+        let first = Task { try await rig.edits.reword(Rig.meeting.segments[0], to: "Good evening") }
+        await Task.yield()
+        rig.edits.close()
+        try await first.value
+        try await rig.edits.replace([NewWords(line: Rig.meeting.segments[2], text: "First a budget")], all: true)
+
+        #expect(try await rig.stored().segments.map(\.text) == ["Good evening", "Shall we start? Yes, let's start", "First a budget"])
+        #expect(!rig.undo.canUndo && !rig.edits.canUndo && !rig.edits.hasHistory)
+    }
 }

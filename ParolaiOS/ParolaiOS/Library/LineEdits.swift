@@ -89,6 +89,7 @@ final class LineEdits {
     @ObservationIgnored private var depth = 0
     /// The names speakers got since the first of these edits, in the order they got them.
     @ObservationIgnored private var renames: [[String: String]] = []
+    @ObservationIgnored private var isClosed = false
 
     init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
         self.library = library
@@ -122,13 +123,19 @@ final class LineEdits {
 
     func undo() { undoManager.undo() }
 
-    /// The page closes, or its lines are not the ones these edits were made to any more.
+    /// The lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
         renames = []
         depth = 0
         canUndo = false
         hasHistory = false
+    }
+
+    /// The page is gone. An edit still on its way is saved, but no page is left to undo it on.
+    func close() {
+        forget()
+        isClosed = true
     }
 
     /// The page shows `new` in place of `old`. A speaker whose lines all went to another name goes by that one in what an undo puts back.
@@ -139,6 +146,7 @@ final class LineEdits {
     }
 
     func register(_ change: LineChange) {
+        guard !isClosed else { return }
         let known = renames.count
         undoManager.registerUndo(withTarget: self) { edits in
             MainActor.assumeIsolated { edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
