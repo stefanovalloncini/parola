@@ -72,6 +72,9 @@ final class UserSettings {
     var onboardingComplete: Bool { didSet { defaults.set(onboardingComplete, forKey: "onboardingComplete") } }
     var offerCrashReports: Bool { didSet { defaults.set(offerCrashReports, forKey: "offerCrashReports") } }
     var appearance: AppTheme { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
+    /// Playback leaves out the pauses between the lines. This and the speed go by the Mac's names.
+    var skipSilences: Bool { didSet { defaults.set(skipSilences, forKey: "skipSilences") } }
+    var playbackRate: Float { didSet { defaults.set(playbackRate, forKey: "playbackRate") } }
     var generatesCardMetadata: Bool { didSet { defaults.set(generatesCardMetadata, forKey: "generateCardMetadata") } }
 
     var textTiming: TextTiming {
@@ -103,6 +106,9 @@ final class UserSettings {
         onboardingComplete = defaults.bool(forKey: "onboardingComplete")
         offerCrashReports = defaults.object(forKey: "offerCrashReports") == nil ? true : defaults.bool(forKey: "offerCrashReports")
         appearance = AppTheme(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
+        skipSilences = defaults.bool(forKey: "skipSilences")
+        let rate = defaults.float(forKey: "playbackRate")
+        playbackRate = rate > 0 ? rate : 1
         generatesCardMetadata = defaults.object(forKey: "generateCardMetadata") == nil ? true : defaults.bool(forKey: "generateCardMetadata")
     }
 

@@ -161,32 +161,14 @@ struct SummaryPane<Header: View>: View {
             ForEach(chapters) { chapter in
                 if chapter.id != chapters.first?.id { Divider() }
                 if playback.hasAudio {
-                    Button { play(from: chapter.start) } label: { row(chapter) }
+                    Button { play(from: chapter.start) } label: { ChapterRow(chapter: chapter) }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Play from Here"))
                 } else {
-                    row(chapter)
+                    ChapterRow(chapter: chapter)
                 }
             }
         }
-    }
-
-    private func row(_ chapter: Chapter) -> some View {
-        let layout = typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.hair))
-            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.regular))
-        return layout {
-            Text(verbatim: ClockTime.string(chapter.start))
-                .font(.subheadline.monospacedDigit())
-                .foregroundStyle(playback.hasAudio ? DS.Color.accentInk : Color.secondary)
-                .frame(minWidth: 48, alignment: .leading)
-            Text(verbatim: chapter.title)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.vertical, DS.Spacing.small)
-        .frame(minHeight: 44)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
     }
 
     private func play(from time: Double) {

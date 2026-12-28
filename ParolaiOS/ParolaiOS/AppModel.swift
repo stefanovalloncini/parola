@@ -193,7 +193,7 @@ final class AppModel {
         labels.saved = { [weak self] in self?.entryEditEnded($0) }
         coordinator.endLiveCaptions = { [weak self] in
             // Left playing, it would be heard in the recording.
-            self?.playback.pause()
+            self?.playback.stepAside()
             await self?.dictation.endAndWait()
             await self?.endLiveCaptions()
         }
@@ -202,6 +202,7 @@ final class AppModel {
         shareInboxImporter.onGaveUp = { [weak self] name in
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
+        connectPlayback()
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }
         configureDictation()
         loadAutoExportRules()

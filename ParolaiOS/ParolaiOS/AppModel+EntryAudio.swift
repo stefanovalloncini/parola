@@ -28,6 +28,16 @@ extension AppModel {
         return nil
     }
 
+    func connectPlayback() {
+        playback.setRate(settings.playbackRate)
+        playback.onRateChanged = { [weak self] in self?.settings.playbackRate = $0 }
+        playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
+        playback.title = { [weak self] in
+            guard let self, let entry = libraryEntries.first(where: { $0.id == self.playback.entryID }) else { return String(localized: "Transcript") }
+            return LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+        }
+    }
+
     func canDeleteAudio(of entry: LibraryEntry) -> Bool {
         audioDeletionBlocker(for: entry) == nil
     }

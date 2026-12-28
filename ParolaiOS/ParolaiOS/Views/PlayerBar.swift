@@ -6,6 +6,9 @@ struct PlayerBar: View {
     var favoriteTimes: [Double] = []
     var speakerSpans: [SpeakerSpan] = []
     var speakerSlots: [String: Int] = [:]
+    var chapters: [Chapter] = []
+    /// The pauses Skip Silences leaves out, drawn faintly while it is on.
+    var silences: [Range<Double>] = []
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
@@ -90,6 +93,8 @@ struct PlayerBar: View {
             favoriteTimes: favoriteTimes,
             spans: speakerSpans,
             slots: speakerSlots,
+            chapterTimes: chapters.map(\.start),
+            silences: model.settings.skipSilences ? silences : [],
             onScrub: { time in
                 if !isScrubbing {
                     isScrubbing = true
@@ -153,6 +158,8 @@ private struct LoudnessScrubber: View {
     let favoriteTimes: [Double]
     let spans: [SpeakerSpan]
     let slots: [String: Int]
+    let chapterTimes: [Double]
+    let silences: [Range<Double>]
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
 
@@ -160,6 +167,8 @@ private struct LoudnessScrubber: View {
     @State private var heights: [Double] = []
     /// Who speaks in each bar; nil in a pause, and everywhere when one voice was told apart.
     @State private var speakers: [String?] = []
+    /// The bars that lie in a pause nobody hears.
+    @State private var skipped: [Bool] = []
     @State private var width: CGFloat = 0
 
     private static let barWidth: CGFloat = 2
@@ -171,22 +180,26 @@ private struct LoudnessScrubber: View {
     private var ratio: Double { duration > 0 ? min(1, max(0, time / duration)) : 0 }
 
     var body: some View {
-        Canvas { [heights, speakers, ratio, favoriteRatios, grey, voices, silence] context, size in
+        Canvas { [heights, speakers, skipped, ratio, favoriteRatios, chapterRatios, grey, voices, silence] context, size in
             let middle = size.height / 2
             let count = heights.count
             guard count > 0 else { return }
             let step = size.width / CGFloat(count)
             let playedX = size.width * ratio
-            for (index, share) in heights.enumerated() {
+            let openings = Set(chapterRatios.map { min(count - 1, Int($0 * Double(count))) })
+            // As on the Mac, a chapter opens with a gap: the bar at its start is left out.
+            for (index, share) in heights.enumerated() where !openings.contains(index) {
                 let x = step * (CGFloat(index) + 0.5)
                 let height = share <= 0 ? Self.dot : max(Self.dot + 1, Self.dot + CGFloat(share) * (Self.tallest - Self.dot))
                 let rect = CGRect(x: x - Self.barWidth / 2, y: middle - height / 2, width: Self.barWidth, height: height)
                 let voice = speakers.indices.contains(index) ? speakers[index].flatMap { voices[$0] } : nil
+                context.opacity = skipped.indices.contains(index) && skipped[index] ? 0.35 : 1
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: Self.barWidth / 2),
                     with: .color(x <= playedX ? voice?.played ?? silence : voice?.ahead ?? grey)
                 )
             }
+            context.opacity = 1
             for favorite in favoriteRatios {
                 let x = (size.width * favorite).rounded()
                 let rect = CGRect(x: x - 1, y: middle - Self.tallest / 2 - Self.tick - 1, width: 2, height: Self.tick)
@@ -200,9 +213,10 @@ private struct LoudnessScrubber: View {
                 .onEnded { onCommit(time(atX: $0.location.x)) }
         )
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task(id: Layout(width: width, duration: duration, peaks: peaks, spans: spans)) {
+        .task(id: Layout(width: width, duration: duration, peaks: peaks, spans: spans, silences: silences)) {
             heights = Self.heights(peaks: peaks, duration: duration, width: width)
             speakers = SpeakerTimeline.speakers(in: spans, duration: duration, count: heights.count)
+            skipped = Self.skipped(silences, duration: duration, count: heights.count)
         }
     }
 
@@ -211,6 +225,7 @@ private struct LoudnessScrubber: View {
         let duration: Double
         let peaks: LoudnessPeaks?
         let spans: [SpeakerSpan]
+        let silences: [Range<Double>]
     }
 
     private var voices: [String: (played: Color, ahead: Color)] {
@@ -232,6 +247,21 @@ private struct LoudnessScrubber: View {
     private var favoriteRatios: [Double] {
         guard duration > 0 else { return [] }
         return favoriteTimes.map { min(1, max(0, $0 / duration)) }
+    }
+
+    /// A chapter that starts with the recording needs no mark.
+    private var chapterRatios: [Double] {
+        guard duration > 0 else { return [] }
+        return chapterTimes.map { $0 / duration }.filter { $0 > 0.002 && $0 < 0.998 }
+    }
+
+    static func skipped(_ silences: [Range<Double>], duration: Double, count: Int) -> [Bool] {
+        guard count > 0, duration > 0, !silences.isEmpty else { return [] }
+        let stretch = duration / Double(count)
+        return (0..<count).map { index in
+            let from = Double(index) * stretch
+            return silences.contains { $0.lowerBound <= from && from + stretch <= $0.upperBound }
+        }
     }
 
     private func time(atX x: CGFloat) -> Double {

@@ -36,6 +36,12 @@ The sparkles menu has **Summarize** and the other prompts, and beside it is Chat
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
 
+## Listen
+
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
+
+**Skip Silences** in the **⋯** menu of a transcript goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+
 ## Find and tidy
 
 The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.

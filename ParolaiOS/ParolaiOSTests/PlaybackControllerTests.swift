@@ -1,4 +1,5 @@
 import Foundation
+import MediaPlayer
 import Testing
 @testable import Parola
 import ParolaCore
@@ -332,6 +333,82 @@ struct PlaybackControllerTests {
         let afterCount = PlaybackController.liveTimeObserverCount
         #expect(afterCount == before)
     }
+
+    private static func pauses() -> Transcript {
+        Transcript(
+            segments: [
+                TranscriptSegment(id: 0, start: 0, end: 0.4, text: "One"),
+                TranscriptSegment(id: 1, start: 1.2, end: 1.6, text: "Two"),
+            ],
+            language: "en", modelName: "test"
+        )
+    }
+
+    private func playing(skips: Bool = true, remote: RecordingRemote = RecordingRemote()) -> PlaybackController {
+        let controller = PlaybackController(remote: remote)
+        controller.skipsSilences = { skips }
+        controller.load(audioURL: sampleAudioURL, transcript: Self.pauses())
+        controller.play()
+        return controller
+    }
+
+    @Test("Skip Silences goes from a pause to just before the next line, and only while it plays")
+    func skipsPauses() {
+        let controller = playing()
+        controller._simulateObserverTickForTest(0.3)
+        #expect(controller.currentTime == 0.3)
+        controller._simulateObserverTickForTest(0.5)
+        #expect(controller.currentTime == 1.2 - SilenceSkip.lead)
+
+        controller.pause()
+        controller.seek(to: 0.7)
+        controller._completeSeekForTest(generation: controller._latestSeekGenerationForTest, time: 0.7)
+        controller._simulateObserverTickForTest(0.7)
+        #expect(controller.currentTime == 0.7, "a place picked in a pause stays")
+
+        let plain = playing(skips: false)
+        plain._simulateObserverTickForTest(0.5)
+        #expect(plain.currentTime == 0.5)
+        plain.pause()
+    }
+
+    @Test("a line played alone ends at its end, with Skip Silences on too")
+    func lineAloneKeepsItsEnd() {
+        let controller = playing()
+        controller.play(from: 0, to: 0.4)
+        controller._completeSeekForTest(generation: controller._latestSeekGenerationForTest, time: 0)
+        controller._simulateObserverTickForTest(0.45)
+        #expect(controller.currentTime == 0.45 && !controller.isPlaying)
+    }
+
+    @Test("the Lock Screen gets the player with its first play, moves it, and can't start it during a recording")
+    func lockScreen() {
+        let remote = RecordingRemote()
+        let controller = PlaybackController(remote: remote)
+        controller.title = { "Riunione" }
+        controller.load(audioURL: sampleAudioURL, transcript: Self.pauses())
+        controller.seek(to: 0.2)
+        #expect(remote.shown == nil && remote.onCommand?(.play) == .noActionableNowPlayingItem)
+
+        controller.play()
+        #expect(remote.shown?.title == "Riunione" && remote.shown?.rate == 1)
+        #expect(remote.onCommand?(.pause) == .success && !controller.isPlaying && remote.shown?.rate == 0)
+        #expect(remote.onCommand?(.seek(1.3)) == .success && controller.currentTime == 1.3)
+
+        controller.isRecording = { true }
+        #expect(remote.onCommand?(.play) == .commandFailed && remote.onCommand?(.toggle) == .commandFailed && !controller.isPlaying)
+        controller.stepAside()
+        #expect(remote.shown == nil)
+    }
+}
+
+@MainActor
+final class RecordingRemote: RemoteControlling {
+    var onCommand: ((RemoteCommand) -> MPRemoteCommandHandlerStatus)?
+    private(set) var shown: RemotePlayback?
+
+    func show(_ playback: RemotePlayback) { shown = playback }
+    func clear() { shown = nil }
 }
 
 private final class BundleAnchor {}

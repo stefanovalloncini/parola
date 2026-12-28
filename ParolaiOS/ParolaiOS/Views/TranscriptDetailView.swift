@@ -28,6 +28,9 @@ struct TranscriptDetailView: View {
     @State private var selectedSpeaker: String?
     @State private var speakers: [String] = []
     @State private var speakerSpans: [SpeakerSpan] = []
+    @State private var chapters: [Chapter] = []
+    @State private var silences: [Range<Double>] = []
+    @State private var showingChapters = false
     @State private var filtered: [TranscriptSegment] = []
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
@@ -128,6 +131,9 @@ struct TranscriptDetailView: View {
                             .halfHeightForm()
                             .pageMessages()
                     }
+                    .sheet(isPresented: $showingChapters) {
+                        ChaptersSheet(chapters: chapters, jump: jump).halfHeightSheet()
+                    }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
                         Button("Rename") { rename(to: renameText) }
@@ -197,26 +203,7 @@ struct TranscriptDetailView: View {
                 ProgressView()
             }
         }
-        .task(id: entryID) {
-            do {
-                let result = try await model.library.load(entryID)
-                guard !Task.isCancelled else { return }
-                model.markOpened(entryID)
-                favorites = Set(result.entry.manifest.favoriteSegments)
-                openNotes(of: result)
-                lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
-                install(result)
-                recomputeFiltered()
-                playback.load(
-                    audioURL: result.document.audioURL,
-                    transcript: result.document.transcript,
-                    of: entryID
-                )
-                showCitedLine()
-            } catch {
-                loadError = FailureText.message(for: error)
-            }
-        }
+        .task(id: entryID) { await open() }
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
             // An undo during the run would have its text refused at the end.
             if current == entryID { lineEdits?.forget() }
@@ -231,7 +218,7 @@ struct TranscriptDetailView: View {
         }
         .onDisappear {
             guard playback.entryID == entryID else { return }
-            playback.pause()
+            playback.stepAside()
             playback.cancelIndexing()
         }
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
@@ -242,20 +229,54 @@ struct TranscriptDetailView: View {
         }
     }
 
+    private func open() async {
+        do {
+            let result = try await model.library.load(entryID)
+            guard !Task.isCancelled else { return }
+            model.markOpened(entryID)
+            favorites = Set(result.entry.manifest.favoriteSegments)
+            openNotes(of: result)
+            lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
+            install(result)
+            recomputeFiltered()
+            playback.load(
+                audioURL: result.document.audioURL,
+                transcript: result.document.transcript,
+                of: entryID
+            )
+            showCitedLine()
+        } catch {
+            loadError = FailureText.message(for: error)
+        }
+    }
+
+    private func jump(to chapter: Chapter) {
+        playback.seek(to: chapter.start)
+        playback.play()
+        guard let segments = loaded?.document.transcript.segments,
+              let line = ChapterPlacement.openings(chapters: [chapter], segments: segments).keys.first else { return }
+        point(to: line)
+    }
+
     private func showCitedLine() {
         guard let loaded, let cited = model.askLibrary.cited, cited.entryID == entryID else { return }
         model.askLibrary.cited = nil
         guard let line = cited.line(in: loaded.document.transcript.segments) else { return }
+        if playback.hasAudio { playback.seek(to: line.start) }
+        point(to: line.id)
+    }
+
+    /// Scrolls to the line and marks it for a moment.
+    private func point(to line: TranscriptSegment.ID) {
         part = .transcript
         selectedSpeaker = nil
-        if playback.hasAudio { playback.seek(to: line.start) }
         citedLine = nil
         Task {
             // The lines are drawn first: a list can't scroll to one it doesn't have yet.
             try? await Task.sleep(for: .milliseconds(100))
-            citedLine = line.id
+            citedLine = line
             try? await Task.sleep(for: .seconds(3))
-            if citedLine == line.id { citedLine = nil }
+            if citedLine == line { citedLine = nil }
         }
     }
 
@@ -332,7 +353,9 @@ struct TranscriptDetailView: View {
                     audioURL: loaded.document.audioURL,
                     favoriteTimes: loaded.document.transcript.segments.filter { favorites.contains($0.id) }.map(\.start),
                     speakerSpans: speakerSpans,
-                    speakerSlots: DS.speakerSlots(labels: speakers)
+                    speakerSlots: DS.speakerSlots(labels: speakers),
+                    chapters: chapters,
+                    silences: silences
                 )
                 .barBackdrop()
             }
@@ -476,17 +499,7 @@ struct TranscriptDetailView: View {
                 TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
                     .disabled(isBeingWritten)
             }
-            if playback.hasAudio {
-                Menu {
-                    Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
-                        ForEach(Self.playbackRates, id: \.self) { rate in
-                            Text(Self.rateLabel(rate)).tag(rate)
-                        }
-                    }
-                } label: {
-                    Label("Playback Speed", systemImage: "gauge.with.dots.needle.33percent")
-                }
-            }
+            ListeningMenu(hasLines: !transcriptIsEmpty, chapters: chapters) { showingChapters = true }
             Divider()
             if let lineEdits, lineEdits.canUndo {
                 Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
@@ -699,6 +712,8 @@ struct TranscriptDetailView: View {
     private func transcriptChanged(to transcript: Transcript) {
         let spans = SpeakerTimeline.spans(of: transcript.segments)
         if spans != speakerSpans { speakerSpans = spans }
+        chapters = transcript.chapterList
+        silences = SilenceSkip.gaps(in: transcript.segments, duration: transcript.durationSeconds ?? 0)
         shareTextTask?.cancel()
         shareTextTask = Task {
             let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
