@@ -29,6 +29,31 @@ struct WhatsNewPage: Identifiable, Sendable {
 /// The lines of every version that has some, three to five each. `scripts/bump.sh` cuts no minor or major version without its own.
 enum WhatsNewNotes {
     static let pages = [
+        WhatsNewPage(version: "1.2.0", lines: [
+            WhatsNewLine(
+                symbol: "bubble.left.and.bubble.right",
+                title: "Quicker answers in Chat",
+                text: "With Apple Intelligence, Chat answers sooner about recordings of up to 20 minutes.",
+                features: [.ai]
+            ),
+            WhatsNewLine(
+                symbol: "quote.opening",
+                title: "Fewer refusals",
+                text: "Chat, prompts and dictation cleanup no longer stop at a quoted insult or threat, as in a witness statement.",
+                features: [.ai]
+            ),
+            WhatsNewLine(
+                symbol: DS.Symbol.speechModel,
+                title: "Parakeet Ultra for more people",
+                text: "Parola now suggests it on every Mac if it speaks your languages. It made fewer mistakes than Whisper Turbo in our tests."
+            ),
+            WhatsNewLine(
+                symbol: "arrow.triangle.2.circlepath",
+                title: "OpenAI services keep working",
+                text: "OpenAI switches GPT-4o mini off on 14 January 2027. Services that used it now use GPT-6 Luna.",
+                features: [.ai]
+            ),
+        ]),
         WhatsNewPage(version: "1.1.0", lines: [
             WhatsNewLine(
                 symbol: "bubble.left.and.text.bubble.right",

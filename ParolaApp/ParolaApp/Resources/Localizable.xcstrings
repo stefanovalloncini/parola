@@ -64361,6 +64361,238 @@
         }
       }
     },
+    "Quicker answers in Chat": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellere Antworten im Chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Respuestas más rápidas en el chat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des réponses plus rapides dans le chat"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risposte più rapide nella chat"
+          }
+        }
+      }
+    },
+    "With Apple Intelligence, Chat answers sooner about recordings of up to 20 minutes.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Apple Intelligence antwortet der Chat schneller zu Aufnahmen von bis zu 20 Minuten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con Apple Intelligence, el chat responde antes sobre grabaciones de hasta 20 minutos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec Apple Intelligence, le chat répond plus vite sur les enregistrements de 20 minutes au plus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con Apple Intelligence la chat risponde prima sulle registrazioni fino a 20 minuti."
+          }
+        }
+      }
+    },
+    "Fewer refusals": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weniger Ablehnungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menos rechazos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moins de refus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meno rifiuti"
+          }
+        }
+      }
+    },
+    "Chat, prompts and dictation cleanup no longer stop at a quoted insult or threat, as in a witness statement.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat, Prompts und das Aufbereiten von Diktaten stoppen nicht mehr bei einer zitierten Beleidigung oder Drohung, etwa in einer Zeugenaussage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El chat, los prompts y la limpieza del dictado ya no se detienen ante un insulto o una amenaza citados, como en una declaración de un testigo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le chat, les prompts et le nettoyage des dictées ne s'arrêtent plus à une insulte ou une menace citée, comme dans un témoignage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat, prompt e pulizia della dettatura non si fermano più davanti a un insulto o a una minaccia citati, come in una testimonianza."
+          }
+        }
+      }
+    },
+    "Parakeet Ultra for more people": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parakeet Ultra für mehr Leute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parakeet Ultra para más personas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parakeet Ultra pour plus de monde"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parakeet Ultra per più persone"
+          }
+        }
+      }
+    },
+    "Parola now suggests it on every Mac if it speaks your languages. It made fewer mistakes than Whisper Turbo in our tests.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schlägt es jetzt auf jedem Mac vor, wenn es deine Sprachen spricht. In unseren Tests machte es weniger Fehler als Whisper Turbo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lo sugiere ahora en todos los Mac si habla tus idiomas. En nuestras pruebas cometió menos errores que Whisper Turbo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola le suggère désormais sur tous les Mac s'il parle vos langues. Dans nos tests, il a fait moins d'erreurs que Whisper Turbo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ora Parola lo suggerisce su ogni Mac se parla le tue lingue. Nelle nostre prove ha fatto meno errori di Whisper Turbo."
+          }
+        }
+      }
+    },
+    "OpenAI services keep working": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI-Dienste laufen weiter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los servicios de OpenAI siguen funcionando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les services OpenAI continuent de fonctionner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I servizi OpenAI continuano a funzionare"
+          }
+        }
+      }
+    },
+    "OpenAI switches GPT-4o mini off on 14 January 2027. Services that used it now use GPT-6 Luna.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI schaltet GPT-4o mini am 14. Januar 2027 ab. Dienste, die es genutzt haben, verwenden jetzt GPT-6 Luna."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI desactiva GPT-4o mini el 14 de enero de 2027. Los servicios que lo usaban ahora usan GPT-6 Luna."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI désactive GPT-4o mini le 14 janvier 2027. Les services qui l'utilisaient passent à GPT-6 Luna."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI spegne GPT-4o mini il 14 gennaio 2027. I servizi che lo usavano ora usano GPT-6 Luna."
+          }
+        }
+      }
+    },
     "Ask a question across your recordings, and each answer cites the lines it comes from.": {
       "extractionState": "manual",
       "localizations": {
