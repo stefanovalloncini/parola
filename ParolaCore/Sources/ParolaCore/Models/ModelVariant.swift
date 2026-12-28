@@ -70,7 +70,10 @@ public struct ModelDownloadSource: Sendable, Hashable, Codable {
     /// Directories under `<store>/models` an earlier release installed this variant into. They hold
     /// weights the current entry no longer uses, so the store reports them as removable leftovers.
     public let supersededInstallDirectories: [String]
-    /// Set for a model fetched at one commit: it counts as installed only with that commit's files. Nil fetches the repo's head.
+    /// The commit the files are fetched at, or a branch. A copy that is here already counts as installed whichever it came from,
+    /// unless `pin` is set.
+    public let revision: String
+    /// Set for a model that counts as installed only with one commit's files.
     public let pin: ModelDownloadPin?
 
     public init(
@@ -78,6 +81,7 @@ public struct ModelDownloadSource: Sendable, Hashable, Codable {
         subpath: String,
         installDirectory: String? = nil,
         supersededInstallDirectories: [String] = [],
+        revision: String = "main",
         pin: ModelDownloadPin? = nil
     ) {
         self.huggingFaceRepo = huggingFaceRepo
@@ -85,6 +89,7 @@ public struct ModelDownloadSource: Sendable, Hashable, Codable {
         self.installDirectory = installDirectory
             ?? [huggingFaceRepo, subpath].filter { !$0.isEmpty }.joined(separator: "/")
         self.supersededInstallDirectories = supersededInstallDirectories
+        self.revision = pin?.revision ?? revision
         self.pin = pin
     }
 

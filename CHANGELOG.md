@@ -8,6 +8,7 @@
 - Chat answers about a long recording no longer open with "I am a foundation model developed by Apple", and one that gets too long keeps what it has.
 - The Action items prompt no longer copies square brackets from its own instructions.
 - Ask Library finds a recording by the title the library shows for it.
+- Whisper and Parakeet models are downloaded in the version Parola was tested with.
 
 ### iPhone and iPad
 - After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it with a model that takes long.

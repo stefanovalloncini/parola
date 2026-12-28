@@ -664,7 +664,7 @@ public final class ModelStore: Sendable {
         guard let source = ModelCatalog.shippedVariant(id: variant)?.downloadSource else { throw ParolaError.modelNotFound(variant) }
         guard isInstalled(variant) else { return false }
         return try HuggingFaceDownloader.check(
-            installedURL(for: source), repo: source.huggingFaceRepo, revision: source.pin?.revision ?? "main"
+            installedURL(for: source), repo: source.huggingFaceRepo, revision: source.revision
         ) == .whole
     }
 
@@ -839,7 +839,7 @@ public final class ModelStore: Sendable {
         let held = Self.hold(destination)
         defer { close(held) }
         let sidecar = destination.appendingPathComponent(HuggingFaceDownloader.sidecarFilename)
-        try? HuggingFaceDownloader.markStarted(at: destination, repo: source.huggingFaceRepo)
+        try? HuggingFaceDownloader.markStarted(at: destination, repo: source.huggingFaceRepo, revision: source.revision)
         let result: URL
         do {
             result = try await downloader(name, self, progress)
@@ -891,7 +891,7 @@ public final class ModelStore: Sendable {
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         // A directory left over from an earlier attempt gets a sidecar too: without one, an
         // interrupted retry would leave a half-filled directory reporting as installed.
-        try? HuggingFaceDownloader.markStarted(at: destination, repo: source.huggingFaceRepo)
+        try? HuggingFaceDownloader.markStarted(at: destination, repo: source.huggingFaceRepo, revision: source.revision)
         let held = Self.hold(destination)
         defer { close(held) }
         do {
@@ -899,6 +899,7 @@ public final class ModelStore: Sendable {
                 repo: source.huggingFaceRepo,
                 subpath: source.subpath.isEmpty ? nil : source.subpath,
                 destination: destination,
+                revision: source.revision,
                 urlSession: urlSession,
                 progress: progress
             )

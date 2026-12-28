@@ -98,6 +98,20 @@ public enum AddedModelCheck {
         }
     }
 
+    /// The commit each of those tokenizers is fetched at.
+    static let tokenizerRevisions = [
+        "openai/whisper-tiny": "169d4a4341b33bc18d8881c4b69c2e104e1cc0af",
+        "openai/whisper-tiny.en": "87c7102498dcde7456f24cfd30239ca606ed9063",
+        "openai/whisper-base": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+        "openai/whisper-base.en": "911407f4214e0e1d82085af863093ec0b66f9cd6",
+        "openai/whisper-small": "973afd24965f72e36ca33b3055d56a652f456b4d",
+        "openai/whisper-small.en": "e8727524f962ee844a7319d92be39ac1bd25655a",
+        "openai/whisper-medium": "abdf7c39ab9d0397620ccaea8974cc764cd0953e",
+        "openai/whisper-medium.en": "2e98eb6279edf5095af0c8dedb36bdec0acd172b",
+        "openai/whisper-large-v2": "ae4642769ce2ad8fc292556ccea8e901f1530655",
+        "openai/whisper-large-v3": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+    ]
+
     /// Where WhisperKit looks for a tokenizer when handed `folder` for both model and tokenizer: it and the hub layout under it.
     static func tokenizerFoldersWhisperKitReads(in folder: URL) -> [URL] {
         let hub = folder.appendingPathComponent("models/openai", isDirectory: true)

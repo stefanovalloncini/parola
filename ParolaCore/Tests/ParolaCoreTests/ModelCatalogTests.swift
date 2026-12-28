@@ -30,6 +30,16 @@ struct ModelCatalogTests {
         #expect(largeV3.expectedDecoderLayers == nil)
     }
 
+    @Test("every model and Whisper tokenizer is fetched at one commit, never at what a repository holds that day")
+    func downloadsNameACommit() {
+        for variant in ModelCatalog.all where variant.engineID != .appleSpeech {
+            #expect(HuggingFaceDownloader.isCommitHash(variant.downloadSource.revision), "\(variant.id)")
+        }
+        for (repo, revision) in AddedModelCheck.tokenizerRevisions {
+            #expect(HuggingFaceDownloader.isCommitHash(revision), "\(repo)")
+        }
+    }
+
     @Test("the turbo id a stored selection holds still resolves after the folder move")
     func storedTurboSelectionStillResolves() {
         #expect(ModelCatalog.variant(id: "openai_whisper-large-v3_turbo")?.displayName == "Whisper Large v3 Turbo")

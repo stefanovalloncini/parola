@@ -156,10 +156,10 @@ package enum HuggingFaceDownloader {
     }
 
     /// Marks the folder as under way before anything lands in it, unless an earlier try did.
-    static func markStarted(at destination: URL, repo: String) throws {
+    static func markStarted(at destination: URL, repo: String, revision: String) throws {
         let sidecarURL = destination.appendingPathComponent(sidecarFilename)
         guard !FileManager.default.fileExists(atPath: sidecarURL.path) else { return }
-        try freshSidecar(in: destination, repo: repo, revision: "main").write(to: sidecarURL)
+        try freshSidecar(in: destination, repo: repo, revision: revision).write(to: sidecarURL)
     }
 
     /// Model files nobody marked as a download were the person's before it began.
@@ -418,7 +418,7 @@ package enum HuggingFaceDownloader {
             .allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 
-    private static func isCommitHash(_ revision: String) -> Bool {
+    static func isCommitHash(_ revision: String) -> Bool {
         revision.count == 40 && revision.allSatisfy { $0.isASCII && $0.isHexDigit }
     }
 

@@ -29,6 +29,7 @@ extension ModelStore {
                     subpath: source.subpath.isEmpty ? nil : source.subpath,
                     include: include,
                     destination: destination,
+                    revision: source.revision,
                     urlSession: urlSession,
                     progress: progress
                 )
@@ -48,7 +49,8 @@ extension ModelStore {
         do {
             try await HuggingFaceDownloader.snapshot(
                 repo: repo, subpath: nil, include: AddedModelCheck.tokenizerFiles,
-                destination: tokenizerCacheDirectory.appendingPathComponent(repo, isDirectory: true), urlSession: urlSession, progress: nil
+                destination: tokenizerCacheDirectory.appendingPathComponent(repo, isDirectory: true),
+                revision: AddedModelCheck.tokenizerRevisions[repo] ?? "main", urlSession: urlSession, progress: nil
             )
         } catch {
             ParolaLog.notice(.models, "a Whisper tokenizer didn't come with its model", [.error: .error(error)])

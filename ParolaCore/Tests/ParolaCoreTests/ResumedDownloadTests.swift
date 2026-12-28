@@ -319,9 +319,33 @@ struct ResumedDownloadTests {
         await store.fetchTokenizer(forWhisperAt: folder, urlSession: hub.makeSession())
         #expect(AddedModelCheck.missingTokenizerFiles(in: folder, tokenizerCache: store.tokenizerCacheDirectory).isEmpty)
         #expect(hub.requests.allSatisfy { !$0.path.hasSuffix(".bin") && $0.path.contains("openai/whisper-tiny") })
+        let commit = try #require(AddedModelCheck.tokenizerRevisions["openai/whisper-tiny"])
+        #expect(hub.requests.allSatisfy { $0.pathComponents.contains(commit) })
         let asked = hub.requests.count
         await store.fetchTokenizer(forWhisperAt: folder, urlSession: hub.makeSession())
         #expect(hub.requests.count == asked)
+    }
+
+    @Test("a Whisper model comes down at its commit, and a copy from before models had one still counts as installed")
+    func whisperIsFetchedAtItsCommit() async throws {
+        let (store, directory) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = "openai_whisper-tiny"
+        let source = try #require(ModelCatalog.variant(id: model)?.downloadSource)
+        let files = ["config.json", "AudioEncoder.mlmodelc/coremldata.bin", "AudioEncoder.mlmodelc/weights/weight.bin"]
+        let hub = HubStub { request in
+            guard let path = request.url?.path else { return .status(400) }
+            guard path.hasPrefix("/api/models/") else { return .ok("{}") }
+            return .ok("[" + files.map { #"{"type":"file","path":"\#(model)/\#($0)","size":2}"# }.joined(separator: ",") + "]")
+        }
+        let folder = try await store.fetchFiles(of: source, model: model, urlSession: hub.makeSession(), progress: nil)
+        #expect(hub.requests.count == files.count + 1)
+        #expect(hub.requests.allSatisfy { $0.pathComponents.contains(source.revision) })
+        #expect(store.isInstalled(model))
+
+        try FileManager.default.removeItem(at: folder.appendingPathComponent(HuggingFaceDownloader.manifestFilename))
+        #expect(store.isInstalled(model))
+        #expect(store.scan().incomplete[model] == nil)
     }
 
     @Test("a models folder on a disk that is away is said, and nothing is fetched")

@@ -98,7 +98,8 @@ public enum ModelCatalog {
                 huggingFaceRepo: "FluidInference/parakeet-tdt-0.6b-v2-coreml",
                 subpath: "",
                 installDirectory: "FluidInference/\(Repo.parakeetV2.folderName)",
-                supersededInstallDirectories: ["FluidInference/parakeet-tdt-0.6b-v2-coreml"]
+                supersededInstallDirectories: ["FluidInference/parakeet-tdt-0.6b-v2-coreml"],
+                revision: "ee09c569f73759e6d44c9bd16766f477b2b36d39"
             ),
             category: .fastest,
             speedTier: .fastest,
@@ -115,7 +116,8 @@ public enum ModelCatalog {
             downloadSource: ModelDownloadSource(
                 huggingFaceRepo: "FluidInference/parakeet-tdt-0.6b-v3-coreml",
                 subpath: "",
-                installDirectory: "FluidInference/\(Repo.parakeetV3.folderName)"
+                installDirectory: "FluidInference/\(Repo.parakeetV3.folderName)",
+                revision: "7dd20fe6b1797d35f5e3307e8b1732d9a178edfe"
             ),
             category: .fastest,
             speedTier: .fastest,
@@ -198,13 +200,13 @@ public enum ModelCatalog {
             displayName: "Whisper Tiny (English)",
             tagline: "Smallest English-only Whisper",
             engineID: .whisperKit,
-            sizeBytes: 75_000_000,
+            sizeBytes: 153_000_000,
             downloadSource: whisperKitSource("openai_whisper-tiny.en"),
             category: .specialized,
             speedTier: .fastest,
             qualityTier: .good,
             languageScope: .only(["en"]),
-            badges: ["English", "75 MB"]
+            badges: ["English", "153 MB"]
         ),
         ModelVariant(
             id: "distil-whisper_distil-large-v3",
@@ -284,7 +286,8 @@ public enum ModelCatalog {
         return ModelDownloadSource(
             huggingFaceRepo: repo,
             subpath: id,
-            supersededInstallDirectories: supersededIDs.map { "\(repo)/\($0)" }
+            supersededInstallDirectories: supersededIDs.map { "\(repo)/\($0)" },
+            revision: "0f63a7800b00dd0226abd051b906c246e1907482"
         )
     }
 
