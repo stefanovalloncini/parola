@@ -2,11 +2,24 @@ import SwiftUI
 
 /// What a Library page says before its rows, in their column: the take whose text is being written, then word about the model.
 struct LibraryNotices: View {
+    let isEmptyPage: Bool
+    // Optional: AppKit can build a List cell after SwiftUI tore the List down, and a required read traps "No Observable object of type AppModel found".
+    @Environment(AppModel.self) private var model: AppModel?
+
     var body: some View {
-        VStack(spacing: 0) {
-            TakeInWriting()
-            ModelNotice()
+        if let model {
+            VStack(spacing: 0) {
+                TakeInWriting()
+                // An empty page doesn't scroll, and at its smallest it has room for a failure or for this.
+                if !isEmptyPage || !failed(model) { ModelNotice() }
+            }
+            .environment(model)
         }
+    }
+
+    private func failed(_ model: AppModel) -> Bool {
+        if case .failed = model.phase { return true }
+        return false
     }
 }
 

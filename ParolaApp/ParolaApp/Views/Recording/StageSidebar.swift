@@ -34,6 +34,9 @@ final class MainSidebar {
     private(set) var visibility: NavigationSplitViewVisibility = .automatic
     @ObservationIgnored private var visibilityBeforeTake: NavigationSplitViewVisibility?
     @ObservationIgnored private var movedDuringTake = false
+    @ObservationIgnored private var heldTake: Int?
+    /// The take whose Stage the user opened the sidebar on: coming back to it leaves the sidebar as they had it.
+    @ObservationIgnored private var takeKeptOpen: Int?
     @ObservationIgnored private let defaults: UserDefaults
 
     /// Set while a take keeps a shown sidebar folded. The window saves the fold with its frame, so a launch that finds this unfolds it.
@@ -53,9 +56,10 @@ final class MainSidebar {
         visibility = newValue
     }
 
-    func hold(_ holds: Bool, animation: Animation?) {
+    func hold(_ holds: Bool, for takeID: Int? = nil, animation: Animation?) {
         if holds {
-            guard visibilityBeforeTake == nil else { return }
+            guard visibilityBeforeTake == nil, takeID == nil || takeID != takeKeptOpen else { return }
+            heldTake = takeID
             visibilityBeforeTake = visibility
             movedDuringTake = false
             let folded = SidebarCollapsePolicy.enter(current: visibility)
@@ -63,6 +67,7 @@ final class MainSidebar {
             show(folded, animation: animation)
         } else if let previous = visibilityBeforeTake {
             visibilityBeforeTake = nil
+            if movedDuringTake { takeKeptOpen = heldTake }
             defaults.removeObject(forKey: Self.foldedByTakeKey)
             show(
                 SidebarCollapsePolicy.exit(previous: previous, current: visibility, userChangedDuringTake: movedDuringTake),
@@ -104,7 +109,7 @@ struct StageSidebarFold: ViewModifier {
             Task { @MainActor in
                 guard SidebarCollapsePolicy.holds(in: model) else { return }
                 SidebarKeyboard.letGo(in: model.mainWindow)
-                model.mainSidebar.hold(true, animation: animation)
+                model.mainSidebar.hold(true, for: model.recording?.takeID, animation: animation)
             }
         }
     }
