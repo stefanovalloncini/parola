@@ -134,7 +134,7 @@ struct RecentTile: View {
             if SoundPicture.media(of: row.entry) == nil {
                 EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 36, onAccent: onAccent)
             } else {
-                SoundPictureView(entry: row.entry, kind: row.sourceKind, onAccent: onAccent)
+                SoundPictureView(entry: row.entry, updated: row.entry.updatedAt, kind: row.sourceKind, onAccent: onAccent)
                     .frame(height: 36)
             }
             ViewThatFits(in: .horizontal) {
