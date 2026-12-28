@@ -20,7 +20,6 @@
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
 - The library draws each recording by its own sound, in the colours of the people who speak, and so does the player. A recording without text shows its sound on its page.
-- Opening a long conversation could freeze the app.
 - In dark mode, links, menus and the skip buttons are easier to read.
 - The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.
 - A recording without a name is listed as Voice recording until it has words, not by a date that stands beside it anyway.
