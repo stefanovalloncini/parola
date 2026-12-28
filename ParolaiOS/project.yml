@@ -5,15 +5,33 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+configs:
+  Debug: debug
+  Dev: debug
+  Release: release
 settings:
+  configs:
+    # Parola Dev, beside the app on the same phone, with a library of its own.
+    Dev:
+      PAROLA_ID: app.parola.ParolaiOS.dev
+      PAROLA_APP_NAME: Parola Dev
+      PAROLA_URL_SCHEME: parola-dev
+      PAROLA_APP_GROUP_NAME: group.app.parola.dev.shared
   base:
+    PAROLA_ID: app.parola.ParolaiOS
+    PAROLA_APP_NAME: Parola
+    PAROLA_URL_SCHEME: parola
+    PAROLA_APP_GROUP_NAME: group.app.parola.shared
     SWIFT_VERSION: "6.0"
     IPHONEOS_DEPLOYMENT_TARGET: "26.0"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: ""
-    # The iCloud container of a build signed for it. Empty, the app offers no sync.
-    PAROLA_CLOUD_CONTAINER: ""
+    # YES in a build signed by the team that has the iCloud container. In any other the app offers no sync.
+    PAROLA_SYNC: NO
+    PAROLA_SYNC_CONTAINER_YES: iCloud.app.parola
+    PAROLA_SYNC_RIGHTS_YES: -iCloud
+    PAROLA_CLOUD_CONTAINER: $(PAROLA_SYNC_CONTAINER_$(PAROLA_SYNC))
     PRODUCT_NAME: Parola
     MARKETING_VERSION: "1.2.0"
     CURRENT_PROJECT_VERSION: "5988"
@@ -41,14 +59,16 @@ targets:
     info:
       path: ParolaiOS/Info.plist
       properties:
-        CFBundleName: Parola
-        CFBundleDisplayName: Parola
-        CFBundleIdentifier: app.parola.ParolaiOS
+        CFBundleName: $(PAROLA_APP_NAME)
+        CFBundleDisplayName: $(PAROLA_APP_NAME)
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSRequiresIPhoneOS: YES
         ITSAppUsesNonExemptEncryption: NO
         ParolaCloudContainer: $(PAROLA_CLOUD_CONTAINER)
+        ParolaAppGroupName: $(PAROLA_APP_GROUP_NAME)
+        ParolaURLScheme: $(PAROLA_URL_SCHEME)
         UILaunchScreen:
           UIColorName: LaunchBackground
         UISupportedInterfaceOrientations:
@@ -94,19 +114,25 @@ targets:
         UIBackgroundModes:
           - audio
         BGTaskSchedulerPermittedIdentifiers:
-          - app.parola.ParolaiOS.transcribe.*
+          - $(PRODUCT_BUNDLE_IDENTIFIER).transcribe.*
         CFBundleURLTypes:
-          - CFBundleURLName: app.parola.ParolaiOS
+          - CFBundleURLName: $(PRODUCT_BUNDLE_IDENTIFIER)
             CFBundleURLSchemes:
-              - parola
+              - $(PAROLA_URL_SCHEME)
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: ParolaiOS/ParolaiOS.entitlements
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAROLA_ID)
+        CODE_SIGN_ENTITLEMENTS: ParolaiOS/ParolaiOS$(PAROLA_SYNC_RIGHTS_$(PAROLA_SYNC)).entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(PAROLA_KEYBOARD_CONDITION_$(PAROLA_KEYBOARD))
         EXCLUDED_SOURCE_FILE_NAMES: $(inherited) $(PAROLA_KEYBOARD_LEFT_OUT_$(PAROLA_KEYBOARD))
+      configs:
+        Dev:
+          ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon-Dev
     postBuildScripts:
       - name: Leave out what the app does not ship
         basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
           "$SRCROOT/../scripts/finish-ios-bundle.sh"
     dependencies:
@@ -129,12 +155,15 @@ targets:
       - path: SharediOS
         includes:
           - DictationHandshake.swift
+          - AppIdentity.swift
     info:
       path: ParolaiOSKeyboard/Info.plist
       properties:
-        CFBundleDisplayName: Parola
+        CFBundleDisplayName: $(PAROLA_APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ParolaAppGroupName: $(PAROLA_APP_GROUP_NAME)
+        ParolaURLScheme: $(PAROLA_URL_SCHEME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.keyboard-service
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
@@ -145,11 +174,10 @@ targets:
             RequestsOpenAccess: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.parola.ParolaiOS.Keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAROLA_ID).Keyboard
         PRODUCT_NAME: ParolaKeyboard
         PRODUCT_MODULE_NAME: ParolaKeyboard
         CODE_SIGN_ENTITLEMENTS: ParolaiOSKeyboard/ParolaiOSKeyboard.entitlements
-        INFOPLIST_KEY_CFBundleDisplayName: Parola
 
   ParolaiOSWidgets:
     type: app-extension
@@ -161,19 +189,20 @@ targets:
     info:
       path: ParolaiOSWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Parola
+        CFBundleDisplayName: $(PAROLA_APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ParolaAppGroupName: $(PAROLA_APP_GROUP_NAME)
+        ParolaURLScheme: $(PAROLA_URL_SCHEME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.parola.ParolaiOS.Widgets
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAROLA_ID).Widgets
         PRODUCT_NAME: ParolaWidgets
         PRODUCT_MODULE_NAME: ParolaWidgets
         CODE_SIGN_ENTITLEMENTS: ParolaiOSWidgets/ParolaiOSWidgets.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) $(PAROLA_KEYBOARD_CONDITION_$(PAROLA_KEYBOARD))
-        INFOPLIST_KEY_CFBundleDisplayName: Parola
     postBuildScripts:
       - name: Leave out what the app does not ship
         basedOnDependencyAnalysis: false
@@ -190,12 +219,15 @@ targets:
       - path: ParolaiOSShare
       - path: SharediOS/Colors.xcassets
       - path: SharediOS/ShareInbox.swift
+      - path: SharediOS/AppIdentity.swift
     info:
       path: ParolaiOSShare/Info.plist
       properties:
-        CFBundleDisplayName: Parola
+        CFBundleDisplayName: $(PAROLA_APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ParolaAppGroupName: $(PAROLA_APP_GROUP_NAME)
+        ParolaURLScheme: $(PAROLA_URL_SCHEME)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.share-services
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
@@ -203,11 +235,10 @@ targets:
             NSExtensionActivationRule: SUBQUERY(extensionItems, $item, SUBQUERY($item.attachments, $attachment, ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.audio" OR ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.movie").@count >= 1).@count >= 1
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: app.parola.ParolaiOS.Share
+        PRODUCT_BUNDLE_IDENTIFIER: $(PAROLA_ID).Share
         PRODUCT_NAME: ParolaShare
         PRODUCT_MODULE_NAME: ParolaShare
         CODE_SIGN_ENTITLEMENTS: ParolaiOSShare/ParolaiOSShare.entitlements
-        INFOPLIST_KEY_CFBundleDisplayName: Parola
 
   ParolaiOSTests:
     type: bundle.unit-test

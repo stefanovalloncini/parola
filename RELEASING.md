@@ -179,9 +179,21 @@ Once, with the membership: add the account in Xcode › Settings › Accounts an
 ./scripts/release-ios.sh --team=TEAMID --upload   # also sends it to App Store Connect
 ```
 
+`--sync` with any of them makes a build that syncs with iCloud ([below](#syncing-with-icloud)).
+
 `scripts/check-ios-release.sh` runs each time. It stops an app that still holds the keyboard, lacks a privacy manifest, a permission text or debug symbols, has parts with different versions, or holds your home folder's path or your e-mail address.
 
 An upload shows up under TestFlight after Apple has processed it. People on the team can install it at once, everybody else after a short review. Nothing is in the App Store until you submit a version there.
+
+## Syncing with iCloud
+
+Both apps offer sync only in a build signed for the iCloud container `iCloud.app.parola`, which belongs to one team. macOS and iOS end any other app that asks for it, so an ordinary build doesn't offer it.
+
+- **To try it**, build the `Dev` configuration with `PAROLA_SYNC=YES` and your team, on both devices. It uses the container's Development environment, apart from what people have.
+- **iPhone and iPad**: `./scripts/release-ios.sh --team=TEAMID --sync`.
+- **Mac**: make a Developer ID provisioning profile for `app.parola.ParolaApp` with iCloud and Push Notifications on developer.apple.com, and pass it: `./scripts/release.sh --sync-profile=FILE`.
+
+Released builds use the Production environment. Before the first one, and after every new record type or field, deploy the schema there in the CloudKit Console. What is in Production can't be renamed or removed.
 
 ## If it stops halfway
 

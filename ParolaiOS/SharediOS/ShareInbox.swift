@@ -31,7 +31,7 @@ struct ShareInboxItem: Identifiable, Equatable, Sendable {
 
 /// Files shared into Parola wait here, in the App Group, until the app is open and can transcribe them.
 enum ShareInbox {
-    static let appGroupID = "group.app.parola.shared"
+    static let appGroupID = AppIdentity.group
     static let folderName = "Inbox"
     static let infoFileName = ".parola-share.json"
     static let stagingSuffix = ".partial"

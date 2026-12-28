@@ -17,6 +17,13 @@ if [ -n "$unexpected" ]; then
   exit 1
 fi
 
+# A push tells the app that something changed in iCloud. Without sync Apple would ask what the mode is for.
+if [ "${PAROLA_SYNC:-NO}" = YES ] && [ "${WRAPPER_EXTENSION:-}" = app ]; then
+  plist="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+  /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$plist" | grep -q remote-notification ||
+    /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string remote-notification" "$plist"
+fi
+
 case "${PAROLA_KEYBOARD:-}" in
   YES) ;;
   NO)

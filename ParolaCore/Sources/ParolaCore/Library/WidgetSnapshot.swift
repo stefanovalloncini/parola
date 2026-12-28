@@ -32,7 +32,11 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    #if os(iOS)
+    public static let appGroupID = Bundle.main.object(forInfoDictionaryKey: DesktopWidgetStore.groupNameKey) as? String ?? "group.app.parola.shared"
+    #else
     public static let appGroupID = "group.app.parola.shared"
+    #endif
     public static let fileName = "widget-snapshot.json"
     public static let recentLimit = 5
 

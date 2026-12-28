@@ -84,10 +84,10 @@ struct SettingsSidebarCatalogTests {
         #expect(groups.first { $0.id == "start" }?.routes.contains(.advanced) == true)
     }
 
-    @Test("every pane is on one page, and 18 pages hold them all")
+    @Test("every pane is on one page, and 19 pages hold them all")
     func everyPaneHasAPage() {
         let pages = SettingsSidebarCatalog.all.flatMap(\.pages)
-        #expect(pages.count == 18)
+        #expect(pages.count == 19)
         #expect(pages.flatMap(\.parts).sorted { $0.rawValue < $1.rawValue } == SettingsRoute.allCases.sorted { $0.rawValue < $1.rawValue })
         for route in SettingsRoute.allCases {
             #expect(SettingsSidebarCatalog.page(of: route, features: .all).parts.contains(route))

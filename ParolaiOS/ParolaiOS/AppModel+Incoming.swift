@@ -4,7 +4,7 @@ import ParolaCore
 
 extension AppModel {
     func handleIncoming(url: URL) async {
-        if url.scheme?.lowercased() == "parola" {
+        if let scheme = url.scheme?.lowercased(), ["parola", AppIdentity.urlScheme].contains(scheme) {
             openParolaLink(url)
             return
         }

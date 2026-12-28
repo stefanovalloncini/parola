@@ -148,7 +148,7 @@ protocol RunNotifying: AnyObject {
 @MainActor
 @Observable
 final class BackgroundRunController: FileRunObserving {
-    nonisolated static let identifierPrefix = "app.parola.ParolaiOS.transcribe."
+    nonisolated static let identifierPrefix = "\(Bundle.main.bundleIdentifier ?? "app.parola.ParolaiOS").transcribe."
 
     private struct Outcome {
         var name: String

@@ -39,7 +39,7 @@ final class ICloudController {
         guard bootstrap.mode == .normal, let container = ICloudSync.container else { return ICloudController(library: library, sync: nil) }
         return ICloudController(library: library, sync: ICloudSync(
             library: library, defaults: defaults,
-            ledgerURL: URL.applicationSupportDirectory.appending(path: "Parola/Sync/ledger.json"), device: "Mac", soundsHere: .all,
+            ledgerURL: AppVariant.current.applicationSupport.appending(path: "Sync/ledger.json"), device: "Mac", soundsHere: .all,
             connect: ICloudSync.connecting(to: container)
         ))
     }

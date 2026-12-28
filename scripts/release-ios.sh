@@ -6,17 +6,20 @@ cd "$(dirname "$0")/.."
 
 TEAM=""
 UPLOAD=0
+SYNC=NO
 for arg in "$@"; do
   case "$arg" in
     --team=*) TEAM="${arg#--team=}" ;;
     --upload) UPLOAD=1 ;;
+    --sync) SYNC=YES ;;
     *)
       cat <<'USAGE'
-Usage: scripts/release-ios.sh [--team=TEAMID] [--upload]
+Usage: scripts/release-ios.sh [--team=TEAMID] [--upload] [--sync]
 
 Without arguments it builds the app unsigned and checks it. Nothing goes to Apple.
 --team signs it for the App Store with that team. Xcode has to know the account (Settings › Accounts).
 --upload also sends it to App Store Connect, where it appears under TestFlight. It publishes nothing.
+--sync offers syncing with iCloud, which needs the team that has the container.
 USAGE
       [ "$arg" = --help ] && exit 0 || exit 1
       ;;
@@ -63,7 +66,7 @@ xcodebuild archive \
   -destination 'generic/platform=iOS' \
   -derivedDataPath "$BUILD_FOLDER" \
   -archivePath "$ARCHIVE" \
-  "CURRENT_PROJECT_VERSION=$BUILD" \
+  "CURRENT_PROJECT_VERSION=$BUILD" "PAROLA_SYNC=$SYNC" \
   "${SIGNING[@]}" > "$DIST/archive.log" 2>&1 || {
     grep -E "(^|: )(fatal )?error: |✘" "$DIST/archive.log" | sort -u | head -20
     echo "✘ The build failed. The whole log is in $DIST/archive.log."
@@ -96,6 +99,8 @@ export_archive() {
 	<false/>
 	<key>uploadSymbols</key>
 	<true/>
+	<key>iCloudContainerEnvironment</key>
+	<string>Production</string>
 </dict>
 </plist>
 PLIST

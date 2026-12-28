@@ -1,8 +1,8 @@
 import Foundation
 
 enum DictationShared {
-    static let appGroup = "group.app.parola.shared"
-    static let url = URL(string: "parola://dictate")!
+    static let appGroup = AppIdentity.group
+    static let url = URL(string: "\(AppIdentity.urlScheme)://dictate")!
     static let controlKind = "app.parola.DictateControl"
     static let textLifetime: TimeInterval = 120
     static let requestLifetime: TimeInterval = 30

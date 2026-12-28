@@ -4,12 +4,12 @@
 <dict>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>app.parola.ParolaiOS.transcribe.*</string>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).transcribe.*</string>
 	</array>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Parola</string>
+	<string>$(PAROLA_APP_NAME)</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -54,11 +54,11 @@
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
-	<string>app.parola.ParolaiOS</string>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Parola</string>
+	<string>$(PAROLA_APP_NAME)</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -67,10 +67,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>app.parola.ParolaiOS</string>
+			<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>parola</string>
+				<string>$(PAROLA_URL_SCHEME)</string>
 			</array>
 		</dict>
 	</array>
@@ -88,8 +88,12 @@
 	<string>Parola uses Apple Speech to transcribe audio on this device when you pick the Apple Speech model.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>ParolaAppGroupName</key>
+	<string>$(PAROLA_APP_GROUP_NAME)</string>
 	<key>ParolaCloudContainer</key>
 	<string>$(PAROLA_CLOUD_CONTAINER)</string>
+	<key>ParolaURLScheme</key>
+	<string>$(PAROLA_URL_SCHEME)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

@@ -233,10 +233,10 @@ struct ParolaWeekView: View {
 enum ParolaWidgetLink {
     static func open(_ id: String) -> URL {
         var components = URLComponents()
-        components.scheme = "parola"
+        components.scheme = AppIdentity.urlScheme
         components.host = "open"
         components.queryItems = [URLQueryItem(name: "entry", value: id)]
-        return components.url ?? URL(string: "parola://open")!
+        return components.url ?? URL(string: "\(AppIdentity.urlScheme)://open")!
     }
 }
 

@@ -40,7 +40,7 @@ open ParolaApp.xcodeproj
 
 The Xcode project is generated from `ParolaApp/project.yml` and is not tracked. Run `xcodegen generate` again after you add, move or delete a file, or after pulling a change that does: until you do, a new test file is not in the project and its tests don't run.
 
-A Debug build is Parola and uses the same library and settings as an installed copy. To keep them apart, run the `Dev` configuration instead (in Xcode: Product → Scheme → Edit Scheme → Run → Build Configuration). It builds Parola Dev, with its own library, settings, keychain items and URL scheme.
+A Debug build is Parola and uses the same library and settings as an installed copy. To keep them apart, run the `Dev` configuration instead (in Xcode: Product → Scheme → Edit Scheme → Run → Build Configuration). It builds Parola Dev, with its own library, settings, keychain items and URL scheme. The iPhone app has the same configuration.
 
 The repository has an optional pre-commit hook. Turn it on with:
 
