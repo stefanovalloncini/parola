@@ -163,6 +163,8 @@
 	<string>Parola uses Apple Speech to transcribe audio locally when you pick the Apple Speech engine.</string>
 	<key>ParolaAppGroupName</key>
 	<string>$(PAROLA_APP_GROUP_NAME)</string>
+	<key>ParolaCloudContainer</key>
+	<string>$(PAROLA_CLOUD_CONTAINER)</string>
 	<key>ParolaVariant</key>
 	<string>$(PAROLA_VARIANT)</string>
 	<key>SUEnableAutomaticChecks</key>

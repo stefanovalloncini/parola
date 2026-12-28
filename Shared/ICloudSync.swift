@@ -26,7 +26,7 @@ final class ICloudSync {
     /// Told when recordings came in, so the lists read the library again.
     @ObservationIgnored var libraryArrived: () -> Void = {}
     /// Writes down what is still being typed in an entry, before another device's version of it comes in.
-    @ObservationIgnored var writeDown: (LibraryEntry.ID) async -> Void = { _ in }
+    @ObservationIgnored var writeDown: @MainActor (LibraryEntry.ID) async -> Void = { _ in }
     @ObservationIgnored private let library: LibraryStore
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let ledgerURL: URL
@@ -41,7 +41,7 @@ final class ICloudSync {
     static let soundsKey = "syncsSounds"
 
     /// The container this build may use, which only a build signed for iCloud names. Asking for one without that right ends the app.
-    static var container: String? {
+    nonisolated static var container: String? {
         (Bundle.main.object(forInfoDictionaryKey: "ParolaCloudContainer") as? String).flatMap { $0.isEmpty ? nil : $0 }
     }
 
@@ -73,7 +73,7 @@ final class ICloudSync {
             let cloud = connect(sync) { [weak self] in
                 Task { @MainActor in self?.read() }
             }
-            await sync.beforeTakingIn { [weak self] id in await self?.writeDown(id) }
+            await sync.beforeTakingIn { [weak self] id in await self?.writeDownFirst(id) }
             self.sync = sync
             self.cloud = cloud
             await cloud.setSounds(carriesSounds ? soundsHere : .off)
@@ -146,6 +146,8 @@ final class ICloudSync {
             await cloud.libraryChanged()
         }
     }
+
+    private func writeDownFirst(_ id: LibraryEntry.ID) async { await writeDown(id) }
 
     private func read() {
         reading?.cancel()

@@ -47,6 +47,7 @@ struct SettingsControlNamesTests {
         case .prompts: PromptsPane()
         case .automation: AutomationPane()
         case .advanced: AdvancedPane()
+        case .iCloud: ICloudPane()
         case .microphone, .updates, .integrations, .localModels: EmptyView()
         }
     }

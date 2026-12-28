@@ -334,7 +334,7 @@ extension AppModel {
 
     /// The content a save of the open transcript must still find: while a trim or a restore runs, the content it started from.
     func loadedContent(of id: LibraryEntry.ID) -> ContentStamp? {
-        entryTrims.swapping[id] ?? libraryEntry(id: id).map { ContentStamp($0.manifest.contentID) }
+        entryTrims.swapping[id] ?? libraryEntry(id: id).map { ContentStamp($0.manifest.contentID, syncTurn: iCloud.readTurn(of: id)) }
     }
 
     // MARK: - Across a quit

@@ -154,6 +154,7 @@ struct SettingsTableTests {
         .prompts: [],
         .automation: ["automationBridgeEnabled", "keepsToolTranscripts"],
         .updates: ["sparkleAutomatic", "SUAutomaticallyUpdate"],
+        .iCloud: [],
         .advanced: [],
     ]
 

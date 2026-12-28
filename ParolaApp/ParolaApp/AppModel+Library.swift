@@ -582,7 +582,10 @@ extension AppModel {
     /// An entry deleted or trimmed meanwhile has nothing left to save them to.
     func noteNotSaved(_ error: any Error, of entryID: LibraryEntry.ID, retry: UnsavedTranscript? = nil) {
         switch error as? LibraryStore.LibraryError {
-        case .inTrash, .staleContent: return
+        case .staleContent:
+            _ = iCloud.keepIfReplaced(retry?.transcript ?? (entryID == selectedEntryID ? transcript : nil), of: entryID)
+            return
+        case .inTrash: return
         case .notFound, .notInTrash, nil: break
         }
         guard let entry = libraryEntry(id: entryID) else { return }
@@ -748,6 +751,7 @@ extension AppModel {
             flushTranscriptText()
             await flushPendingTranscriptSave()
             do {
+                iCloud.willRead(id)
                 let loaded = try await library.load(id)
                 // Two quick clicks race across the await, and the slower load would land last.
                 guard generation == loadEntryGeneration else { throw CancellationError() }

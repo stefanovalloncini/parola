@@ -182,7 +182,10 @@ extension AppModel {
         let chosen = entries(ids)
         var failures: [ExportNotice.Failure] = []
         for entry in chosen {
-            guard let reason = await removeAudio(of: entry.id) else { continue }
+            guard let reason = await removeAudio(of: entry.id) else {
+                iCloud.sync?.soundDeleted(of: entry.id)
+                continue
+            }
             failures.append(ExportNotice.Failure(name: LibraryEntryDisplay.listTitle(for: entry, showsAITitle: settings.showAITitles), reason: reason))
         }
         exportNotice = .audioDeleted(chosen.count - failures.count, failures: failures)

@@ -102,7 +102,10 @@ extension AppModel {
     /// Deletes one entry's audio and raises the warning banner with the reason when it stays.
     @discardableResult
     func deleteAudio(of id: LibraryEntry.ID) async -> Bool {
-        guard let reason = await removeAudio(of: id) else { return true }
+        guard let reason = await removeAudio(of: id) else {
+            iCloud.sync?.soundDeleted(of: id)
+            return true
+        }
         warn(reason, title: .audioNotDeleted)
         return false
     }

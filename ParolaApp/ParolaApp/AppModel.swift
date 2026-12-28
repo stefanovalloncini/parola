@@ -2090,6 +2090,7 @@ final class AppModel {
     /// Saved entries whose landing steps (exports, voice naming, sends) haven't all returned, counted: one entry can land twice at once.
     @ObservationIgnored var entriesFinishingLanding: [LibraryEntry.ID: Int] = [:]
     @ObservationIgnored let audioRemoval: AudioRemovalController
+    @ObservationIgnored let iCloud: ICloudController
     @ObservationIgnored let burn: BurnController
     @ObservationIgnored let delivery: DeliveryController
     @ObservationIgnored let sideWork = SideWork()
@@ -2631,6 +2632,7 @@ final class AppModel {
             mirrorsToSpotlight: Self.mirrorsToSpotlight(bootstrap)
         )
         self.audioRemoval = AudioRemovalController.make(for: bootstrap, library: library, settings: settings, defaults: defaults)
+        self.iCloud = ICloudController.make(for: bootstrap, library: library, defaults: defaults)
         self.burn = BurnController.make(for: bootstrap, settings: settings)
         self.delivery = DeliveryController.make(for: bootstrap, library: library, features: resolvedFeatures, defaults: defaults)
         self.ruleLists = RuleListsController.make(for: bootstrap, settings: settings, defaults: defaults, dictationController: dictationController)
@@ -2672,6 +2674,7 @@ final class AppModel {
         settings.reportChanges { [weak self] in self?.settingChanged($0) }
         liveRun.onChange = { [weak self] in self?.givePlaybackItsLines() }
         audioRemoval.connect(to: self)
+        iCloud.connect(to: self)
         burn.connect(to: self)
         delivery.connect(to: self)
         delivery.reminders.connect(to: self)
@@ -2765,6 +2768,7 @@ final class AppModel {
             startDictation()
             dictationPermissions.beginWatchingForGrant()
         }
+        Task { [iCloud] in await iCloud.sync?.startIfOn() }
         if sideEffects.contains(.sparkle) {
             SparkleUpdater.shared.automaticallyChecks = settings.sparkleAutomatic
         }

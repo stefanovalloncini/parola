@@ -58,6 +58,7 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
     case aiServices, prompts
     case automation
     case updates
+    case iCloud
     case advanced
 
     var id: String { rawValue }
@@ -95,6 +96,7 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
                 || features.isEnabled(.liveCaptions)
         // The pane only hosts the yt-dlp installer today.
         case .integrations: return features.isEnabled(.youtube)
+        case .iCloud: return ICloudSync.container != nil
         default: return true
         }
     }
@@ -149,6 +151,7 @@ private struct SettingsRouteMeta {
         .prompts: SettingsRouteMeta(titleKey: "Prompts", summaryKey: "What you can ask the AI to do with a text, and your own requests.", symbol: "text.book.closed", scope: .prompts),
         .automation: SettingsRouteMeta(titleKey: "MCP & Automation", summaryKey: "For people who want Claude Code, Codex or a script to use Parola.", symbol: "bolt", scope: .automation),
         .updates: SettingsRouteMeta(titleKey: "Updates", summaryKey: "New versions of Parola, and when to install them.", symbol: DS.Symbol.update, scope: .updates),
+        .iCloud: SettingsRouteMeta(titleKey: "iCloud", summaryKey: "The same recordings on your Mac, iPhone and iPad.", symbol: "icloud", scope: .iCloud),
         .advanced: SettingsRouteMeta(titleKey: "Advanced", summaryKey: "Save, restore or reset your settings, and get a log when something goes wrong.", symbol: "wrench.and.screwdriver", scope: .advanced)
     ]
 }
@@ -225,6 +228,7 @@ enum SettingsSidebarCatalog {
     static let all: [SidebarGroup] = [
         SidebarGroup(id: "start", titleKey: "Settings.Group.App", pages: [
             SettingsPage("General", .general, .updates, .advanced), SettingsPage(nil, .customization), SettingsPage(nil, .shortcuts),
+            SettingsPage(nil, .iCloud),
         ]),
         SidebarGroup(id: "capture", titleKey: "Settings.Group.Capture", pages: [
             SettingsPage(nil, .microphone), SettingsPage(nil, .recordMeetings), SettingsPage(nil, .liveCaptions),
@@ -433,6 +437,7 @@ extension SettingsRoute {
         case .prompts: PromptsPane()
         case .automation: AutomationPane()
         case .updates: UpdatesPane()
+        case .iCloud: ICloudPane()
         case .advanced: AdvancedPane()
         }
     }

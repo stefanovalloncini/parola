@@ -26,6 +26,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
     case prompts
     case automation
     case updates
+    case iCloud
     case advanced
 
     var id: String { rawValue }
@@ -56,6 +57,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .prompts: return "Prompts"
         case .automation: return "MCP & Automation"
         case .updates: return "Updates"
+        case .iCloud: return "iCloud"
         case .advanced: return "Advanced"
         }
     }
@@ -86,6 +88,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .prompts: return String(localized: "Prompts")
         case .automation: return String(localized: "MCP & Automation")
         case .updates: return String(localized: "Updates")
+        case .iCloud: return String(localized: "iCloud")
         case .advanced: return String(localized: "Advanced")
         }
     }
@@ -117,6 +120,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .prompts: return ["prompt", "cleanup", "translate", "bullet", "action", "trigger words", "assistant", "rewrite"]
         case .automation: return ["mcp", "bridge", "claude code", "codex", "cursor", "connect", "loopback", "terminal", "command line", "save transcripts", "libreria", "terminale"]
         case .updates: return ["sparkle", "appcast", "auto-update", "install"]
+        case .iCloud: return ["sync", "cloud", "iphone", "ipad", "devices", "same on all", "sincronizza", "dispositivi", "telefono"]
         case .advanced: return ["reset", "backup", "restore", "export settings", "import settings", "diagnostics", "logs"]
         }
     }
