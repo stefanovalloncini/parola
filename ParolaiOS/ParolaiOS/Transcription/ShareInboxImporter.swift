@@ -1,5 +1,6 @@
 import Foundation
 import ParolaCore
+import UIKit
 import os
 
 /// Brings what the share extension left in the App Group into the library, one file at a time.
@@ -13,6 +14,7 @@ final class ShareInboxImporter {
     private let background: BackgroundRunController?
     private var isImporting = false
     private var importAgain = false
+    private var signal: ShareInboxSignal?
     var onExistingEntry: (@MainActor (LibraryEntry.ID) -> Void)?
     var onGaveUp: (@MainActor (String) -> Void)?
     var digest: @Sendable (URL) async -> String? = { await SourceDigest.digest(of: $0) }
@@ -21,6 +23,13 @@ final class ShareInboxImporter {
         self.library = library
         self.coordinator = coordinator
         self.background = background
+    }
+
+    /// Calls `look` when a file arrives while Parola is on screen.
+    func whenFilesArrive(_ look: @escaping @MainActor () -> Void) {
+        signal = ShareInboxSignal {
+            Task { @MainActor in if UIApplication.shared.applicationState != .background { look() } }
+        }
     }
 
     func importPending(from root: URL) async {

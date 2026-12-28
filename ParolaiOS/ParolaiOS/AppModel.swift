@@ -178,6 +178,7 @@ final class AppModel {
         }
         shareInboxImporter.onExistingEntry = { [weak self] id in self?.pendingOpenEntryID = id }
         shareInboxImporter.onGaveUp = { [weak self] name in
+        shareInboxImporter.whenFilesArrive { [weak self] in Task { await self?.importShareInbox() } }
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }

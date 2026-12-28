@@ -136,6 +136,33 @@ enum ShareInbox {
     }
 }
 
+/// Tells Parola that a file has just arrived: open beside the other app on an iPad, it never comes to the front, when it would look.
+final class ShareInboxSignal: Sendable {
+    private static let name = "app.parola.share-inbox"
+    private let arrived: @Sendable () -> Void
+
+    static func post() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(name as CFString), nil, nil, true)
+    }
+
+    /// Calls `arrived` for every file until the listener goes.
+    init(arrived: @escaping @Sendable () -> Void) {
+        self.arrived = arrived
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque(),
+            { _, observer, _, _, _ in
+                guard let observer else { return }
+                Unmanaged<ShareInboxSignal>.fromOpaque(observer).takeUnretainedValue().arrived()
+            },
+            Self.name as CFString, nil, .deliverImmediately
+        )
+    }
+
+    deinit {
+        CFNotificationCenterRemoveEveryObserver(CFNotificationCenterGetDarwinNotifyCenter(), Unmanaged.passUnretained(self).toOpaque())
+    }
+}
+
 /// What the share sheet takes: the file types the app transcribes. The extension lists are those of `FolderWatcher` in ParolaCore that iOS can read; anything else must be a type AVFoundation opens.
 enum ShareInboxFormats {
     static let audioExtensions: Set<String> = ["mp3", "wav", "m4a", "aac", "flac", "aif", "aiff", "caf", "opus", "ogg"]

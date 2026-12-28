@@ -14,6 +14,16 @@ struct ShareInboxTests {
         let importer: ShareInboxImporter
     }
 
+    @Test("an open app hears of a file the moment the share sheet has put it there")
+    func arrivalIsHeard() async throws {
+        let rig = try makeRig()
+        defer { try? FileManager.default.removeItem(at: rig.root) }
+        var looks = 0
+        rig.importer.whenFilesArrive { looks += 1 }
+        ShareInboxSignal.post()
+        try await pollUntil { looks > 0 }
+    }
+
     private func makeRig(transcribe: @escaping @Sendable (URL, TranscriptionOptions, @escaping @Sendable (Double) -> Void) async throws -> Transcript = { _, _, _ in
         Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Words.")], language: "en", modelName: "base")
     }) throws -> Rig {

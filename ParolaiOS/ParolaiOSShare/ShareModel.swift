@@ -62,6 +62,7 @@ final class ShareModel {
                 added.append(try await Self.copy(candidate, into: root))
             }
             state = .saved(count: candidates.count)
+            ShareInboxSignal.post()
         } catch {
             added.forEach(ShareInbox.remove)
             state = .failed
