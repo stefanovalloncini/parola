@@ -59,7 +59,7 @@ enum RecordingShared {
         }
     }
 
-    static let appGroup = "group.app.parola.shared"
+    static let appGroup = AppIdentity.group
     static let controlKind = "app.parola.RecordControl"
     private static let activeKey = "recording.active"
     private static let timerStartKey = "recording.timerStart"

@@ -1,12 +1,14 @@
 #!/bin/bash
 # Signs a Release Parola.app from the inside out, with the hardened runtime and a secure timestamp.
-# Usage: scripts/sign-app.sh <Parola.app> <identity SHA-1> [team ID]
+# Usage: scripts/sign-app.sh <Parola.app> <identity SHA-1> [team ID] [provisioning profile]
+# With a profile the app gets the rights to iCloud and to pushes, which macOS grants only to an app that carries one.
 # Without a team ID the identity is a certificate of our own, for a preview (RELEASING.md, Without a Developer ID certificate).
 set -euo pipefail
 
 app="${1:?usage: scripts/sign-app.sh <Parola.app> <identity SHA-1> [team ID]}"
 identity="${2:?usage: scripts/sign-app.sh <Parola.app> <identity SHA-1> [team ID]}"
 team="${3:-}"
+profile="${4:-}"
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -34,12 +36,35 @@ sign_with_rights() {
     fi
   fi
   if [ -z "$team" ] && [ "$item" = "$app" ]; then allow_own_frameworks "$rights"; fi
+  if [ -n "$profile" ] && [ "$item" = "$app" ]; then allow_sync "$rights"; fi
   sign --entitlements "$rights" "$@" "$item"
 }
 
 # The hardened runtime loads only frameworks of the same team, and a certificate of our own has none.
 allow_own_frameworks() {
   $buddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$1" >/dev/null
+}
+
+allow_sync() {
+  local held="$work/profile.plist" info="$app/Contents/Info.plist" container id pushes environment=Production
+  security cms -D -i "$profile" -o "$held"
+  container="$($buddy -c "Print :ParolaCloudContainer" "$info")"
+  id="$($buddy -c "Print :CFBundleIdentifier" "$info")"
+  pushes="$($buddy -c "Print :Entitlements:com.apple.developer.aps-environment" "$held")"
+  [ "$pushes" = production ] || environment=Development
+  [ -n "$container" ] || { echo "✘ The app names no iCloud container, so it needs no profile." >&2; exit 1; }
+  if [ "$($buddy -c "Print :Entitlements:com.apple.application-identifier" "$held")" != "$team.$id" ]; then
+    echo "✘ The profile is for another app than $team.$id." >&2
+    exit 1
+  fi
+  $buddy -c "Add :com.apple.application-identifier string $team.$id" \
+    -c "Add :com.apple.developer.team-identifier string $team" \
+    -c "Add :com.apple.developer.aps-environment string $pushes" \
+    -c "Add :com.apple.developer.icloud-container-environment string $environment" \
+    -c "Add :com.apple.developer.icloud-services array" -c "Add :com.apple.developer.icloud-services:0 string CloudKit" \
+    -c "Add :com.apple.developer.icloud-container-identifiers array" \
+    -c "Add :com.apple.developer.icloud-container-identifiers:0 string $container" "$1"
+  cp "$profile" "$app/Contents/embedded.provisionprofile"
 }
 
 xattr -cr "$app"

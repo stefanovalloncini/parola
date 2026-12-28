@@ -102,6 +102,8 @@ Inside `ParolaApp/ParolaApp/`:
 
 `ParolaiOS/ParolaiOS/` follows the Mac app's layout on a smaller scale: `AppModel.swift` and its `AppModel+*.swift` extensions, `Views/`, `Settings/`, `Transcription/` (recording, file runs, background continuation, crash-safe takes), `Notes/` (`NotesDraft`, the notes of a running take and then of its entry), `Library/` (`LibraryLabels`), `Playback/` and `Onboarding/`.
 
+The `Dev` configuration builds Parola Dev here too, with bundle ids, an App Group and a URL scheme of its own (`SharediOS/AppIdentity.swift`), so it can sit beside Parola on the same phone.
+
 `SharediOS/` holds the code the app shares with its extensions. They pass data through the App Group `group.app.parola.shared`:
 
 - The keyboard and the app exchange a request and its text as JSON files in the group, and signal each other with Darwin notifications (`DictationHandshake.swift`).

@@ -30,8 +30,11 @@ settings:
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
-    # The iCloud container of a build signed for it. Empty, the app offers no sync.
-    PAROLA_CLOUD_CONTAINER: ""
+    # YES in a build Xcode signs for the team that has the iCloud container. In any other the app offers no sync.
+    PAROLA_SYNC: NO
+    PAROLA_SYNC_CONTAINER_YES: iCloud.app.parola
+    PAROLA_SYNC_RIGHTS_YES: -iCloud
+    PAROLA_CLOUD_CONTAINER: $(PAROLA_SYNC_CONTAINER_$(PAROLA_SYNC))
     PRODUCT_NAME: Parola
     MARKETING_VERSION: "1.2.0"
     CURRENT_PROJECT_VERSION: "5988"
@@ -166,20 +169,10 @@ targets:
           - CFBundleURLName: app.parola.url
             CFBundleURLSchemes:
               - $(PAROLA_URL_SCHEME)
-    entitlements:
-      path: ParolaApp/Parola.entitlements
-      properties:
-        com.apple.security.app-sandbox: false
-        com.apple.security.application-groups:
-          - $(TeamIdentifierPrefix)$(PAROLA_APP_GROUP_NAME)
-        com.apple.security.automation.apple-events: true
-        com.apple.security.device.audio-input: true
-        com.apple.security.files.user-selected.read-write: true
-        com.apple.security.network.client: true
-        com.apple.security.personal-information.calendars: true
     settings:
       base:
         SWIFT_OBJC_BRIDGING_HEADER: ParolaApp/Bridge/ObjCExceptionCatcher.h
+        CODE_SIGN_ENTITLEMENTS: ParolaApp/Parola$(PAROLA_SYNC_RIGHTS_$(PAROLA_SYNC)).entitlements
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: app.parola.ParolaApp.dev

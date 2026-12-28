@@ -16,6 +16,7 @@ PREVIEW=0
 VERSION=""
 IDENTITY=""
 NOTARY_PROFILE="parola-notarize"
+SYNC_PROFILE=""
 for arg in "$@"; do
   case "$arg" in
     --ship) SHIP=1 ;;
@@ -23,10 +24,11 @@ for arg in "$@"; do
     --preview) PREVIEW=1 ;;
     --identity=*) IDENTITY="${arg#--identity=}" ;;
     --notary-profile=*) NOTARY_PROFILE="${arg#--notary-profile=}" ;;
+    --sync-profile=*) SYNC_PROFILE="${arg#--sync-profile=}" ;;
     -h|--help)
       cat <<EOF
 Usage: scripts/release.sh [VERSION] [--preview] [--ship | --resume] [--identity=<name or SHA-1>]
-                          [--notary-profile=<keychain-profile>]
+                          [--notary-profile=<keychain-profile>] [--sync-profile=<file>]
 
 Without --ship the script stops after building a signed DMG and prints the
 remaining manual steps. With --ship the script runs the full pipeline:
@@ -40,6 +42,9 @@ too long or the network went away. It builds nothing and sends nothing twice.
 It signs with the Developer ID Application certificate in the keychain.
 --preview signs with a certificate of our own instead, "Parola Preview" unless
 --identity names another, skips notarizing and puts a "How to Open" text in the DMG.
+
+--sync-profile names the Developer ID provisioning profile with the iCloud container. The app
+offers sync only in a build made with it.
 
 VERSION is MARKETING_VERSION in ParolaApp/project.yml. Naming another one fails.
 --notary-profile defaults to "parola-notarize". Set it up with
@@ -96,6 +101,15 @@ if [ "$PREVIEW" -eq 0 ]; then
     echo "✘ \"$IDENTITY_NAME\" is not a Developer ID Application certificate. Apple notarizes no other."
     exit 1
   fi
+fi
+
+CLOUD_CONTAINER=""
+if [ -n "$SYNC_PROFILE" ]; then
+  if [ -z "$TEAM_ID" ] || [ ! -f "$SYNC_PROFILE" ]; then
+    echo "✘ --sync-profile takes a provisioning profile, and the Developer ID certificate of its team."
+    exit 1
+  fi
+  CLOUD_CONTAINER="iCloud.app.parola"
 fi
 
 DIST="dist"
@@ -178,6 +192,7 @@ build_dmg() {
     CODE_SIGN_STYLE=Manual \
     CODE_SIGN_IDENTITY=- \
     CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
+    PAROLA_CLOUD_CONTAINER="$CLOUD_CONTAINER" \
     archive > "$DIST/archive.log" 2>&1 || {
       grep -E "(^|: )(fatal )?error: |✘" "$DIST/archive.log" | sort -u | head -20
       echo "✘ Archive failed. The whole log is in $DIST/archive.log."
@@ -195,7 +210,7 @@ build_dmg() {
   fi
 
   echo "▶ Signing every part of the app…"
-  scripts/sign-app.sh "$APP_PATH" "$IDENTITY" "$TEAM_ID"
+  scripts/sign-app.sh "$APP_PATH" "$IDENTITY" "$TEAM_ID" "$SYNC_PROFILE"
 
   echo "▶ Checking the bundled command-line tools…"
   if ! scripts/check-helpers.sh "$APP_PATH"; then
