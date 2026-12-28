@@ -97,7 +97,8 @@ enum InflightRecovery {
     static func sweep(
         folder: URL, library: LibraryStore,
         isInUse: @Sendable (URL) async -> Bool,
-        finish: @Sendable (Transcript) async -> Transcript = { $0 }
+        finish: @Sendable (Transcript) async -> Transcript = { $0 },
+        landed: @Sendable (LibraryEntry.ID) async -> Void = { _ in }
     ) async -> Outcome {
         let launchedAt = Date()
         var outcome = Outcome()
@@ -128,8 +129,9 @@ enum InflightRecovery {
                 outcome.deleted += 1
                 continue
             }
-            let saved = await bringBack(file, digest: digest, into: library, finish: finish)
-            if saved { outcome.recovered += 1 }
+            guard let saved = await bringBack(file, digest: digest, into: library, finish: finish) else { continue }
+            outcome.recovered += 1
+            await landed(saved)
         }
         for file in files where isCheckpoint(file) {
             let take = file.deletingPathExtension()
@@ -185,7 +187,7 @@ enum InflightRecovery {
 
     private static func bringBack(
         _ take: URL, digest: String?, into library: LibraryStore, finish: @Sendable (Transcript) async -> Transcript
-    ) async -> Bool {
+    ) async -> LibraryEntry.ID? {
         let checkpoint = readCheckpoint(of: take)
         let startedAt = checkpoint?.startedAt ?? creationDate(of: take) ?? Date()
         let transcript = Transcript(
@@ -195,8 +197,9 @@ enum InflightRecovery {
             sourceURL: take
         )
         let finished = await finish(transcript)
+        let entry: LibraryEntry
         do {
-            _ = try await library.add(
+            entry = try await library.add(
                 transcript: finished,
                 audioSource: take,
                 title: recoveredTitle(startedAt: startedAt),
@@ -209,10 +212,10 @@ enum InflightRecovery {
             )
         } catch {
             ParolaLog.error(.appRecovery, "an orphaned take could not be brought back", [.error: .error(error)])
-            return false
+            return nil
         }
         discard(take)
-        return true
+        return entry.id
     }
 
     private static func isCheckpoint(_ file: URL) -> Bool {

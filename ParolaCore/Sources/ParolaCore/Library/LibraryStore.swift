@@ -1980,7 +1980,7 @@ public actor LibraryStore {
     static let replacingPrefix = ".replacing-"
 
     /// A replace that a crash cut short leaves its staged copy in the entry; the next replace clears it.
-    private nonisolated static func removeLeftoverReplacements(in bundleURL: URL) {
+    nonisolated static func removeLeftoverReplacements(in bundleURL: URL) {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: bundleURL.path)) ?? []
         for name in names where name.hasPrefix(replacingPrefix) {
             try? FileManager.default.removeItem(at: bundleURL.appendingPathComponent(name))

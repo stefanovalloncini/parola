@@ -12,6 +12,7 @@ final class AppModel {
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
     let openings: Openings
+    let takeCompression: TakeCompression
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
     let catchUp = CatchUp()
@@ -141,6 +142,7 @@ final class AppModel {
         self.library = store
         labels = LibraryLabels(library: store)
         openings = Openings(library: store)
+        takeCompression = TakeCompression(library: store, defaults: defaults)
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
@@ -160,7 +162,12 @@ final class AppModel {
             self?.refreshModelList()
             self?.runAutoExports(for: entry)
             self?.queueCardMetadata(for: entry.id)
+            self?.takeCompression.run()
         }
+        coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
+        takeCompression.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
+        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id }
+        takeCompression.compressed = { [weak self] in self?.refreshLibrary() }
         modelPreparation.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }

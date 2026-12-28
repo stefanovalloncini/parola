@@ -38,6 +38,7 @@ struct ParolaiOSApp: App {
                         model.refreshLibraryIfChangedElsewhere()
                         model.dictation.resetStaleState()
                         model.endStaleRecordingActivities()
+                        model.takeCompression.run()
                         Task { await model.retryMissingCardMetadata() }
                         Task { await model.importShareInbox() }
                     }
