@@ -24,9 +24,13 @@ Tap **+** in the library, or share an audio file from another app and choose Par
 
 If a transcription is long, keep an eye on the battery: when it's low, iOS may stop work in the background, and Parola tells you to keep it open.
 
-## Read and ask
+## Read, correct and ask
 
-Tap a time to play from there. Hold a line to copy it, star it, or name its speaker. The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
+Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
+
+To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. To undo, shake the phone or choose **Undo Edit** in the ••• menu, as long as the transcript is open. While Parola is writing the text of a recording, its lines can't be edited.
+
+The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
 
@@ -41,7 +45,6 @@ To share, label, pin or delete several recordings at once, choose **Select** the
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.
 - **It can't record phone calls or other apps.** iOS doesn't allow it. For a call, use the Mac.
 - **It doesn't tell speakers apart.** Names come along with transcripts from the Mac.
-- **You can't correct words in it**, only on the Mac.
 - **There are no folders.** Labels do that job.
 - **It can't dictate into other apps.**
 

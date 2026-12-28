@@ -43,8 +43,11 @@ final class TranscriptFindState {
     }
 
     func segmentsChanged(_ segments: [TranscriptSegment], resetsPosition: Bool = false) {
+        let shown = resetsPosition ? nil : targetMatchID
         if resetsPosition { currentMatchIndex = 0 }
         apply(TranscriptFind.matchingIDs(in: segments, query: appliedQuery))
+        // A line edited above it may match no more; the one in view stays the one in view.
+        if let shown, let index = matchIDs.firstIndex(of: shown) { currentMatchIndex = index }
     }
 
     func retreat() {

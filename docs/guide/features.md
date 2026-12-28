@@ -145,6 +145,7 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Live Captions** for what you say.
 - **Files** from other apps, through Share.
 - **Notes with times, favorites, labels and search.**
+- **Correct a line** while you listen to it, and undo with a shake.
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
 - **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.

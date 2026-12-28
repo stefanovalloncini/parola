@@ -394,6 +394,62 @@
         }
       }
     },
+    "Delete Line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeile löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina riga"
+          }
+        }
+      }
+    },
+    "Delete this line?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Zeile löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar esta línea?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer cette ligne ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare questa riga?"
+          }
+        }
+      }
+    },
     "Can't Translate": {
       "localizations": {
         "de": {
@@ -530,6 +586,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scarica ora"
+          }
+        }
+      }
+    },
+    "Edit Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text bearbeiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica testo"
+          }
+        }
+      }
+    },
+    "Edit Text…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text bearbeiten …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar texto…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier le texte…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica testo…"
           }
         }
       }
@@ -1772,6 +1884,34 @@
         }
       }
     },
+    "Save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva"
+          }
+        }
+      }
+    },
     "Show Original": {
       "localizations": {
         "de": {
@@ -2245,6 +2385,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola sbagliata"
+          }
+        }
+      }
+    },
+    "This line has changed since you opened it. Copy your words before you close the sheet.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Zeile hat sich geändert, seit du sie geöffnet hast. Kopiere deine Wörter, bevor du schließt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta línea ha cambiado desde que la abriste. Copia tus palabras antes de cerrar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette ligne a changé depuis que vous l'avez ouverte. Copiez vos mots avant de fermer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa riga è cambiata da quando l'hai aperta. Copia le tue parole prima di chiudere."
           }
         }
       }
@@ -3382,6 +3550,34 @@
         }
       }
     },
+    "Undo Edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeitung widerrufen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer edición"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler la modification"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla modifica"
+          }
+        }
+      }
+    },
     "Undo": {
       "localizations": {
         "de": {
@@ -3546,6 +3742,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mentre registro"
+          }
+        }
+      }
+    },
+    "Without words the line leaves the transcript, with its star and its note. You can undo this while the transcript is open.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Wörter verschwindet die Zeile aus dem Transkript, mit ihrem Stern und ihrer Notiz. Du kannst das widerrufen, solange das Transkript geöffnet ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin palabras, la línea sale de la transcripción, con su estrella y su nota. Puedes deshacerlo mientras la transcripción esté abierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans mots, la ligne quitte la transcription, avec son étoile et sa note. Vous pouvez annuler tant que la transcription est ouverte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza parole la riga esce dalla trascrizione, con la sua stella e la sua nota. Puoi annullare finché la trascrizione è aperta."
           }
         }
       }
