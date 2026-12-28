@@ -24,6 +24,8 @@ enum LineChange: Equatable, Sendable {
     case remove(RemovedLine)
     case restore(RemovedLine)
     case reshape(LineReshape)
+    /// Found words replaced, in one line or in all of them at once.
+    case replace([LineChange], all: Bool)
 
     var reversed: LineChange {
         switch self {
@@ -31,6 +33,7 @@ enum LineChange: Equatable, Sendable {
         case .remove(let gone): .restore(gone)
         case .restore(let back): .remove(back)
         case .reshape(let reshape): .reshape(reshape.reversed)
+        case .replace(let changes, let all): .replace(changes.reversed().map(\.reversed), all: all)
         }
     }
 
@@ -39,6 +42,7 @@ enum LineChange: Equatable, Sendable {
         case .reword: String(localized: "Edit Text")
         case .remove, .restore: String(localized: "Delete Line")
         case .reshape(let reshape): reshape.name
+        case .replace(_, let all): all ? String(localized: "Replace All") : String(localized: "Replace")
         }
     }
 }
@@ -149,6 +153,9 @@ final class LineEdits {
         case .remove(let gone): (line, stays) = (gone, false)
         case .restore(let back): (line, stays) = (back, true)
         case .reshape(let reshape): return try await moveMarks(of: reshape)
+        case .replace(let changes, _):
+            for change in changes { try await moveMarks(of: change) }
+            return
         }
         let id = line.state.line.id
         if line.isStarred { try await library.setSegmentFavorite(stays, segmentID: id, for: entryID) }
@@ -221,6 +228,8 @@ extension Transcript {
             setTranslations(back.state.translations, of: line.id)
         case .reshape(let reshape):
             return make(reshape)
+        case .replace(let changes, _):
+            return changes.allSatisfy { make($0) }
         }
         return true
     }

@@ -32,6 +32,8 @@ To correct a line, hold it and choose **Edit Text…**. **Play** plays only that
 
 When two people ended up in one line, open **Edit Text…**, put the cursor where the second one begins and tap **Split at the Cursor**. Parola shows both lines, and you can choose who says the second. To make two lines one again, hold the lower one and choose **Join with Line Above**. The joined line keeps the speaker of the upper one.
 
+For a word that is wrong in many places, choose **Find in Transcript** in the **⋯** menu, tap the magnifying glass and switch on **Replace**. **Replace** changes the match you are on, **Replace All** changes every one. Matches ignore case and accents unless you switch on **Exact match** in the same menu, and **Whole words** leaves longer words alone. With one speaker chosen above the text, only that speaker's lines are searched and changed.
+
 You can take back any of this as long as the transcript is open: shake the phone or choose **Undo Edit** in the **⋯** menu.
 
 To read a transcript in another language, choose **Translate…** in the **⋯** menu. Each line gets its translation under it, or in its place if you prefer. This works on the device, also without Apple Intelligence. iOS may ask to download the language first.

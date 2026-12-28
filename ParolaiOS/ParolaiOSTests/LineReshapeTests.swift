@@ -73,6 +73,95 @@ private struct Rig {
     }
 }
 
+@Suite("Replacing words in lines")
+@MainActor
+struct LineReplacingTests {
+    private func all(_ query: String, _ replacement: String, in transcript: Transcript) -> [NewWords] {
+        TranscriptFind.replacing(.init(query: query), with: replacement, at: nil, in: transcript.segments)
+    }
+
+    @Test("Replace All is one step: words, times and translations as on the Mac, and undo and redo bring back all of it")
+    func replaceAll() async throws {
+        let rig = try await Rig()
+        try await rig.mark(1, note: "check this")
+
+        try await rig.edits.replace(all("start", "begin", in: Rig.meeting), all: true)
+
+        let after = try await rig.stored()
+        #expect(after.segments.map(\.text) == ["Good morning everyone", "Shall we begin? Yes, let's begin", "First the budget"])
+        #expect(after.segments == Rig.meeting.replacingAll("start", with: "begin", foldingAccents: true).segments)
+        #expect(after.segments[1].words?.map(\.start) == Rig.meeting.segments[1].words?.map(\.start))
+        #expect(after.translation?.segments == [0: "Buongiorno a tutti", 2: "Prima il budget"])
+        #expect(try await rig.marks() == LineMarks(favorites: [1], notes: [1: "check this"]))
+        #expect(rig.undo.undoActionName == String(localized: "Replace All"))
+
+        await rig.goBack()
+        #expect(try await rig.stored() == Rig.meeting)
+        #expect(!rig.edits.canUndo)
+        await rig.goForward()
+        #expect(try await rig.stored() == after)
+    }
+
+    @Test("a line left without words goes with its star and note, and comes back with them")
+    func emptiedLine() async throws {
+        var meeting = Rig.meeting
+        meeting.segments[1] = Rig.line(1, "Um", "Anna", breaks: true)
+        meeting.segments[2] = Rig.line(2, "First um the budget", "Ben")
+        let rig = try await Rig(meeting)
+        try await rig.mark(1, note: "who?")
+
+        try await rig.edits.replace(all("um", "", in: meeting), all: true)
+
+        let after = try await rig.stored()
+        #expect(after.segments.map(\.text) == ["Good morning everyone", "First the budget"])
+        #expect(after.segments[1].words?.map(\.word) == ["First", "the", "budget"])
+        #expect(try await rig.marks() == LineMarks())
+
+        await rig.goBack()
+        #expect(try await rig.stored() == meeting)
+        #expect(try await rig.marks() == LineMarks(favorites: [1], notes: [1: "who?"]))
+        await rig.goForward()
+        #expect(try await rig.stored() == after)
+        #expect(try await rig.marks() == LineMarks())
+    }
+
+    @Test("where one line has changed since, no line is replaced, and none goes back")
+    func changedUnderneath() async throws {
+        let rig = try await Rig()
+        let seen = all("the", "a", in: Rig.meeting) + all("morning", "evening", in: Rig.meeting)
+        try await rig.change { $0.segments[0].text = "Good morning to everyone" }
+        let before = try await rig.stored()
+        await #expect(throws: LibraryStore.LibraryError.self) { try await rig.edits.replace(seen, all: true) }
+        #expect(try await rig.stored() == before)
+        #expect(!rig.edits.canUndo)
+
+        try await rig.edits.replace(all("s", "z", in: before), all: true)
+        #expect(try await rig.stored().segments.map(\.text) == ["Good morning to everyone", "zhall we ztart? Yez, let'z ztart", "Firzt the budget"])
+        try await rig.change { $0.segments[2].text = "Someone else's words" }
+        let changed = try await rig.stored()
+        await rig.goBack()
+        #expect(try await rig.stored() == changed)
+        #expect(rig.edits.failure != nil && !rig.edits.canUndo)
+    }
+
+    @Test("single replacements are undone one by one")
+    func oneByOne() async throws {
+        let rig = try await Rig()
+        let search = TranscriptFind.Search(query: "start")
+        for _ in 0..<2 {
+            let lines = try await rig.stored().segments
+            let match = try #require(TranscriptFind.matches(of: search, in: lines).first)
+            try await rig.edits.replace(TranscriptFind.replacing(search, with: "go", at: match, in: lines), all: false)
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(try await rig.stored().segments[1].text == "Shall we go? Yes, let's go")
+        await rig.goBack()
+        #expect(try await rig.stored().segments[1].text == "Shall we go? Yes, let's start")
+        await rig.goBack()
+        #expect(try await rig.stored() == Rig.meeting)
+    }
+}
+
 @Suite("Splitting and joining lines")
 @MainActor
 struct LineReshapeTests {

@@ -70,8 +70,8 @@ struct TranscriptDetailView: View {
                     .toolbar { toolbarContent(loaded) }
                     .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
                     .shareSheet(sharing)
-                    .task(id: query) {
-                        await find.queryChanged(query, in: filtered)
+                    .task(id: TranscriptFind.Search(query: query, rule: find.rule)) {
+                        await find.searchChanged(query)
                     }
                     .onChange(of: selectedSpeaker) { _, _ in
                         recomputeFiltered(resetsPosition: true)
@@ -195,6 +195,7 @@ struct TranscriptDetailView: View {
                         if shown != .notes { writeRequest = 0 }
                     }
                     .onChange(of: lineEdits?.reverts ?? 0) { _, reverts in
+                        find.replaced = nil
                         if reverts > 0 { Task { await linesChanged(lineEdits?.failure) } }
                     }
                     .onChange(of: model.chats.saved) { _, saved in
@@ -388,7 +389,11 @@ struct TranscriptDetailView: View {
         }
         .safeAreaBar(edge: .bottom) {
             if isFinding {
-                FindBar(query: $query, find: find, isPresented: $isFinding)
+                FindBar(
+                    query: $query, find: find,
+                    replace: canEdit ? { replaceFound(all: $0) } : nil,
+                    undo: { lineEdits?.undo() }, close: endFinding
+                )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if playback.hasAudio, !writingNeedsTheRoom {
                 PlayerBar(
@@ -437,8 +442,9 @@ struct TranscriptDetailView: View {
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
             showSpeaker: showSpeaker,
-            query: find.appliedQuery,
+            search: find.applied,
             matchingSet: find.matchSet,
+            placeInTarget: isFinding ? find.currentPlaceInLine : nil,
             targetMatchID: isFinding ? find.targetMatchID : citedLine,
             citedLine: citedLine,
             favorites: favorites,
@@ -663,6 +669,7 @@ struct TranscriptDetailView: View {
     /// Whether the edit is in the library.
     private func edit(whenChanged warning: String, _ change: (LineEdits) async throws -> Void) async -> Bool {
         guard let lineEdits else { return false }
+        find.replaced = nil
         do {
             try await change(lineEdits)
         } catch LibraryStore.LibraryError.staleContent(_) {
@@ -733,6 +740,17 @@ struct TranscriptDetailView: View {
     private func endFinding() {
         query = ""
         isFinding = false
+        find.replaced = nil
+    }
+
+    private func replaceFound(all: Bool) {
+        guard !isEditing, let step = find.replacing(all: all) else { return }
+        Task {
+            if !step.lines.isEmpty {
+                guard await change({ try await $0.replace(step.lines, all: all) }) else { return }
+            }
+            find.replaced(step)
+        }
     }
 
     private func join(_ line: TranscriptSegment) {
@@ -797,7 +815,7 @@ struct TranscriptDetailView: View {
             speakers = []
             filtered = []
             transcriptIsEmpty = false
-            find.segmentsChanged([], resetsPosition: resetsPosition)
+            find.linesChanged([], resetsPosition: resetsPosition)
             return
         }
         speakers = transcript.uniqueSpeakers
@@ -805,7 +823,7 @@ struct TranscriptDetailView: View {
         if speaker != selectedSpeaker { selectedSpeaker = speaker }
         transcriptIsEmpty = !transcript.segments.contains { !Self.displayText($0.text).isEmpty }
         filtered = Self.visibleSegments(transcript.segments, speaker: speaker)
-        find.segmentsChanged(filtered, resetsPosition: resetsPosition)
+        find.linesChanged(filtered, resetsPosition: resetsPosition)
     }
 
     static func visibleSegments(_ segments: [TranscriptSegment], speaker: String?) -> [TranscriptSegment] {
@@ -1040,62 +1058,6 @@ private struct SpeakerChipRow: View {
     }
 }
 
-private struct FindBar: View {
-    @Binding var query: String
-    let find: TranscriptFindState
-    @Binding var isPresented: Bool
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: DS.Spacing.small) {
-            HStack(spacing: DS.Spacing.small) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 17))
-                    .foregroundStyle(.secondary)
-                TextField("Find in transcript", text: $query)
-                    .focused($focused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .onSubmit { find.advance() }
-            }
-            .padding(.horizontal, DS.Spacing.regular)
-            .frame(height: 40)
-            .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
-
-            if !query.isEmpty {
-                Text(counter)
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-            }
-            Button { find.retreat() } label: {
-                Image(systemName: "chevron.up").frame(width: 44, height: 44)
-            }
-            .disabled(find.matchIDs.isEmpty)
-            .accessibilityLabel(Text("Previous match"))
-            Button { find.advance() } label: {
-                Image(systemName: "chevron.down").frame(width: 44, height: 44)
-            }
-            .disabled(find.matchIDs.isEmpty)
-            .accessibilityLabel(Text("Next match"))
-            Button("Done") {
-                query = ""
-                isPresented = false
-            }
-            .fixedSize()
-        }
-        .tint(DS.Color.accentInk)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.vertical, DS.Spacing.snug)
-        .onAppear { focused = true }
-    }
-
-    private var counter: String {
-        find.matchIDs.isEmpty ? String(localized: "No matches") : String(localized: "\(find.currentMatchIndex + 1) of \(find.matchIDs.count)")
-    }
-}
-
 /// Work on the page under it, with a way to end it.
 private struct WorkCapsule<Words: View>: View {
     let stop: () -> Void
@@ -1154,8 +1116,10 @@ private struct TranscriptScrollView<Header: View>: View {
     let failure: String?
     let onTranscribe: () -> Void
     let showSpeaker: Bool
-    let query: String
+    let search: TranscriptFind.Search
     let matchingSet: Set<TranscriptSegment.ID>
+    /// Which of the matches in the target's line is the current one.
+    let placeInTarget: Int?
     let targetMatchID: TranscriptSegment.ID?
     let citedLine: TranscriptSegment.ID?
     let favorites: Set<Int>
@@ -1218,9 +1182,9 @@ private struct TranscriptScrollView<Header: View>: View {
                                 SegmentView(
                                     segment: segment,
                                     showSpeaker: showSpeaker,
-                                    query: query,
-                                    isDimmed: !query.isEmpty && !matchingSet.contains(segment.id),
-                                    isCurrentMatch: !query.isEmpty && segment.id == targetMatchID,
+                                    search: search,
+                                    isDimmed: !search.query.isEmpty && !matchingSet.contains(segment.id),
+                                    currentMatch: segment.id == targetMatchID ? placeInTarget : nil,
                                     isCited: segment.id == citedLine,
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
@@ -1276,9 +1240,10 @@ private struct PlaybackScrollFollower: View {
 private struct SegmentView: View {
     let segment: TranscriptSegment
     let showSpeaker: Bool
-    let query: String
+    let search: TranscriptFind.Search
     let isDimmed: Bool
-    let isCurrentMatch: Bool
+    /// Which of its matches the find bar stands on.
+    let currentMatch: Int?
     let isCited: Bool
     let isFavorite: Bool
     let note: String?
@@ -1408,11 +1373,11 @@ private struct SegmentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DS.Color.accentInk)
             }
-            TranslatedLine(segment: segment, isFinding: !query.isEmpty) {
+            TranslatedLine(segment: segment, isFinding: !search.query.isEmpty) {
                 if let words = segment.words, !words.isEmpty {
-                    ActiveWordsView(segmentID: segment.id, words: words, query: query)
+                    ActiveWordsView(segmentID: segment.id, words: words, search: search, currentMatch: currentMatch)
                 } else {
-                    SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+                    SegmentTextView(segment: segment, search: search, currentMatch: currentMatch)
                 }
             }
         }
@@ -1422,14 +1387,16 @@ private struct SegmentView: View {
 private struct ActiveWordsView: View {
     let segmentID: TranscriptSegment.ID
     let words: [WordTiming]
-    let query: String
+    let search: TranscriptFind.Search
+    let currentMatch: Int?
     @Environment(PlaybackController.self) private var playback
 
     var body: some View {
         Text(KaraokeText.attributed(
             words: words,
             activeWordID: playback.activeWordID(inSegment: segmentID),
-            query: query
+            search: search,
+            currentMatch: currentMatch
         ))
         .font(.body)
         .lineSpacing(DS.Spacing.transcriptLeading)
@@ -1444,12 +1411,19 @@ private struct ActiveWordsView: View {
 
 private struct SegmentTextView: View {
     let segment: TranscriptSegment
-    let query: String
-    let isCurrentMatch: Bool
+    let search: TranscriptFind.Search
+    let currentMatch: Int?
     @Environment(PlaybackController.self) private var playback
 
+    private var marked: AttributedString {
+        let text = TranscriptDetailView.displayText(segment.text)
+        var attributed = AttributedString(text)
+        FindHighlight.mark(search, in: text, of: &attributed, current: currentMatch)
+        return attributed
+    }
+
     var body: some View {
-        let label = Text(FindHighlight.attributed(TranscriptDetailView.displayText(segment.text), query: query, current: isCurrentMatch))
+        let label = Text(marked)
             .font(.body)
             .lineSpacing(DS.Spacing.transcriptLeading)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1471,20 +1445,22 @@ enum KaraokeText {
         let wordIDs: Set<WordTiming.ID>
     }
 
-    static func attributed(words: [WordTiming], activeWordID: WordTiming.ID?, query: String) -> AttributedString {
+    static func attributed(
+        words: [WordTiming], activeWordID: WordTiming.ID?, search: TranscriptFind.Search, currentMatch: Int?
+    ) -> AttributedString {
         var result = AttributedString()
-        for (index, word) in mergeElidedWords(words).enumerated() {
+        let merged = mergeElidedWords(words)
+        for (index, word) in merged.enumerated() {
             if index > 0 { result.append(AttributedString(" ")) }
             var piece = AttributedString(word.text)
             piece.link = URL(string: "\(seekScheme)://\(word.start)")
             piece.underlineStyle = nil
             piece.foregroundColor = Color.primary
-            if let activeWordID, word.wordIDs.contains(activeWordID) {
-                piece.backgroundColor = DS.Color.nowWordWash
-            } else if TranscriptFind.contains(word.text, query: query) {
-                piece.backgroundColor = DS.Color.findMatch
-            }
+            if let activeWordID, word.wordIDs.contains(activeWordID) { piece.backgroundColor = DS.Color.nowWordWash }
             result.append(piece)
+        }
+        if !search.query.isEmpty {
+            FindHighlight.mark(search, in: merged.map(\.text).joined(separator: " "), of: &result, current: currentMatch)
         }
         return result
     }
