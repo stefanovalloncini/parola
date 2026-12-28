@@ -377,6 +377,34 @@
         }
       }
     },
+    "real time": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Echtzeit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tiempo real"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "temps réel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tempo reale"
+          }
+        }
+      }
+    },
     "Saved audio": {
       "extractionState": "manual",
       "localizations": {
@@ -70631,35 +70659,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questo Mac non può tradurre da quella lingua."
-          }
-        }
-      }
-    },
-    "Times real time": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vielfaches der Echtzeit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Veces el tiempo real"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fois le temps réel"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volte il tempo reale"
           }
         }
       }

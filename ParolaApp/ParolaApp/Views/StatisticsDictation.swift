@@ -19,7 +19,7 @@ struct StatisticsDictationBand: View {
                     StatTile(
                         label: "Speaking pace",
                         value: summary.wordsPerMinute.map { AppFormat.integer($0) } ?? "—",
-                        note: String(localized: "words per minute"),
+                        unit: summary.wordsPerMinute == nil ? nil : "words per minute",
                         axID: "Tile.SpeakingPace"
                     )
                 }

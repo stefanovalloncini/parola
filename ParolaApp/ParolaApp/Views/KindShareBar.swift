@@ -50,15 +50,15 @@ struct KindBreakdown: View {
                 KindShareBar(shares: shares)
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Spacing.large) { legend }
-                VStack(alignment: .leading, spacing: DS.Spacing.tight) { legend }
+                HStack(spacing: DS.Spacing.large) { legend(symbolWidth: nil) }
+                VStack(alignment: .leading, spacing: DS.Spacing.tight) { legend(symbolWidth: 22) }
             }
         }
     }
 
-    private var legend: some View {
+    private func legend(symbolWidth: CGFloat?) -> some View {
         ForEach(counts, id: \.0) { category, count in
-            KindCount(category: category, count: count)
+            KindCount(category: category, count: count, symbolWidth: symbolWidth)
         }
     }
 }
@@ -66,13 +66,15 @@ struct KindBreakdown: View {
 private struct KindCount: View {
     let category: EntryCategory
     let count: Int
+    /// One width for all of them where they stand in a column.
+    let symbolWidth: CGFloat?
 
     var body: some View {
         HStack(spacing: DS.Spacing.snug) {
             Image(systemName: DS.categorySymbol(for: category))
                 .font(DS.Font.secondary)
                 .foregroundStyle(DS.categoryTint(for: category))
-                .frame(width: 22)
+                .frame(width: symbolWidth, alignment: .leading)
                 .accessibilityHidden(true)
             Text(AppFormat.integer(count))
                 .font(DS.Font.bodyStrong)
