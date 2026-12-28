@@ -7539,6 +7539,35 @@
         }
       }
     },
+    "%@ can't translate while it transcribes. Transcribe the file first, then translate the transcript.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann beim Transkribieren nicht übersetzen. Transkribiere zuerst die Datei und übersetze dann das Transkript."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no puede traducir mientras transcribe. Transcribe primero el archivo y luego traduce la transcripción."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne peut pas traduire pendant la transcription. Transcrivez d'abord le fichier, puis traduisez la transcription."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non può tradurre mentre trascrive. Trascrivi prima il file, poi traduci la trascrizione."
+          }
+        }
+      }
+    },
     "%@ answered with a redirect from %@ to %@. Parola won't send audio to a host you didn't choose, so the file has no transcript.": {
       "extractionState": "manual",
       "localizations": {

@@ -29,12 +29,13 @@ struct CloudTranscriber: Transcriber {
             ParolaLog.notice(.models, "online transcription has no key", [.engine: .safe(Self.engineID)])
             throw CloudTranscriptionError.missingKey(service: service.name)
         }
+        if options.task == .translate, service.answersWithoutTimes { throw CloudTranscriptionError.cannotTranslate(service: service.name) }
         let folder = try ConvertScratch.make()
         defer { try? FileManager.default.removeItem(at: folder) }
         let parts: [CloudAudioParts.Part]
         do {
             parts = try CloudAudioParts.write(
-                url, longestSeconds: CloudAudioParts.longestPart(uploadLimitBytes: service.uploadLimitBytes),
+                url, longestSeconds: service.longestPartSeconds,
                 uploadLimitBytes: service.uploadLimitBytes, into: folder
             )
         } catch CloudAudioPartsError.tooLarge {

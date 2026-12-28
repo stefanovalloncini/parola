@@ -64,7 +64,7 @@ private func homeServer(_ address: String = "http://127.0.0.1:8000/v1", limit: I
 struct CloudTranscriptionServiceTests {
     @Test("OpenAI and Groq offer transcription under the row's name; the others offer none")
     func offeredKinds() {
-        let openAI = CloudTranscriptionService.offered(by: .openAI, named: "Work")
+        let openAI = CloudTranscriptionService.offered(by: .openAI, named: "Work", now: .distantPast)
         #expect(openAI?.name == "Work")
         #expect(openAI?.baseURL.absoluteString == "https://api.openai.com/v1")
         #expect(openAI?.model == "whisper-1")
@@ -110,6 +110,59 @@ struct CloudTranscriptionServiceTests {
         #expect(internet.map { CloudAudioReach(URL(string: $0)!) } == Array(repeating: .internet, count: internet.count))
         #expect(CloudTranscriptionService.offered(by: .groq)?.reach == .internet)
         #expect(homeServer().reach == .thisMac)
+    }
+}
+
+@Suite("Cloud transcription after whisper-1")
+struct CloudTranscriptionAfterWhisperTests {
+    private let last = CloudTranscriptionService.offered(by: .openAI, now: CloudTranscriptionService.whisperOneEnds.addingTimeInterval(-1))
+    private let next = CloudTranscriptionService.offered(by: .openAI, now: CloudTranscriptionService.whisperOneEnds)
+
+    @Test("OpenAI's files go to the new model from the day whisper-1 is switched off, in parts of a minute at most")
+    func switchesOnTheDay() throws {
+        #expect(CloudTranscriptionService.whisperOneEnds.formatted(.iso8601.year().month().day()) == "2027-02-26")
+        #expect(last?.model == "whisper-1")
+        #expect(last?.longestPartSeconds == 600)
+        #expect(next?.model == "gpt-transcribe")
+        #expect(next?.longestPartSeconds == 60)
+    }
+
+    @Test("the new model is asked only for what it knows, and its bare text and language list are read")
+    func requestAndAnswer() throws {
+        let client = CloudTranscriptionClient(
+            service: try #require(next), apiKey: "k", transport: ScriptedCloudTransport([]), clock: ImmediateClock()
+        )
+        let (request, body) = client.request(
+            for: Data(), named: "part-1.m4a", .init(language: "it", prompt: "Parola", translates: false, wantsWords: true)
+        )
+        #expect(request.url?.absoluteString == "https://api.openai.com/v1/audio/transcriptions")
+        let text = String(decoding: body, as: UTF8.self)
+        #expect(text.contains("name=\"model\"\r\n\r\ngpt-transcribe\r\n"))
+        #expect(text.contains("name=\"response_format\"\r\n\r\njson\r\n"))
+        #expect(text.contains("name=\"languages[]\"\r\n\r\nit\r\n"))
+        #expect(text.contains("name=\"prompt\"\r\n\r\nParola\r\n"))
+        #expect(!text.contains("name=\"language\"") && !text.contains("timestamp_granularities"))
+
+        let answer = try #require(CloudTranscriptionClient.answer(
+            from: Data(#"{"text":"Buongiorno a tutti. Cominciamo.","languages":[{"code":"it"}]}"#.utf8), partSeconds: 10
+        ))
+        #expect(answer.language == "it")
+        #expect(answer.segments.map(\.text) == ["Buongiorno a tutti.", "Cominciamo."])
+        #expect(answer.segments.last?.end == 10)
+    }
+
+    @Test("asked to translate, it says what to do instead and sends nothing")
+    func refusesToTranslate() async throws {
+        let transport = ScriptedCloudTransport([])
+        let options = TranscriptionOptions(
+            model: "openai_whisper-tiny", task: .translate,
+            cloud: CloudTranscriptionTarget(service: try #require(next), keys: InMemoryAPIKeyStore(keys: [.openAI: "k"]))
+        )
+        await #expect(throws: CloudTranscriptionError.cannotTranslate(service: "OpenAI")) {
+            _ = try await CloudTranscriber(transport: transport, clock: ImmediateClock())
+                .transcribe(url: URL(fileURLWithPath: "/dev/null"), options: options, handlers: TranscribeHandlers())
+        }
+        #expect(await transport.count == 0)
     }
 }
 

@@ -161,8 +161,14 @@ struct CloudTranscriptionClient: Sendable {
         if let apiKey { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
         var form = MultipartForm(boundary: boundary)
         form.add("model", service.model)
-        form.add("response_format", "verbose_json")
-        if !asked.translates {
+        if service.answersWithoutTimes {
+            form.add("response_format", "json")
+            if let language = asked.language { form.add("languages[]", language) }
+            if let prompt = asked.prompt, !prompt.isEmpty { form.add("prompt", prompt) }
+        } else {
+            form.add("response_format", "verbose_json")
+        }
+        if !asked.translates, !service.answersWithoutTimes {
             form.add("timestamp_granularities[]", "segment")
             if asked.wantsWords { form.add("timestamp_granularities[]", "word") }
             if let language = asked.language { form.add("language", language) }
@@ -187,7 +193,9 @@ struct CloudTranscriptionClient: Sendable {
                 let start: Double?
                 let end: Double?
             }
+            struct Language: Decodable { let code: String? }
             let language: String?
+            let languages: [Language]?
             let text: String?
             let segments: [Segment]?
             let words: [Word]?
@@ -196,7 +204,7 @@ struct CloudTranscriptionClient: Sendable {
             guard mimeType?.lowercased() == "text/plain" else { return nil }
             return Answer(segments: untimed(String(decoding: data, as: UTF8.self), partSeconds: partSeconds), language: nil)
         }
-        let language = body.language.flatMap(languageCode)
+        let language = (body.language ?? body.languages?.first?.code).flatMap(languageCode)
         let raw = body.segments ?? []
         let timed = raw.compactMap { segment -> (start: Double, end: Double, text: String)? in
             guard let start = segment.start, let end = segment.end else { return nil }

@@ -21,10 +21,6 @@ enum CloudAudioParts {
     /// Half a second of level, so the cut lands in a pause rather than between two syllables.
     static let pauseFrames = 25
 
-    static func longestPart(uploadLimitBytes: Int) -> Double {
-        min(longestPartSeconds, Double(uploadLimitBytes) / bytesPerSecond)
-    }
-
     /// The frames to cut at, for `levels` in dBFS per frame: each part at most `longestFrames` long, each cut on the
     /// quietest half second in the `searchFrames` before that length runs out.
     static func cuts(levels: [Float], longestFrames: Int, searchFrames: Int) -> [Int] {

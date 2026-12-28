@@ -11,15 +11,30 @@ public struct CloudTranscriptionService: Sendable, Hashable {
     public let uploadLimitBytes: Int
     /// A server the user named by its address: its key is the one kept for its host, and it may have none.
     public let isCustomEndpoint: Bool
+    /// The model answers with text alone, takes its languages as a list and translates nothing.
+    let answersWithoutTimes: Bool
 
-    init(provider: CloudLLMProviderID, name: String, baseURL: URL, model: String, uploadLimitBytes: Int, isCustomEndpoint: Bool = false) {
+    init(
+        provider: CloudLLMProviderID, name: String, baseURL: URL, model: String, uploadLimitBytes: Int, isCustomEndpoint: Bool = false,
+        answersWithoutTimes: Bool = false
+    ) {
         self.provider = provider
         self.name = name
         self.baseURL = baseURL
         self.model = model
         self.uploadLimitBytes = uploadLimitBytes
         self.isCustomEndpoint = isCustomEndpoint
+        self.answersWithoutTimes = answersWithoutTimes
     }
+
+    /// The longest part it is sent. Lines that come back without times share out their part's, so there a minute keeps each close to its place.
+    var longestPartSeconds: Double {
+        min(answersWithoutTimes ? 60 : CloudAudioParts.longestPartSeconds, Double(uploadLimitBytes) / CloudAudioParts.bytesPerSecond)
+    }
+
+    /// The day OpenAI switches whisper-1 off, 26 February 2027: https://developers.openai.com/api/docs/deprecations
+    /// Until then it is the better one here, as its successor gives no times.
+    static let whisperOneEnds = Date(timeIntervalSince1970: 1_803_600_000)
 
     /// What a transcript made through this service carries as its model name: the service's name, then its model.
     public var transcriptModelName: String { "\(name) · \(model)" }
@@ -32,14 +47,15 @@ public struct CloudTranscriptionService: Sendable, Hashable {
 
     /// What `provider` offers for transcription, under the name the user gave the service; nil for a provider
     /// that transcribes nothing.
-    public static func offered(by provider: CloudLLMProviderID, named name: String? = nil) -> CloudTranscriptionService? {
+    public static func offered(by provider: CloudLLMProviderID, named name: String? = nil, now: Date = Date()) -> CloudTranscriptionService? {
         let given = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         let shown = given.flatMap { $0.isEmpty ? nil : $0 } ?? CloudLLMProviderInfo.info(for: provider)?.displayName ?? provider.rawValue
         switch provider {
         case .openAI:
+            let whisperIsGone = now >= whisperOneEnds
             return CloudTranscriptionService(
                 provider: provider, name: shown, baseURL: URL(string: "https://api.openai.com/v1")!,
-                model: "whisper-1", uploadLimitBytes: 25_000_000
+                model: whisperIsGone ? "gpt-transcribe" : "whisper-1", uploadLimitBytes: 25_000_000, answersWithoutTimes: whisperIsGone
             )
         case .groq:
             return CloudTranscriptionService(
@@ -113,6 +129,7 @@ public enum CloudTranscriptionError: LocalizedError, Sendable, Equatable {
     case unreadableAnswer(service: String, part: Int, of: Int)
     case partTooLarge(service: String)
     case redirected(service: String, from: String, to: String)
+    case cannotTranslate(service: String)
 
     public var errorDescription: String? {
         switch self {
@@ -137,6 +154,8 @@ public enum CloudTranscriptionError: LocalizedError, Sendable, Equatable {
             return "Part of the audio came out larger than \(service) accepts, so the file has no transcript."
         case .redirected(let service, let from, let to):
             return "\(service) answered with a redirect from \(from) to \(to). Parola won't send audio to a host you didn't choose, so the file has no transcript."
+        case .cannotTranslate(let service):
+            return "\(service) can't translate while it transcribes. Transcribe the file first, then translate the transcript."
         }
     }
 
