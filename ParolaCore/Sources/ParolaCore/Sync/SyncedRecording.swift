@@ -24,19 +24,24 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
         self.editedAt = editedAt
     }
 
-    /// The manifest to store on a device that holds the recording already: what belongs to that device alone stays as it is.
+    /// The manifest to store on a device that holds the recording already: what belongs to that device alone stays as it is, but for the sound of a version that was trimmed since.
     public func manifest(keepingOwnOf own: ParolaDocument.Manifest) -> ParolaDocument.Manifest {
         var stored = manifest
-        stored.audioFilename = own.audioFilename
-        stored.audioDeletedAt = own.audioDeletedAt
+        if hasSound(of: own) {
+            stored.audioFilename = own.audioFilename
+            stored.audioDeletedAt = own.audioDeletedAt
+            stored.previousTranscript = own.previousTranscript
+        }
         stored.lastOpenedAt = own.lastOpenedAt
-        stored.previousTranscript = own.previousTranscript
         stored.replacedBy = own.replacedBy
         stored.speakerCandidates = own.speakerCandidates
         stored.speakerNameSuggestions = own.speakerNameSuggestions
         stored.deliveries = own.deliveries
         return stored
     }
+
+    /// Whether the times in it are those of the other version's sound. A trim gives an entry another sound under the same name.
+    func hasSound(of other: ParolaDocument.Manifest) -> Bool { manifest.contentID == other.contentID }
 
     /// What the next join measures both sides against, once they hold this version.
     public var base: SyncBase {

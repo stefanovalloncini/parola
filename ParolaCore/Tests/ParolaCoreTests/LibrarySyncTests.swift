@@ -202,6 +202,26 @@ struct LibrarySyncTests {
         #expect(try await phone.texts().count == 3)
     }
 
+    @Test("a version trimmed on the other device takes over, and the whole sound goes to Recently Deleted with its words")
+    func trimmedElsewhere() async throws {
+        let device = try await Device()
+        let audio = device.root.appendingPathComponent("take.wav")
+        try Data(repeating: 7, count: 4000).write(to: audio)
+        let entry = try await device.library.add(transcript: Self.words("Hello. The part that stays."), audioSource: audio, source: .microphone)
+        let trimmed = try await device.library.takeIn(entry.id, editedAt: Date()) { here in
+            var manifest = try #require(here).manifest
+            manifest.contentID = UUID()
+            return .init(stores: SyncedRecording(manifest: manifest, transcript: Self.words("The part that stays."), editedAt: Date()))
+        }
+        #expect(trimmed != nil)
+        let now = try await device.library.load(entry.id)
+        #expect(now.document.transcript.text == "The part that stays." && now.document.audioURL == nil)
+        let kept = try #require(await device.library.listDeleted().first)
+        let whole = try await device.library.load(kept.id).document
+        #expect(whole.transcript.text == "Hello. The part that stays.")
+        #expect(try Data(contentsOf: #require(whole.audioURL)).count == 4000)
+    }
+
     @Test("two devices used at random end up the same, and no words are lost but the ones erased by hand", arguments: 0..<20)
     func random(seed: UInt64) async throws {
         var random = Seeded(state: seed &+ 7)

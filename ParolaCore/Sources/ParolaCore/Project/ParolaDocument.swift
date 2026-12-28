@@ -488,13 +488,18 @@ public struct ParolaDocument: Sendable {
         return target
     }
 
-    /// Writes a bundle without audio from a manifest and a transcript that are complete already. It appears under its name in one step.
-    static func create(manifest: Manifest, transcript: Transcript, at bundleURL: URL) throws {
+    /// Writes a bundle from a manifest and a transcript that are complete already, with a copy of `audio` if there is one. It appears under its name in one step.
+    static func create(manifest: Manifest, transcript: Transcript, copying audio: URL? = nil, at bundleURL: URL) throws {
+        var manifest = manifest
         let fm = FileManager.default
         let staging = bundleURL.appendingPathExtension("tmp")
         if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
         do {
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            if let audio {
+                try fm.copyItem(at: audio, to: staging.appendingPathComponent(audio.lastPathComponent))
+                manifest.audioFilename = audio.lastPathComponent
+            }
             try writeJSON(manifest, to: staging.appendingPathComponent("manifest.json"))
             try writeJSON(transcript, to: staging.appendingPathComponent("transcript.json"), pretty: false)
             try fm.moveItem(at: staging, to: bundleURL)

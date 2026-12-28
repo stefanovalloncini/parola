@@ -58,7 +58,10 @@ extension LibraryStore {
             let here = SyncedRecording(manifest: document.manifest, transcript: document.transcript, editedAt: editedAt)
             let decision = try decide(here)
             guard let stored = decision.stores else { return nil }
-            if let aside = decision.keepsAside { try createAside(aside) }
+            // The sound here belongs to the words here: where a trimmed version takes their place, both go to Recently Deleted.
+            let leavesSound = document.audioURL != nil && !stored.hasSound(of: document.manifest)
+            if let aside = decision.keepsAside, !(leavesSound && aside == here) { try createAside(aside) }
+            if leavesSound { try createAside(here, copying: document.audioURL) }
             guard stored != here else { return stored }
             if stored.transcript != here.transcript {
                 var transcript = stored.transcript
@@ -72,6 +75,7 @@ extension LibraryStore {
                 invalidateListCaches()
                 throw error
             }
+            if leavesSound { Self.removeMedia(in: bundleURL) }
             await show(try recacheEntry(at: bundleURL), transcript: stored.transcript)
             return stored
         }
@@ -82,17 +86,17 @@ extension LibraryStore {
         await show(try recacheEntry(at: bundleURL), transcript: recording.transcript)
     }
 
-    private func createAside(_ recording: SyncedRecording) throws {
+    private func createAside(_ recording: SyncedRecording, copying audio: URL? = nil) throws {
         var manifest = recording.manifest
         manifest.deletedAt = Date()
         let aside = SyncedRecording(manifest: manifest, transcript: recording.transcript, editedAt: recording.editedAt)
-        _ = try recacheEntry(at: write(aside, as: uniqueEntryName(at: manifest.createdAt)))
+        _ = try recacheEntry(at: write(aside, copying: audio, as: uniqueEntryName(at: manifest.createdAt)))
     }
 
-    private func write(_ recording: SyncedRecording, as id: LibraryEntry.ID) throws -> URL {
+    private func write(_ recording: SyncedRecording, copying audio: URL? = nil, as id: LibraryEntry.ID) throws -> URL {
         let bundleURL = try bundle(id)
         let before = Self.folderStamp(of: libraryURL)
-        try ParolaDocument.create(manifest: recording.manifest, transcript: recording.transcript, at: bundleURL)
+        try ParolaDocument.create(manifest: recording.manifest, transcript: recording.transcript, copying: audio, at: bundleURL)
         bundleNames?.insert(bundleURL.lastPathComponent)
         adoptFolderStamp(ifUnchangedFrom: before)
         return bundleURL
