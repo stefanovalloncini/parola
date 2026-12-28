@@ -6,7 +6,7 @@ extension View {
         background {
             Color(.systemBackground)
                 .overlay(alignment: .top) { Divider() }
-                .ignoresSafeArea(edges: .bottom)
+                .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
     }
 }

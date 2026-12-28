@@ -20,6 +20,8 @@
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
+- With the phone on its side a transcript has the whole width, and the player takes one row.
+- A recording that can't get its text by itself offers Transcribe and says why, in place of waiting for good. A shortcut that stops a long recording says that the text is still being written.
 - The menu of prompts has a sign beside each, and their names are spelled one way.
 - A recording with places the model could not read says that a part is missing, as on the Mac.
 - The library draws each recording by its own sound, in the colours of the people who speak, and so does the player. A recording without text shows its sound on its page.
