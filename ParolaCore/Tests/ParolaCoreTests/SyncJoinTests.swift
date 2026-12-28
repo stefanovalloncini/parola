@@ -79,6 +79,15 @@ struct SyncJoinTests {
         }
     }
 
+    @Test("deleted on both devices, the words that changed stay, however late the other one was touched")
+    func deletedOnBoth() throws {
+        let base = Self.recording()
+        let touched = Self.recording(at: 9) { $0.deletedAt = Self.start.addingTimeInterval(540) }
+        let written = Self.recording("Buy the red.", at: 1) { $0.deletedAt = Self.start.addingTimeInterval(60) }
+        #expect(try Self.joined(base, touched, written)?.transcript == written.transcript)
+        #expect(try Self.joined(base, written, touched)?.transcript == written.transcript)
+    }
+
     @Test("favorites stay with the lines they were set on")
     func favorites() throws {
         let base = Self.recording()

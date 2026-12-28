@@ -130,10 +130,12 @@ public enum SyncJoin: Equatable, Sendable {
         }
 
         let keepsHere: Bool
-        if digests.here == digests.there || deleted.here && deleted.there {
+        if digests.here == digests.there {
             keepsHere = !Self.thereWins(here, there)
         } else if !changed.here || !changed.there {
             keepsHere = changed.here
+        } else if deleted.here, deleted.there {
+            keepsHere = !Self.thereWins(here, there)
         } else {
             return .clash
         }
