@@ -111,13 +111,12 @@ actor DiarizationService {
             throw ParolaError.audioLoadFailed(audioURL, underlying: error.localizedDescription)
         }
         onActivity()
+        try Task.checkCancellation()
 
         let result: DiarizationResult
         do {
-            result = try await kit.diarize(
-                audioArray: audioArray,
-                options: PyannoteDiarizationOptions(numberOfSpeakers: numberOfSpeakers),
-                progressCallback: { _ in onActivity() }
+            result = try await Self.diarize(
+                audioArray, with: kit, options: PyannoteDiarizationOptions(numberOfSpeakers: numberOfSpeakers), onActivity: onActivity
             )
         } catch {
             if isCancellation(error) { throw CancellationError() }
@@ -126,6 +125,31 @@ actor DiarizationService {
         }
 
         return Self.merge(transcript: transcript, diarization: result, isCountGiven: numberOfSpeakers != nil)
+    }
+
+    /// SpeakerKit reads a file to its end whoever still waits for it, with the whole sound in memory. The one thing that ends a run is
+    /// another on the same diarizer, so each gets its own, and a cancelled one is followed by a run over no sound.
+    private static func diarize(
+        _ audio: [Float], with kit: SpeakerKit, options: PyannoteDiarizationOptions, onActivity: @escaping @Sendable () -> Void
+    ) async throws -> DiarizationResult {
+        try await kit.ensureModelsLoaded()
+        let loader = (kit.diarizer as? SpeakerKitDiarizer)?.loader as? PyannoteModelLoader
+        let diarizer: any Diarizer = try loader?.makeDiarizer() ?? kit.diarizer
+        let hasEnded = OSAllocatedUnfairLock(initialState: false)
+        defer { hasEnded.withLock { $0 = true } }
+        let result = try await withTaskCancellationHandler {
+            try await diarizer.diarize(audioArray: audio, options: options, progressCallback: { _ in onActivity() })
+        } onCancel: {
+            Task {
+                // Again until it is over: the first may come before the run has begun.
+                while !hasEnded.withLock(\.self) {
+                    _ = try? await diarizer.diarize(audioArray: [], options: nil, progressCallback: nil)
+                    try? await Task.sleep(for: .milliseconds(200))
+                }
+            }
+        }
+        try Task.checkCancellation()
+        return result
     }
 
     /// One load at a time: a diarization that starts while SpeakerKit loads waits on that load and hears it move on.
