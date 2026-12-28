@@ -86,6 +86,196 @@
         }
       }
     },
+    "%lld chapters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Kapitel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld capítulos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld chapitres"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld capitoli"
+          }
+        }
+      }
+    },
+    "%lld flags": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Markierungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld marcas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld repères"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bandiere"
+          }
+        }
+      }
+    },
+    "%lld lines": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Zeilen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld líneas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lignes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld righe"
+          }
+        }
+      }
+    },
+    "%lld notes": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Notiz"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Notizen"
+                }
+              }
+            }
+          }
+        },
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notas"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nota"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notas"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "many": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes"
+                }
+              },
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld notes"
+                }
+              }
+            }
+          }
+        },
+        "it": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld nota"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld note"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld recordings deleted": {
       "localizations": {
         "de": {
@@ -138,6 +328,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld selezionate"
+          }
+        }
+      }
+    },
+    "1 chapter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Kapitel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 capítulo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 chapitre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 capitolo"
+          }
+        }
+      }
+    },
+    "1 flag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Markierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 marca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 repère"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 bandiera"
+          }
+        }
+      }
+    },
+    "1 line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Zeile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 riga"
           }
         }
       }
@@ -222,6 +496,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una riga che dice esattamente una di queste frasi non entra nelle nuove trascrizioni. Quelle suggerite sono frasi che i modelli vocali inventano su silenzio o musica."
+          }
+        }
+      }
+    },
+    "A tenth of a second earlier": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Zehntelsekunde früher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una décima de segundo antes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dixième de seconde plus tôt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un decimo di secondo prima"
+          }
+        }
+      }
+    },
+    "A tenth of a second later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Zehntelsekunde später"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una décima de segundo después"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un dixième de seconde plus tard"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un decimo di secondo dopo"
+          }
+        }
+      }
+    },
+    "action items": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tareas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actions à mener"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "azioni"
+          }
+        }
+      }
+    },
+    "Add Cut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnitt hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir corte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une coupe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi taglio"
           }
         }
       }
@@ -422,6 +808,34 @@
         }
       }
     },
+    "Before trimming": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem Kürzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes del recorte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant la coupe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima del taglio"
+          }
+        }
+      }
+    },
     "Chapters…": {
       "localizations": {
         "de": {
@@ -446,6 +860,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capitoli…"
+          }
+        }
+      }
+    },
+    "chat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chat"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "discussion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "chat"
           }
         }
       }
@@ -502,6 +944,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Capitolo attuale"
+          }
+        }
+      }
+    },
+    "Cut %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnitt %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corte %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio %lld"
+          }
+        }
+      }
+    },
+    "Cut %lld from": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnitt %lld von"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corte %lld desde"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe %lld de"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio %lld da"
+          }
+        }
+      }
+    },
+    "Cut %lld to": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnitt %lld bis"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corte %lld hasta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe %lld à"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio %lld a"
           }
         }
       }
@@ -702,6 +1228,34 @@
         }
       }
     },
+    "Drag an edge or add a cut to choose what goes.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehe eine Kante oder füge einen Schnitt hinzu, um zu wählen, was wegfällt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra un borde o añade un corte para elegir qué quitar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser un bord ou ajoutez une coupe pour choisir ce qui part."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascina un bordo o aggiungi un taglio per scegliere cosa togliere."
+          }
+        }
+      }
+    },
     "Edit Text": {
       "localizations": {
         "de": {
@@ -894,6 +1448,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al posto di"
+          }
+        }
+      }
+    },
+    "Keep from half a second before the first word to half a second after the last": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Behält eine halbe Sekunde vor dem ersten Wort bis eine halbe Sekunde nach dem letzten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conserva desde medio segundo antes de la primera palabra hasta medio segundo después de la última"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garde d'une demi-seconde avant le premier mot à une demi-seconde après le dernier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni da mezzo secondo prima della prima parola a mezzo secondo dopo l'ultima"
+          }
+        }
+      }
+    },
+    "Keep this part": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Teil behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar esta parte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder cette partie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni questa parte"
+          }
+        }
+      }
+    },
+    "Kept and marked as written before the trim: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bleibt erhalten, als vor dem Kürzen geschrieben markiert: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se conservan, marcados como escritos antes del recorte: %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservés et marqués comme écrits avant la coupe : %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restano, segnati come scritti prima del taglio: %@."
           }
         }
       }
@@ -1122,6 +1760,34 @@
         }
       }
     },
+    "New length": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Länge"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nueva duración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle durée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova durata"
+          }
+        }
+      }
+    },
     "New Rule": {
       "localizations": {
         "de": {
@@ -1258,6 +1924,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun risultato"
+          }
+        }
+      }
+    },
+    "Nothing would be cut, or less than a second would be left.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es würde nichts herausgeschnitten, oder es bliebe weniger als eine Sekunde übrig."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se quitaría nada, o quedaría menos de un segundo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne serait coupé, ou il resterait moins d'une seconde."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non verrebbe tolto niente, oppure resterebbe meno di un secondo."
           }
         }
       }
@@ -1402,6 +2096,34 @@
         }
       }
     },
+    "Parola can't read this recording's audio to the end, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kann das Audio dieser Aufnahme nicht bis zum Ende lesen, daher kann sie nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no puede leer el audio de esta grabación hasta el final, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne peut pas lire l'audio de cet enregistrement jusqu'au bout : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non riesce a leggere l'audio di questa registrazione fino in fondo, quindi non si può tagliare."
+          }
+        }
+      }
+    },
     "Parola can't tell which language this transcript is in.": {
       "localizations": {
         "de": {
@@ -1426,6 +2148,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola non riesce a capire in che lingua è questa trascrizione."
+          }
+        }
+      }
+    },
+    "Parola is recording. Trim when the recording is over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola nimmt gerade auf. Kürze, wenn die Aufnahme zu Ende ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola está grabando. Recorta cuando termine la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola enregistre. Coupez quand l'enregistrement sera terminé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola sta registrando. Taglia quando la registrazione è finita."
           }
         }
       }
@@ -1659,6 +2409,118 @@
         }
       }
     },
+    "Parola trims compressed audio with one or two channels, and this recording has more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kürzt komprimiertes Audio mit ein oder zwei Kanälen, und diese Aufnahme hat mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola recorta audio comprimido de uno o dos canales, y esta grabación tiene más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola coupe l'audio compressé à un ou deux canaux, et cet enregistrement en a davantage."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola taglia audio compresso con uno o due canali, e questa registrazione ne ha di più."
+          }
+        }
+      }
+    },
+    "Parola trims recordings with one audio track, and this one has more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kürzt Aufnahmen mit nur einer Tonspur, und diese hat mehrere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola recorta grabaciones con una sola pista de audio, y esta tiene más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola coupe les enregistrements à une seule piste audio, et celui-ci en a plusieurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola taglia registrazioni con una sola traccia audio, e questa ne ha di più."
+          }
+        }
+      }
+    },
+    "Parola trims video in H.264 or HEVC, and this recording's video is in another format.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kürzt Video in H.264 oder HEVC, und das Video dieser Aufnahme hat ein anderes Format."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola recorta vídeo en H.264 o HEVC, y el vídeo de esta grabación está en otro formato."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola coupe les vidéos en H.264 ou HEVC, et la vidéo de cet enregistrement est dans un autre format."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola taglia video in H.264 o HEVC, e il video di questa registrazione è in un altro formato."
+          }
+        }
+      }
+    },
+    "Parola trims videos in .mov, .mp4 and .m4v files, and this recording is in another kind of file.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kürzt Videos in .mov-, .mp4- und .m4v-Dateien, und diese Aufnahme liegt in einer anderen Art von Datei."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola recorta vídeos en archivos .mov, .mp4 y .m4v, y esta grabación está en otro tipo de archivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola coupe les vidéos dans des fichiers .mov, .mp4 et .m4v, et cet enregistrement est dans un autre type de fichier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola taglia video in file .mov, .mp4 e .m4v, e questa registrazione è in un altro tipo di file."
+          }
+        }
+      }
+    },
     "Parola writes it as soon as it can. You can leave this page.": {
       "localizations": {
         "de": {
@@ -1683,6 +2545,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola lo scrive appena può. Puoi lasciare questa pagina."
+          }
+        }
+      }
+    },
+    "Part of this recording's picture couldn't be read, so it was left as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Teil des Bildes dieser Aufnahme ließ sich nicht lesen, daher blieb die Aufnahme, wie sie war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte de la imagen de esta grabación no se pudo leer, así que la grabación se ha quedado como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une partie de l'image de cet enregistrement n'a pas pu être lue : l'enregistrement est resté tel quel."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte del video di questa registrazione non si è potuta leggere, quindi la registrazione è rimasta com'era."
+          }
+        }
+      }
+    },
+    "Parts of this recording couldn't be read, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teile dieser Aufnahme konnten nicht gelesen werden, daher kann sie nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunas partes de esta grabación no se pudieron leer, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certaines parties de cet enregistrement n'ont pas pu être lues : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune parti di questa registrazione non si sono potute leggere, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "Play Result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis abspielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir resultado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire le résultat"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci risultato"
+          }
+        }
+      }
+    },
+    "Plays three seconds on either side of the chosen edge, as the trim would leave it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt drei Sekunden vor und nach der gewählten Kante, so wie das Kürzen sie lässt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduce tres segundos a cada lado del borde elegido, como lo dejaría el recorte."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lit trois secondes de part et d'autre du bord choisi, tel que la coupe le laisserait."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduce tre secondi prima e dopo il bordo scelto, come lo lascerebbe il taglio."
           }
         }
       }
@@ -1940,6 +2914,62 @@
         }
       }
     },
+    "Removes %@ of %@, with %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt %@ von %@, mit %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita %@ de %@, con %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retire %@ sur %@, avec %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie %@ su %@, con %@."
+          }
+        }
+      }
+    },
+    "Removes %@ of %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernt %@ von %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita %@ de %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retire %@ sur %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toglie %@ su %@."
+          }
+        }
+      }
+    },
     "Removes this filter": {
       "localizations": {
         "de": {
@@ -1964,6 +2994,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Toglie questo filtro"
+          }
+        }
+      }
+    },
+    "Restore Original": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original wiederherstellen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurar original"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l'original"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristina originale"
+          }
+        }
+      }
+    },
+    "Restore the original recording?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originalaufnahme wiederherstellen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restaurar la grabación original?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restaurer l'enregistrement original ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripristinare la registrazione originale?"
           }
         }
       }
@@ -2248,6 +3334,62 @@
         }
       }
     },
+    "Start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfang"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Début"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inizio"
+          }
+        }
+      }
+    },
+    "summary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zusammenfassung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "resumen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "résumé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "riassunto"
+          }
+        }
+      }
+    },
     "Tap a name to change it. If one person is listed twice, the arrows make them one.": {
       "localizations": {
         "de": {
@@ -2304,6 +3446,118 @@
         }
       }
     },
+    "That transcript isn't in the library.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Transkript ist nicht in der Mediathek."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa transcripción no está en la biblioteca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette transcription n'est pas dans la bibliothèque."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa trascrizione non è nella libreria."
+          }
+        }
+      }
+    },
+    "The audio file isn't as long as this transcript says, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Audiodatei ist nicht so lang, wie dieses Transkript angibt, daher kann sie nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de audio no dura lo que indica esta transcripción, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le fichier audio n'a pas la durée qu'indique cette transcription : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file audio non è lungo quanto dice questa trascrizione, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "The disk the library is on can't make quick copies, so videos on it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Laufwerk der Mediathek kann keine schnellen Kopien anlegen, daher können Videos darauf nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco donde está la biblioteca no puede hacer copias rápidas, así que sus vídeos no se pueden recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque de la bibliothèque ne peut pas faire de copies rapides : ses vidéos ne peuvent pas être coupées."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il disco su cui si trova la libreria non sa fare copie rapide, quindi i video che contiene non si possono tagliare."
+          }
+        }
+      }
+    },
+    "The disk the library is on can't swap folders in one step, so its recordings can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Laufwerk der Mediathek kann Ordner nicht in einem Schritt tauschen, daher können ihre Aufnahmen nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El disco donde está la biblioteca no puede intercambiar carpetas en un solo paso, así que sus grabaciones no se pueden recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le disque de la bibliothèque ne peut pas échanger deux dossiers en une seule étape : ses enregistrements ne peuvent pas être coupés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il disco su cui si trova la libreria non può scambiare due cartelle in un passo solo, quindi le sue registrazioni non si possono tagliare."
+          }
+        }
+      }
+    },
     "The language isn't on this device yet. Choose it again to download it.": {
       "localizations": {
         "de": {
@@ -2356,6 +3610,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il nuovo testo sostituisce questo, comprese le tue modifiche, i nomi degli speaker e la traduzione. Restano le note sulle righe, le stelle, il riassunto e la chat."
+          }
+        }
+      }
+    },
+    "The original recording (%@) moves to Recently Deleted and stays there for %lld days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Originalaufnahme (%@) kommt in „Zuletzt gelöscht“ und bleibt dort %lld Tage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación original (%@) pasa a Eliminado recientemente y se queda ahí %lld días."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement original (%@) va dans Suppressions récentes et y reste %lld jours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione originale (%@) va in Eliminati di recente e resta lì per %lld giorni."
+          }
+        }
+      }
+    },
+    "The original recording is no longer in Recently Deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ursprüngliche Aufnahme ist nicht mehr in „Zuletzt gelöscht“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación original ya no está en Eliminado recientemente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement original n'est plus dans Suppressions récentes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione originale non è più in Eliminati di recente."
+          }
+        }
+      }
+    },
+    "The original recording moves to Recently Deleted and stays there for %lld days.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Originalaufnahme kommt in „Zuletzt gelöscht“ und bleibt dort %lld Tage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación original pasa a Eliminado recientemente y se queda ahí %lld días."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement original va dans Suppressions récentes et y reste %lld jours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione originale va in Eliminati di recente e resta lì per %lld giorni."
+          }
+        }
+      }
+    },
+    "The picture is encoded again, which can take several minutes for an hour of video.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bild wird neu codiert, was bei einer Stunde Video mehrere Minuten dauern kann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen se codifica de nuevo, lo que puede tardar varios minutos por cada hora de vídeo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'image est encodée à nouveau, ce qui peut prendre plusieurs minutes pour une heure de vidéo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le immagini vengono codificate di nuovo: per un'ora di video possono servire diversi minuti."
+          }
+        }
+      }
+    },
+    "The recording changed while it was being trimmed, so it was left as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme hat sich beim Kürzen verändert, daher blieb sie, wie sie war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación cambió mientras se recortaba, así que se ha quedado como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement a changé pendant la coupe : il est resté tel quel."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è cambiata mentre veniva tagliata, quindi è rimasta com'era."
           }
         }
       }
@@ -2417,6 +3811,34 @@
         }
       }
     },
+    "The recording wasn't trimmed. %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme wurde nicht gekürzt. %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha recortado la grabación. %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement n'a pas été coupé. %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione non è stata tagliata. %@"
+          }
+        }
+      }
+    },
     "the right word": {
       "localizations": {
         "de": {
@@ -2441,6 +3863,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola giusta"
+          }
+        }
+      }
+    },
+    "The sound and the picture in this recording don't run together from start to end, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In dieser Aufnahme laufen Ton und Bild nicht von Anfang bis Ende zusammen, daher kann sie nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En esta grabación el sonido y la imagen no van juntos de principio a fin, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans cet enregistrement, le son et l'image ne vont pas ensemble du début à la fin : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In questa registrazione il suono e il video non vanno di pari passo dall'inizio alla fine, quindi non si può tagliare."
           }
         }
       }
@@ -2557,6 +4007,62 @@
         }
       }
     },
+    "The trim was canceled. The recording is as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Kürzen wurde abgebrochen. Die Aufnahme ist, wie sie war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se ha cancelado el recorte. La grabación está como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La coupe a été annulée. L'enregistrement est tel qu'il était."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il taglio è stato annullato. La registrazione è com'era."
+          }
+        }
+      }
+    },
+    "The trimmed audio came out the wrong length, so the recording was left as it was.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gekürzte Audio hatte die falsche Länge, daher blieb die Aufnahme, wie sie war."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El audio recortado salió con una duración incorrecta, así que la grabación se ha quedado como estaba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio coupé n'avait pas la bonne durée : l'enregistrement est resté tel quel."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio tagliato è venuto della lunghezza sbagliata, quindi la registrazione è rimasta com'era."
+          }
+        }
+      }
+    },
     "the wrong word": {
       "localizations": {
         "de": {
@@ -2581,6 +4087,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola sbagliata"
+          }
+        }
+      }
+    },
+    "There isn't enough free space on this device to trim this recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät ist nicht genug freier Speicher, um diese Aufnahme zu kürzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio libre suficiente en este dispositivo para recortar esta grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n'y a pas assez d'espace libre sur cet appareil pour couper cet enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su questo dispositivo non c'è abbastanza spazio libero per tagliare questa registrazione."
+          }
+        }
+      }
+    },
+    "There isn't enough free space on this Mac to trim this recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac ist nicht genug freier Speicher, um diese Aufnahme zu kürzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio libre suficiente en este Mac para recortar esta grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n'y a pas assez d'espace libre sur ce Mac pour couper cet enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su questo Mac non c'è abbastanza spazio libero per tagliare questa registrazione."
+          }
+        }
+      }
+    },
+    "This chat started before the recording was trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Chat begann vor dem Kürzen der Aufnahme."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este chat empezó antes de recortar la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette discussion a commencé avant que l'enregistrement soit coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa chat è iniziata prima che la registrazione fosse tagliata."
           }
         }
       }
@@ -2665,6 +4255,202 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questo dispositivo non può tradurre da questa lingua: %@."
+          }
+        }
+      }
+    },
+    "This recording can't be trimmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme kann nicht gekürzt werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación no se puede recortar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement ne peut pas être coupé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione non si può tagliare"
+          }
+        }
+      }
+    },
+    "This recording has more than one picture track, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme hat mehr als eine Bildspur und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación tiene más de una pista de vídeo, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement a plus d'une piste vidéo : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione ha più di una traccia video, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "This recording has other tracks besides its picture and sound, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme hat außer Bild und Ton noch weitere Spuren und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación tiene otras pistas además de la imagen y el sonido, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement contient d'autres pistes que l'image et le son : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione ha altre tracce oltre a video e suono, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "This recording has subtitles or chapters stored in the file, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme hat Untertitel oder Kapitel in der Datei und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación tiene subtítulos o capítulos guardados en el archivo, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement contient des sous-titres ou des chapitres dans le fichier : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione ha sottotitoli o capitoli salvati nel file, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "This recording is protected against copying, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme ist gegen Kopieren geschützt und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación está protegida contra copia, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement est protégé contre la copie : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione è protetta contro la copia, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "This recording's audio isn't a plain file, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Audio dieser Aufnahme ist keine normale Datei und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El audio de esta grabación no es un archivo normal, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio de cet enregistrement n'est pas un simple fichier : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio di questa registrazione non è un file normale, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "This recording's picture has transparency, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Bild dieser Aufnahme enthält Transparenz, daher kann sie nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La imagen de esta grabación tiene transparencia, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'image de cet enregistrement contient de la transparence : il ne peut pas être coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il video di questa registrazione ha parti trasparenti, quindi non si può tagliare."
           }
         }
       }
@@ -3290,6 +5076,34 @@
         }
       }
     },
+    "This transcript was made from an audio track picked by hand, so it can't be trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Transkript stammt aus einer von Hand gewählten Tonspur und kann daher nicht gekürzt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta transcripción se hizo con una pista de audio elegida a mano, así que no se puede recortar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette transcription vient d'une piste audio choisie à la main : elle ne peut pas être coupée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa trascrizione viene da una traccia audio scelta a mano, quindi non si può tagliare."
+          }
+        }
+      }
+    },
     "Titles and summaries": {
       "localizations": {
         "de": {
@@ -3689,6 +5503,292 @@
         }
       }
     },
+    "Trim": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kürzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglia"
+          }
+        }
+      }
+    },
+    "Trim Audio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio kürzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper l'audio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglia audio"
+          }
+        }
+      }
+    },
+    "Trim Audio…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio kürzen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortar audio…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper l'audio…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglia audio…"
+          }
+        }
+      }
+    },
+    "Trim to Speech": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Sprache kürzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar solo la parte hablada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couper autour de la parole"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni solo il parlato"
+          }
+        }
+      }
+    },
+    "Trim.End": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ende"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "End"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Final"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine"
+          }
+        }
+      }
+    },
+    "Trimmed on %@. The original is in Recently Deleted until %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme am %@ gekürzt. Das Original bleibt bis %@ in „Zuletzt gelöscht“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación recortada el %@. La original está en Eliminado recientemente hasta el %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement coupé le %@. L'original reste dans Suppressions récentes jusqu'au %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione tagliata il %@. L'originale resta in Eliminati di recente fino al %@."
+          }
+        }
+      }
+    },
+    "Trimmed version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekürzte Fassung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión recortada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version coupée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versione tagliata"
+          }
+        }
+      }
+    },
+    "Trimming… %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gekürzt … %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortando… %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe en cours… %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio in corso… %@"
+          }
+        }
+      }
+    },
+    "Trimming… %@ · about %lld min left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gekürzt … %@ · noch etwa %lld Min."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortando… %@ · quedan unos %lld min"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe en cours… %@ · environ %lld min restantes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio in corso… %@ · circa %lld min rimanenti"
+          }
+        }
+      }
+    },
+    "Trimming… %@ · less than a minute left": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gekürzt … %@ · noch weniger als eine Minute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recortando… %@ · queda menos de un minuto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coupe en cours… %@ · moins d'une minute restante"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taglio in corso… %@ · meno di un minuto"
+          }
+        }
+      }
+    },
     "Try again.": {
       "localizations": {
         "de": {
@@ -3854,6 +5954,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Video"
+          }
+        }
+      }
+    },
+    "Wait for Parola to finish with this transcript, then trim.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warte, bis Parola mit diesem Transkript fertig ist, und kürze es dann."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Espera a que Parola termine con esta transcripción y luego recórtala."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendez que Parola ait fini avec cette transcription, puis coupez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetta che Parola finisca con questa trascrizione, poi tagliala."
           }
         }
       }
@@ -6647,6 +8775,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scrivi"
+          }
+        }
+      }
+    },
+    "Written before the recording was trimmed.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor dem Kürzen der Aufnahme geschrieben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escrito antes de recortar la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrit avant que l'enregistrement soit coupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritto prima che la registrazione fosse tagliata."
           }
         }
       }
@@ -19200,6 +21356,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@: la trascrizione è pronta"
+          }
+        }
+      }
+    },
+    "“%@” goes back to how it was before you trimmed it. The trimmed version moves to Recently Deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird wieder so, wie es vor dem Kürzen war. Die gekürzte Fassung kommt in „Zuletzt gelöscht“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” vuelve a estar como antes del recorte. La versión recortada pasa a Eliminado recientemente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » redevient tel qu'avant la coupe. La version coupée va dans Suppressions récentes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” torna com'era prima del taglio. La versione tagliata va in Eliminati di recente."
           }
         }
       }

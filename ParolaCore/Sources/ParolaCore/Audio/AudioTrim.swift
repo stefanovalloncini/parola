@@ -292,12 +292,17 @@ public enum AudioTrim {
         buffer.frameLength = 0
         do {
             try file.read(into: buffer, frameCount: buffer.frameCapacity)
-        } catch let error as NSError where error.domain == NSOSStatusErrorDomain && error.code == endOfFile {
+        } catch let error as NSError where isEndOfFile(error) {
             return false
         } catch {
             throw TrimRefusal.unreadable
         }
         return buffer.frameLength > 0
+    }
+
+    // iOS 26 ends a file with a failure that names no error, for which Swift makes one up. A part that won't decode has a real one there too.
+    private static func isEndOfFile(_ error: NSError) -> Bool {
+        (error.domain == NSOSStatusErrorDomain && error.code == endOfFile) || error.domain == "Foundation._GenericObjCError"
     }
 
     /// Writes the recording without `plan`'s removed ranges to `folder/audio.<ext>` and reads its length back.

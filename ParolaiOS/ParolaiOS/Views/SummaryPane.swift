@@ -5,6 +5,7 @@ import ParolaCore
 struct SummaryPane<Header: View>: View {
     let header: Header
     let summary: Summary?
+    let isBeforeTrim: Bool
     let title: String
     let isWriting: Bool
     let failure: String?
@@ -98,6 +99,7 @@ struct SummaryPane<Header: View>: View {
     private func page(_ summary: Summary) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             byline(summary)
+            if isBeforeTrim { BeforeTrimNote(part: .summary).padding(.top, DS.Spacing.small) }
             ReplyText(blocks: ChatMarkdown.blocks(summary.text))
                 .padding(.top, DS.Spacing.medium)
             if !summary.actionItems.isEmpty {

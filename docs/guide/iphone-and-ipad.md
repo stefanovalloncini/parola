@@ -42,6 +42,16 @@ A recording goes on playing when the screen is off. The Lock Screen, Control Cen
 
 **Skip Silences** in the **⋯** menu of a transcript goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
 
+## Trim a recording
+
+**Trim Audio…** in the **⋯** menu of a transcript removes the start, the end or anything in the middle, and the text goes with it.
+
+1. Drag the ends, or choose **Add Cut** for a part in the middle. **Trim to Speech** drops the silence before the first word and after the last.
+2. To be exact, move the enlarged sound under the picture, or use **−** and **+**. **Play** lets you hear three seconds on either side, and **Play Result** all that is left.
+3. Tap **Trim**.
+
+The original goes to Recently Deleted for 30 days. Until then **Restore Original**, under the title, brings it back.
+
 ## Find and tidy
 
 The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.

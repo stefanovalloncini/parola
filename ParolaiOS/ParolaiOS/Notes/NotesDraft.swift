@@ -57,6 +57,12 @@ final class NotesDraft {
         save()
     }
 
+    /// Everything typed so far is in the library, or could not be written.
+    func settled() async {
+        leave()
+        await lastWrite?.value
+    }
+
     func handOver() -> [TakeNote] { pad.handOver() }
 
     /// The save that took the notes made this entry; what was written since follows them into it. False when it could not be written.

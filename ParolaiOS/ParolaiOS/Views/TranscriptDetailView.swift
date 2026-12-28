@@ -31,6 +31,7 @@ struct TranscriptDetailView: View {
     @State private var chapters: [Chapter] = []
     @State private var silences: [Range<Double>] = []
     @State private var showingChapters = false
+    @State private var trimming = false
     @State private var filtered: [TranscriptSegment] = []
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
@@ -61,6 +62,8 @@ struct TranscriptDetailView: View {
         Group {
             if let loaded {
                 content(loaded)
+                    // A trimmed recording is another one, often under the same file name.
+                    .id(loaded.entry.manifest.contentID)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbarContent(loaded) }
                     .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
@@ -133,6 +136,14 @@ struct TranscriptDetailView: View {
                     }
                     .sheet(isPresented: $showingChapters) {
                         ChaptersSheet(chapters: chapters, jump: jump).halfHeightSheet()
+                    }
+                    .sheet(isPresented: $trimming) {
+                        TrimSheet(entryID: entryID)
+                            .environment(model)
+                            .pageMessages()
+                    }
+                    .onChange(of: model.trims.swapped) { _, swap in
+                        if let swap, swap.entryID == entryID { Task { await reopen(after: swap.plan) } }
                     }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
@@ -250,6 +261,29 @@ struct TranscriptDetailView: View {
         }
     }
 
+    /// The recording was trimmed, or its original came back: every line, note and time on the page is another one.
+    private func reopen(after plan: TrimPlan?) async {
+        let place = playback.entryID == entryID ? playback.currentTime : 0
+        endFinding()
+        lineEdits?.forget()
+        await open()
+        if place > 0, let plan, playback.entryID == entryID { playback.seek(to: plan.time(of: place)) }
+    }
+
+    /// Notes just typed are cut with the rest, so they have to be in the library first.
+    private func startTrimming() {
+        if let reason = model.trimBlocker(for: entryID) {
+            model.lastError = reason
+            return
+        }
+        playback.pause()
+        focusedNote = nil
+        Task {
+            await notes?.settled()
+            trimming = true
+        }
+    }
+
     private func jump(to chapter: Chapter) {
         playback.seek(to: chapter.start)
         playback.play()
@@ -302,7 +336,8 @@ struct TranscriptDetailView: View {
         return Group {
             if part == .summary {
                 SummaryPane(
-                    header: header, summary: Self.summary(of: loaded), title: title,
+                    header: header, summary: Self.summary(of: loaded),
+                    isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title,
                     isWriting: model.summaries.isWriting(entryID), failure: model.summaries.failures[entryID],
                     measure: measure, titleVisible: $titleVisible,
                     write: model.intelligence.isOffered ? { model.summaries.start(for: entryID) } : nil,
@@ -368,7 +403,7 @@ struct TranscriptDetailView: View {
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
         editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
-            || showingChat || showingSpeakers || showingLabels
+            || showingChat || showingSpeakers || showingLabels || trimming
     }
 
     /// The keyboard leaves too little height for the player and a line of notes both.
@@ -519,6 +554,9 @@ struct TranscriptDetailView: View {
             if loaded.document.audioURL != nil, !Self.isUntranscribed(loaded.document) {
                 Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
                     .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
+            }
+            if loaded.document.audioURL != nil {
+                Button(action: startTrimming) { Label("Trim Audio…", systemImage: "scissors") }
             }
             Divider()
             if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
@@ -906,6 +944,7 @@ private struct TranscriptHeader: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, DS.Spacing.tight)
             }
+            TrimmedNote(entry: entry)
             if missesWords {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) { missingWordsLine }
