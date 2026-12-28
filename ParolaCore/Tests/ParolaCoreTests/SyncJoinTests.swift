@@ -14,7 +14,7 @@ struct SyncJoinTests {
     }
 
     private static func joined(_ base: SyncedRecording?, _ here: SyncedRecording, _ there: SyncedRecording) throws -> SyncedRecording? {
-        guard case .joined(let one) = try SyncJoin.join(base: base?.base, here: here, there: there) else { return nil }
+        guard case .joined(let one, _) = try SyncJoin.join(base: base?.base, here: here, there: there) else { return nil }
         return one
     }
 
@@ -64,6 +64,21 @@ struct SyncJoinTests {
         #expect(try Self.joined(nil, base, deleted)?.manifest.deletedAt == nil, "never agreed on before, so it lives")
     }
 
+    @Test("words changed on both sides are kept aside where a deletion decides between them")
+    func deletedAndWritten() throws {
+        let base = Self.recording()
+        let deleted = Self.recording("Gone soon.", at: 5) { $0.deletedAt = Self.start.addingTimeInterval(300) }
+        let deletedToo = Self.recording("Gone too.", at: 6) { $0.deletedAt = Self.start.addingTimeInterval(360) }
+        let written = Self.recording("Buy the red.", at: 1)
+        for (here, there, kept, aside) in [(deleted, written, written, deleted), (written, deleted, written, deleted), (deleted, deletedToo, deletedToo, deleted)] {
+            guard case .joined(let one, let other) = try SyncJoin.join(base: base.base, here: here, there: there) else {
+                Issue.record("asked about a deleted recording")
+                continue
+            }
+            #expect(one.transcript == kept.transcript && other?.transcript == aside.transcript)
+        }
+    }
+
     @Test("favorites stay with the lines they were set on")
     func favorites() throws {
         let base = Self.recording()
@@ -102,7 +117,7 @@ struct SyncJoinTests {
         func sync(_ index: Int) throws {
             var one: SyncedRecording
             switch try SyncJoin.join(base: devices[index].base, here: devices[index].mine, there: cloud) {
-            case .joined(let version): one = version
+            case .joined(let version, _): one = version
             case .clash:
                 let texts = [devices[index].mine, cloud].map(\.transcript.text)
                 #expect(texts.contains(latest), "the newest words are in one of the two versions to pick from")

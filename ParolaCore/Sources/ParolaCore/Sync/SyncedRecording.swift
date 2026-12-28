@@ -108,8 +108,8 @@ public struct SyncBase: Codable, Equatable, Sendable {
 
 /// What becomes of a recording that two devices hold.
 public enum SyncJoin: Equatable, Sendable {
-    /// The version both get.
-    case joined(SyncedRecording)
+    /// The version both get. `aside` is the other one when words were changed on both sides and a deletion decided: it is kept in Recently Deleted.
+    case joined(SyncedRecording, aside: SyncedRecording?)
     /// Both changed what is written in it: the person picks one.
     case clash
 
@@ -122,7 +122,11 @@ public enum SyncJoin: Equatable, Sendable {
         // Somebody went on writing in what the other device deleted: it lives, whatever else happened to the deleted one.
         if deleted.here != deleted.there, digests.here != digests.there || base == nil {
             let living = deleted.here ? there : here
-            if deleted.here ? changed.there : changed.here { return .joined(living.edited(at: max(here.editedAt, there.editedAt))) }
+            if deleted.here ? changed.there : changed.here {
+                let other = deleted.here ? here : there
+                let otherChanged = base != nil && (deleted.here ? changed.here : changed.there)
+                return .joined(living.edited(at: max(here.editedAt, there.editedAt)), aside: digests.here != digests.there && otherChanged ? other : nil)
+            }
         }
 
         let keepsHere: Bool
@@ -133,7 +137,10 @@ public enum SyncJoin: Equatable, Sendable {
         } else {
             return .clash
         }
-        return .joined(settled(base: base, here: here, there: there, keepsHere: keepsHere))
+        let bothWrote = digests.here != digests.there && changed.here && changed.there
+        return .joined(
+            settled(base: base, here: here, there: there, keepsHere: keepsHere), aside: bothWrote ? (keepsHere ? there : here) : nil
+        )
     }
 
     /// The version both get once it is clear whose words stay, by the rules or by the person's answer: the small things still come from both.

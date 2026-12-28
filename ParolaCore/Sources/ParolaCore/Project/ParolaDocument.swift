@@ -488,6 +488,26 @@ public struct ParolaDocument: Sendable {
         return target
     }
 
+    /// Writes a bundle without audio from a manifest and a transcript that are complete already. It appears under its name in one step.
+    static func create(manifest: Manifest, transcript: Transcript, at bundleURL: URL) throws {
+        let fm = FileManager.default
+        let staging = bundleURL.appendingPathExtension("tmp")
+        if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
+        do {
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            try writeJSON(manifest, to: staging.appendingPathComponent("manifest.json"))
+            try writeJSON(transcript, to: staging.appendingPathComponent("transcript.json"), pretty: false)
+            try fm.moveItem(at: staging, to: bundleURL)
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    static func replaceTranscript(with transcript: Transcript, at bundleURL: URL) throws {
+        try writeJSON(transcript, to: bundleURL.appendingPathComponent("transcript.json"), pretty: false)
+    }
+
     /// Rewrites the manifest of an existing `.parola` bundle in place. Does not touch audio or transcript files.
     public static func updateManifest(
         at bundleURL: URL,

@@ -121,6 +121,8 @@ public actor LibraryStore {
     private var folderStamp: Date?
     /// The bundle names of the last scan, kept current with this store's own adds and removals; nil until a scan.
     var bundleNames: Set<String>?
+    /// Told of every entry erased for good, so sync can tell that apart from one that is only missing.
+    var didErase: (@Sendable (LibraryEntry.ID) -> Void)?
     /// The folder's date when `bundleNames` last matched the disk, so a check that finds it unmoved needs no listing.
     private var bundleNamesStamp: Date?
     /// A reader's view of the owner's index snapshot as of its last `reloadIfChangedElsewhere`.
@@ -2116,6 +2118,7 @@ public actor LibraryStore {
         bundleNames?.remove(bundleURL.lastPathComponent)
         removeFromCaches(id: id)
         adoptFolderStamp(ifUnchangedFrom: stampBefore)
+        didErase?(id)
         await deindexEntry(id: id)
     }
 
