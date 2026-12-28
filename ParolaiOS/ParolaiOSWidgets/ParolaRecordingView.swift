@@ -59,7 +59,7 @@ struct ParolaRecordingView: View {
                 TakeClock(mode: mode).font(.system(size: 44, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
             }
             Spacer(minLength: 0)
-            stopButton
+            stopButton(side: 68)
         }
     }
 
@@ -71,7 +71,7 @@ struct ParolaRecordingView: View {
                 .font(.system(size: family == .systemSmall ? 34 : 56, weight: .semibold, design: .rounded))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-            stopButton
+            stopButton()
         }
     }
 
@@ -84,18 +84,8 @@ struct ParolaRecordingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var stopButton: some View {
-        Button(intent: StopTakeIntent()) {
-            Label {
-                Text("Stop", tableName: "RecordingActivity")
-            } icon: {
-                Image(systemName: "stop.fill")
-            }
-            .font(.caption.weight(.semibold))
-        }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
-        .tint(.red)
+    private func stopButton(side: CGFloat? = nil) -> some View {
+        ParolaRedButton(intent: StopTakeIntent(), title: Text("Stop", tableName: "RecordingActivity"), symbol: "stop.fill", side: side)
     }
 }
 

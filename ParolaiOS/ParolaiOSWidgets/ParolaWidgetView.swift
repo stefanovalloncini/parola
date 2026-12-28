@@ -73,17 +73,7 @@ struct ParolaWidgetView: View {
             Spacer(minLength: 4)
             if let latest = snapshot.recents.first { row(latest, lines: 2) } else { nothingYet }
             Spacer(minLength: 8)
-            Button(intent: StartRecordingIntent()) {
-                Label("Record", systemImage: "mic.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: 40)
-                    .background(Self.red, in: .capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
+            recordButton()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
     }
@@ -116,8 +106,6 @@ struct ParolaWidgetView: View {
 
     // MARK: - Pieces
 
-    private static let red = Color(light: BrandPalette.recordingFill.light, dark: BrandPalette.recordingFill.dark)
-
     private var nothingYet: some View {
         Text("No transcripts yet").font(.subheadline).foregroundStyle(.secondary)
     }
@@ -136,7 +124,7 @@ struct ParolaWidgetView: View {
     private func row(_ recent: WidgetSnapshot.Recent, lines: Int) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(recent.title).font(.subheadline.weight(.semibold)).lineLimit(lines).privacySensitive()
-            Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds))
+            Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds, now: entry.date))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -148,25 +136,58 @@ struct ParolaWidgetView: View {
         Text(ParolaWidgetFormat.length(recent.durationSeconds)).font(font)
     }
 
-    /// The app's own red microphone.
-    private func recordButton(side: CGFloat) -> some View {
-        Button(intent: StartRecordingIntent()) {
-            Image(systemName: "mic.fill")
-                .font(.system(size: side * 0.4, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: side, height: side)
-                .background(Self.red, in: .circle)
-                .contentShape(.circle)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Record"))
+    private func recordButton(side: CGFloat? = nil) -> some View {
+        ParolaRedButton(intent: StartRecordingIntent(), title: Text("Record"), symbol: "mic.fill", side: side)
     }
 }
 
-private extension Color {
-    init(light: BrandPalette.Shade, dark: BrandPalette.Shade) {
+/// The red button that starts or stops a recording: a circle `side` wide, or a capsule with its title as wide as the widget.
+struct ParolaRedButton<Action: AppIntent>: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let intent: Action
+    let title: Text
+    let symbol: String
+    var side: CGFloat?
+
+    var body: some View {
+        Button(intent: intent) {
+            if let side {
+                Image(systemName: symbol)
+                    .font(.system(size: side * 0.4, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .widgetAccentable()
+                    .frame(width: side, height: side)
+                    .background(fill, in: .circle)
+                    .contentShape(.circle)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: symbol)
+                    title
+                }
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(.white)
+                    .widgetAccentable()
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .background(fill, in: .capsule)
+                    .contentShape(.capsule)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
+    /// The clear and tinted Home Screens paint every color white, so there the fill is see-through, or it would hide what is on it.
+    private var fill: Color {
+        renderingMode == .fullColor ? Color(BrandPalette.recordingFill) : .white.opacity(0.25)
+    }
+}
+
+extension Color {
+    init(_ pair: BrandPalette.Pair) {
         self.init(uiColor: UIColor { traits in
-            let shade = traits.userInterfaceStyle == .dark ? dark : light
+            let shade = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
             return UIColor(red: shade.r, green: shade.g, blue: shade.b, alpha: shade.a)
         })
     }
@@ -220,18 +241,19 @@ enum ParolaWidgetLink {
 }
 
 enum ParolaWidgetFormat {
-    static func detail(date: Date, seconds: Double?) -> String {
-        let day = date.formatted(.dateTime.day().month(.abbreviated))
+    static func detail(date: Date, seconds: Double?, now: Date) -> String {
+        let isToday = Calendar.current.isDate(date, inSameDayAs: now)
+        let when = isToday ? date.formatted(date: .omitted, time: .shortened) : date.formatted(.dateTime.day().month(.abbreviated))
         let length = length(seconds)
-        return length.isEmpty ? day : "\(day) · \(length)"
+        return length.isEmpty ? when : "\(when) · \(length)"
     }
 
     static func length(_ seconds: Double?) -> String {
         guard let seconds, seconds > 0 else { return "" }
-        let whole = Int(seconds.rounded())
+        let whole = max(1, Int(seconds))
         guard whole >= 60 else {
             return Duration.seconds(whole).formatted(.units(allowed: [.seconds], width: .abbreviated))
         }
-        return Duration.seconds((whole + 30) / 60 * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
+        return Duration.seconds(whole / 60 * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
     }
 }

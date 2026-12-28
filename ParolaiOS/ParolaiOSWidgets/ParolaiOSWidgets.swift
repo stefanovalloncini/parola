@@ -21,7 +21,7 @@ struct ParolaQuickActionsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.parola.QuickActions", provider: ParolaTimelineProvider()) { entry in
             ParolaWidgetView(entry: entry)
-                .tint(Color("AccentColor"))
+                .tint(Color(BrandPalette.accentInk))
         }
         .configurationDisplayName("Parola")
         .description("Record and see your latest transcripts.")
@@ -33,7 +33,7 @@ struct ParolaWeekWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "com.parola.Week", provider: ParolaTimelineProvider()) { entry in
             ParolaWeekView(entry: entry)
-                .tint(Color("AccentColor"))
+                .tint(Color(BrandPalette.accentInk))
         }
         .configurationDisplayName("This week")
         .description("The words and minutes you transcribed this week.")
@@ -70,15 +70,16 @@ struct ParolaTimelineProvider: TimelineProvider {
             return
         }
         var entries = [entry(stored, at: now, recording: recording)]
-        var policy = TimelineReloadPolicy.never
         let runningUntil = RecordingShared.runningUntil ?? .distantFuture
         if recording != .idle, runningUntil != .distantFuture { entries.append(entry(stored, at: runningUntil, recording: .idle)) }
-        if let boundary = Calendar.current.dateInterval(of: .weekOfYear, for: now)?.end {
-            entries.append(entry(stored, at: boundary, recording: boundary < runningUntil ? recording : .idle))
-            entries.sort { $0.date < $1.date }
-            policy = .after(boundary)
+        // From midnight on, a recording made today is shown with its date in place of its time; a new week starts at zero.
+        let midnight = Calendar.current.dateInterval(of: .day, for: now)?.end
+        let nextWeek = Calendar.current.dateInterval(of: .weekOfYear, for: now)?.end
+        for date in Set([midnight, nextWeek].compactMap { $0 }) {
+            entries.append(entry(stored, at: date, recording: date < runningUntil ? recording : .idle))
         }
-        completion(Timeline(entries: entries, policy: policy))
+        entries.sort { $0.date < $1.date }
+        completion(Timeline(entries: entries, policy: nextWeek.map { .after($0) } ?? .never))
     }
 
     private func currentRecording() -> WidgetRecordingMode {
