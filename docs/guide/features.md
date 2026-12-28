@@ -33,6 +33,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Calls.** Parola asks to record when a call starts in Zoom, Teams, FaceTime, Slack or a browser. It can also start and stop by itself.
 - **Nobody joins the call.** Parola records what your Mac plays and your microphone beside it.
 - **Live text** while people speak, then a full transcription at the end.
+- **Only the audio**, if you like: record now and transcribe when you want the text.
 - **Notes with times.** Write as you record. A click on a note's time plays that moment.
 - **Marks.** Flag a moment, with a label such as Decision or Question.
 - **Pause, mute and change the microphone** without ending the recording.
@@ -140,7 +141,7 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 
 - **Record with the screen locked.** The Lock Screen shows the time and the last line heard.
 - **Start from** the Action Button, Control Center or a widget.
-- **Live text and Live Captions.**
+- **Live text and Live Captions.** Or only the audio, to transcribe when you want.
 - **Files** from other apps, through Share.
 - **Notes with times, favorites, labels and search.**
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.

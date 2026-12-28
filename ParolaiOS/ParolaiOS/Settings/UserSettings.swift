@@ -35,6 +35,8 @@ final class UserSettings {
     private var languageRaw: String { didSet { defaults.set(languageRaw, forKey: "selectedLanguageRaw") } }
     var translate: Bool { didSet { defaults.set(translate, forKey: "translate") } }
     var wordTimestamps: Bool { didSet { defaults.set(wordTimestamps, forKey: "wordTimestamps") } }
+    /// Off, a recording saves its sound alone, and is transcribed when somebody asks for it.
+    var transcribesRecordings: Bool { didSet { defaults.set(transcribesRecordings, forKey: "transcribesRecordings") } }
     /// The whole recording is read once more after Stop, which corrects the words written while it ran.
     var readsTakesAgain: Bool { didSet { defaults.set(readsTakesAgain, forKey: "readsTakesAgain") } }
     var initialPrompt: String { didSet { defaults.set(initialPrompt, forKey: "initialPrompt") } }
@@ -53,6 +55,7 @@ final class UserSettings {
         languageRaw = defaults.string(forKey: "selectedLanguageRaw") ?? ""
         translate = defaults.bool(forKey: "translate")
         wordTimestamps = defaults.object(forKey: "wordTimestamps") == nil ? true : defaults.bool(forKey: "wordTimestamps")
+        transcribesRecordings = defaults.object(forKey: "transcribesRecordings") == nil ? true : defaults.bool(forKey: "transcribesRecordings")
         readsTakesAgain = defaults.object(forKey: "readsTakesAgain") == nil ? true : defaults.bool(forKey: "readsTakesAgain")
         initialPrompt = defaults.string(forKey: "initialPrompt") ?? ""
         onboardingComplete = defaults.bool(forKey: "onboardingComplete")

@@ -15146,6 +15146,90 @@
         }
       }
     },
+    "Recording audio only. You can transcribe it after you stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Audio wird aufgenommen. Nach dem Stoppen lässt es sich transkribieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabando solo el audio. Puedes transcribirlo cuando lo detengas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement de l'audio uniquement. Vous pourrez le transcrire après l'arrêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione del solo audio. Potrai trascriverla dopo averla fermata."
+          }
+        }
+      }
+    },
+    "Transcribe recordings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen transkribieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribir las grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcrire les enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrivi le registrazioni"
+          }
+        }
+      }
+    },
+    "Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschaltet sichert Parola nur das Audio. Öffne eine Aufnahme und tippe auf „Transkribieren“, wenn du den Text möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está desactivado, Parola guarda solo el audio. Abre una grabación y toca Transcribir cuando quieras su texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé, Parola garde seulement l'audio. Ouvrez un enregistrement et touchez Transcrire quand vous voulez son texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se è disattivato, Parola salva solo l'audio. Apri una registrazione e tocca Trascrivi quando vuoi il testo."
+          }
+        }
+      }
+    },
     "Voice recording": {
       "extractionState": "manual",
       "localizations": {

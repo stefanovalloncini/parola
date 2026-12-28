@@ -44,6 +44,8 @@ final class TranscriptionCoordinator {
     @ObservationIgnored var isSparingPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
     @ObservationIgnored var isModelInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     private(set) var downloadIsPutOff = false
+    /// Fixed when Record is pressed: the take saves its sound without a transcript, as the setting asks.
+    private(set) var savesAudioOnly = false
     @ObservationIgnored private var downloadQuestion: Task<Bool, Never>?
     private(set) var savedTakes = 0
     private(set) var interruptionNote: String?
@@ -704,7 +706,8 @@ final class TranscriptionCoordinator {
         endedSeconds = nil
         takeFileFailure = nil
         captureIsUp = false
-        modelIsMissing = false
+        savesAudioOnly = !settings.transcribesRecordings
+        modelIsMissing = savesAudioOnly
         downloadIsPutOff = false
         sessionStarted = false
         liveSegments = []
@@ -838,6 +841,7 @@ final class TranscriptionCoordinator {
 
     /// Asked while the take records, so nothing said meanwhile is lost. A stop takes the question back, and the take has no words.
     private func mayFetchModel(_ model: String, generation: Int) async -> Bool {
+        guard !savesAudioOnly else { return false }
         guard let downloadGate, await downloadGate.asksFirst(for: model) else { return true }
         guard takeIsLive(generation) else { return false }
         let question = Task { await downloadGate.allowsDownload(of: model) }
@@ -1305,10 +1309,11 @@ final class TranscriptionCoordinator {
         /// The lines on screen, all there is of a take that breaks off.
         let lines: [TranscriptSegment]
         let model: String
+        let savesAudioOnly: Bool
     }
 
     private var takeExtras: TakeExtras {
-        TakeExtras(markers: takeMarkers, notes: notes, checkpoint: takeCheckpoint, lines: liveSegments, model: takeModel)
+        TakeExtras(markers: takeMarkers, notes: notes, checkpoint: takeCheckpoint, lines: liveSegments, model: takeModel, savesAudioOnly: savesAudioOnly)
     }
 
     /// Saves a take, then what was written while it was being saved. Until both are done the audio and its checkpoint stay for a launch after a crash.
@@ -1324,7 +1329,7 @@ final class TranscriptionCoordinator {
             startedAt: audio.flatMap(InflightRecovery.creationDate), isLiveText: isLiveText
         )
         if await extras.notes.landed(in: entry.id) { await removeFiles(audio: audio, extras: extras) }
-        if audio != nil, transcript.modelName.isEmpty, !isModelInstalled(extras.model) { waitingForModel.append(entry) }
+        if audio != nil, !extras.savesAudioOnly, transcript.modelName.isEmpty, !isModelInstalled(extras.model) { waitingForModel.append(entry) }
         return entry
     }
 

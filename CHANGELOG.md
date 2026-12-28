@@ -16,6 +16,7 @@
 - OpenAI switches GPT-4o mini off on 14 January 2027. A service you set up with it moves to GPT-6 Luna, the model OpenAI names in its place. New Anthropic services start with Claude Haiku 5.5.
 
 ### iPhone and iPad
+- Transcribe recordings, a new switch in Settings. With it off, Parola saves only the audio, and you transcribe a recording when you want its text. The Mac has the same under Settings, Microphone, When a recording stops.
 - After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it with a model that takes long.
 - Parakeet Ultra and Cohere Transcribe 2.0 Nano are here too, on an iPhone or iPad with 6 GB of memory or more. Ultra is the recommended model if it speaks your languages: it made about half the mistakes of Whisper Small in our comparison, and reads two and a half minutes of sound in about a second on an iPhone 12 Pro Max.
 - A recording can run on a Parakeet model, without a Whisper model beside it.

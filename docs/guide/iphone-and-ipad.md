@@ -8,6 +8,8 @@ Tap the red microphone. The recording goes on when you lock the phone, and the L
 
 When you stop, Parola reads the whole recording once more and replaces the live words with better ones. For a long recording that takes a few minutes. It leaves a transcript alone that you have changed meanwhile, and skips this in Low Power Mode. You can switch it off with **Improve text after recording** in Settings.
 
+To record without any text, switch off **Transcribe recordings** in Settings. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none while this is off.
+
 **Notes** opens a page to write on while it records. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
 You can start without opening the app first, from the Action Button, Control Center or the Lock Screen. Choose **Parola Record** there.
