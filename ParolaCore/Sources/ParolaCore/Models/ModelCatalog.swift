@@ -186,7 +186,7 @@ public enum ModelCatalog {
         ModelVariant(
             id: "openai_whisper-small",
             displayName: "Whisper Small",
-            tagline: "More accurate than Tiny and Base",
+            tagline: "Fairly accurate, in about 100 languages",
             engineID: .whisperKit,
             sizeBytes: 480_000_000,
             downloadSource: whisperKitSource("openai_whisper-small"),
