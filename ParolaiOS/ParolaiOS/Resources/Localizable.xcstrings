@@ -12747,6 +12747,12 @@
     "Professional tone": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Professional Tone"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12776,6 +12782,12 @@
     "Bullet points": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullet Points"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12805,6 +12817,12 @@
     "Action items": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Items"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12892,6 +12910,12 @@
     "Code comment": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code Comment"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12921,6 +12945,12 @@
     "Split into paragraphs": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split into Paragraphs"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12950,6 +12980,12 @@
     "Highlight key points": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight Key Points"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -12979,6 +13015,12 @@
     "Extract questions": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Questions"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13008,6 +13050,12 @@
     "Identify emotions": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identify Emotions"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13066,6 +13114,12 @@
     "Extract statistics": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Statistics"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13124,6 +13178,12 @@
     "Create a mind map": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Mind Map"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -13153,6 +13213,12 @@
     "Follow-up email": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow-Up Email"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
