@@ -40,6 +40,8 @@ public actor LibrarySync {
         var lines: [LibraryEntry.ID: Line] = [:]
         /// The engine's own state, kept with what it stands for.
         var engine: Data?
+        /// The iCloud account the lines are agreed with.
+        var account: String?
     }
 
     private let library: LibraryStore
@@ -72,6 +74,19 @@ public actor LibrarySync {
     public func keep(engineState: Data) throws {
         ledger.engine = engineState
         try save()
+    }
+
+    public var account: String? { ledger.account }
+
+    public func keep(account: String) throws {
+        ledger.account = account
+        try save()
+    }
+
+    /// What iCloud has and this library doesn't, though nobody erased it here. Empty while the library folder itself is gone.
+    public func missing() -> [LibraryEntry.ID] {
+        guard FileManager.default.fileExists(atPath: library.libraryURL.path) else { return [] }
+        return ledger.lines.filter { $0.value.base != nil && !$0.value.isErasedHere && library.syncStamp(of: $0.key) == nil }.keys.sorted()
     }
 
     /// For another iCloud account, or an emptied one: nothing is agreed on any more. The library stays as it is.
