@@ -87,6 +87,7 @@ struct LibraryListView: View {
     @Binding var selection: LibraryEntry.ID?
     @Binding var category: EntryCategory?
     let sort: LibrarySort
+    let picking: LibrarySelection
     /// Beside an open transcript, whose row then stays marked.
     var isSidebar = false
     let zoomNamespace: Namespace.ID
@@ -117,6 +118,7 @@ struct LibraryListView: View {
         .onChange(of: model.searchSnippets) { _, _ in recompute() }
         .onChange(of: category) { _, _ in recompute() }
         .onChange(of: model.labels.filter) { _, _ in recompute() }
+        .onChange(of: model.coordinator.transcribingEntryID) { _, _ in listForPicking() }
         .onChange(of: sort) { _, _ in recompute() }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Title", text: $renameText)
@@ -170,7 +172,15 @@ struct LibraryListView: View {
         }
         resultCount = rows.count
         groups = searching ? LibraryDateGroups.ungrouped(rows) : headers.groups(for: rows)
+        listForPicking()
     }
+
+    private func listForPicking() {
+        picking.list(groups.flatMap { $0.rows.map(\.id) }, except: model.coordinator.transcribingEntryID)
+    }
+
+    /// The recording being written stays as it is while others are picked.
+    private func isLeftOut(_ id: LibraryEntry.ID) -> Bool { picking.isOn && model.coordinator.transcribingEntryID == id }
 
     @ViewBuilder
     private var content: some View {
@@ -203,12 +213,13 @@ struct LibraryListView: View {
     }
 
     private var list: some View {
-        List(selection: $selection) {
+        List(selection: chosen) {
             ForEach(groups) { group in
                 Section {
                     ForEach(group.rows) { display in
                         row(display)
                             .tag(display.id)
+                            .selectionDisabled(isLeftOut(display.id))
                     }
                 } header: {
                     groupHeader(group)
@@ -225,7 +236,19 @@ struct LibraryListView: View {
             }
         }
         .listStyle(.plain)
+        .environment(\.editMode, Bindable(picking).mode)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
+    }
+
+    /// One set for both: the open recording's row, and the rows picked for an action. Two at once, as with a keyboard's Shift key, are picked.
+    private var chosen: Binding<Set<LibraryEntry.ID>> {
+        Binding(
+            get: { picking.isOn ? picking.chosen : Set(selection.map { [$0] } ?? []) },
+            set: { ids in
+                if ids.count > 1, !picking.isOn { picking.mode = .active }
+                if picking.isOn { picking.chosen = ids } else if let id = ids.first { selection = id }
+            }
+        )
     }
 
     @ViewBuilder
@@ -340,14 +363,20 @@ struct LibraryListView: View {
         .foregroundStyle(Color.primary, Color.secondary)
         .padding(.vertical, DS.Spacing.tight)
         .contentShape(Rectangle())
-        .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin, bottom: 6, trailing: DS.Layout.screenMargin))
+        .opacity(isLeftOut(entry.id) ? DS.Opacity.disabled : 1)
+        // Without a circle of its own the row would stand out to the left of the others.
+        .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin + (isLeftOut(entry.id) ? 40 : 0), bottom: 6, trailing: DS.Layout.screenMargin))
         .alignmentGuide(.listRowSeparatorLeading) { _ in 36 + DS.Spacing.regular }
-        .listRowSeparator(isSidebar && selection == entry.id ? .hidden : .automatic)
+        .listRowSeparator(isSidebar && !picking.isOn && selection == entry.id ? .hidden : .automatic)
         .listRowBackground(rowBackground(for: entry.id))
         .accessibilityElement(children: .combine)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button(role: .destructive) { model.deleteEntry(entry.id) } label: {
                 Label("Delete", systemImage: "trash")
+            }
+            Button { labeling = entry } label: { Label("Labels", systemImage: "tag") }
+            if AppModel.offersShare(entry) {
+                Button { share(entry) } label: { Label("Share", systemImage: "square.and.arrow.up") }
             }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -359,7 +388,7 @@ struct LibraryListView: View {
             .tint(DS.Color.accentFill)
         }
         .contextMenu {
-            contextActions(for: entry)
+            if !picking.isOn { contextActions(for: entry) }
         } preview: {
             preview(for: display)
         }
@@ -400,7 +429,9 @@ struct LibraryListView: View {
 
     @ViewBuilder
     private func rowBackground(for id: LibraryEntry.ID) -> some View {
-        if isSidebar, selection == id {
+        if picking.isOn {
+            picking.chosen.contains(id) ? DS.Color.selectionWash : Color.clear
+        } else if isSidebar, selection == id {
             RoundedRectangle(cornerRadius: DS.Radius.control, style: .continuous)
                 .fill(DS.Color.selectionWash)
                 .padding(.horizontal, DS.Spacing.small)
@@ -423,17 +454,18 @@ struct LibraryListView: View {
     @ViewBuilder
     private func contextActions(for entry: LibraryEntry) -> some View {
         Button { selection = entry.id } label: { Label("Open", systemImage: "arrow.up.forward.app") }
-        Button { model.setPinned(!entry.pinned, for: entry.id) } label: {
-            entry.pinned ? Label("Unpin", systemImage: "pin.slash") : Label("Pin", systemImage: "pin")
-        }
         if AppModel.offersShare(entry) {
             Button { share(entry) } label: { Label("Share", systemImage: "square.and.arrow.up") }
         }
+        Button { labeling = entry } label: { Label("Labels…", systemImage: "tag") }
+        Button { model.setPinned(!entry.pinned, for: entry.id) } label: {
+            entry.pinned ? Label("Unpin", systemImage: "pin.slash") : Label("Pin", systemImage: "pin")
+        }
+        Divider()
         Button {
             renameText = LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
             renaming = entry
         } label: { Label("Rename…", systemImage: "pencil") }
-        Button { labeling = entry } label: { Label("Labels…", systemImage: "tag") }
         ForEach(Self.categories.filter { $0 != entry.category }, id: \.self) { target in
             Button { model.setCategory(target, for: entry.id) } label: {
                 Label("Move to \(String(localized: Self.label(for: target)))", systemImage: "folder")

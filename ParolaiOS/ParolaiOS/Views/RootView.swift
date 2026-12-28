@@ -15,6 +15,7 @@ struct RootView: View {
     @State private var selectedEntry: LibraryEntry.ID?
     @State private var category: EntryCategory?
     @State private var sort: LibrarySort = .newestFirst
+    @State private var picking = LibrarySelection()
     @State private var showingSettings = false
     @State private var showingRecording = false
     @State private var chooseModelAfterRecording = false
@@ -23,6 +24,7 @@ struct RootView: View {
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
     @State private var searchText = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         ZStack {
@@ -106,6 +108,7 @@ struct RootView: View {
             if model.libraryEntries.isEmpty {
                 searchText = ""
                 category = nil
+                picking.mode = .inactive
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .parolaStartRecording)) { _ in
@@ -140,6 +143,7 @@ struct RootView: View {
         showingSettings = false
         showingTrash = false
         showingAskLibrary = false
+        picking.mode = .inactive
     }
 
     private func startRecording() {
@@ -157,10 +161,12 @@ struct RootView: View {
             banner
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
+                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
             LibraryListView(
                 selection: $selectedEntry,
                 category: $category,
                 sort: sort,
+                picking: picking,
                 isSidebar: isSidebar,
                 zoomNamespace: zoomNamespace,
                 actions: .init(
@@ -170,20 +176,44 @@ struct RootView: View {
                 )
             )
         }
-        .navigationTitle("Library")
-        .toolbar { toolbarItems(isSidebar: isSidebar) }
+        .navigationTitle(title)
+        // A search hides the large title, and with it how many are picked.
+        .navigationBarTitleDisplayMode(picking.isOn && model.searchResults != nil ? .inline : .automatic)
+        .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
         .searchable(
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
-            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
+            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
+        .searchFocused($isTyping)
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
+        .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
+        .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
+    }
+
+    private var title: Text {
+        guard picking.isOn else { return Text("Library") }
+        return switch picking.chosen.count {
+        case 0: Text("Select Recordings")
+        case 1: Text("1 Selected")
+        case let count: Text("\(count) Selected")
+        }
+    }
+
+    private var banner: some View {
+        VStack(spacing: DS.Spacing.small) {
+            if let offer = model.deletions.offer {
+                DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
+            }
+            runBanner
+        }
     }
 
     @ViewBuilder
-    private var banner: some View {
+    private var runBanner: some View {
         let coordinator = model.coordinator
         if coordinator.phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
             finished
@@ -296,6 +326,10 @@ struct RootView: View {
 
     private var moreMenu: some View {
         Menu {
+            if !model.libraryEntries.isEmpty {
+                Button("Select", systemImage: "checkmark.circle") { withAnimation { picking.mode = .active } }
+                Divider()
+            }
             Picker(selection: $sort) {
                 ForEach(LibrarySort.allCases) { order in
                     Text(order.label).tag(order)

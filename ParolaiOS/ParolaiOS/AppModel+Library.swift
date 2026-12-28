@@ -91,6 +91,7 @@ extension AppModel {
             self.libraryEntries = active
             self.deletedEntries = deleted
             self.labels.libraryChanged(active: active, deleted: deleted)
+            self.deletions.libraryChanged(deleted: deleted)
             self.openings.libraryChanged(active: active)
             self.libraryRevision &+= 1
             self.widgets.libraryLoaded()
@@ -114,12 +115,12 @@ extension AppModel {
 
     static let searchSnippetLimit = 25
 
-    func setPinned(_ pinned: Bool, for id: LibraryEntry.ID) {
+    func setPinned(_ pinned: Bool, for id: LibraryEntry.ID) { setPinned(pinned, for: [id]) }
+
+    func setPinned(_ pinned: Bool, for ids: [LibraryEntry.ID]) {
         Task {
-            do {
-                try await library.setPinned(pinned, for: id)
-            } catch {
-                lastError = FailureText.message(for: error)
+            for id in ids {
+                do { try await library.setPinned(pinned, for: id) } catch { lastError = FailureText.message(for: error) }
             }
             refreshLibrary()
         }
@@ -170,17 +171,31 @@ extension AppModel {
         entry.manifest.audioFilename != nil || entry.wordCount != 0
     }
 
-    func restoreAllDeleted() {
-        let ids = deletedEntries.map(\.id)
+    func restoreAllDeleted() { restoreDeleted(deletedEntries.map(\.id)) }
+
+    @discardableResult
+    private func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         let earlier = restoringAll
-        restoringAll = Task {
+        let task = Task {
             await earlier?.value
             for id in ids {
-                do { try await library.restore(id) } catch { lastError = FailureText.message(for: error) }
+                do {
+                    try await library.restore(id)
+                } catch LibraryStore.LibraryError.notFound(_) {
+                    continue
+                } catch {
+                    lastError = FailureText.message(for: error)
+                }
             }
             refreshLibrary()
         }
+        restoringAll = task
+        return task
     }
+
+    /// Brings back what the last Delete took away, in the line a purge waits for.
+    @discardableResult
+    func undoDeletion() -> Task<Void, Never> { restoreDeleted(deletions.take()) }
 
     /// Deletes for good, leaving out any entry recovered since the list was drawn.
     @discardableResult
@@ -202,14 +217,23 @@ extension AppModel {
         }
     }
 
-    func deleteEntry(_ id: LibraryEntry.ID) {
-        if coordinator.transcribingEntryID == id { coordinator.cancelFileTranscription() }
+    func deleteEntry(_ id: LibraryEntry.ID) { deleteEntries([id]) }
+
+    /// Moves each to Recently Deleted; one that can't be moved doesn't stop the others, and Undo is offered for those that were.
+    @discardableResult
+    func deleteEntries(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         Task {
-            do {
-                try await library.delete(id)
-            } catch {
-                lastError = FailureText.message(for: error)
+            var deleted: [LibraryEntry.ID] = []
+            for id in ids {
+                do {
+                    try await library.delete(id)
+                    deleted.append(id)
+                    if coordinator.transcribingEntryID == id { coordinator.cancelFileTranscription() }
+                } catch {
+                    lastError = FailureText.message(for: error)
+                }
             }
+            deletions.offerUndo(of: deleted)
             refreshLibrary()
         }
     }

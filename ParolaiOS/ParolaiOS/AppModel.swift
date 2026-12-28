@@ -11,6 +11,7 @@ final class AppModel {
     let settings: UserSettings
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
+    let deletions = LibraryDeletions()
     let openings: Openings
     let takeCompression: TakeCompression
     let summaries: SummaryRuns

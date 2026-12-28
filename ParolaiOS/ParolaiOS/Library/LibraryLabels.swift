@@ -64,12 +64,12 @@ final class LibraryLabels {
     }
 
     /// Writes run in the order they were asked for, so of two quick taps the second stands.
-    func setLabels(_ labels: [String], for id: LibraryEntry.ID) {
+    func setLabels(_ labels: [LibraryEntry.ID: [String]]) {
         let earlier = lastWrite
         lastWrite = Task {
             await earlier?.value
             do {
-                try await library.setLabels(labels, for: id)
+                try await library.setLabels(labels)
                 saved?(nil)
             } catch {
                 ParolaLog.error(.library, "the labels were not saved", [.error: .error(error)])

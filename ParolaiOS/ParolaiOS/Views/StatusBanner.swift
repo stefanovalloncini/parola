@@ -218,15 +218,50 @@ struct ReadyBanner: View {
     let dismiss: () -> Void
 
     var body: some View {
+        MessageBanner(symbol: "checkmark.circle.fill", tint: DS.Color.accentInk, text: text, title: "Open", action: open, dismiss: dismiss)
+    }
+}
+
+/// What has just gone to Recently Deleted, with the way back. It leaves on its own, but not before VoiceOver has come to it.
+struct DeletedBanner: View {
+    let offer: LibraryDeletions.Offer
+    let undo: () -> Void
+    let dismiss: () -> Void
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    var body: some View {
+        MessageBanner(symbol: "trash", tint: .secondary, text: text, title: "Undo", action: undo, dismiss: dismiss)
+            .onChange(of: offer.id, initial: true) { _, _ in AccessibilityNotification.Announcement(text).post() }
+            .task(id: offer.id) {
+                guard !voiceOver, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
+                dismiss()
+            }
+    }
+
+    private var text: String {
+        let count = offer.entries.count
+        return count == 1 ? String(localized: "Recording deleted") : String(localized: "\(count) recordings deleted")
+    }
+}
+
+private struct MessageBanner: View {
+    let symbol: String
+    let tint: Color
+    let text: String
+    let title: LocalizedStringKey
+    var action: (() -> Void)?
+    let dismiss: () -> Void
+
+    var body: some View {
         HStack(spacing: DS.Spacing.regular) {
-            Image(systemName: "checkmark.circle.fill")
-                .foregroundStyle(DS.Color.accentInk)
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
                 .accessibilityHidden(true)
             Text(verbatim: text)
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let open { bannerButton("Open", action: open) }
+            if let action { bannerButton(title, action: action) }
             Button(action: dismiss) {
                 Image(systemName: "xmark")
                     .font(.footnote.weight(.semibold))
