@@ -15,7 +15,7 @@ struct PlayerBar: View {
     private var isLoading: Bool { playback.duration <= 0 }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: DS.Spacing.small) {
             LoudnessScrubber(
                 peaks: peaks,
                 duration: playback.duration,
@@ -85,7 +85,7 @@ struct PlayerBar: View {
         Button { playback.skip(by: seconds) } label: {
             Image(systemName: symbol)
                 .font(.title3)
-                .foregroundStyle(.primary)
+                .foregroundStyle(DS.Color.accentInk)
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }

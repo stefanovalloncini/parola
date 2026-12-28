@@ -72,7 +72,7 @@ struct WordsSettings: View {
                 }
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationDestination(isPresented: $isAdding) {
             WordEditor(rule: RuleList.binding(adding: $added, to: $model.wordRules, isBlank: \.isBlank), isNew: true) {
                 model.wordRules.removeAll { $0.id == added.id }
@@ -173,6 +173,7 @@ private struct WordEditor: View {
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var regexError: String?
+    @State private var showsOptions = false
     @FocusState private var focused: Field?
 
     private var shownError: String? { rule.regex && rule.canEnable ? regexError : nil }
@@ -181,14 +182,14 @@ private struct WordEditor: View {
         Form {
             Section {
                 Group {
-                    LabeledContent("Heard") {
-                        TextField("Heard", text: $rule.find, prompt: Text("heard"))
+                    LabeledContent("Instead of") {
+                        TextField("Instead of", text: $rule.find, prompt: Text("the wrong word"))
                             .focused($focused, equals: .heard)
                             .submitLabel(.next)
                             .onSubmit { focused = .written }
                     }
-                    LabeledContent("Written") {
-                        TextField("Written", text: $rule.replace, prompt: Text("written"))
+                    LabeledContent("Write") {
+                        TextField("Write", text: $rule.replace, prompt: Text("the right word"))
                             .focused($focused, equals: .written)
                     }
                 }
@@ -215,36 +216,42 @@ private struct WordEditor: View {
                 }
             }
             Section {
-                Toggle("Case-sensitive", isOn: $rule.caseSensitive)
-                Toggle("Whole words", isOn: Binding(get: { rule.wholeWord }, set: { rule.setWholeWord($0) }))
-                Toggle("Regex", isOn: Binding(get: { rule.regex }, set: { rule.setRegex($0) }))
-            }
-            Section {
-                if rule.hitCount > 0 {
-                    LabeledContent("Used") { Text(rule.hitCount, format: .number) }
-                }
-                Text(lastUsed)
-                    .foregroundStyle(.secondary)
-                if rule.source == .learned {
-                    Text("Learned").foregroundStyle(.secondary)
+                DisclosureGroup("More Options", isExpanded: $showsOptions) {
+                    Toggle("Case-sensitive", isOn: $rule.caseSensitive)
+                    Toggle("Whole words", isOn: Binding(get: { rule.wholeWord }, set: { rule.setWholeWord($0) }))
+                    Toggle("Regex", isOn: Binding(get: { rule.regex }, set: { rule.setRegex($0) }))
                 }
             }
-            Section {
-                Button("Remove Word", role: .destructive) {
-                    onDelete()
-                    dismiss()
+            if rule.hitCount > 0 || rule.source == .learned {
+                Section {
+                    if rule.hitCount > 0 {
+                        LabeledContent("Used") { Text(rule.hitCount, format: .number) }
+                        if let lastUsed { Text(lastUsed).foregroundStyle(.secondary) }
+                    }
+                    if rule.source == .learned {
+                        Text("Learned").foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if !isNew {
+                Section {
+                    Button("Remove Word", role: .destructive) {
+                        onDelete()
+                        dismiss()
+                    }
                 }
             }
         }
-        .tint(DS.Color.accentFill)
-        .navigationTitle("Words")
+        .onAppear { showsOptions = rule.caseSensitive || rule.regex || !rule.wholeWord }
+        .formColors()
+        .navigationTitle(isNew ? "New Word" : "Word")
         .navigationBarTitleDisplayMode(.inline)
         .task { if isNew { focused = .heard } }
         .modifier(RegexCheck(rule: rule, error: $regexError))
     }
 
-    private var lastUsed: String {
-        guard let lastHit = rule.lastHit else { return String(localized: "Not used yet") }
+    private var lastUsed: String? {
+        guard let lastHit = rule.lastHit else { return nil }
         return String(localized: "Last used \(lastHit.formatted(date: .abbreviated, time: .shortened))")
     }
 }

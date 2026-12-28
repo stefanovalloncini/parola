@@ -58,7 +58,8 @@ struct TurnHeader: View {
             Button {
                 isAssigning = true
             } label: {
-                HStack(spacing: DS.Spacing.hair) {
+                // On the name's baseline: centred, the small chevron's own would lift the time beside it.
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.hair) {
                     text
                     Image(systemName: "chevron.down")
                         .font(.system(size: 8, weight: .semibold))

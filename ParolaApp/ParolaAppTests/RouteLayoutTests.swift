@@ -18,6 +18,14 @@ struct RouteLayoutTests {
         try body(suite)
     }
 
+    private func withIsolatedDefaults(_ body: (UserDefaults) async throws -> Void) async rethrows {
+        let previous = DefaultsStore.current
+        let suite = temporaryDefaults("test-route-layout-")
+        DefaultsStore.current = suite
+        defer { DefaultsStore.current = previous }
+        try await body(suite)
+    }
+
     /// Laid out as the first scan left it, which found nothing: these pages are an empty library's, not one still loading.
     private func makeModel(_ defaults: UserDefaults, jobs: Int) -> AppModel {
         let model = AppModel(
@@ -266,10 +274,16 @@ struct RouteLayoutTests {
         return host.fittingSize.height
     }
 
-    @Test("a failure's banner sits on the Library page inside the smallest window")
-    func failureBannerFitsTheLibraryPage() {
-        withIsolatedDefaults { defaults in
+    @Test("a failure's banner sits on the Library page inside the smallest window, beside a model on its way too", arguments: [false, true])
+    func failureBannerFitsTheLibraryPage(downloads: Bool) async {
+        await withIsolatedDefaults { defaults in
             let model = makeModel(defaults, jobs: 0)
+            if downloads {
+                let id = "openai_whisper-large-v3_turbo"
+                model.modelDownload.start(id, replacing: nil) { _ in try await Task.sleep(for: .seconds(60)) } ended: { _ in }
+                _ = await waitUntil { model.modelDownload.lane.current != nil }
+            }
+            defer { model.modelDownload.lane.downloads.forEach { model.modelDownload.lane.cancel($0.id) } }
             let calm = settledLibraryPageHeight(model)
             model.phase = .failed(message: "The file couldn't be decoded.")
             let failed = settledLibraryPageHeight(model)

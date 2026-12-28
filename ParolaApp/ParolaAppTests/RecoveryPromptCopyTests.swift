@@ -23,7 +23,7 @@ struct RecoveryPromptCopyTests {
         #expect(take.isTake)
         #expect(RecoveryPromptCopy.accept(take) == "Transcribe")
         #expect(RecoveryPromptCopy.decline(take) == "Save Without Transcript")
-        #expect(RecoveryPromptCopy.message(take) == "Parola quit while transcribing Standup.")
+        #expect(RecoveryPromptCopy.message(take) == "The recording is saved. Parola quit before its text was done.")
     }
 
     @Test("a file the user opened keeps Transcribe and Not Now: nothing of it is lost")

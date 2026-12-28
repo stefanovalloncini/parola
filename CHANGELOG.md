@@ -5,10 +5,24 @@
 - Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
 - Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.
+- While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
+- The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
+- If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
+- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet.
+- Buttons have one shape in every window, and plain facts such as a length or a folder no longer look like buttons.
+- Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
-- Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. Settings has Show the words while you record, and says what it costs.
+- Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. If you want to see the words while you record, choose that in Settings, which says what it costs.
+- Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
+- The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
+- An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
+- In dark mode, links, menus and the skip buttons are easier to read.
+- The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.
+- A recording without a name is listed as Voice recording until it has words, not by a date that stands beside it anyway.
+- Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
+- An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
 
 ## 1.2.0 — 2026-12-28

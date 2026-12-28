@@ -22,37 +22,37 @@ struct CellularDownloadGateTests {
     @Test("Wi-Fi downloads without asking")
     func unmeteredPathSkipsThePrompt() async {
         let gate = CellularDownloadGate(path: FakePath(expensive: false), isInstalled: { _ in false })
-        #expect(await gate.allowsDownload(of: model))
+        #expect(await gate.allowsDownload(of: model, for: .model))
         #expect(gate.pending == nil)
     }
 
     @Test("an installed model never asks")
     func installedModelSkipsThePrompt() async {
         let gate = CellularDownloadGate(path: FakePath(expensive: true), isInstalled: { _ in true })
-        #expect(await gate.allowsDownload(of: model))
+        #expect(await gate.allowsDownload(of: model, for: .model))
         #expect(gate.pending == nil)
     }
 
     @Test("an expensive path waits for the answer")
     func expensivePathAsks() async {
         let gate = CellularDownloadGate(path: FakePath(expensive: true), isInstalled: { _ in false })
-        let declined = Task { await gate.allowsDownload(of: model) }
+        let declined = Task { await gate.allowsDownload(of: model, for: .model) }
         while gate.pending == nil { await Task.yield() }
         #expect(gate.pending?.modelName == model)
-        gate.answer(false)
+        gate.reply(.no)
         #expect(await declined.value == false)
         #expect(gate.pending == nil)
 
-        let accepted = Task { await gate.allowsDownload(of: model) }
+        let accepted = Task { await gate.allowsDownload(of: model, for: .model) }
         while gate.pending == nil { await Task.yield() }
-        gate.answer(true)
+        gate.reply(.now)
         #expect(await accepted.value)
     }
 
     @Test("a cancelled wait answers no and clears the prompt")
     func cancelledWaitClearsThePrompt() async {
         let gate = CellularDownloadGate(path: FakePath(expensive: true), isInstalled: { _ in false })
-        let waiting = Task { await gate.allowsDownload(of: model) }
+        let waiting = Task { await gate.allowsDownload(of: model, for: .model) }
         while gate.pending == nil { await Task.yield() }
         waiting.cancel()
         #expect(await waiting.value == false)
@@ -62,16 +62,16 @@ struct CellularDownloadGateTests {
     @Test("after Download, the same model doesn't ask again, and another model still does")
     func agreedModelDoesNotAskTwice() async {
         let gate = CellularDownloadGate(path: FakePath(expensive: true), isInstalled: { _ in false })
-        let first = Task { await gate.allowsDownload(of: model) }
+        let first = Task { await gate.allowsDownload(of: model, for: .model) }
         while gate.pending == nil { await Task.yield() }
-        gate.answer(true)
+        gate.reply(.now)
         #expect(await first.value)
-        #expect(await gate.allowsDownload(of: model))
+        #expect(await gate.allowsDownload(of: model, for: .model))
         #expect(gate.pending == nil)
-        let other = Task { await gate.allowsDownload(of: "openai_whisper-base") }
+        let other = Task { await gate.allowsDownload(of: "openai_whisper-base", for: .model) }
         while gate.pending == nil { await Task.yield() }
         #expect(gate.pending?.modelName == "openai_whisper-base")
-        gate.answer(false)
+        gate.reply(.no)
         #expect(await other.value == false)
     }
 
@@ -88,7 +88,7 @@ struct CellularDownloadGateTests {
         }
         while gate.pending == nil { await Task.yield() }
         #expect(recorder.advanced == false)
-        gate.answer(true)
+        gate.reply(.now)
         await confirming.value
         #expect(recorder.advanced)
         try await pollUntil { recorder.downloads == [model] }
@@ -108,12 +108,42 @@ struct CellularDownloadGateTests {
         }
         while gate.pending == nil { await Task.yield() }
         #expect(recorder.advanced == false)
-        gate.answer(false)
+        gate.reply(.no)
         await confirming.value
         #expect(recorder.advanced)
         #expect(recorder.declined)
         await Task.yield()
         #expect(recorder.downloads.isEmpty)
+    }
+
+    @Test("Wait for Wi-Fi puts the model in line, keeps whoever needs it from starting, and isn't asked again")
+    func waitsForWiFi() async {
+        let gate = CellularDownloadGate(path: FakePath(expensive: true), isInstalled: { _ in false })
+        var line: [String] = []
+        gate.fetchOnWiFi = { line.append($0) }
+        gate.isInLine = { line.contains($0) }
+        let asking = Task { await gate.allowsDownload(of: model, for: .savedRecording) }
+        while gate.pending == nil { await Task.yield() }
+        #expect(gate.pending?.purpose == .savedRecording)
+        gate.reply(.onWiFi)
+        #expect(await asking.value == false)
+        #expect(line == [model])
+        #expect(!gate.hasAgreed(to: model), "a yes to Wi-Fi is no yes to mobile data")
+
+        #expect(await gate.allowsDownload(of: model, for: .savedRecording) == false)
+        #expect(gate.pending == nil && line == [model])
+    }
+
+    @Test("a failure's first sentence is its title, unless it is long", arguments: [
+        ("Couldn't transcribe Interview. It's in your library: open it and tap Transcribe.", "Couldn't transcribe Interview", "It's in your library: open it and tap Transcribe."),
+        ("The disk is full.", "The disk is full", nil),
+        ("Is the model gone? Download it again.", "Is the model gone?", "Download it again."),
+    ] as [(String, String, String?)])
+    func failureWords(message: String, title: String, advice: String?) {
+        #expect(FailureWords(message).title == title)
+        #expect(FailureWords(message).advice == advice)
+        let long = String(repeating: "very ", count: 30) + "long."
+        #expect(FailureWords(long).advice == long)
     }
 
     @Test("on Wi-Fi the model page moves on and downloads without asking")

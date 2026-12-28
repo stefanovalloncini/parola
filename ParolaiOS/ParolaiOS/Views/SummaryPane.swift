@@ -26,7 +26,7 @@ struct SummaryPane<Header: View>: View {
                     VStack(alignment: .leading, spacing: DS.Spacing.large) { content }
                         .id(Self.below)
                 }
-                .padding(.horizontal, DS.Layout.screenMargin + DS.Spacing.small)
+                .padding(.horizontal, DS.Layout.screenMargin)
                 .padding(.bottom, DS.Spacing.large)
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)

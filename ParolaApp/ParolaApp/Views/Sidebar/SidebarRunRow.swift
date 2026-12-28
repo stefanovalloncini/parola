@@ -49,7 +49,7 @@ struct SidebarRunRow: View {
 }
 
 /// How far a run is, as a ring; a quarter of it stands still while there is nothing to count.
-private struct RunRing: View {
+struct RunRing: View {
     let fraction: Double?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 

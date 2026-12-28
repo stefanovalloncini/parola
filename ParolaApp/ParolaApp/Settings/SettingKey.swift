@@ -331,7 +331,7 @@ extension SettingKey {
         case .showTitlesInWidgets: .bool(true, .pane(.general))
 
         case .appTheme: .string("system", .pane(.customization)) { $0.settings.appTheme = try $1.settingString(oneOf: ["system", "light", "dark"]) }
-        case .monospacedTimestamps: .bool(true, .pane(.customization)) { $0.settings.monospacedTimestamps = try $1.settingBool() }
+        case .monospacedTimestamps: .bool(false, .pane(.customization)) { $0.settings.monospacedTimestamps = try $1.settingBool() }
         case .serifTranscript: .bool(false, .pane(.customization)) { $0.settings.serifTranscript = try $1.settingBool() }
         case .showTranscriptTimestamps: .bool(true, .pane(.customization)) { $0.settings.showTranscriptTimestamps = try $1.settingBool() }
         case .showTimestampMilliseconds: .bool(false, .pane(.customization)) { $0.settings.showTimestampMilliseconds = try $1.settingBool() }

@@ -1,6 +1,62 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ can't write while you record, so %@ does.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kann während der Aufnahme nicht schreiben, deshalb übernimmt %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no puede escribir mientras grabas, así que lo hace %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ne peut pas écrire pendant l'enregistrement, c'est donc %2$@ qui le fait."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ non può scrivere mentre registri, quindi lo fa %2$@."
+          }
+        }
+      }
+    },
+    "%@ is %@. Downloaded once, it works without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ist %2$@ groß. Einmal geladen, arbeitet es ohne Verbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ocupa %2$@. Una vez descargado, funciona sin conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ pèse %2$@. Une fois téléchargé, il fonctionne sans connexion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ è di %2$@. Scaricato una volta, funziona senza connessione."
+          }
+        }
+      }
+    },
     "%@ isn't installed on this Mac.": {
       "extractionState": "manual",
       "localizations": {
@@ -26,6 +82,987 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ non è installato su questo Mac."
+          }
+        }
+      }
+    },
+    "%lld recordings were changed on two devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Aufnahmen wurden auf zwei Geräten geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld grabaciones se cambiaron en dos dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld enregistrements ont été modifiés sur deux appareils."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld registrazioni sono state modificate su due dispositivi."
+          }
+        }
+      }
+    },
+    "A label groups recordings that belong together. The library’s menu can then show only those.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Etikett fasst Aufnahmen zusammen, die zusammengehören. Das Menü der Mediathek kann dann nur diese zeigen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una etiqueta agrupa grabaciones que van juntas. El menú de la biblioteca puede mostrar luego solo esas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une étiquette regroupe des enregistrements qui vont ensemble. Le menu de la bibliothèque peut ensuite n'afficher que ceux-là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'etichetta raggruppa le registrazioni che vanno insieme. Il menu della libreria può poi mostrare solo quelle."
+          }
+        }
+      }
+    },
+    "A line that says exactly one of these is left out of new transcripts. The suggested ones are what speech models make up over silence or music.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Zeile, die genau so lautet, kommt nicht in neue Transkripte. Die vorgeschlagenen sind Sätze, die Sprachmodelle bei Stille oder Musik erfinden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea que dice exactamente una de estas frases no entra en las transcripciones nuevas. Las sugeridas son las que los modelos de voz se inventan con silencio o música."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une ligne qui dit exactement une de ces phrases n'entre pas dans les nouvelles transcriptions. Les phrases suggérées sont celles que les modèles inventent sur du silence ou de la musique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una riga che dice esattamente una di queste frasi non entra nelle nuove trascrizioni. Quelle suggerite sono frasi che i modelli vocali inventano su silenzio o musica."
+          }
+        }
+      }
+    },
+    "A recording was changed on two devices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Aufnahme wurde auf zwei Geräten geändert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una grabación se cambió en dos dispositivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un enregistrement a été modifié sur deux appareils."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una registrazione è stata modificata su due dispositivi."
+          }
+        }
+      }
+    },
+    "After I stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Stoppen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando paro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après l'arrêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo che mi fermo"
+          }
+        }
+      }
+    },
+    "An hour takes about 20 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Stunde braucht etwa 20 MB deines iCloud-Speichers. Dieses Gerät lädt das Audio einer Aufnahme, wenn du es möchtest. Videos bleiben, wo sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una hora ocupa unos 20 MB de tu almacenamiento de iCloud. Este dispositivo descarga el audio de una grabación cuando se lo pides. Los vídeos se quedan donde están."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une heure prend environ 20 Mo de votre stockage iCloud. Cet appareil télécharge l’audio d’un enregistrement quand vous le demandez. Les vidéos restent où elles sont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un'ora occupa circa 20 MB del tuo spazio iCloud. Questo dispositivo scarica l'audio di una registrazione quando lo chiedi. I video restano dove sono."
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        }
+      }
+    },
+    "Apple Intelligence gives each transcript a short title and a one-line summary, on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence gibt jedem Transkript einen kurzen Titel und eine einzeilige Zusammenfassung, auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence da a cada transcripción un título corto y un resumen de una línea, en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence donne à chaque transcription un titre court et un résumé d'une ligne, sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence dà a ogni trascrizione un titolo breve e un riassunto di una riga, su questo dispositivo."
+          }
+        }
+      }
+    },
+    "Audio or a video, from Files or another app.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio oder Video, aus Dateien oder einer anderen App."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio o vídeo, de Archivos o de otra app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio ou vidéo, depuis Fichiers ou une autre app."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio o video, da File o da un'altra app."
+          }
+        }
+      }
+    },
+    "Audio too": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch Audio"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También el audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’audio aussi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anche l'audio"
+          }
+        }
+      }
+    },
+    "Changed %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geändert: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiada: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifié : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modificata: %@"
+          }
+        }
+      }
+    },
+    "Changed on two devices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf zwei Geräten geändert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiadas en dos dispositivos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifiés sur deux appareils"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modificate su due dispositivi"
+          }
+        }
+      }
+    },
+    "Choose": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswählen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli"
+          }
+        }
+      }
+    },
+    "Couldn’t stop syncing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisieren konnte nicht beendet werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido dejar de sincronizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’arrêter la synchronisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile interrompere la sincronizzazione"
+          }
+        }
+      }
+    },
+    "Download": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica"
+          }
+        }
+      }
+    },
+    "Download %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ laden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descargar %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@ ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaricare %@?"
+          }
+        }
+      }
+    },
+    "Download Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica ora"
+          }
+        }
+      }
+    },
+    "Everything stays on this device. If you delete the copy in iCloud, your other devices stop syncing too and keep what they have.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät bleibt alles. Wenn du die Kopie in iCloud löschst, synchronisieren auch deine anderen Geräte nicht mehr und behalten, was sie haben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo se queda en este dispositivo. Si eliminas la copia de iCloud, tus otros dispositivos también dejan de sincronizar y conservan lo que tienen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout reste sur cet appareil. Si vous supprimez la copie dans iCloud, vos autres appareils arrêtent aussi de se synchroniser et gardent ce qu’ils ont."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su questo dispositivo resta tutto. Se elimini la copia in iCloud, anche gli altri dispositivi smettono di sincronizzarsi e tengono quello che hanno."
+          }
+        }
+      }
+    },
+    "Files to Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu schreibende Dateien"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos que se escriben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers à écrire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File da scrivere"
+          }
+        }
+      }
+    },
+    "Import a File": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei importieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importar un archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importer un fichier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importa un file"
+          }
+        }
+      }
+    },
+    "Instead of": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugar de"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au lieu de"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al posto di"
+          }
+        }
+      }
+    },
+    "Keep This Version": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Version behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservar esta versión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder cette version"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni questa versione"
+          }
+        }
+      }
+    },
+    "Live Captions need a model, and none is on this device yet. Start them again when it is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Untertitel brauchen ein Modell, und auf diesem Gerät ist noch keins. Starte sie erneut, wenn es da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los subtítulos en directo necesitan un modelo y en este dispositivo aún no hay ninguno. Vuelve a iniciarlos cuando esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sous-titres en direct ont besoin d'un modèle, et il n'y en a pas encore sur cet appareil. Relancez-les quand il sera là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ai sottotitoli in tempo reale serve un modello e su questo dispositivo non ce n'è ancora uno. Avviali di nuovo quando è arrivato."
+          }
+        }
+      }
+    },
+    "Live Captions start when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Live-Untertitel starten, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los subtítulos en directo empiezan cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sous-titres en direct commencent quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I sottotitoli in tempo reale partono quando il modello è qui."
+          }
+        }
+      }
+    },
+    "Mark each word in playback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Wort beim Abspielen markieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar cada palabra al reproducir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre chaque mot à l'écoute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidenzia ogni parola nell'ascolto"
+          }
+        }
+      }
+    },
+    "Marked at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiert bei %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcado en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repère à %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnato a %@"
+          }
+        }
+      }
+    },
+    "More Options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Optionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más opciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus d'options"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altre opzioni"
+          }
+        }
+      }
+    },
+    "New Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Regel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova regola"
+          }
+        }
+      }
+    },
+    "New Word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova parola"
+          }
+        }
+      }
+    },
+    "Note at %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz bei %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota en %1$@: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note à %1$@ : %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota a %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo"
+          }
+        }
+      }
+    },
+    "One question to all your recordings, with a link to each line.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Frage an alle Aufnahmen, mit einem Link zu jeder Zeile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una pregunta a todas tus grabaciones, con un enlace a cada línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une question à tous vos enregistrements, avec un lien vers chaque ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una domanda a tutte le tue registrazioni, con un link a ogni riga."
+          }
+        }
+      }
+    },
+    "Only for These File Types": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für diese Dateitypen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para estos tipos de archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement pour ces types de fichier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo per questi tipi di file"
+          }
+        }
+      }
+    },
+    "Only when I ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf Wunsch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cuando lo pido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement à ma demande"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo quando lo chiedo"
+          }
+        }
+      }
+    },
+    "Other device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autre appareil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altro dispositivo"
           }
         }
       }
@@ -175,6 +1212,202 @@
         }
       }
     },
+    "Parola needs a model to write the text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola braucht ein Modell, um den Text zu schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola necesita un modelo para escribir el texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola a besoin d'un modèle pour écrire le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Parola serve un modello per scrivere il testo"
+          }
+        }
+      }
+    },
+    "Parola only records, then writes the text. This is the safest way for the recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola nimmt erst nur auf und schreibt dann den Text. Für die Aufnahme ist das am sichersten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola primero solo graba y luego escribe el texto. Es la forma más segura para la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola enregistre d'abord, puis écrit le texte. C'est le plus sûr pour l'enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola prima registra e basta, poi scrive il testo. Per la registrazione è il modo più sicuro."
+          }
+        }
+      }
+    },
+    "Parola saves the audio. Open a recording and tap Transcribe when you want its text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola sichert das Audio. Öffne eine Aufnahme und tippe auf „Transkribieren“, wenn du den Text möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola guarda el audio. Abre una grabación y toca Transcribir cuando quieras su texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola garde l'audio. Ouvrez un enregistrement et touchez Transcrire quand vous voulez son texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola salva l'audio. Apri una registrazione e tocca Trascrivi quando vuoi il testo."
+          }
+        }
+      }
+    },
+    "Parola writes it as soon as it can. You can leave this page.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schreibt ihn, sobald es geht. Du kannst diese Seite verlassen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lo escribe en cuanto puede. Puedes salir de esta página."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola l'écrit dès que possible. Vous pouvez quitter cette page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lo scrive appena può. Puoi lasciare questa pagina."
+          }
+        }
+      }
+    },
+    "Read again as a whole, a recording has fewer mistakes. A long one takes a few minutes, and Low Power Mode leaves it out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal am Stück gelesen, hat eine Aufnahme weniger Fehler. Bei einer langen dauert das ein paar Minuten, und im Stromsparmodus entfällt es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leída otra vez entera, una grabación tiene menos errores. Si es larga tarda unos minutos, y en el modo de bajo consumo no se hace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relu en entier, un enregistrement contient moins d'erreurs. S'il est long, cela prend quelques minutes, et le mode économie d'énergie ne le fait pas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riletta per intero, una registrazione ha meno errori. Se è lunga ci vuole qualche minuto, e in Risparmio energetico non succede."
+          }
+        }
+      }
+    },
+    "Read again as a whole, a recording has fewer mistakes. With this model that is quick.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal am Stück gelesen, hat eine Aufnahme weniger Fehler. Mit diesem Modell geht das schnell."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leída otra vez entera, una grabación tiene menos errores. Con este modelo es rápido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relu en entier, un enregistrement contient moins d'erreurs. Avec ce modèle, c'est rapide."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riletta per intero, una registrazione ha meno errori. Con questo modello ci vuole poco."
+          }
+        }
+      }
+    },
+    "Read it again after Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Stoppen noch einmal lesen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerla otra vez al parar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relire après l'arrêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rileggila dopo lo stop"
+          }
+        }
+      }
+    },
     "Recording without words, because the model isn’t downloaded. You can transcribe it later.": {
       "extractionState": "manual",
       "localizations": {
@@ -204,6 +1437,370 @@
         }
       }
     },
+    "Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regola"
+          }
+        }
+      }
+    },
+    "Send Them Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviarlas de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les envoyer à nouveau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviale di nuovo"
+          }
+        }
+      }
+    },
+    "Sign in to iCloud in the Settings app, and syncing goes on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich in der App „Einstellungen“ bei iCloud an, dann geht das Synchronisieren weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión en iCloud en la app Ajustes y la sincronización continúa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connectez-vous à iCloud dans l’app Réglages et la synchronisation reprend."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi a iCloud nell'app Impostazioni e la sincronizzazione riprende."
+          }
+        }
+      }
+    },
+    "Speakers, summary or chat differ.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher, Zusammenfassung oder Chat sind verschieden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambian los hablantes, el resumen o el chat."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les intervenants, le résumé ou le chat diffèrent."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiano le persone, il riassunto o la chat."
+          }
+        }
+      }
+    },
+    "Stop and Delete from iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden und aus iCloud löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener y eliminar de iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter et supprimer d’iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi ed elimina da iCloud"
+          }
+        }
+      }
+    },
+    "Stop Syncing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr synchronisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dejar de sincronizar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la synchronisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi sincronizzazione"
+          }
+        }
+      }
+    },
+    "Stop syncing on this device?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisieren auf diesem Gerät beenden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Dejar de sincronizar en este dispositivo?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter la synchronisation sur cet appareil ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompere la sincronizzazione su questo dispositivo?"
+          }
+        }
+      }
+    },
+    "Sync with iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit iCloud synchronisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar con iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniser avec iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizza con iCloud"
+          }
+        }
+      }
+    },
+    "Sync with This Account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit diesem Account synchronisieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizar con esta cuenta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchroniser avec ce compte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizza con questo account"
+          }
+        }
+      }
+    },
+    "Syncing…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird synchronisiert …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizando…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sincronizzazione…"
+          }
+        }
+      }
+    },
+    "Tap a name to change it. If one person is listed twice, the arrows make them one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Namen, um ihn zu ändern. Steht eine Person zweimal da, machen die Pfeile eine daraus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un nombre para cambiarlo. Si una persona aparece dos veces, las flechas las unen en una."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez un nom pour le modifier. Si une personne figure deux fois, les flèches n'en font qu'une."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocca un nome per cambiarlo. Se una persona compare due volte, le frecce la riuniscono in una."
+          }
+        }
+      }
+    },
+    "The audio is in iCloud": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Audio ist in iCloud"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El audio está en iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’audio est dans iCloud"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio è in iCloud"
+          }
+        }
+      }
+    },
+    "The other version goes to Recently Deleted.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die andere Version kommt zu „Zuletzt gelöscht“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La otra versión pasa a Eliminado recientemente."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’autre version va dans Suppressions récentes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'altra versione va in Eliminati di recente."
+          }
+        }
+      }
+    },
     "The recording ended while it was paused. What was recorded is in your library.": {
       "extractionState": "manual",
       "localizations": {
@@ -229,6 +1826,258 @@
           "stringUnit": {
             "state": "translated",
             "value": "La registrazione è terminata mentre era in pausa. Quello che è stato registrato è nella tua libreria."
+          }
+        }
+      }
+    },
+    "The recording goes on. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme läuft weiter. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación sigue. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement continue. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione continua. Il testo arriva quando il modello è qui."
+          }
+        }
+      }
+    },
+    "The recordings in iCloud were deleted. The ones on this device are all still here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahmen in iCloud wurden gelöscht. Die auf diesem Gerät sind alle noch da."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las grabaciones de iCloud se han eliminado. Las de este dispositivo siguen todas aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les enregistrements dans iCloud ont été supprimés. Ceux de cet appareil sont tous encore là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le registrazioni in iCloud sono state eliminate. Quelle su questo dispositivo ci sono ancora tutte."
+          }
+        }
+      }
+    },
+    "the right word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das richtige Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la palabra correcta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le bon mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la parola giusta"
+          }
+        }
+      }
+    },
+    "The sound is saved as it comes in, the text follows when you stop.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton wird laufend gesichert, der Text folgt nach dem Stoppen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido se guarda sobre la marcha, el texto llega cuando paras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son est enregistré au fur et à mesure, le texte suit après l'arrêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'audio si salva man mano, il testo arriva quando ti fermi."
+          }
+        }
+      }
+    },
+    "the wrong word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das falsche Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la palabra equivocada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le mot erroné"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la parola sbagliata"
+          }
+        }
+      }
+    },
+    "This device uses another iCloud account now. Nothing is sent until you say so.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Gerät verwendet jetzt einen anderen iCloud-Account. Es wird nichts gesendet, bis du es sagst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este dispositivo usa ahora otra cuenta de iCloud. No se envía nada hasta que lo digas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet appareil utilise maintenant un autre compte iCloud. Rien n’est envoyé sans votre accord."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo dispositivo ora usa un altro account iCloud. Non viene inviato nulla finché non lo dici tu."
+          }
+        }
+      }
+    },
+    "This iPad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPad"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet iPad"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo iPad"
+          }
+        }
+      }
+    },
+    "This iPhone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet iPhone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo iPhone"
+          }
+        }
+      }
+    },
+    "This recording was changed on two devices before they could sync. Which version do you want to keep?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme wurde auf zwei Geräten geändert, bevor sie synchronisieren konnten. Welche Version möchtest du behalten?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación se cambió en dos dispositivos antes de que pudieran sincronizarse. ¿Qué versión quieres conservar?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement a été modifié sur deux appareils avant leur synchronisation. Quelle version voulez-vous garder ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione è stata modificata su due dispositivi prima che potessero sincronizzarsi. Quale versione vuoi tenere?"
           }
         }
       }
@@ -703,41 +2552,6 @@
         }
       }
     },
-    "Also write": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auch schreiben"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also write"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribir también"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrire aussi"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi anche"
-          }
-        }
-      }
-    },
     "Apple Intelligence is still preparing its model. Try again in a little while.": {
       "extractionState": "manual",
       "localizations": {
@@ -885,6 +2699,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esportazione automatica"
+          }
+        }
+      }
+    },
+    "Titles and summaries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel und Zusammenfassungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Títulos y resúmenes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres et résumés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titoli e riassunti"
           }
         }
       }
@@ -1117,6 +2959,202 @@
           "stringUnit": {
             "state": "translated",
             "value": "TSV"
+          }
+        }
+      }
+    },
+    "Up to date": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem neuesten Stand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al día"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À jour"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiornato"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versione %@"
+          }
+        }
+      }
+    },
+    "Wait for Wi-Fi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf WLAN warten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperar a la Wi-Fi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendre le Wi-Fi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetta il Wi-Fi"
+          }
+        }
+      }
+    },
+    "Waiting for its text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando su texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente du texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa del testo"
+          }
+        }
+      }
+    },
+    "When to Write the Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann der Text geschrieben wird"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo escribir el texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand écrire le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando scrivere il testo"
+          }
+        }
+      }
+    },
+    "While I record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras grabo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant que j'enregistre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre registro"
+          }
+        }
+      }
+    },
+    "Word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola"
           }
         }
       }
@@ -3683,41 +5721,6 @@
         }
       }
     },
-    "When source is": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Quelle"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When source is"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando el origen es"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand la source est"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando la sorgente è"
-          }
-        }
-      }
-    },
     "Whole words": {
       "extractionState": "manual",
       "localizations": {
@@ -3749,6 +5752,202 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parole intere"
+          }
+        }
+      }
+    },
+    "Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi"
+          }
+        }
+      }
+    },
+    "You see the words as they are spoken. The model needs battery and memory meanwhile, and if iOS closes Parola for it, the recording ends there. You keep what was recorded until then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst die Wörter, während sie gesprochen werden. Das Modell braucht dabei Akku und Speicher, und wenn iOS Parola deshalb beendet, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, behältst du."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ves las palabras mientras se dicen. Entretanto el modelo gasta batería y memoria y, si iOS cierra Parola por eso, la grabación termina ahí. Conservas lo grabado hasta entonces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous voyez les mots au moment où ils sont dits. Le modèle consomme alors batterie et mémoire, et si iOS ferme Parola pour cette raison, l'enregistrement s'arrête là. Vous gardez ce qui a été enregistré jusque-là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi le parole mentre vengono dette. Intanto il modello consuma batteria e memoria e, se iOS chiude Parola per questo, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
+    "Your file is kept. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Datei bleibt erhalten. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu archivo se conserva. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre fichier est gardé. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file resta qui. Il testo arriva quando il modello è qui."
+          }
+        }
+      }
+    },
+    "Your iCloud storage is full.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein iCloud-Speicher ist voll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu almacenamiento de iCloud está lleno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre stockage iCloud est plein."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il tuo spazio iCloud è pieno."
+          }
+        }
+      }
+    },
+    "Your Mac, iPhone and iPad then have the same recordings: text, titles, notes and labels. They go through your own iCloud, not through us.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac, iPhone und iPad haben dann dieselben Aufnahmen: Text, Titel, Notizen und Etiketten. Sie laufen über deine eigene iCloud, nicht über uns."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac, iPhone y iPad tienen entonces las mismas grabaciones: texto, títulos, notas y etiquetas. Pasan por tu propio iCloud, no por nosotros."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre Mac, votre iPhone et votre iPad ont alors les mêmes enregistrements : texte, titres, notes et étiquettes. Ils passent par votre propre iCloud, pas par nous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac, iPhone e iPad hanno così le stesse registrazioni: testo, titoli, note ed etichette. Passano dal tuo iCloud, non da noi."
+          }
+        }
+      }
+    },
+    "Your recording is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Aufnahme ist fertig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu grabación está lista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre enregistrement est prêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è pronta"
+          }
+        }
+      }
+    },
+    "Your recording is saved. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Aufnahme ist gesichert. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu grabación está guardada. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre enregistrement est gardé. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è salvata. Il testo arriva quando il modello è qui."
           }
         }
       }
@@ -5322,76 +7521,6 @@
         }
       }
     },
-    "root.picktranscript": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transkript auswählen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick a transcript"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige una transcripción"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez une transcription"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli una trascrizione"
-          }
-        }
-      }
-    },
-    "root.picktranscript.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einen Eintrag in der Seitenleiste auswählen oder zum Aufnehmen auf das Mikrofon tippen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choose an entry from the sidebar, or tap the microphone to record."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige un elemento de la barra lateral o toca el micrófono para grabar."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez un élément dans la barre latérale ou touchez le microphone pour enregistrer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli una voce dalla barra laterale o tocca il microfono per registrare."
-          }
-        }
-      }
-    },
     "settings.language": {
       "extractionState": "manual",
       "localizations": {
@@ -5458,41 +7587,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modello"
-          }
-        }
-      }
-    },
-    "settings.modelsOnDevice": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelle auf dem Gerät"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Models on device"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelos en el dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modèles sur l'appareil"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelli sul dispositivo"
           }
         }
       }
@@ -5703,76 +7797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vocabolario personalizzato"
-          }
-        }
-      }
-    },
-    "settings.wordTimestamps": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitstempel pro Wort"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Word timestamps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcas de tiempo por palabra"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horodatage par mot"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timestamp delle parole"
-          }
-        }
-      }
-    },
-    "settings.wordTimestamps.footer": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird für die Hervorhebung beim Abspielen benötigt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the playback highlight."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesario para resaltar las palabras durante la reproducción."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nécessaire pour surligner les mots pendant la lecture."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serve per evidenziare le parole durante la riproduzione."
           }
         }
       }
@@ -6335,35 +8359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
-          }
-        }
-      }
-    },
-    "%lld of %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld von %2$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld de %2$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld di %lld"
           }
         }
       }
@@ -13270,35 +15265,6 @@
         }
       }
     },
-    "On-device speech to text": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprache zu Text auf dem Gerät"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voz a texto en el dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parole en texte sur l'appareil"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da voce a testo sul dispositivo"
-          }
-        }
-      }
-    },
     "Parola didn’t find any speech in this audio.": {
       "extractionState": "manual",
       "localizations": {
@@ -13527,35 +15493,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca trascrizioni"
-          }
-        }
-      }
-    },
-    "Segments whose text exactly matches a phrase, ignoring case and punctuation around it, are removed from the transcript before it’s saved. Suggested phrases are ones speech models sometimes invent over silence or music.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segmente, deren Text genau einer Phrase entspricht, werden vor dem Sichern aus dem Transkript entfernt, ohne Rücksicht auf Groß- und Kleinschreibung und umgebende Satzzeichen. Die vorgeschlagenen Phrasen sind solche, die Sprachmodelle manchmal bei Stille oder Musik erfinden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los segmentos cuyo texto coincide exactamente con una frase de la lista, sin tener en cuenta mayúsculas ni la puntuación que lo rodea, se eliminan de la transcripción antes de guardarla. Las frases sugeridas son las que los modelos de voz a veces inventan durante el silencio o la música."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les segments dont le texte correspond exactement à une phrase de la liste, sans tenir compte de la casse ni de la ponctuation autour, sont retirés de la transcription avant son enregistrement. Les phrases suggérées sont celles que les modèles vocaux inventent parfois pendant les silences ou la musique."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I segmenti il cui testo è uguale a una frase della lista, ignorando maiuscole e punteggiatura ai bordi, vengono tolti dalla trascrizione prima del salvataggio. Le frasi suggerite sono quelle che i modelli vocali a volte inventano durante il silenzio o la musica."
           }
         }
       }
@@ -14343,35 +16280,6 @@
         }
       }
     },
-    "Version": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versione"
-          }
-        }
-      }
-    },
     "Frees %@. You can download it again later.": {
       "extractionState": "manual",
       "localizations": {
@@ -14484,6 +16392,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "regex"
+          }
+        }
+      }
+    },
+    "You’re on mobile data, a hotspot or in Low Data Mode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du nutzt mobile Daten, einen Hotspot oder den Datensparmodus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás usando datos móviles, un punto de acceso o el modo de datos reducidos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous utilisez les données cellulaires, un partage de connexion ou le mode données réduites."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stai usando i dati cellulare, un hotspot o la modalità dati ridotti."
           }
         }
       }
@@ -14798,35 +16734,6 @@
         }
       }
     },
-    "Download": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharger"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scarica"
-          }
-        }
-      }
-    },
     "Not Now": {
       "extractionState": "manual",
       "localizations": {
@@ -14852,35 +16759,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ora"
-          }
-        }
-      }
-    },
-    "%@ is %@. Download over a limited connection?": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist %@ groß. Über eine eingeschränkte Verbindung laden?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ocupa %@. ¿Descargarlo con una conexión limitada?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pèse %@. Le télécharger avec une connexion limitée ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pesa %@. Vuoi scaricarlo con una connessione limitata?"
           }
         }
       }
@@ -15174,930 +17052,6 @@
         }
       }
     },
-    "Transcribe recordings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahmen transkribieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribir las grabaciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcrire les enregistrements"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrivi le registrazioni"
-          }
-        }
-      }
-    },
-    "Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeschaltet sichert Parola nur das Audio. Öffne eine Aufnahme und tippe auf „Transkribieren“, wenn du den Text möchtest."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si está desactivado, Parola guarda solo el audio. Abre una grabación y toca Transcribir cuando quieras su texto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé, Parola garde seulement l'audio. Ouvrez un enregistrement et touchez Transcrire quand vous voulez son texte."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se è disattivato, Parola salva solo l'audio. Apri una registrazione e tocca Trascrivi quando vuoi il testo."
-          }
-        }
-      }
-    },
-    "Sync with iCloud": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit iCloud synchronisieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizar con iCloud"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchroniser avec iCloud"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizza con iCloud"
-          }
-        }
-      }
-    },
-    "Stop syncing on this device?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisieren auf diesem Gerät beenden?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Dejar de sincronizar en este dispositivo?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter la synchronisation sur cet appareil ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Interrompere la sincronizzazione su questo dispositivo?"
-          }
-        }
-      }
-    },
-    "Stop Syncing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht mehr synchronisieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dejar de sincronizar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter la synchronisation"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Interrompi sincronizzazione"
-          }
-        }
-      }
-    },
-    "Stop and Delete from iCloud": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beenden und aus iCloud löschen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detener y eliminar de iCloud"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrêter et supprimer d’iCloud"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Interrompi ed elimina da iCloud"
-          }
-        }
-      }
-    },
-    "Everything stays on this device. If you delete the copy in iCloud, your other devices stop syncing too and keep what they have.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf diesem Gerät bleibt alles. Wenn du die Kopie in iCloud löschst, synchronisieren auch deine anderen Geräte nicht mehr und behalten, was sie haben."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todo se queda en este dispositivo. Si eliminas la copia de iCloud, tus otros dispositivos también dejan de sincronizar y conservan lo que tienen."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout reste sur cet appareil. Si vous supprimez la copie dans iCloud, vos autres appareils arrêtent aussi de se synchroniser et gardent ce qu’ils ont."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Su questo dispositivo resta tutto. Se elimini la copia in iCloud, anche gli altri dispositivi smettono di sincronizzarsi e tengono quello che hanno."
-          }
-        }
-      }
-    },
-    "Your Mac, iPhone and iPad then have the same recordings: text, titles, notes and labels. They go through your own iCloud, not through us.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac, iPhone und iPad haben dann dieselben Aufnahmen: Text, Titel, Notizen und Etiketten. Sie laufen über deine eigene iCloud, nicht über uns."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu Mac, iPhone y iPad tienen entonces las mismas grabaciones: texto, títulos, notas y etiquetas. Pasan por tu propio iCloud, no por nosotros."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre Mac, votre iPhone et votre iPad ont alors les mêmes enregistrements : texte, titres, notes et étiquettes. Ils passent par votre propre iCloud, pas par nous."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mac, iPhone e iPad hanno così le stesse registrazioni: testo, titoli, note ed etichette. Passano dal tuo iCloud, non da noi."
-          }
-        }
-      }
-    },
-    "Audio too": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auch Audio"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "También el audio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’audio aussi"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anche l'audio"
-          }
-        }
-      }
-    },
-    "An hour takes about 20 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Stunde braucht etwa 20 MB deines iCloud-Speichers. Dieses Gerät lädt das Audio einer Aufnahme, wenn du es möchtest. Videos bleiben, wo sie sind."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una hora ocupa unos 20 MB de tu almacenamiento de iCloud. Este dispositivo descarga el audio de una grabación cuando se lo pides. Los vídeos se quedan donde están."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une heure prend environ 20 Mo de votre stockage iCloud. Cet appareil télécharge l’audio d’un enregistrement quand vous le demandez. Les vidéos restent où elles sont."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un'ora occupa circa 20 MB del tuo spazio iCloud. Questo dispositivo scarica l'audio di una registrazione quando lo chiedi. I video restano dove sono."
-          }
-        }
-      }
-    },
-    "Couldn’t stop syncing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisieren konnte nicht beendet werden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se ha podido dejar de sincronizar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossible d’arrêter la synchronisation"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Impossibile interrompere la sincronizzazione"
-          }
-        }
-      }
-    },
-    "Syncing…": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird synchronisiert …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizando…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchronisation…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizzazione…"
-          }
-        }
-      }
-    },
-    "Up to date": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf dem neuesten Stand"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al día"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "À jour"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiornato"
-          }
-        }
-      }
-    },
-    "Sign in to iCloud in the Settings app, and syncing goes on.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Melde dich in der App „Einstellungen“ bei iCloud an, dann geht das Synchronisieren weiter."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inicia sesión en iCloud en la app Ajustes y la sincronización continúa."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Connectez-vous à iCloud dans l’app Réglages et la synchronisation reprend."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Accedi a iCloud nell'app Impostazioni e la sincronizzazione riprende."
-          }
-        }
-      }
-    },
-    "This device uses another iCloud account now. Nothing is sent until you say so.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Gerät verwendet jetzt einen anderen iCloud-Account. Es wird nichts gesendet, bis du es sagst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este dispositivo usa ahora otra cuenta de iCloud. No se envía nada hasta que lo digas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet appareil utilise maintenant un autre compte iCloud. Rien n’est envoyé sans votre accord."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo dispositivo ora usa un altro account iCloud. Non viene inviato nulla finché non lo dici tu."
-          }
-        }
-      }
-    },
-    "The recordings in iCloud were deleted. The ones on this device are all still here.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Aufnahmen in iCloud wurden gelöscht. Die auf diesem Gerät sind alle noch da."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las grabaciones de iCloud se han eliminado. Las de este dispositivo siguen todas aquí."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les enregistrements dans iCloud ont été supprimés. Ceux de cet appareil sont tous encore là."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le registrazioni in iCloud sono state eliminate. Quelle su questo dispositivo ci sono ancora tutte."
-          }
-        }
-      }
-    },
-    "Your iCloud storage is full.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dein iCloud-Speicher ist voll."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tu almacenamiento de iCloud está lleno."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Votre stockage iCloud est plein."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Il tuo spazio iCloud è pieno."
-          }
-        }
-      }
-    },
-    "Sync with This Account": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit diesem Account synchronisieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizar con esta cuenta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synchroniser avec ce compte"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sincronizza con questo account"
-          }
-        }
-      }
-    },
-    "Send Them Again": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erneut senden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enviarlas de nuevo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les envoyer à nouveau"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inviale di nuovo"
-          }
-        }
-      }
-    },
-    "Changed on two devices": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auf zwei Geräten geändert"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiadas en dos dispositivos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifiés sur deux appareils"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modificate su due dispositivi"
-          }
-        }
-      }
-    },
-    "This recording was changed on two devices before they could sync. Which version do you want to keep?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Aufnahme wurde auf zwei Geräten geändert, bevor sie synchronisieren konnten. Welche Version möchtest du behalten?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Esta grabación se cambió en dos dispositivos antes de que pudieran sincronizarse. ¿Qué versión quieres conservar?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet enregistrement a été modifié sur deux appareils avant leur synchronisation. Quelle version voulez-vous garder ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questa registrazione è stata modificata su due dispositivi prima che potessero sincronizzarsi. Quale versione vuoi tenere?"
-          }
-        }
-      }
-    },
-    "Other device": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anderes Gerät"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otro dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autre appareil"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Altro dispositivo"
-          }
-        }
-      }
-    },
-    "This iPhone": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses iPhone"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este iPhone"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet iPhone"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo iPhone"
-          }
-        }
-      }
-    },
-    "This iPad": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses iPad"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este iPad"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cet iPad"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo iPad"
-          }
-        }
-      }
-    },
-    "The other version goes to Recently Deleted.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die andere Version kommt zu „Zuletzt gelöscht“."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La otra versión pasa a Eliminado recientemente."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’autre version va dans Suppressions récentes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'altra versione va in Eliminati di recente."
-          }
-        }
-      }
-    },
-    "Changed %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geändert: %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiada: %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifié : %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modificata: %@"
-          }
-        }
-      }
-    },
-    "Speakers, summary or chat differ.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprecher, Zusammenfassung oder Chat sind verschieden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambian los hablantes, el resumen o el chat."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les intervenants, le résumé ou le chat diffèrent."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cambiano le persone, il riassunto o la chat."
-          }
-        }
-      }
-    },
-    "Keep This Version": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Version behalten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Conservar esta versión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Garder cette version"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tieni questa versione"
-          }
-        }
-      }
-    },
-    "The audio is in iCloud": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Audio ist in iCloud"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "El audio está en iCloud"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L’audio est dans iCloud"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "L'audio è in iCloud"
-          }
-        }
-      }
-    },
-    "A recording was changed on two devices.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Aufnahme wurde auf zwei Geräten geändert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una grabación se cambió en dos dispositivos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Un enregistrement a été modifié sur deux appareils."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una registrazione è stata modificata su due dispositivi."
-          }
-        }
-      }
-    },
-    "%lld recordings were changed on two devices.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Aufnahmen wurden auf zwei Geräten geändert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld grabaciones se cambiaron en dos dispositivos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld enregistrements ont été modifiés sur deux appareils."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld registrazioni sono state modificate su due dispositivi."
-          }
-        }
-      }
-    },
-    "Choose": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auswählen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elegir"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisir"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli"
-          }
-        }
-      }
-    },
-    "On": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activé"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attivo"
-          }
-        }
-      }
-    },
     "Voice recording": {
       "extractionState": "manual",
       "localizations": {
@@ -16268,35 +17222,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tieni premuto per un secondo"
-          }
-        }
-      }
-    },
-    "Write a title and summary with Apple Intelligence": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel und Zusammenfassung mit Apple Intelligence schreiben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribir título y resumen con Apple Intelligence"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rédiger un titre et un résumé avec Apple Intelligence"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi titolo e riassunto con Apple Intelligence"
           }
         }
       }
@@ -16732,35 +17657,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traduci"
-          }
-        }
-      }
-    },
-    "Adds a short title and a one-line summary to a transcript once it’s done. It runs on this device and needs Apple Intelligence.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fügt einem Transkript nach Abschluss einen kurzen Titel und eine einzeilige Zusammenfassung hinzu. Das läuft auf diesem Gerät und setzt Apple Intelligence voraus."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade un título corto y un resumen de una línea a una transcripción cuando termina. Funciona en este dispositivo y requiere Apple Intelligence."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoute un titre court et un résumé d'une ligne à une transcription une fois terminée. Fonctionne sur cet appareil et nécessite Apple Intelligence."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiunge un titolo breve e un riassunto di una riga a una trascrizione quando è pronta. Funziona su questo dispositivo e richiede Apple Intelligence."
           }
         }
       }
@@ -21630,35 +22526,6 @@
         }
       }
     },
-    "Not used yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht verwendet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no se ha usado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore utilisée"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non ancora usata"
-          }
-        }
-      }
-    },
     "Last used %@": {
       "extractionState": "manual",
       "localizations": {
@@ -21742,122 +22609,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca parole…"
-          }
-        }
-      }
-    },
-    "heard": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gehört"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "oído"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "entendu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sentito"
-          }
-        }
-      }
-    },
-    "Heard": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gehört"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oído"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sentito"
-          }
-        }
-      }
-    },
-    "written": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "geschrieben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "escrito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "écrit"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "scritto"
-          }
-        }
-      }
-    },
-    "Written": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschrieben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escrito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrit"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scritto"
           }
         }
       }
@@ -26489,63 +27240,6 @@
         }
       }
     },
-    "This model can't record. Recordings use %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Modell kann nicht aufnehmen. Aufnahmen verwenden %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este modelo no puede grabar. Las grabaciones usan %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce modèle ne peut pas enregistrer. Les enregistrements utilisent %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo modello non può registrare. Le registrazioni usano %@."
-          }
-        }
-      }
-    },
-    "%@ writes the text while you record. After Stop, this model reads the recording again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ schreibt den Text während der Aufnahme. Nach dem Stoppen liest dieses Modell die Aufnahme noch einmal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ escribe el texto mientras grabas. Al detener, este modelo vuelve a leer la grabación."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ écrit le texte pendant l’enregistrement. Après l’arrêt, ce modèle relit l’enregistrement."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ scrive il testo mentre registri. Dopo Stop, questo modello rilegge la registrazione."
-          }
-        }
-      }
-    },
     "Transcribe this recording again?": {
       "extractionState": "manual",
       "localizations": {
@@ -27606,146 +28300,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessuna registrazione contiene le parole della tua domanda. Prova con altre parole."
-          }
-        }
-      }
-    },
-    "Improve text after recording": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Text nach der Aufnahme verbessern"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejorar el texto después de grabar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Améliorer le texte après l’enregistrement"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migliora il testo dopo la registrazione"
-          }
-        }
-      }
-    },
-    "Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest nach dem Stoppen die ganze Aufnahme noch einmal, für weniger Fehler. Bei einer langen dauert das ein paar Minuten. Im Stromsparmodus nicht: Tippe dann auf Erneut transkribieren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al detener, vuelve a leer toda la grabación para cometer menos errores. Si es larga, tarda unos minutos. En modo de bajo consumo no lo hace: toca Transcribir otra vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après l’arrêt, relit tout l’enregistrement pour faire moins d’erreurs. S’il est long, cela prend quelques minutes. En mode Économie d’énergie, il ne le fait pas : touchez Transcrire à nouveau."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Se è lunga ci vuole qualche minuto. In Risparmio energetico non lo fa: tocca Trascrivi di nuovo."
-          }
-        }
-      }
-    },
-    "Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest nach dem Stoppen die ganze Aufnahme noch einmal, für weniger Fehler. Mit diesem Modell geht das schnell, auch bei einer langen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al detener, vuelve a leer toda la grabación para cometer menos errores. Con este modelo es rápido, aunque sea larga."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après l’arrêt, relit tout l’enregistrement pour faire moins d’erreurs. Avec ce modèle, c’est rapide, même s’il est long."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Con questo modello è veloce, anche se è lunga."
-          }
-        }
-      }
-    },
-    "Show the words while you record": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wörter schon beim Aufnehmen zeigen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar las palabras mientras grabas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher les mots pendant l'enregistrement"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra le parole mentre registri"
-          }
-        }
-      }
-    },
-    "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there. What was recorded until then is kept.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeschaltet nimmt Parola nur auf und schreibt den Text nach dem Stoppen. Eingeschaltet arbeitet das Modell während der Aufnahme. Das braucht mehr Akku und Speicher, und wenn iOS Parola deshalb beendet, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, bleibt erhalten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si está desactivado, Parola solo graba y escribe el texto cuando paras. Si está activado, el modelo trabaja durante la grabación. Gasta más batería y memoria y, si iOS cierra Parola por eso, la grabación termina ahí. Lo grabado hasta entonces se conserva."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé, Parola ne fait qu'enregistrer et écrit le texte après l'arrêt. Activé, le modèle travaille pendant l'enregistrement. Cela consomme plus de batterie et de mémoire, et si iOS ferme Parola pour cette raison, l'enregistrement s'arrête là. Ce qui a été enregistré jusque-là est conservé."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più batteria e memoria e, se iOS chiude Parola per questo, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
           }
         }
       }

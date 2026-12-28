@@ -19,6 +19,23 @@ public enum SpeakerTimeline {
     /// A pause shorter than this between one speaker's lines stays inside their span.
     public static let joiningPause: Double = 1
 
+    /// Who speaks most in each of `count` equal stretches of the recording; nil where nobody does. Two who speak as long share by name, so a picture never changes from one drawing to the next.
+    public static func speakers(in spans: [SpeakerSpan], duration: Double, count: Int) -> [String?] {
+        guard count > 0 else { return [] }
+        guard duration > 0, duration.isFinite else { return Array(repeating: nil, count: count) }
+        let stretch = duration / Double(count)
+        var talk = [[String: Double]](repeating: [:], count: count)
+        for span in spans {
+            let (start, end) = (max(0, span.start), min(duration, span.end))
+            guard end > start else { continue }
+            for bar in min(Int(start / stretch), count - 1)...min(Int(end / stretch), count - 1) {
+                let shared = min(end, Double(bar + 1) * stretch) - max(start, Double(bar) * stretch)
+                if shared > 0 { talk[bar][span.speaker, default: 0] += shared }
+            }
+        }
+        return talk.map { $0.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key }
+    }
+
     /// Empty unless the spans show at least two speakers. A line with no speaker is nobody's, and a line with no length is left out.
     public static func spans(of segments: [TranscriptSegment]) -> [SpeakerSpan] {
         var lines: [String: [SpeakerSpan]] = [:]

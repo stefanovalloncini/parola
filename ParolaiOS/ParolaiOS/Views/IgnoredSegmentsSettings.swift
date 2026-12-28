@@ -58,7 +58,7 @@ struct IgnoredSegmentsSettings: View {
             if !own.isEmpty { phrases(own, title: "Phrases") }
             if !suggested.isEmpty { phrases(suggested, title: "Suggested") }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .onChange(of: focusedPhrase) { old, _ in
             if old != nil, old == draft?.id { keepDraft() }
         }
@@ -106,7 +106,7 @@ struct IgnoredSegmentsSettings: View {
     }
 
     private var footer: String {
-        let base = String(localized: "Segments whose text exactly matches a phrase, ignoring case and punctuation around it, are removed from the transcript before it’s saved. Suggested phrases are ones speech models sometimes invent over silence or music.")
+        let base = String(localized: "A line that says exactly one of these is left out of new transcripts. The suggested ones are what speech models make up over silence or music.")
         guard let added, added.total == model.ignoredSegmentRules.count else { return base }
         return base + " " + String(localized: "Phrases added: \(added.count).")
     }

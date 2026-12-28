@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FlowLayout: Layout {
     var spacing: CGFloat = 4
+    var isCentred = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -23,17 +24,30 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var x: CGFloat = bounds.minX, y: CGFloat = bounds.minY, lineHeight: CGFloat = 0
-        for sub in subviews {
-            let size = sub.sizeThatFits(ProposedViewSize(width: bounds.width, height: nil))
-            if x + size.width > bounds.maxX, x > bounds.minX {
-                x = bounds.minX
-                y += lineHeight + spacing
-                lineHeight = 0
+        var y = bounds.minY
+        for line in lines(of: subviews, width: bounds.width) {
+            let width = line.reduce(0) { $0 + $1.size.width } + spacing * CGFloat(line.count - 1)
+            var x = isCentred ? bounds.minX + (bounds.width - width) / 2 : bounds.minX
+            for item in line {
+                item.view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
             }
-            sub.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-            x += size.width + spacing
-            lineHeight = max(lineHeight, size.height)
+            y += (line.map(\.size.height).max() ?? 0) + spacing
         }
+    }
+
+    private func lines(of subviews: Subviews, width: CGFloat) -> [[(view: LayoutSubview, size: CGSize)]] {
+        var lines: [[(view: LayoutSubview, size: CGSize)]] = []
+        var x: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(ProposedViewSize(width: width, height: nil))
+            if lines.isEmpty || x + size.width > width {
+                lines.append([])
+                x = 0
+            }
+            lines[lines.count - 1].append((view, size))
+            x += size.width + spacing
+        }
+        return lines
     }
 }

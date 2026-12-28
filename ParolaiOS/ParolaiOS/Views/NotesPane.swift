@@ -22,7 +22,7 @@ struct NotesPane<Header: View>: View {
                     )
                     .id(ObjectIdentifier(draft))
                 }
-                .padding(.horizontal, DS.Layout.screenMargin + DS.Spacing.small)
+                .padding(.horizontal, DS.Layout.screenMargin)
                 .padding(.bottom, DS.Spacing.large)
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)

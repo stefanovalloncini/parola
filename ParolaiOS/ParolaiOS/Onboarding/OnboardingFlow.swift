@@ -25,7 +25,7 @@ struct OnboardingFlow: View {
         }
         .background { OnboardingBackground().ignoresSafeArea() }
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85), value: step)
-        .cellularDownloadPrompt(model.downloadGate)
+        .pageMessages(.root)
         .sensoryFeedback(.success, trigger: finishToken)
         .onAppear(perform: showPreview)
     }

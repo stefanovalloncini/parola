@@ -54,7 +54,7 @@ struct AutoExportSettings: View {
                 Text("Auto-export writes extra files to Parola’s Exports folder in the Files app when a transcription finishes.")
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationDestination(isPresented: $isAdding) {
             AutoExportRuleEditor(
                 rule: RuleList.binding(adding: $added, to: $model.autoExportRules) { $0.sourceExtensions.isEmpty && $0.presetIDs.isEmpty },
@@ -119,16 +119,43 @@ private struct AutoExportRuleEditor: View {
     let onDelete: () -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var extensionsText: String = ""
-    @FocusState private var extensionsFocused: Bool
+    @State private var showsAllFormats = false
+
+    /// What people read and send; the formats for programs come with More, or when one is chosen.
+    private var shownFormats: [ExportPreset] {
+        let all = AutoExportSettings.formats
+        return showsAllFormats || all.dropFirst(6).contains { rule.presetIDs.contains($0.id) } ? all : Array(all.prefix(6))
+    }
 
     var body: some View {
         Form {
             Section {
-                Toggle("Use this rule", isOn: $rule.enabled)
+                FlowLayout(spacing: DS.Spacing.small) {
+                    ForEach(shownFormats) { preset in
+                        let isOn = rule.presetIDs.contains(preset.id)
+                        FilterChip(title: AutoExportSettings.title(of: preset), isSelected: isOn) {
+                            if isOn {
+                                rule.presetIDs.removeAll { $0 == preset.id }
+                            } else {
+                                rule.presetIDs.append(preset.id)
+                            }
+                        }
+                    }
+                    if shownFormats.count < AutoExportSettings.formats.count {
+                        Button("More") { showsAllFormats = true }
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(DS.Color.accentInk)
+                            .frame(minHeight: DS.Layout.chipTarget)
+                            .padding(.horizontal, DS.Spacing.regular)
+                    }
+                }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            } header: {
+                Text("Files to Write")
             }
             Section {
                 TextField("mp4, mov", text: $extensionsText)
-                    .focused($extensionsFocused)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                     .onChange(of: extensionsText) { _, new in
@@ -139,41 +166,27 @@ private struct AutoExportRuleEditor: View {
                         )
                     }
             } header: {
-                Text("When source is")
+                Text("Only for These File Types")
             } footer: {
                 Text("Leave it empty for every file and recording.")
             }
-            Section {
-                FlowLayout(spacing: DS.Spacing.small) {
-                    ForEach(AutoExportSettings.formats) { preset in
-                        let isOn = rule.presetIDs.contains(preset.id)
-                        FilterChip(title: AutoExportSettings.title(of: preset), isSelected: isOn) {
-                            if isOn {
-                                rule.presetIDs.removeAll { $0 == preset.id }
-                            } else {
-                                rule.presetIDs.append(preset.id)
-                            }
-                        }
-                    }
+            if !isNew {
+                Section {
+                    Toggle("Use this rule", isOn: $rule.enabled)
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-            } header: {
-                Text("Also write")
-            }
-            Section {
-                Button("Delete Rule", role: .destructive) {
-                    onDelete()
-                    dismiss()
+                Section {
+                    Button("Delete Rule", role: .destructive) {
+                        onDelete()
+                        dismiss()
+                    }
                 }
             }
         }
-        .tint(DS.Color.accentFill)
-        .navigationTitle("Auto-Export")
+        .formColors()
+        .navigationTitle(isNew ? "New Rule" : "Rule")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             extensionsText = rule.sourceExtensions.sorted().joined(separator: ", ")
         }
-        .task { if isNew { extensionsFocused = true } }
     }
 }

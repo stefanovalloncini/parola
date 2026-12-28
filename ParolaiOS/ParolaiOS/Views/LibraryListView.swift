@@ -144,7 +144,7 @@ struct LibraryListView: View {
         .sheet(item: $labeling) { entry in
             LabelsSheet(entry: entry)
                 .halfHeightForm()
-                .failureAlert()
+                .pageMessages()
         }
         .sheet(item: $sharing) { payload in
             ActivityView(items: [payload.activityItem])
@@ -170,7 +170,7 @@ struct LibraryListView: View {
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.bottom, DS.Spacing.small)
         .sheet(item: $answering) { clash in
-            if let sync = model.iCloud { ClashSheet(clash: clash, sync: sync) }
+            if let sync = model.iCloud { ClashSheet(clash: clash, sync: sync).pageMessages(.quietSheet) }
         }
     }
 
@@ -266,7 +266,9 @@ struct LibraryListView: View {
             clearHint: "Shows all transcripts",
             selection: $category
         )
-        .padding(.vertical, DS.Spacing.snug)
+        .padding(.top, DS.Spacing.snug)
+        // A plain list brings a gap of its own above its first heading; a sidebar's doesn't.
+        .padding(.bottom, isSidebar ? DS.Spacing.snug : 0)
     }
 
     private func labelFilter(_ name: String) -> some View {
@@ -334,7 +336,7 @@ struct LibraryListView: View {
                 .matchedTransitionSource(id: entry.id, in: zoomNamespace)
             VStack(alignment: .leading, spacing: 3) {
                 titleLine(display)
-                if let meta = Self.meta(for: display, isRunning: model.coordinator.transcribingEntryID == entry.id) {
+                if let meta = Self.meta(for: display, isRunning: model.coordinator.transcribingEntryID == entry.id, isWaiting: model.settings.takesWaitingForText[entry.id] != nil) {
                     Text(meta)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
@@ -406,11 +408,12 @@ struct LibraryListView: View {
     }
 
     /// Without its words a recording says so: its row is otherwise like any that has been transcribed.
-    static func meta(for display: LibraryRowDisplay, isRunning: Bool = false) -> String? {
+    static func meta(for display: LibraryRowDisplay, isRunning: Bool = false, isWaiting: Bool = false) -> String? {
         let manifest = display.entry.manifest
         let waitsForWords = manifest.modelName.isEmpty && !manifest.originalAudioName.isEmpty
             && manifest.audioDeletedAt == nil && (manifest.wordCount ?? 0) == 0
-        let text = isRunning ? String(localized: "Transcribing…") : waitsForWords ? String(localized: "Not transcribed") : nil
+        let text = isRunning ? String(localized: "Transcribing…")
+            : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
         let parts = [display.when, display.duration, text].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
@@ -454,7 +457,7 @@ struct LibraryListView: View {
     private func preview(for display: LibraryRowDisplay) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
             Text(model.openings.title(for: display.entry) ?? display.displayTitle).font(.headline).lineLimit(4)
-            if let meta = Self.meta(for: display) {
+            if let meta = Self.meta(for: display, isWaiting: model.settings.takesWaitingForText[display.entry.id] != nil) {
                 Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }
             if let summary = display.entry.shortSummary ?? display.excerpt {

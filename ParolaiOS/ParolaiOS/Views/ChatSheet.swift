@@ -4,37 +4,31 @@ import ParolaCore
 struct ChatSheet: View {
     let entry: LibraryEntry
     let transcript: Transcript
+    let close: () -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.isBesidePage) private var isBesidePage
 
     private var chat: Chat { model.chats[entry.id] }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let error = chat.obstacle, chat.history.isEmpty {
-                    ContentUnavailableView(
-                        "Chat unavailable",
-                        systemImage: "exclamationmark.bubble",
-                        description: Text(error)
-                    )
-                } else if !chat.isReady, chat.history.isEmpty, !chat.isAnswering {
-                    ProgressView()
-                } else {
-                    messages
-                        .safeAreaBar(edge: .bottom) {
-                            if chat.isReady || chat.isAnswering { composer } else if let obstacle = chat.obstacle { whyNotNow(obstacle) }
-                        }
-                        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        Group {
+            if isBesidePage {
+                VStack(spacing: 0) {
+                    heading
+                    page
                 }
-            }
-            .navigationTitle("Chat")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+            } else {
+                NavigationStack {
+                    page
+                        .navigationTitle("Chat")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(role: .close, action: close)
+                            }
+                        }
                 }
             }
         }
@@ -42,6 +36,46 @@ struct ChatSheet: View {
             await chat.open(canAnswer: model.intelligence.isOffered)
         }
         .onDisappear { chat.close() }
+    }
+
+    private var heading: some View {
+        HStack {
+            Text("Chat")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            Spacer()
+            Button("Close", systemImage: "xmark", action: close)
+                .labelStyle(.iconOnly)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+                .buttonStyle(.plain)
+                .hoverEffect()
+        }
+        .padding(.leading, DS.Layout.screenMargin)
+        .padding(.trailing, DS.Spacing.small)
+    }
+
+    private var page: some View {
+        Group {
+            if let error = chat.obstacle, chat.history.isEmpty {
+                ContentUnavailableView(
+                    "Chat unavailable",
+                    systemImage: "exclamationmark.bubble",
+                    description: Text(error)
+                )
+            } else if !chat.isReady, chat.history.isEmpty, !chat.isAnswering {
+                ProgressView()
+            } else {
+                messages
+                    .safeAreaBar(edge: .bottom) {
+                        if chat.isReady || chat.isAnswering { composer } else if let obstacle = chat.obstacle { whyNotNow(obstacle) }
+                    }
+                    .scrollEdgeEffectStyle(.hard, for: .bottom)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     /// What the chat is made from: with other words, or a model that has come or gone, it is made again.

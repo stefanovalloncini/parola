@@ -207,13 +207,18 @@ struct StageTakeText: View {
     nonisolated static let wordReach = 64
 
     var body: some View {
-        StageTeleprompter(
-            settled: Self.shown(model.takePartialText),
-            partial: "",
-            quietLine: Self.quietLine(streamsPartials: model.activeEngineStreamsPartials),
-            isLive: model.takeTranscription != nil,
-            caretBlinks: isOnScreen
-        )
+        VStack(spacing: DS.Spacing.regular) {
+            StageTeleprompter(
+                settled: Self.shown(model.takePartialText),
+                partial: "",
+                quietLine: Self.quietLine(streamsPartials: model.activeEngineStreamsPartials),
+                isLive: model.takeTranscription != nil,
+                caretBlinks: isOnScreen
+            )
+            Text("The recording is saved. You can leave this page while its text is written.")
+                .font(DS.Font.secondary)
+                .foregroundStyle(DS.Color.secondaryText)
+        }
     }
 
     /// An engine that sends no words until it is done, like Parakeet, never promises them sooner.

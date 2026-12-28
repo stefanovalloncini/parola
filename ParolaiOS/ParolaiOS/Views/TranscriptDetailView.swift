@@ -59,16 +59,16 @@ struct TranscriptDetailView: View {
                     .onChange(of: selectedSpeaker) { _, _ in
                         recomputeFiltered(resetsPosition: true)
                     }
-                    .sheet(isPresented: $showingChat) {
-                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript)
+                    .sidePanel(isPresented: $showingChat) {
+                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript) { showingChat = false }
                             .environment(model)
                             .presentationDetents([.large])
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .sheet(item: promptOutput) { output in
                         PromptOutputSheet(output: output, transcriptTitle: title)
                             .halfHeightSheet()
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .sheet(isPresented: $showingSpeakers) {
                         SpeakersSheet(
@@ -77,21 +77,21 @@ struct TranscriptDetailView: View {
                         ) { show($0) }
                         .environment(model)
                         .halfHeightForm()
-                        .failureAlert(.quietSheet)
+                        .pageMessages(.quietSheet)
                     }
                     .sheet(item: $namingLine) { line in
                         if let speaker = line.speaker {
                             NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker) { show($0) }
                                 .environment(model)
                                 .halfHeightForm()
-                                .failureAlert(.quietSheet)
+                                .pageMessages(.quietSheet)
                         }
                     }
                     .sheet(isPresented: $showingLabels) {
                         LabelsSheet(entry: loaded.entry)
                             .environment(model)
                             .halfHeightForm()
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
@@ -126,7 +126,7 @@ struct TranscriptDetailView: View {
                     }
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry else { return }
-                        title = LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
+                        title = Openings.plainTitle(for: listedEntry) ?? LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
                         if focusedNote == nil { notes?.adopt(listedEntry.takeNotes) }
                         // Another device's version came in under the open page.
                         if model.iCloud?.isOn == true, listedEntry.updatedAt != loaded.entry.updatedAt { Task { await reload() } }
@@ -305,6 +305,7 @@ struct TranscriptDetailView: View {
             offersTranscribe: Self.isUntranscribed(loaded.document),
             isBusy: model.coordinator.isOccupied,
             run: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? model.coordinator : nil,
+            isWaiting: model.settings.takesWaitingForText[loaded.entry.id] != nil,
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
             showSpeaker: showSpeaker,
@@ -335,7 +336,7 @@ struct TranscriptDetailView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.intelligence.isOffered { promptMenu(loaded) }
                 if model.intelligence.isOffered || hasChat {
-                    Button { showingChat = true } label: {
+                    Button { showingChat.toggle() } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                     }
                     .accessibilityLabel(Text("Chat"))
@@ -588,7 +589,7 @@ struct TranscriptDetailView: View {
 
     private func install(_ entry: LoadedEntry) {
         loaded = entry
-        title = LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
+        title = Openings.plainTitle(for: entry.entry) ?? LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
         transcriptChanged(to: entry.document.transcript)
     }
 
@@ -762,11 +763,9 @@ private struct TranscriptHeader: View {
                 .tracking(-0.3)
                 .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
                 .accessibilityAddTraits(.isHeader)
-            if let meta {
-                Text(meta)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(meta)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             if let summary, !summary.isEmpty {
                 Text(verbatim: summary)
                     .font(.subheadline)
@@ -800,7 +799,7 @@ private struct TranscriptHeader: View {
             if showsSpeakerChips {
                 SpeakerChipRow(speakers: speakers, selection: $selectedSpeaker)
                     .padding(.top, DS.Spacing.small)
-                    .padding(.horizontal, -(DS.Layout.screenMargin + DS.Spacing.small))
+                    .padding(.horizontal, -DS.Layout.screenMargin)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -820,14 +819,11 @@ private struct TranscriptHeader: View {
         }
     }
 
-    private var meta: String? {
-        var parts = [AppFormat.longDateAndTime(entry.createdAt)]
-        if let duration = LibraryRowFormat.duration(entry.durationSeconds) { parts.append(duration) }
-        if speakerCount >= 2 { parts.append(String(localized: "\(speakerCount) speakers")) }
-        if let language = LanguageDisplay.name(for: entry.language) { parts.append(language) }
-        // A line breaks after a dot, never before it or inside "3 speakers".
-        let whole = parts.dropFirst().map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
-        return (parts.prefix(1) + whole).joined(separator: "\u{00A0}· ")
+    /// When and how long, then who and in what language, each on a line of its own.
+    private var meta: String {
+        let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)]
+        let who = [speakerCount >= 2 ? String(localized: "\(speakerCount) speakers") : nil, LanguageDisplay.name(for: entry.language)]
+        return [when, who].map { $0.compactMap(\.self).joined(separator: " · ") }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 }
 
@@ -845,7 +841,7 @@ private struct SpeakerChipRow: View {
             items: speakers.map { .init(value: $0, title: $0, tint: DS.speakerColor(for: $0, slots: slots)) },
             allTitle: String(localized: "All"),
             menuTitle: "Speaker",
-            margin: DS.Layout.screenMargin + DS.Spacing.small,
+            margin: DS.Layout.screenMargin,
             selection: $selection
         )
     }
@@ -927,6 +923,28 @@ private struct WorkCapsule<Words: View>: View {
     }
 }
 
+private struct WaitingForText: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let download = model.speechModelOnItsWay
+        ContentUnavailableView {
+            Label("Waiting for its text", systemImage: "hourglass")
+        } description: {
+            if let download {
+                Text(verbatim: download.title + "\n" + DownloadText.line(for: download)).monospacedDigit()
+            } else {
+                Text("Parola writes it as soon as it can. You can leave this page.")
+            }
+        } actions: {
+            if let download, download.state == .metered {
+                Button("Download Now") { model.downloadAnyway(download.id) }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+}
+
 private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
@@ -935,6 +953,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let isBusy: Bool
     /// Set while this recording's text is being made.
     let run: TranscriptionCoordinator?
+    /// The text comes by itself, once a model is here or nothing else runs.
+    let isWaiting: Bool
     let failure: String?
     let onTranscribe: () -> Void
     let showSpeaker: Bool
@@ -959,6 +979,9 @@ private struct TranscriptScrollView<Header: View>: View {
                         .padding(.bottom, DS.Spacing.large)
                     if isEmpty, offersTranscribe, let run {
                         RunningText(phase: run.phase, progress: run.progress, stop: { run.cancelFileTranscription() })
+                    } else if isEmpty, offersTranscribe, isWaiting {
+                        WaitingForText()
+                            .frame(maxWidth: .infinity, minHeight: 280)
                     } else if isEmpty, offersTranscribe {
                         ContentUnavailableView {
                             Label("Not transcribed", systemImage: "waveform")
@@ -1002,7 +1025,7 @@ private struct TranscriptScrollView<Header: View>: View {
                         }
                     }
                 }
-                .padding(.horizontal, DS.Layout.screenMargin + DS.Spacing.small)
+                .padding(.horizontal, DS.Layout.screenMargin)
                 .padding(.bottom, DS.Spacing.large)
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)

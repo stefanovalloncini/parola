@@ -89,15 +89,14 @@ struct ClashBanner: View {
 
     var body: some View {
         if let sync, let first = sync.clashes.first {
-            HStack(spacing: DS.Spacing.small) {
+            PageStrip {
                 Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange).accessibilityHidden(true)
+            } text: {
                 Text(sync.clashes.count == 1 ? "A recording was changed on two devices." : "\(sync.clashes.count) recordings were changed on two devices.")
-                Spacer(minLength: DS.Spacing.small)
+                    .pageStripTitle()
+            } action: {
                 Button("Choose…") { answering = first }.axLeaf("Library.Button.ChooseVersion")
             }
-            .font(DS.Font.body)
-            .padding(DS.Spacing.regular)
-            .wellBackground()
             .padding(.top, DS.Spacing.regular)
             .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync) }
         }

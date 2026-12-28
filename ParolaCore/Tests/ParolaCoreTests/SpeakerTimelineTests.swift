@@ -144,4 +144,15 @@ struct SpeakerTimelineTests {
         #expect(SpeakerTimeline.speaker(at: -1, in: spans) == nil)
         #expect(SpeakerTimeline.speaker(at: 1, in: []) == nil)
     }
+
+    @Test("each stretch goes to whoever speaks longest in it, a pause to nobody, and a line past the end is cut")
+    func speakersByStretch() {
+        let spans = [
+            SpeakerSpan(speaker: "Ada", start: 0, end: 14), SpeakerSpan(speaker: "Tom", start: 14, end: 20),
+            SpeakerSpan(speaker: "Tom", start: 32, end: 90),
+        ]
+        #expect(SpeakerTimeline.speakers(in: spans, duration: 40, count: 4) == ["Ada", "Tom", nil, "Tom"])
+        #expect(SpeakerTimeline.speakers(in: spans, duration: 0, count: 2) == [nil, nil])
+        #expect(SpeakerTimeline.speakers(in: [], duration: 40, count: 0).isEmpty)
+    }
 }

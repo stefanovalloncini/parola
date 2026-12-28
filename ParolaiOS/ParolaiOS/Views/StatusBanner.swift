@@ -67,6 +67,8 @@ struct StatusBanner: View {
     var name: String?
     var copying: String?
     var waiting = 0
+    /// What the person should know while it runs, such as that the app has to stay open.
+    var note: String?
     var stop: (() -> Void)?
     var dismiss: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -119,6 +121,7 @@ struct StatusBanner: View {
                 if let waitingText = StatusBannerCopy.waiting(waiting) {
                     Text(waitingText)
                 }
+                if let note { Text(verbatim: note) }
             }
             .font(title == nil ? .subheadline : .footnote)
             .foregroundStyle(title == nil ? .primary : .secondary)
@@ -235,6 +238,36 @@ struct ReadyBanner: View {
             .padding(.vertical, -DS.Spacing.small)
             .padding(.trailing, -DS.Spacing.regular)
             .accessibilityLabel(Text("Dismiss"))
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .bannerCard()
+    }
+}
+
+/// A model on its way, or waiting for Wi-Fi, while nothing else is going on.
+struct DownloadBanner: View {
+    let download: Download
+    let downloadAnyway: () -> Void
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.regular) {
+            VStack(alignment: .leading, spacing: DS.Spacing.tight) {
+                Text(verbatim: download.title)
+                    .font(.subheadline.weight(.semibold))
+                if download.state == .running {
+                    ProgressView(value: download.fraction)
+                        .tint(DS.Color.accentFill)
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: download.isHeldUp ? DownloadText.heldUp(download.state) : DownloadText.line(for: download))
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            if download.state == .metered { bannerButton("Download Now", action: downloadAnyway) }
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .bannerCard()

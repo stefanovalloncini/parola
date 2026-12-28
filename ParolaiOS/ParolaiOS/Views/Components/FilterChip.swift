@@ -127,6 +127,7 @@ struct FilterChipRow<Value: Hashable>: View {
             }
         } label: {
             Label(selectedTitle, systemImage: "line.3.horizontal.decrease")
+                .foregroundStyle(DS.Color.accentInk)
         }
         .padding(.horizontal, margin)
         .frame(maxWidth: .infinity, alignment: .leading)

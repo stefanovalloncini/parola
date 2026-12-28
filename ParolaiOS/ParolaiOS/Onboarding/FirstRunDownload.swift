@@ -131,7 +131,7 @@ extension FirstRunDownload {
 
     func retry(for model: AppModel) async {
         guard let id = modelID else { return }
-        if await model.downloadGate.allowsDownload(of: id) {
+        if await model.downloadGate.answer(of: id, for: .model) != .no {
             await run(id, for: model)
         } else {
             decline(id)

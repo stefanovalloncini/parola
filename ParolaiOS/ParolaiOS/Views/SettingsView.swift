@@ -20,58 +20,76 @@ struct SettingsSheet: View {
 
     private var formBody: some View {
         Form {
+            recordingsSection
             transcriptionSection
             if supportsInitialPrompt {
                 vocabularySection
             }
-            workflowsSection
+            afterwardsSection
             iCloudSection
-            intelligenceSection
-            appearanceSection
-            crashReportsSection
+            appSection
             aboutSection
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
+    }
+
+    private var recordingsSection: some View {
+        @Bindable var settings = model.settings
+        return Section {
+            Picker("When to Write the Text", selection: $settings.textTiming) {
+                ForEach(TextTiming.allCases) { Text($0.label).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            if settings.textTiming == .whileRecording {
+                Toggle("Read it again after Stop", isOn: $settings.readsTakesAgain)
+            }
+        } header: {
+            Text("When to Write the Text")
+        } footer: {
+            VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                Text(settings.textTiming.note)
+                if settings.textTiming == .whileRecording { liveNotes }
+            }
+        }
+        .animation(.default, value: settings.textTiming)
+    }
+
+    @ViewBuilder
+    private var liveNotes: some View {
+        let settings = model.settings
+        if settings.readsTakesAgain {
+            Text(ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet
+                ? "Read again as a whole, a recording has fewer mistakes. With this model that is quick."
+                : "Read again as a whole, a recording has fewer mistakes. A long one takes a few minutes, and Low Power Mode leaves it out.")
+        }
+        if let recordingModel {
+            Text("\(AppModel.modelLabel(settings.modelName)) can't write while you record, so \(AppModel.modelLabel(recordingModel)) does.")
+        }
     }
 
     private var transcriptionSection: some View {
         @Bindable var settings = model.settings
-        let onDevice = model.availableModels.filter(\.isInstalled)
-        let toDownload = model.availableModels.filter { !$0.isInstalled }
         return Section {
-            Picker("settings.model", selection: $settings.modelName) {
-                if !onDevice.isEmpty {
-                    Section("On This Device") {
-                        ForEach(onDevice) { Text($0.label).tag($0.name) }
-                    }
-                }
-                if !toDownload.isEmpty {
-                    Section("Available to Download") {
-                        ForEach(toDownload) { Text($0.label).tag($0.name) }
-                    }
-                }
-            }
-            .tint(DS.Color.accentInk)
-            .onChange(of: settings.modelName) {
-                if !supportsTranslate { settings.translate = false }
-                model.prepareChosenModel()
-            }
             NavigationLink {
                 ModelManagerView()
                     .environment(model)
             } label: {
                 LabeledContent {
-                    Text("\(onDevice.count) of \(model.availableModels.count)")
+                    Text(verbatim: AppModel.modelLabel(settings.modelName))
                 } label: {
-                    Text("settings.modelsOnDevice")
+                    SettingsRowLabel(title: "settings.model", symbol: "waveform", tint: Self.speech)
                 }
             }
+            .onChange(of: settings.modelName) {
+                if !supportsTranslate { settings.translate = false }
+                model.prepareChosenModel()
+            }
             if isEnglishOnlyModel {
-                LabeledContent("settings.language") {
-                    HStack {
-                        Text("English")
-                        Image(systemName: "lock.fill").font(.footnote)
-                    }
+                LabeledContent {
+                    Text("English")
+                } label: {
+                    SettingsRowLabel(title: "settings.language", symbol: "globe", tint: Self.speech)
                 }
             } else {
                 NavigationLink {
@@ -79,7 +97,11 @@ struct SettingsSheet: View {
                         .navigationTitle(Text("language.choose"))
                         .navigationBarTitleDisplayMode(.inline)
                 } label: {
-                    LabeledContent("settings.language") { Text(LanguageCatalog.label(for: settings.language)) }
+                    LabeledContent {
+                        Text(LanguageCatalog.label(for: settings.language))
+                    } label: {
+                        SettingsRowLabel(title: "settings.language", symbol: "globe", tint: Self.speech)
+                    }
                 }
             }
             ForEach(modelsForTheLanguage) { variant in
@@ -93,89 +115,46 @@ struct SettingsSheet: View {
             }
             if supportsTranslate {
                 Toggle(isOn: $settings.translate) {
-                    Text("settings.translate").lineLimit(nil)
+                    SettingsRowLabel(title: "settings.translate", symbol: "character.bubble", tint: Self.speech)
                 }
             }
-            Toggle(isOn: $settings.transcribesRecordings) {
-                Text("Transcribe recordings")
-                Text("Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.")
+            Toggle(isOn: $settings.wordTimestamps) {
+                SettingsRowLabel(title: "Mark each word in playback", symbol: "text.word.spacing", tint: Self.speech)
             }
-            if settings.transcribesRecordings {
-                Toggle(isOn: $settings.showsLiveText) {
-                    Text("Show the words while you record")
-                    Text("Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there. What was recorded until then is kept.")
-                }
-            }
-            if settings.recordsWithModel {
-                Toggle(isOn: $settings.readsTakesAgain) {
-                    Text("Improve text after recording")
-                    if ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet {
-                        Text("Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.")
-                    } else {
-                        Text("Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.")
-                    }
-                }
-            }
-            Toggle("settings.wordTimestamps", isOn: $settings.wordTimestamps)
         } header: {
             Text("Transcription")
         } footer: {
-            if !settings.recordsWithModel {
-                EmptyView()
-            } else if let recordingModel, settings.readsTakesAgain, capabilities.supportedLanguages.allows(settings.language) {
-                Text("\(AppModel.modelLabel(recordingModel)) writes the text while you record. After Stop, this model reads the recording again.")
-            } else if let recordingModel {
-                Text("This model can't record. Recordings use \(AppModel.modelLabel(recordingModel)).")
-            }
             if isEnglishOnlyModel {
                 Text("This model is English-only. Pick a multilingual model to transcribe other languages.")
             } else if let language = settings.language, !capabilities.supportedLanguages.allows(language) {
                 Text("\(AppModel.modelLabel(settings.modelName)) can't transcribe \(LanguageDisplay.midSentenceName(for: language) ?? language). Pick another model.")
-            } else {
-                Text("settings.wordTimestamps.footer")
             }
         }
     }
 
-    private var appearanceSection: some View {
+    private var appSection: some View {
         @Bindable var settings = model.settings
         return Section {
-            Picker("Appearance", selection: $settings.appearance) {
+            Picker(selection: $settings.appearance) {
                 ForEach(AppTheme.allCases) { theme in
                     Text(theme.label).tag(theme)
                 }
+            } label: {
+                SettingsRowLabel(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.plain)
             }
-            .pickerStyle(.segmented)
+            Toggle(isOn: $settings.offerCrashReports) {
+                SettingsRowLabel(title: "Offer crash reports", symbol: "ladybug", tint: Self.plain)
+            }
         } header: {
-            Text("Appearance")
+            Text("App")
+        } footer: {
+            Text("After a crash, Parola asks before sharing anything.")
         }
     }
 
-    @ViewBuilder
-    private var intelligenceSection: some View {
-        @Bindable var settings = model.settings
-        if model.intelligence.isOffered {
-            Section {
-                Toggle(isOn: $settings.generatesCardMetadata) {
-                    Text("Write a title and summary with Apple Intelligence").lineLimit(nil)
-                }
-            } footer: {
-                if let note = model.intelligence.note {
-                    Text(verbatim: note)
-                } else {
-                    Text("Adds a short title and a one-line summary to a transcript once it’s done. It runs on this device and needs Apple Intelligence.")
-                }
-            }
-        } else {
-            Section {
-                Text(isPad ? "Summaries, prompts and chat need Apple Intelligence, which this iPad doesn't have." : "Summaries, prompts and chat need Apple Intelligence, which this iPhone doesn't have.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            } header: {
-                Text(verbatim: "Apple Intelligence")
-            }
-        }
-    }
+    private static let speech = DS.KindTile.foot(of: .audio)
+    private static let writing = DS.Color.accentFill
+    private static let plain = Color(.systemGray)
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -195,8 +174,9 @@ struct SettingsSheet: View {
         count == 0 ? Text("Off") : Text("\(count) on")
     }
 
-    private var workflowsSection: some View {
-        Section {
+    private var afterwardsSection: some View {
+        @Bindable var settings = model.settings
+        return Section {
             NavigationLink {
                 WordsSettings()
                     .environment(model)
@@ -208,7 +188,7 @@ struct SettingsSheet: View {
                 } label: {
                     SettingsRowLabel(
                         title: "Words", symbol: "character.book.closed",
-                        tint: DS.KindTile.foot(of: .audio)
+                        tint: Self.writing
                     )
                 }
             }
@@ -223,7 +203,7 @@ struct SettingsSheet: View {
                 } label: {
                     SettingsRowLabel(
                         title: "Ignored Phrases", symbol: "line.3.horizontal.decrease.circle",
-                        tint: DS.KindTile.foot(of: .audio)
+                        tint: Self.writing
                     )
                 }
             }
@@ -253,11 +233,24 @@ struct SettingsSheet: View {
                 LabeledContent {
                     rulesValue(model.autoExportRules.filter(\.enabled).count)
                 } label: {
-                    SettingsRowLabel(title: "Auto-Export", symbol: "arrow.up.doc", tint: DS.Color.accentFill)
+                    SettingsRowLabel(title: "Auto-Export", symbol: "arrow.up.doc", tint: Self.writing)
+                }
+            }
+            if model.intelligence.isOffered {
+                Toggle(isOn: $settings.generatesCardMetadata) {
+                    SettingsRowLabel(title: "Titles and summaries", symbol: "sparkles", tint: Self.writing)
                 }
             }
         } header: {
             Text("After Transcribing")
+        } footer: {
+            if !model.intelligence.isOffered {
+                Text(isPad ? "Summaries, prompts and chat need Apple Intelligence, which this iPad doesn't have." : "Summaries, prompts and chat need Apple Intelligence, which this iPhone doesn't have.")
+            } else if let note = model.intelligence.note {
+                Text(verbatim: note)
+            } else {
+                Text("Apple Intelligence gives each transcript a short title and a one-line summary, on this device.")
+            }
         }
     }
 
@@ -286,25 +279,27 @@ struct SettingsSheet: View {
                     .foregroundStyle(DS.Color.brand)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Parola")
+                    Text(verbatim: "Parola")
                         .font(.headline)
-                    Text("On-device speech to text")
+                    Text("Version \(appVersion)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 4)
 
-            LabeledContent("Version", value: appVersion)
-            Link("Privacy Policy", destination: SupportLinks.privacy)
-                .foregroundStyle(DS.Color.accentInk)
-            NavigationLink("Acknowledgements") {
+            Link(destination: SupportLinks.privacy) {
+                SettingsRowLabel(title: "Privacy Policy", symbol: "hand.raised", tint: Self.plain)
+            }
+            NavigationLink {
                 AcknowledgementsView()
                     .navigationTitle("Acknowledgements")
                     .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                SettingsRowLabel(title: "Acknowledgements", symbol: "heart", tint: Self.plain)
             }
             Button { confirmingReset = true } label: {
-                Text("settings.showWelcomeAgain").foregroundStyle(DS.Color.accentInk)
+                SettingsRowLabel(title: "settings.showWelcomeAgain", symbol: "arrow.counterclockwise", tint: Self.plain)
             }
             .confirmationDialog(
                 Text("settings.showWelcomeAgain.confirm"),
@@ -323,15 +318,6 @@ struct SettingsSheet: View {
             Text("About")
         } footer: {
             Text(isPad ? "Your recordings and transcripts are kept on this iPad. Deleting Parola deletes them too." : "Your recordings and transcripts are kept on this iPhone. Deleting Parola deletes them too.")
-        }
-    }
-
-    private var crashReportsSection: some View {
-        @Bindable var settings = model.settings
-        return Section {
-            Toggle("Offer crash reports", isOn: $settings.offerCrashReports)
-        } footer: {
-            Text("After a crash, Parola asks before sharing anything.")
         }
     }
 

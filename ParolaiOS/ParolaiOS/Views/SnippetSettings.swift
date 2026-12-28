@@ -67,7 +67,7 @@ struct SnippetSettings: View {
                 Text("Say the trigger while dictating and Parola types the text instead.")
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .searchable(when: showsControls, text: $query, prompt: "Search snippets")
         .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
             switch result {
@@ -141,7 +141,7 @@ private struct SnippetEditor: View {
                 }
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationTitle("Snippet")
         .navigationBarTitleDisplayMode(.inline)
     }

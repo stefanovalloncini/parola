@@ -163,7 +163,7 @@ struct RecordingModelLoadTests {
         try await pollUntil { gate.pending != nil }
         #expect(await session.loading, "the take records while the question stands")
         if answers {
-            gate.answer(false)
+            gate.reply(.no)
             try await pollUntil { coord.modelIsMissing }
             #expect(coord.downloadIsPutOff)
             #expect(coord.phase == .recording)
@@ -265,6 +265,39 @@ struct RecordingModelLoadTests {
         #expect(try await library.load(ids[0]).document.transcript.text == "Written later.")
         #expect(try await library.load(ids[1]).document.transcript.segments.isEmpty)
         #expect(UserSettings(defaults: defaults).takesWaitingForText.isEmpty)
+    }
+
+    @Test("told to wait for Wi-Fi, a take keeps its audio and gets its text once the model has come", .timeLimit(.minutes(1)))
+    func textAfterWiFi() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = soundOnly(audio)
+        let (coord, library) = try makeCoordinator(session: session, showsLiveText: false)
+        let gate = CellularDownloadGate(path: MeteredPath(), isInstalled: { _ in false })
+        var line: [String] = []
+        gate.fetchOnWiFi = { line.append($0) }
+        gate.isInLine = { line.contains($0) }
+        coord.downloadGate = gate
+        var isHere = false
+        coord.isModelInstalled = { _ in isHere }
+        coord.transcribeFile = { url, options, _ in Self.words("After Wi-Fi.", model: options.model, from: url) }
+
+        coord.startRecording()
+        while await !session.loading { await Task.yield() }
+        coord.stopRecording()
+        await session.release()
+        try await pollUntil { gate.pending != nil }
+        gate.reply(.onWiFi)
+        try await pollUntil { !coord.isOccupied && coord.transcribingEntryID == nil }
+        let entry = try #require(await library.list().first)
+        #expect(entry.manifest.audioFilename != nil && entry.modelName.isEmpty)
+        #expect(line.count == 1)
+
+        isHere = true
+        coord.downloadGate = nil
+        try await pollUntil { coord.transcribeWaitingTakes() != nil }
+        await coord.transcribeWaitingTakes()?.value
+        #expect(try await library.load(entry.id).document.transcript.text == "After Wi-Fi.")
     }
 
     @Test("a new recording stops the run for the last one, which goes on once it is over", .timeLimit(.minutes(1)))

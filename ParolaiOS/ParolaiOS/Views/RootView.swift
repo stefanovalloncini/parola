@@ -35,14 +35,10 @@ struct RootView: View {
             forgetOpenedRun()
         }
         .onChange(of: model.coordinator.finishedRuns) { _, _ in forgetOpenedRun() }
-        .cellularDownloadPrompt(
-            model.downloadGate,
-            isEnabled: !(showingSettings || showingRecording || showingTrash || showingLiveCaptions || showingAskLibrary)
-        )
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
                 .presentationDetents([.large])
-                .failureAlert()
+                .pageMessages()
         }
         .sheet(isPresented: $showingRecording, onDismiss: {
             if chooseModelAfterRecording {
@@ -55,12 +51,13 @@ struct RootView: View {
                 showingRecording = false
             })
             .presentationDetents([.large])
-            .failureAlert(.quietSheet)
+            .presentationSizing(.page)
+            .pageMessages(.quietSheet)
         }
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
-                .failureAlert()
+                .pageMessages()
         }
         .sheet(isPresented: $showingAskLibrary) {
             AskLibrarySheet { cited in
@@ -68,11 +65,11 @@ struct RootView: View {
                 model.pendingOpenEntryID = cited.entryID
             }
             .presentationDetents([.large])
-            .failureAlert()
+            .pageMessages()
         }
         .sheet(isPresented: $showingLiveCaptions) {
             LiveCaptionsSheet().environment(model)
-                .failureAlert(.quietSheet)
+                .pageMessages(.quietSheet)
         }
         .fileImporter(
             isPresented: $showingImporter,
@@ -86,7 +83,7 @@ struct RootView: View {
                 model.coordinator.reportFileImportFailure(error)
             }
         }
-        .failureAlert(.root)
+        .pageMessages(.root)
         .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
         .onAppear {
             showingLiveCaptions = model.widgets.liveCaptionsOpen
@@ -157,14 +154,6 @@ struct RootView: View {
             banner
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
-            if let note = model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, DS.Layout.screenMargin)
-                    .padding(.top, DS.Spacing.small)
-            }
             LibraryListView(
                 selection: $selectedEntry,
                 category: $category,
@@ -197,8 +186,10 @@ struct RootView: View {
             finished
         } else {
             StatusBanner(
-                phase: coordinator.phase, progress: coordinator.progress, name: coordinator.runName,
+                phase: coordinator.phase, progress: coordinator.progress,
+                name: coordinator.transcribingEntryID.flatMap { plainTitle(of: $0) } ?? coordinator.runName,
                 copying: coordinator.copyingName, waiting: coordinator.waitingFiles,
+                note: model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
                 stop: coordinator.takePhase.isBusy ? nil : { coordinator.cancelFileTranscription() },
                 dismiss: { coordinator.reset() }
             )
@@ -218,7 +209,8 @@ struct RootView: View {
         let runs = finishedElsewhere
         if let run = runs.first {
             ReadyBanner(
-                text: runs.count == 1 ? String(localized: "\(run.name) is ready") : String(localized: "\(runs.count) recordings are ready"),
+                text: runs.count > 1 ? String(localized: "\(runs.count) recordings are ready")
+                    : plainTitle(of: run.id) == nil ? String(localized: "\(run.name) is ready") : String(localized: "Your recording is ready"),
                 open: runs.count == 1 ? { selectedEntry = run.id } : nil,
                 dismiss: { model.coordinator.forgetFinishedRuns(runs.map(\.id)) }
             )
@@ -227,7 +219,14 @@ struct RootView: View {
                 text: String(localized: "“\(written.promptName)” is ready"),
                 open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
+        } else if let download = model.speechModelOnItsWay {
+            DownloadBanner(download: download) { model.downloadAnyway(download.id) }
         }
+    }
+
+    /// A recording nobody named would go by its date, which says less than "your recording".
+    private func plainTitle(of id: LibraryEntry.ID) -> String? {
+        model.libraryEntries.first { $0.id == id }.flatMap(Openings.plainTitle)
     }
 
     private func forgetOpenedRun() {
@@ -255,10 +254,10 @@ struct RootView: View {
                 TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                     .id(id)
             } else {
-                ContentUnavailableView(
-                    "root.picktranscript",
-                    systemImage: "waveform",
-                    description: Text("root.picktranscript.body")
+                StartPage(
+                    canRecord: model.coordinator.takePhase != .finishing,
+                    record: startRecording, importFile: { showingImporter = true },
+                    askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
             }
         }

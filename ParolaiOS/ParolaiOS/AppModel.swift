@@ -24,7 +24,7 @@ final class AppModel {
     let playback = PlaybackController()
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
-    let downloadGate = CellularDownloadGate()
+    let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?
     @ObservationIgnored var cardModelIsAvailable: () async -> Bool = {
@@ -84,7 +84,7 @@ final class AppModel {
     }
     var lastError: String?
     /// The open pages that can show `lastError`, the front one last.
-    var failureAlertPages: [UUID] = []
+    var messagePages: [UUID] = []
     var pendingOpenEntryID: LibraryEntry.ID?
     let widgets = WidgetPublisher()
     let backgroundRuns = BackgroundRunController()
@@ -131,12 +131,15 @@ final class AppModel {
         defaults: UserDefaults = .standard,
         crashReportsDirectory: URL = CrashReportStore.defaultDirectory,
         exportsURL: URL = AppModel.defaultExportsURL,
-        intelligence: AppleIntelligence = AppleIntelligence()
+        intelligence: AppleIntelligence = AppleIntelligence(),
+        downloadGate: CellularDownloadGate = CellularDownloadGate(),
+        connection: @escaping DownloadLane.Lines = DownloadLane.networkLines
     ) {
         self.intelligence = intelligence
+        self.downloadGate = downloadGate
         self.defaults = defaults
         self.exportsURL = exportsURL
-        let downloadLane = DownloadLane(defaults: defaults)
+        let downloadLane = DownloadLane(defaults: defaults, lines: connection)
         self.downloadLane = downloadLane
         modelPreparation = ModelPreparation(defaults: defaults)
         speakerModels = SpeakerModelDownloads(lane: downloadLane)
@@ -185,6 +188,8 @@ final class AppModel {
         chats.failed = { [weak self] in self?.lastError = $0 }
         iCloud?.libraryArrived = { [weak self] in self?.refreshLibrary() }
         coordinator.downloadGate = downloadGate
+        downloadGate.isInLine = { [downloadLane] in downloadLane.download($0) != nil }
+        downloadGate.fetchOnWiFi = { [weak self] in self?.downloadModel($0, asks: false) }
         coordinator.fetchSpeakerModels(through: speakerModels)
         coordinator.runObserver = backgroundRuns
         coordinator.onSalvage = { [weak self] in self?.refreshLibrary() }

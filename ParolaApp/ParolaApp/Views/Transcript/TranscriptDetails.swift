@@ -354,8 +354,8 @@ struct InfoMenuRow<Content: View>: View {
             // Not fixed: a long folder path or model name shortens instead of pushing the row out of the column.
             Menu(value) { content.menuIcons() }
                 .menuStyle(.button)
-                .controlSize(.small)
-                .tint(DS.Color.accentInk)
+                .menuIndicator(.hidden)
+                .buttonStyle(ValueMenuStyle())
                 .disabled(!isEnabled)
                 .help(help ?? "")
                 .axLeaf(leaf)

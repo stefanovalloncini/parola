@@ -8,6 +8,24 @@ protocol DownloadPathMonitoring: AnyObject, Sendable {
     var isExpensiveOrConstrained: Bool { get async }
 }
 
+/// What the person says to a download over a connection that may cost them.
+enum DownloadAnswer: Equatable, Sendable {
+    case now
+    /// It waits in line and starts by itself once there is Wi-Fi.
+    case onWiFi
+    case no
+}
+
+/// What somebody was doing when the model turned out to be missing, so the question can say what happens to it.
+enum DownloadPurpose: Equatable, Sendable {
+    /// They asked for the model itself.
+    case model
+    case savedRecording
+    case file
+    case runningRecording
+    case captions
+}
+
 /// Answers only once the first path update has arrived, so a cold launch never reads "no network cost" by default.
 final class NetworkPathMonitor: DownloadPathMonitoring {
     private struct State {
@@ -54,18 +72,19 @@ final class CellularDownloadGate {
         let modelName: String
         let label: String
         let bytes: Int64
-
-        var title: String {
-            String(localized: "\(label) is \(AppFormat.byteSize(bytes)). Download over a limited connection?")
-        }
+        let purpose: DownloadPurpose
     }
 
     private(set) var pending: Request?
     @ObservationIgnored private let path: any DownloadPathMonitoring
     @ObservationIgnored private let isInstalled: (String) -> Bool
-    @ObservationIgnored private var waiting: [UUID: CheckedContinuation<Bool, Never>] = [:]
+    @ObservationIgnored private var waiting: [UUID: CheckedContinuation<DownloadAnswer, Never>] = [:]
     /// Models the person agreed to download, until that download ends: a take started meanwhile doesn't ask again.
     @ObservationIgnored private var agreed: Set<String> = []
+    /// A model on its way already isn't asked about again: whoever needs it waits for it.
+    @ObservationIgnored var isInLine: (String) -> Bool = { _ in false }
+    /// Puts a model in line for Wi-Fi, for whoever can't wait for it.
+    @ObservationIgnored var fetchOnWiFi: (String) -> Void = { _ in }
 
     init(
         path: any DownloadPathMonitoring = NetworkPathMonitor(),
@@ -82,17 +101,25 @@ final class CellularDownloadGate {
         return await path.isExpensiveOrConstrained
     }
 
-    func allowsDownload(of modelName: String) async -> Bool {
-        guard let variant = ModelCatalog.variant(id: modelName), await asksFirst(for: modelName), !Task.isCancelled else { return true }
-        if let pending, pending.modelName != modelName { return false }
+    /// Whether the model may come down now. With "Wait for Wi-Fi" it may not, and is put in line.
+    func allowsDownload(of modelName: String, for purpose: DownloadPurpose) async -> Bool {
+        let answer = await answer(of: modelName, for: purpose)
+        if answer == .onWiFi, !isInLine(modelName) { fetchOnWiFi(modelName) }
+        return answer == .now
+    }
+
+    func answer(of modelName: String, for purpose: DownloadPurpose) async -> DownloadAnswer {
+        guard let variant = ModelCatalog.variant(id: modelName), await asksFirst(for: modelName), !Task.isCancelled else { return .now }
+        if isInLine(modelName) { return .onWiFi }
+        if let pending, pending.modelName != modelName { return .no }
         if pending == nil {
-            pending = Request(modelName: modelName, label: variant.displayName, bytes: variant.sizeBytes)
+            pending = Request(modelName: modelName, label: variant.displayName, bytes: variant.sizeBytes, purpose: purpose)
         }
         let ticket = UUID()
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 if Task.isCancelled {
-                    continuation.resume(returning: false)
+                    continuation.resume(returning: .no)
                     clearPendingIfUnwaited()
                 } else {
                     waiting[ticket] = continuation
@@ -103,12 +130,12 @@ final class CellularDownloadGate {
         }
     }
 
-    func answer(_ allow: Bool) {
-        if allow, let pending { agree(to: pending.modelName) }
+    func reply(_ answer: DownloadAnswer) {
+        if answer == .now, let pending { agree(to: pending.modelName) }
         pending = nil
         let continuations = waiting.values
         waiting = [:]
-        for continuation in continuations { continuation.resume(returning: allow) }
+        for continuation in continuations { continuation.resume(returning: answer) }
     }
 
     func agree(to modelName: String) {
@@ -124,39 +151,11 @@ final class CellularDownloadGate {
     }
 
     private func withdraw(_ ticket: UUID) {
-        waiting.removeValue(forKey: ticket)?.resume(returning: false)
+        waiting.removeValue(forKey: ticket)?.resume(returning: .no)
         clearPendingIfUnwaited()
     }
 
     private func clearPendingIfUnwaited() {
         if waiting.isEmpty { pending = nil }
-    }
-}
-
-private struct CellularDownloadPrompt: ViewModifier {
-    @Environment(AppModel.self) private var model
-    let gate: CellularDownloadGate
-    let isEnabled: Bool
-
-    private var isShown: Bool { isEnabled && model.crashReportOffer == nil }
-
-    func body(content: Content) -> some View {
-        content.confirmationDialog(
-            gate.pending?.title ?? "",
-            isPresented: Binding(
-                get: { isShown && gate.pending != nil },
-                set: { if !$0, isShown { gate.answer(false) } }
-            ),
-            titleVisibility: .visible
-        ) {
-            Button("Download") { gate.answer(true) }
-            Button("Not Now", role: .cancel) { gate.answer(false) }
-        }
-    }
-}
-
-extension View {
-    func cellularDownloadPrompt(_ gate: CellularDownloadGate, isEnabled: Bool = true) -> some View {
-        modifier(CellularDownloadPrompt(gate: gate, isEnabled: isEnabled))
     }
 }

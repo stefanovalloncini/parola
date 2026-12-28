@@ -33,10 +33,10 @@ struct ICloudSettings: View {
                 }
             }
         }
-        .tint(DS.Color.accentFill)
+        .formColors()
         .navigationTitle(Text(verbatim: "iCloud"))
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync) }
+        .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync).pageMessages(.quietSheet) }
         .alert("Couldn’t stop syncing", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure) { _ in
             Button("OK", role: .cancel) {}
         } message: { Text(verbatim: $0) }

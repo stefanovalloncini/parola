@@ -231,7 +231,7 @@ struct TranscriptionCoordinatorTests {
 
         let run = Task { await coord.transcribeImportedFile(at: copy) }
         try await pollUntil { gate.pending != nil }
-        gate.answer(false)
+        gate.reply(.no)
         _ = await run.value
 
         _ = try await expectKeptWithoutWords(library, copy: copy)

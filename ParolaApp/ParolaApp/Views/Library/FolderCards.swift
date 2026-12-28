@@ -277,6 +277,7 @@ struct FolderChip: View {
 
     @Environment(AppModel.self) private var model: AppModel?
     @State private var ownOpen = false
+    @State private var hovering = false
 
     private var open: Binding<Bool> { isOpen ?? $ownOpen }
 
@@ -294,7 +295,10 @@ struct FolderChip: View {
             .background(Capsule(style: .continuous).fill(fill))
             .contentShape(Capsule(style: .continuous))
             .fixedSize()
+            // Without a fill at rest, the glyph itself stands where a title's line starts.
+            .padding(.leading, large ? -DS.Spacing.snug : 0)
         }
+        .onHover { hovering = $0 }
         .buttonStyle(WashOverButtonStyle(tinted: onAccent))
         .popover(isPresented: open, arrowEdge: .bottom) {
             FolderMovePopover(entryID: entryID) { open.wrappedValue = false }
@@ -311,8 +315,8 @@ struct FolderChip: View {
     }
 
     private var fill: Color {
-        if onAccent { return DS.Color.onAccentWash }
-        return badge.tint?.color.opacity(0.14) ?? DS.Palette.subtleFill
+        guard hovering || open.wrappedValue else { return .clear }
+        return onAccent ? DS.Color.onAccentWash : badge.tint?.color.opacity(0.14) ?? DS.Palette.subtleFill
     }
 }
 

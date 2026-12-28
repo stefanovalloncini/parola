@@ -222,9 +222,10 @@ enum RecoveryPromptCopy {
         switch checkpoint.kind {
         case .recording, .micTrack, .livePass:
             return String(localized: "Parola quit while recording.", bundle: bundle)
+        case .fileTranscription where checkpoint.isTake:
+            return String(localized: "The recording is saved. Parola quit before its text was done.", bundle: bundle)
         case .fileTranscription:
-            let name = checkpoint.sourceName
-                ?? (checkpoint.isTake ? String(localized: "this recording", bundle: bundle) : String(localized: "this file", bundle: bundle))
+            let name = checkpoint.sourceName ?? String(localized: "this file", bundle: bundle)
             return String(localized: "Parola quit while transcribing \(name).", bundle: bundle)
         }
     }
