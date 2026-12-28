@@ -6,4 +6,4 @@ core-slow 3 1
 app 5901 725
 scenarios 18 10
 bench 38 6
-ios 414 60
+ios 446 66
