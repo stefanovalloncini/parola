@@ -77538,6 +77538,62 @@
         }
       }
     },
+    "Transcribe recordings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen transkribieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribir las grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcrire les enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascrivi le registrazioni"
+          }
+        }
+      }
+    },
+    "Off, Parola saves only the audio. Open a recording and click Transcribe when you want its text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschaltet sichert Parola nur das Audio. Öffne eine Aufnahme und klicke auf „Transkribieren“, wenn du den Text möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si está desactivado, Parola guarda solo el audio. Abre una grabación y haz clic en Transcribir cuando quieras su texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé, Parola garde seulement l'audio. Ouvrez un enregistrement et cliquez sur Transcrire quand vous voulez son texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se è disattivato, Parola salva solo l'audio. Apri una registrazione e fai clic su Trascrivi quando vuoi il testo."
+          }
+        }
+      }
+    },
     "Transcribe": {
       "extractionState": "manual",
       "localizations": {
@@ -101939,93 +101995,6 @@
         }
       }
     },
-    "When a recording stops": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wenn eine Aufnahme stoppt"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando se detiene una grabación"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand un enregistrement s'arrête"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando una registrazione si ferma"
-          }
-        }
-      }
-    },
-    "Transcribe it": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transkribieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribirla"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le transcrire"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrivila"
-          }
-        }
-      }
-    },
-    "Save the audio only": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur Audio sichern"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Guardar solo el audio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Garder l'audio seul"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salva solo l'audio"
-          }
-        }
-      }
-    },
     "A recording started from Apple Shortcuts or a connected program is always transcribed.": {
       "extractionState": "manual",
       "localizations": {
@@ -102051,35 +102020,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Una registrazione avviata da Comandi rapidi o da un programma collegato viene sempre trascritta."
-          }
-        }
-      }
-    },
-    "“Save the audio only” leaves the transcript for later.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mit „Nur Audio sichern“ kommt das Transkript später."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Guardar solo el audio” deja la transcripción para más tarde."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "« Garder l'audio seul » laisse la transcription pour plus tard."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "“Salva solo l'audio” rimanda la trascrizione a dopo."
           }
         }
       }

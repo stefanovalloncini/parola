@@ -7,7 +7,7 @@ extension ParolaAutomationServer {
             AutomationCommand(
                 name: "startRecording",
                 area: .recording,
-                summary: "Starts recording from microphone or system audio. Stop transcribes the take, whatever the When a recording stops setting says.",
+                summary: "Starts recording from microphone or system audio. Stop transcribes the take, also with the Transcribe recordings setting off.",
                 kind: .mutating,
                 args: [
                     .init(
