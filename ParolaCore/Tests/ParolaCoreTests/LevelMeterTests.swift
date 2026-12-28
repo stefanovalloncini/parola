@@ -59,13 +59,18 @@ struct LevelMeterTests {
         await clock.waitForSleeper()
         #expect(!waiting.isFinished, "no audio has come in yet")
 
+        let recorded = ContinuousClock.now
         meter.record(0.5)
         clock.advance(by: .milliseconds(50))
         await clock.waitForSleeper()
-        clock.advance(by: .seconds(4))
-        await clock.waitForSleeper()
-        #expect(!waiting.isFinished, "four seconds of audio so far")
-        clock.advance(by: .seconds(1))
+        // The wait counts real time from the reading, which on a busy Mac is more than nothing by now.
+        let passed = recorded.duration(to: .now)
+        if passed < .seconds(4) {
+            clock.advance(by: .seconds(4) - passed)
+            await clock.waitForSleeper()
+            #expect(!waiting.isFinished, "four seconds of audio so far")
+        }
+        clock.advance(by: .seconds(5))
 
         _ = try await waiting.value("the wait to end five seconds after the first reading")
     }

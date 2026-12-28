@@ -231,6 +231,7 @@ struct TrackReconnectTests {
         if resumes { await source.setPaused(false) }
         let resumedAt = AudioGetCurrentHostTime()
         try await Task.sleep(for: .milliseconds(200))
+        let stopping = AudioGetCurrentHostTime()
         _ = try await source.prepare()
 
         let stoppedAt = resumes ? AudioGetCurrentHostTime() : pausedAt, skipped = resumes ? resumedAt - pausedAt : 0
@@ -238,7 +239,11 @@ struct TrackReconnectTests {
         let file = Double(try AVAudioFile(forReading: url).length) / 16_000
         #expect(file > 1.7 && file <= elapsed + 0.01 && elapsed - file < 0.25, "\(file) s of file for \(elapsed) s of take")
         let end = try #require(source.levelMeter.endedAt)
-        #expect(!resumes || abs(end.duration(to: MicAudioSource.instant(ofHostTime: stoppedAt)) / .seconds(1)) < 0.1, "it ends at the Stop, not at its last reading")
+        if resumes {
+            let slack = Duration.milliseconds(20)
+            #expect(end >= MicAudioSource.instant(ofHostTime: stopping) - slack, "it ends at the Stop, not at its last reading")
+            #expect(end <= MicAudioSource.instant(ofHostTime: stoppedAt) + slack, "it ends at the Stop, not at its last reading")
+        }
     }
 
     @Test("a stop while a reconnect is under way returns at once, and nothing reconnects after it", .timeLimit(.minutes(1)))
