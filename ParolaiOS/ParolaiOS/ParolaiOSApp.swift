@@ -33,7 +33,9 @@ struct ParolaiOSApp: App {
                 .environment(model)
                 .environment(model.playback)
                 .onChange(of: scenePhase) { _, phase in
+                    if phase == .background { model.coordinator.leftScreen() }
                     if phase == .active {
+                        model.coordinator.cameBack()
                         model.intelligence.refresh()
                         model.refreshLibraryIfChangedElsewhere()
                         model.dictation.resetStaleState()

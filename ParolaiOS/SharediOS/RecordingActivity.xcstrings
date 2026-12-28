@@ -811,6 +811,35 @@
           }
         }
       }
+    },
+    "The recording is saved. Parola is still writing its text.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist gesichert. Parola schreibt noch ihren Text."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está guardada. Parola todavía está escribiendo el texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est sauvegardé. Parola écrit encore son texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è salvata. Parola sta ancora scrivendo il testo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

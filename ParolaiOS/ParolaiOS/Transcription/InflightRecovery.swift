@@ -125,6 +125,8 @@ enum InflightRecovery {
             let digest = await SourceDigest.digest(of: file)
             if let digest, await library.hasEntry(digest: digest) {
                 await addMissingNotes(of: file, digest: digest, to: library)
+                // Saved in the last moment before the app ended, and never put in line for its text.
+                if let entry = await library.list().first(where: { $0.sourceDigest == digest }), entry.modelName.isEmpty { await landed(entry.id) }
                 discard(file)
                 outcome.deleted += 1
                 continue

@@ -46,7 +46,7 @@ extension AppModel {
             coordinator.startRecording()
             NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
         }
-        let stop: @MainActor () async -> String = { [weak self] in
+        let stop: @MainActor () async -> String? = { [weak self] in
             guard let self else { return "" }
             guard coordinator.hasTake else {
                 recordingActivity.endStale()
@@ -55,7 +55,10 @@ extension AppModel {
             return await coordinator.stopAndWaitForText()
         }
         IntentPerformers.startRecording = start
-        IntentPerformers.stopRecording = stop
+        IntentPerformers.stopRecording = {
+            guard let text = await stop() else { throw RecordingIntentError.textStillComing }
+            return text
+        }
         RecordingPerformers.startTake = start
         RecordingPerformers.stopTake = { _ = await stop() }
         RecordingPerformers.pauseTake = { [weak self] in self?.coordinator.setPaused(true) }
@@ -200,6 +203,7 @@ extension AppModel {
     }
 
     func deleteEntry(_ id: LibraryEntry.ID) {
+        if coordinator.transcribingEntryID == id { coordinator.cancelFileTranscription() }
         Task {
             do {
                 try await library.delete(id)

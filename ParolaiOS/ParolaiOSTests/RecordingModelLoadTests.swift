@@ -267,6 +267,89 @@ struct RecordingModelLoadTests {
         #expect(UserSettings(defaults: defaults).takesWaitingForText.isEmpty)
     }
 
+    private func waitingTakes(_ count: Int, in library: LibraryStore, audio: URL, defaults: UserDefaults) async throws -> [LibraryEntry.ID] {
+        var ids: [LibraryEntry.ID] = []
+        for number in 0..<count {
+            let empty = Transcript(segments: [], language: "auto", modelName: "")
+            ids.append(try await library.add(transcript: empty, audioSource: audio, title: "Take \(number)", source: .microphone).id)
+        }
+        defaults.set(Dictionary(uniqueKeysWithValues: ids.map { ($0, 0) }), forKey: "takesWaitingForText")
+        return ids
+    }
+
+    @Test("a try counts once the model runs, and not while the app is off the screen, where iOS may end it for reasons of its own", .timeLimit(.minutes(1)))
+    func triesCountTheRunOnly() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let id = try await waitingTakes(1, in: library, audio: audio, defaults: defaults)[0]
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        let (started, start) = AsyncStream<Void>.makeStream()
+        let (released, release) = AsyncStream<Void>.makeStream()
+        coord.transcribeFile = { url, options, _ in
+            start.yield()
+            for await _ in released { break }
+            return Self.words("Written.", model: options.model, from: url)
+        }
+        let run = coord.transcribeWaitingTakes()
+        #expect(settings.takesWaitingForText[id] == 0, "it only waits for its turn")
+        for await _ in started { break }
+        #expect(settings.takesWaitingForText[id] == 1)
+        coord.leftScreen()
+        coord.leftScreen()
+        #expect(settings.takesWaitingForText[id] == 0)
+        coord.cameBack()
+        #expect(settings.takesWaitingForText[id] == 1)
+        release.yield()
+        await run?.value
+        #expect(settings.takesWaitingForText.isEmpty)
+    }
+
+    @Test("a recording deleted while its text is written is not announced, and keeps its place in line until it is put back", .timeLimit(.minutes(1)))
+    func deletedWhileWritten() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let ids = try await waitingTakes(2, in: library, audio: audio, defaults: defaults)
+        try await library.delete(ids[1])
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        coord.transcribeFile = { [first = ids[0]] url, options, _ in
+            try await library.delete(first)
+            return Self.words("Too late.", model: options.model, from: url)
+        }
+        var announced = 0
+        coord.onComplete = { _ in announced += 1 }
+        await coord.transcribeWaitingTakes()?.value
+        #expect(announced == 0)
+        #expect(settings.takesWaitingForText[ids[1]] == 0)
+    }
+
+    @Test("without a model several waiting takes ask for one once, not once each", .timeLimit(.minutes(1)))
+    func oneQuestionForAll() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        _ = try await waitingTakes(3, in: library, audio: audio, defaults: defaults)
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in false }
+        let runs = OSAllocatedUnfairLock(initialState: 0)
+        coord.transcribeFile = { _, _, _ in
+            runs.withLock { $0 += 1 }
+            throw CancellationError()
+        }
+        await coord.transcribeWaitingTakes(mayDownload: true)?.value
+        #expect(runs.withLock { $0 } == 1)
+        #expect(settings.takesWaitingForText.count == 3)
+    }
+
     @Test("told to wait for Wi-Fi, a take keeps its audio and gets its text once the model has come", .timeLimit(.minutes(1)))
     func textAfterWiFi() async throws {
         let audio = try makeAudio(bytes: 20_000)

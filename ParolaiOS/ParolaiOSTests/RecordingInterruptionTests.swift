@@ -301,7 +301,7 @@ struct RecordingInterruptionTests {
         #expect(events[3].content.phase == .recording)
 
         var text = ""
-        let waiting = Task { text = await rig.coordinator.stopAndWaitForText() }
+        let waiting = Task { text = await rig.coordinator.stopAndWaitForText() ?? "" }
         rig.coordinator.stopRecording()
         try await pollUntil { rig.session.calls.withLock { $0.stops } == 1 }
         #expect(events[4].content.phase == .saving)

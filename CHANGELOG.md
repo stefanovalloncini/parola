@@ -19,6 +19,9 @@
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
+- Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
+- The menu of prompts has a sign beside each, and their names are spelled one way.
+- A recording with places the model could not read says that a part is missing, as on the Mac.
 - The library draws each recording by its own sound, in the colours of the people who speak, and so does the player. A recording without text shows its sound on its page.
 - In dark mode, links, menus and the skip buttons are easier to read.
 - The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.

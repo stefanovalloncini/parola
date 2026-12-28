@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import Parola
 import ParolaCore
@@ -62,11 +63,13 @@ struct InflightRecoveryTests {
             audioSource: take, sourceDigest: digest, source: .microphone
         )
 
-        let outcome = await sweep(rig)
+        let landed = OSAllocatedUnfairLock(initialState: [LibraryEntry.ID]())
+        let outcome = await InflightRecovery.sweep(folder: rig.folder, library: rig.library, isInUse: { _ in false }, landed: { id in landed.withLock { $0.append(id) } })
 
         #expect(outcome == .init(recovered: 0, deleted: 1))
         #expect(!FileManager.default.fileExists(atPath: take.path))
         #expect(await rig.library.list().count == 1)
+        #expect(await landed.withLock { $0 } == rig.library.list().map(\.id), "saved without its text, it is put in line for it")
     }
 
     @Test("A take left by a kill becomes one recovered entry, even if swept twice", .timeLimit(.minutes(1)))

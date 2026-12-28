@@ -10,7 +10,7 @@ Parola saves the audio as it comes in and writes the text after you stop. For a 
 
 To see the words as they are spoken, choose **While I record** in Settings, under **When to Write the Text**. The model then runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there; what was recorded until then is kept. The live words are quick and rough, so Parola reads the whole recording again after you stop, unless you switch off **Read it again after Stop** or the phone is in Low Power Mode. It leaves a transcript alone that you have changed meanwhile.
 
-To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. For longer ones, choose **While I record**.
+To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. After that the shortcut stops and says that the text is still being written. For longer ones, choose **While I record**.
 
 **Notes** opens a page to write on while it records. On an iPad the notes are open beside the recording from the start. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
