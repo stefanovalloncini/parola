@@ -6,6 +6,7 @@ struct PlayerBar: View {
     var favoriteTimes: [Double] = []
     var speakerSpans: [SpeakerSpan] = []
     var speakerSlots: [String: Int] = [:]
+    @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
     @State private var isScrubbing = false
@@ -21,6 +22,8 @@ struct PlayerBar: View {
                 duration: playback.duration,
                 time: shownTime,
                 favoriteTimes: favoriteTimes,
+                spans: speakerSpans,
+                slots: speakerSlots,
                 onScrub: { time in
                     if !isScrubbing {
                         isScrubbing = true
@@ -77,7 +80,7 @@ struct PlayerBar: View {
         .opacity(isLoading ? DS.Opacity.disabled : 1)
         .task(id: audioURL) {
             peaks = nil
-            peaks = await PlayerLoudness.peaks(for: audioURL)
+            peaks = await model.sounds.peaks(for: audioURL)
         }
     }
 
@@ -106,29 +109,20 @@ struct PlayerBar: View {
     }
 }
 
-enum PlayerLoudness {
-    /// Only an entry's own media keeps its peaks, in the `.parola` bundle beside it; the measuring runs off the main actor once per file.
-    static func peaks(for media: URL?) async -> LoudnessPeaks? {
-        guard let media, let bundle = bundle(of: media) else { return nil }
-        return await LoudnessSidecar.loadOrMeasure(bundle: bundle, media: media)?.peaks
-    }
-
-    static func bundle(of media: URL) -> URL? {
-        let folder = media.deletingLastPathComponent()
-        return folder.pathExtension == "parola" ? folder : nil
-    }
-}
-
 private struct LoudnessScrubber: View {
     let peaks: LoudnessPeaks?
     let duration: Double
     let time: Double
     let favoriteTimes: [Double]
+    let spans: [SpeakerSpan]
+    let slots: [String: Int]
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var heights: [Double] = []
+    /// Who speaks in each bar; nil in a pause, and everywhere when one voice was told apart.
+    @State private var speakers: [String?] = []
     @State private var width: CGFloat = 0
 
     private static let barWidth: CGFloat = 2
@@ -140,7 +134,7 @@ private struct LoudnessScrubber: View {
     private var ratio: Double { duration > 0 ? min(1, max(0, time / duration)) : 0 }
 
     var body: some View {
-        Canvas { [heights, ratio, favoriteRatios, grey] context, size in
+        Canvas { [heights, speakers, ratio, favoriteRatios, grey, voices, silence] context, size in
             let middle = size.height / 2
             let count = heights.count
             guard count > 0 else { return }
@@ -150,9 +144,10 @@ private struct LoudnessScrubber: View {
                 let x = step * (CGFloat(index) + 0.5)
                 let height = share <= 0 ? Self.dot : max(Self.dot + 1, Self.dot + CGFloat(share) * (Self.tallest - Self.dot))
                 let rect = CGRect(x: x - Self.barWidth / 2, y: middle - height / 2, width: Self.barWidth, height: height)
+                let voice = speakers.indices.contains(index) ? speakers[index].flatMap { voices[$0] } : nil
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: Self.barWidth / 2),
-                    with: .color(x <= playedX ? DS.Color.accentFill : grey)
+                    with: .color(x <= playedX ? voice?.played ?? silence : voice?.ahead ?? grey)
                 )
             }
             for favorite in favoriteRatios {
@@ -168,8 +163,9 @@ private struct LoudnessScrubber: View {
                 .onEnded { onCommit(time(atX: $0.location.x)) }
         )
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task(id: Layout(width: width, duration: duration, peaks: peaks)) {
+        .task(id: Layout(width: width, duration: duration, peaks: peaks, spans: spans)) {
             heights = Self.heights(peaks: peaks, duration: duration, width: width)
+            speakers = SpeakerTimeline.speakers(in: spans, duration: duration, count: heights.count)
         }
     }
 
@@ -177,6 +173,19 @@ private struct LoudnessScrubber: View {
         let width: CGFloat
         let duration: Double
         let peaks: LoudnessPeaks?
+        let spans: [SpeakerSpan]
+    }
+
+    private var voices: [String: (played: Color, ahead: Color)] {
+        Set(speakers.compactMap(\.self)).reduce(into: [:]) { voices, speaker in
+            let color = DS.speakerColor(for: speaker, slots: slots)
+            voices[speaker] = (color, color.opacity(contrast == .increased ? 0.5 : 0.35))
+        }
+    }
+
+    /// What has been played and is nobody's: the accent when there is one voice, a darker grey between several.
+    private var silence: Color {
+        spans.isEmpty ? DS.Color.accentFill : Color.primary.opacity(contrast == .increased ? 0.7 : 0.5)
     }
 
     private var grey: Color {

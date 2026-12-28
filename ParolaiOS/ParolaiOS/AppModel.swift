@@ -18,6 +18,7 @@ final class AppModel {
     let catchUp = CatchUp()
     let intelligence: AppleIntelligence
     let chats: Chats
+    @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
