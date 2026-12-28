@@ -2,6 +2,11 @@ import CloudKit
 import Foundation
 import Observation
 import ParolaCore
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
 
 /// Sync with the person's iCloud as the apps show it: the switches, how it stands, and the recordings that wait for an answer.
 @MainActor
@@ -36,6 +41,8 @@ final class ICloudSync {
     @ObservationIgnored private var sync: LibrarySync?
     @ObservationIgnored private var cloud: (any LibraryCloud)?
     @ObservationIgnored private var reading: Task<Void, Never>?
+    @ObservationIgnored private var looking: Task<Void, Never>?
+    private static let lookEvery = Duration.seconds(5 * 60)
 
     static let onKey = "syncsWithICloud"
     static let soundsKey = "syncsSounds"
@@ -78,11 +85,33 @@ final class ICloudSync {
             self.cloud = cloud
             await cloud.setSounds(carriesSounds ? soundsHere : .off)
             try await cloud.start(automatically: true)
+            Self.askToBeTold()
+            lookNowAndThen()
             await readNow()
         } catch {
             standing = .failed(FailureText.message(for: error))
         }
     }
+
+    /// iCloud's messages reach only an app that asked for them. They are never shown, so the person isn't asked.
+    private static func askToBeTold() {
+        guard container != nil else { return }
+        #if os(macOS)
+        NSApplication.shared.registerForRemoteNotifications()
+        #else
+        UIApplication.shared.registerForRemoteNotifications()
+        #endif
+    }
+
+    private func lookNowAndThen() {
+        looking?.cancel()
+        looking = Task { [weak self] in
+            while (try? await Task.sleep(for: Self.lookEvery)) != nil { await self?.look() }
+        }
+    }
+
+    /// For the app coming to the front, too.
+    func look() async { await cloud?.look() }
 
     func turnOn() async {
         isOn = true
@@ -98,6 +127,7 @@ final class ICloudSync {
         cloud = nil
         sync = nil
         reading?.cancel()
+        looking?.cancel()
         standing = .off
         clashes = []
         soundsElsewhere = [:]

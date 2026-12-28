@@ -20,6 +20,7 @@ private actor StandInCloud: LibraryCloud {
     func start(automatically: Bool) async throws { calls.append("start") }
     func stop() async { calls.append("stop") }
     func libraryChanged() async { calls.append("library changed") }
+    func look() async {}
     func startAgain() async throws {
         calls.append("start again")
         pause = nil

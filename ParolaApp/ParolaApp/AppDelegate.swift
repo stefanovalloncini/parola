@@ -356,6 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         model?.refreshLibraryIfChangedElsewhere()
         model?.reloadFoldersIfChangedElsewhere()
         model?.labels.reloadIfChangedElsewhere()
+        if let sync = model?.iCloud.sync { Task { await sync.look() } }
         if model?.modelDownload.folderIsAway == true { model?.refreshModelList() }
     }
 

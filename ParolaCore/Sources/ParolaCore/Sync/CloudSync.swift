@@ -8,6 +8,7 @@ public protocol LibraryCloud: Sendable {
     func start(automatically: Bool) async throws
     func stop() async
     func libraryChanged() async
+    func look() async
     func startAgain() async throws
     func deleteCopy() async throws
     func setSounds(_ sounds: CloudSync.Sounds) async
@@ -50,6 +51,7 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     private var hasSoundZone = false
     private var isAutomatic = true
     private var written: Task<Void, Never>?
+    private var lookedUntil: CKServerChangeToken?
 
     /// `changed` is told when the library, the clashes or the pause may read differently.
     public init(sync: LibrarySync, database: CKDatabase, changed: @escaping @Sendable () -> Void) {
@@ -64,14 +66,21 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
         await sync.start { [weak self] in
             Task { await self?.libraryWritten() }
         }
+        await makeEngine(automatically: automatically)
+        await libraryChanged()
+        await fetchMissing()
+    }
+
+    /// Goes on from what the last engine wrote down.
+    @discardableResult
+    private func makeEngine(automatically: Bool) async -> CKSyncEngine {
         let state = await sync.engineState.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         var configuration = CKSyncEngine.Configuration(database: database, stateSerialization: state, delegate: self)
         configuration.automaticallySync = automatically
         let engine = CKSyncEngine(configuration)
         self.engine = engine
         if state == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncedRecord.zoneID))]) }
-        await libraryChanged()
-        await fetchMissing()
+        return engine
     }
 
     /// After a stop, on the person's word. Nothing counts as agreed on any more, so everything here goes to iCloud and what is there comes in, unless iCloud was only full.
@@ -143,6 +152,33 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
             try await engine.sendChanges()
         } catch let error as CKError where error.code == .partialFailure {
             // What stood in the way of single records came as an event and is dealt with there.
+        }
+    }
+
+    /// Asks iCloud whether something changed. It sends word by itself, but the system may let that wait or lose it, and an engine that
+    /// syncs automatically fetches nothing it hasn't had word of. One that doesn't fetches when told to, so it takes over for that long.
+    public func look() async {
+        guard let engine, isAutomatic, pause == nil, soundsUnderway == nil, engine.state.pendingRecordZoneChanges.isEmpty else { return }
+        do {
+            var changed = false
+            var more = true
+            while more {
+                let news = try await database.databaseChanges(since: lookedUntil)
+                changed = changed || news.modifications.contains { $0.zoneID == SyncedRecord.zoneID } || !news.deletions.isEmpty
+                lookedUntil = news.changeToken
+                more = news.moreComing
+            }
+            guard changed, self.engine === engine, engine.state.pendingRecordZoneChanges.isEmpty else { return }
+            await engine.cancelOperations()
+            let fetching = await makeEngine(automatically: false)
+            let outcome: Result<Void, any Error>
+            do { outcome = .success(try await fetching.fetchChanges()) } catch { outcome = .failure(error) }
+            if self.engine === fetching { await makeEngine(automatically: true) }
+            try outcome.get()
+        } catch let error as CKError where error.code == .changeTokenExpired {
+            lookedUntil = nil
+        } catch {
+            ParolaLog.notice(.library, "looking for changes in iCloud failed", [.error: .error(error)])
         }
     }
 
@@ -235,7 +271,7 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     public func nextRecordZoneChangeBatch(
         _ context: CKSyncEngine.SendChangesContext, syncEngine: CKSyncEngine
     ) async -> CKSyncEngine.RecordZoneChangeBatch? {
-        guard pause == nil else { return nil }
+        guard pause == nil, syncEngine === engine else { return nil }
         let pending = syncEngine.state.pendingRecordZoneChanges.filter { context.options.scope.contains($0) }
         return await CKSyncEngine.RecordZoneChangeBatch(pendingChanges: pending) { recordID in
             if let record = await self.outgoing(recordID.recordName) { return record }
@@ -253,6 +289,8 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     }
 
     public func handleEvent(_ event: CKSyncEngine.Event, syncEngine: CKSyncEngine) async {
+        // One that was replaced may still have something to say, and its state is an old one.
+        guard syncEngine === engine else { return }
         switch event {
         case .stateUpdate(let update):
             if let state = try? JSONEncoder().encode(update.stateSerialization) { try? await sync.keep(engineState: state) }

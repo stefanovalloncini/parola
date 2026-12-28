@@ -40,6 +40,7 @@ struct ParolaiOSApp: App {
                         model.dictation.resetStaleState()
                         model.endStaleRecordingActivities()
                         model.takeCompression.run()
+                        if let sync = model.iCloud { Task { await sync.look() } }
                         model.coordinator.transcribeWaitingTakes()
                         Task { await model.retryMissingCardMetadata() }
                         Task { await model.importShareInbox() }

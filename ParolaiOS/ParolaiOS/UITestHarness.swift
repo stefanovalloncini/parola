@@ -255,6 +255,7 @@ private actor ScriptedCloud: LibraryCloud {
 
     func stop() async {}
     func libraryChanged() async {}
+    func look() async {}
     func startAgain() async throws { pause = nil }
     func deleteCopy() async throws {}
     func setSounds(_ sounds: CloudSync.Sounds) async {}
