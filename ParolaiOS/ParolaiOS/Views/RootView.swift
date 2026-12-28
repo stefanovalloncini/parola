@@ -35,14 +35,10 @@ struct RootView: View {
             forgetOpenedRun()
         }
         .onChange(of: model.coordinator.finishedRuns) { _, _ in forgetOpenedRun() }
-        .cellularDownloadPrompt(
-            model.downloadGate,
-            isEnabled: !(showingSettings || showingRecording || showingTrash || showingLiveCaptions || showingAskLibrary)
-        )
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
                 .presentationDetents([.large])
-                .failureAlert()
+                .pageMessages()
         }
         .sheet(isPresented: $showingRecording, onDismiss: {
             if chooseModelAfterRecording {
@@ -55,12 +51,12 @@ struct RootView: View {
                 showingRecording = false
             })
             .presentationDetents([.large])
-            .failureAlert(.quietSheet)
+            .pageMessages(.quietSheet)
         }
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
-                .failureAlert()
+                .pageMessages()
         }
         .sheet(isPresented: $showingAskLibrary) {
             AskLibrarySheet { cited in
@@ -68,11 +64,11 @@ struct RootView: View {
                 model.pendingOpenEntryID = cited.entryID
             }
             .presentationDetents([.large])
-            .failureAlert()
+            .pageMessages()
         }
         .sheet(isPresented: $showingLiveCaptions) {
             LiveCaptionsSheet().environment(model)
-                .failureAlert(.quietSheet)
+                .pageMessages(.quietSheet)
         }
         .fileImporter(
             isPresented: $showingImporter,
@@ -86,7 +82,7 @@ struct RootView: View {
                 model.coordinator.reportFileImportFailure(error)
             }
         }
-        .failureAlert(.root)
+        .pageMessages(.root)
         .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
         .onAppear {
             showingLiveCaptions = model.widgets.liveCaptionsOpen
@@ -227,6 +223,8 @@ struct RootView: View {
                 text: String(localized: "“\(written.promptName)” is ready"),
                 open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
+        } else if let download = model.speechModelOnItsWay {
+            DownloadBanner(download: download) { model.downloadAnyway(download.id) }
         }
     }
 

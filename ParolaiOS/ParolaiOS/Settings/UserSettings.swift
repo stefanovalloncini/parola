@@ -40,7 +40,7 @@ final class UserSettings {
     /// Off, no model runs during a recording and its text is written after Stop: iOS closes an app that needs too much memory, and the recording with it.
     var showsLiveText: Bool { didSet { defaults.set(showsLiveText, forKey: "showsLiveText") } }
     /// Takes whose text is still to be written, with how often that was tried.
-    @ObservationIgnored var takesWaitingForText: [LibraryEntry.ID: Int] { didSet { defaults.set(takesWaitingForText, forKey: "takesWaitingForText") } }
+    var takesWaitingForText: [LibraryEntry.ID: Int] { didSet { defaults.set(takesWaitingForText, forKey: "takesWaitingForText") } }
     /// The whole recording is read once more after Stop, which corrects the words written while it ran.
     var readsTakesAgain: Bool { didSet { defaults.set(readsTakesAgain, forKey: "readsTakesAgain") } }
     var initialPrompt: String { didSet { defaults.set(initialPrompt, forKey: "initialPrompt") } }

@@ -63,12 +63,12 @@ struct TranscriptDetailView: View {
                         ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript)
                             .environment(model)
                             .presentationDetents([.large])
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .sheet(item: promptOutput) { output in
                         PromptOutputSheet(output: output, transcriptTitle: title)
                             .halfHeightSheet()
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .sheet(isPresented: $showingSpeakers) {
                         SpeakersSheet(
@@ -77,21 +77,21 @@ struct TranscriptDetailView: View {
                         ) { show($0) }
                         .environment(model)
                         .halfHeightForm()
-                        .failureAlert(.quietSheet)
+                        .pageMessages(.quietSheet)
                     }
                     .sheet(item: $namingLine) { line in
                         if let speaker = line.speaker {
                             NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker) { show($0) }
                                 .environment(model)
                                 .halfHeightForm()
-                                .failureAlert(.quietSheet)
+                                .pageMessages(.quietSheet)
                         }
                     }
                     .sheet(isPresented: $showingLabels) {
                         LabelsSheet(entry: loaded.entry)
                             .environment(model)
                             .halfHeightForm()
-                            .failureAlert()
+                            .pageMessages()
                     }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
@@ -301,6 +301,7 @@ struct TranscriptDetailView: View {
             offersTranscribe: Self.isUntranscribed(loaded.document),
             isBusy: model.coordinator.isOccupied,
             run: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? model.coordinator : nil,
+            isWaiting: model.settings.takesWaitingForText[loaded.entry.id] != nil,
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
             showSpeaker: showSpeaker,
@@ -912,6 +913,28 @@ private struct WorkCapsule<Words: View>: View {
     }
 }
 
+private struct WaitingForText: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let download = model.speechModelOnItsWay
+        ContentUnavailableView {
+            Label("Waiting for its text", systemImage: "hourglass")
+        } description: {
+            if let download {
+                Text(verbatim: download.title + "\n" + DownloadText.line(for: download)).monospacedDigit()
+            } else {
+                Text("Parola writes it as soon as it can. You can leave this page.")
+            }
+        } actions: {
+            if let download, download.state == .metered {
+                Button("Download Now") { model.downloadAnyway(download.id) }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+}
+
 private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
@@ -920,6 +943,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let isBusy: Bool
     /// Set while this recording's text is being made.
     let run: TranscriptionCoordinator?
+    /// The text comes by itself, once a model is here or nothing else runs.
+    let isWaiting: Bool
     let failure: String?
     let onTranscribe: () -> Void
     let showSpeaker: Bool
@@ -944,6 +969,9 @@ private struct TranscriptScrollView<Header: View>: View {
                         .padding(.bottom, DS.Spacing.large)
                     if isEmpty, offersTranscribe, let run {
                         RunningText(phase: run.phase, progress: run.progress, stop: { run.cancelFileTranscription() })
+                    } else if isEmpty, offersTranscribe, isWaiting {
+                        WaitingForText()
+                            .frame(maxWidth: .infinity, minHeight: 280)
                     } else if isEmpty, offersTranscribe {
                         ContentUnavailableView {
                             Label("Not transcribed", systemImage: "waveform")

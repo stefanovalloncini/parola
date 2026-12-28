@@ -126,9 +126,9 @@ enum FirstModelDownload {
         decline: () -> Void = {},
         download: @escaping @MainActor (String) async -> Void
     ) async {
-        let allowed = await gate.allowsDownload(of: variant)
+        let answer = await gate.answer(of: variant, for: .model)
         advance()
-        guard allowed else { return decline() }
+        guard answer != .no else { return decline() }
         Task { await download(variant) }
     }
 }

@@ -261,7 +261,7 @@ extension AppModel {
                 finish: { await coordinator.postProcessed($0) },
                 landed: { id in
                     await takeCompression.add(id)
-                    await coordinator.waitsForText(id)
+                    await coordinator.tookBack(id)
                 }
             )
             coordinator.transcribeWaitingTakes()

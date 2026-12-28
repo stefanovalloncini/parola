@@ -85,7 +85,6 @@ struct LiveCaptionsSheet: View {
             }
         }
         .halfHeightSheet()
-        .cellularDownloadPrompt(model.downloadGate)
         .keepsScreenAwake(state.isActive)
         .task {
             model.liveCaptionsTeardown = { await endForTake() }
@@ -196,8 +195,8 @@ struct LiveCaptionsSheet: View {
         tidier = LiveLineTidier(language: options.language, postProcessor: model.coordinator.postProcessor?() ?? .orthographyOnly)
         consumer = Task {
             do {
-                guard await model.downloadGate.allowsDownload(of: options.model ?? "") else {
-                    fail(FailureText.message(for: ParolaError.modelNotFound(AppModel.modelLabel(options.model ?? ""))))
+                guard await model.downloadGate.allowsDownload(of: options.model ?? "", for: .captions) else {
+                    fail(String(localized: "Live Captions need a model, and none is on this device yet. Start them again when it is here."))
                     return
                 }
                 guard !Task.isCancelled else { return }

@@ -5,7 +5,10 @@ enum AppFormat {
     static let locale: Locale = .autoupdatingCurrent
 
     static func byteSize(_ bytes: Int64, locale: Locale = AppFormat.locale) -> String {
-        bytes.formatted(.byteCount(style: .file).locale(locale))
+        // From 100 MB up a tenth of one tells nobody anything: "632 MB", not "632.2 MB".
+        let megabyte: Int64 = 1_000_000
+        let shown = (100 * megabyte..<1000 * megabyte).contains(bytes) ? (bytes + megabyte / 2) / megabyte * megabyte : bytes
+        return shown.formatted(.byteCount(style: .file).locale(locale))
     }
 
     static func byteSize(_ bytes: Int, locale: Locale = AppFormat.locale) -> String {

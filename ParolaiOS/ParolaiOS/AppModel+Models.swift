@@ -65,12 +65,14 @@ extension AppModel {
         try? folder.setResourceValues(values)
     }
 
-    func downloadModel(_ name: String) {
+    /// `asks` off, a download that may cost the person waits in line for Wi-Fi instead of asking.
+    func downloadModel(_ name: String, asks: Bool = true) {
         guard modelDownloadTasks[name] == nil, !ModelStore.shared.isInstalled(name) else { return }
         modelFailures[name] = nil
         modelDownloadTasks[name] = Task { [weak self] in
             guard let self else { return }
-            if await downloadGate.allowsDownload(of: name) {
+            let answer = asks ? await downloadGate.answer(of: name, for: .model) : .onWiFi
+            if answer != .no {
                 do {
                     try await fetchModel(name)
                 } catch is CancellationError {
@@ -109,17 +111,23 @@ extension AppModel {
         )
     }
 
+    /// The speech model being fetched, or held up, as the library shows it.
+    var speechModelOnItsWay: Download? {
+        guard let current = downloadLane.current, ModelCatalog.variant(id: current.id) != nil else { return nil }
+        return current
+    }
+
     /// The person's yes to the connection there is, for a download that waits for Wi-Fi.
     func downloadAnyway(_ name: String) {
         downloadGate.agree(to: name)
         downloadLane.useAnyLine(name)
     }
 
-    /// Goes on with what was coming down when the app was closed, unless that would ask about a limited connection out of nowhere.
+    /// Goes on with what was coming down when the app was closed. Without Wi-Fi it waits in line: a question would come out of nowhere.
     func resumeUnfinishedDownloads() {
         guard settings.onboardingComplete else { return }
         for id in downloadLane.unfinishedAtQuit where ModelCatalog.shippedVariant(id: id) != nil && ModelCatalog.isListed(id, installed: false) {
-            Task { if await !downloadGate.asksFirst(for: id) { downloadModel(id) } }
+            downloadModel(id, asks: false)
         }
         Task { if await !downloadLane.isMetered() { speakerModels.resumeUnfinished() } }
     }

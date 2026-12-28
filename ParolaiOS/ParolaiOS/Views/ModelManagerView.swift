@@ -61,7 +61,6 @@ struct ModelManagerView: View {
                 }
             }
         }
-        .cellularDownloadPrompt(model.downloadGate)
         .searchable(when: showsControls, text: $query, prompt: "Search models")
         .navigationTitle(Text("settings.modelsOnDevice"))
         .navigationBarTitleDisplayMode(.inline)

@@ -110,7 +110,6 @@ struct RecordingSheet: View {
             guard isFinishing, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
             finishingTakesLong = true
         }
-        .cellularDownloadPrompt(model.downloadGate)
     }
 
     private var isTakeInFlight: Bool { coordinator.hasTake || coordinator.takePhase.isBusy }

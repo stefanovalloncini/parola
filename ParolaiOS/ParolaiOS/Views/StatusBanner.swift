@@ -241,6 +241,36 @@ struct ReadyBanner: View {
     }
 }
 
+/// A model on its way, or waiting for Wi-Fi, while nothing else is going on.
+struct DownloadBanner: View {
+    let download: Download
+    let downloadAnyway: () -> Void
+
+    var body: some View {
+        HStack(spacing: DS.Spacing.regular) {
+            VStack(alignment: .leading, spacing: DS.Spacing.tight) {
+                Text(verbatim: download.title)
+                    .font(.subheadline.weight(.semibold))
+                if download.state == .running {
+                    ProgressView(value: download.fraction)
+                        .tint(DS.Color.accentFill)
+                        .accessibilityHidden(true)
+                }
+                Text(verbatim: download.isHeldUp ? DownloadText.heldUp(download.state) : DownloadText.line(for: download))
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            if download.state == .metered { bannerButton("Download Now", action: downloadAnyway) }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .bannerCard()
+    }
+}
+
 private extension View {
     func bannerCard() -> some View {
         padding(.horizontal, DS.Spacing.medium)

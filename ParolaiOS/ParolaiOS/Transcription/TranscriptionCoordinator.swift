@@ -435,8 +435,12 @@ final class TranscriptionCoordinator {
         }
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
         do {
-            if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName)) {
-                if Self.isImportCopy(audio) { keepCopy = await landUntranscribed(audio: audio, digest: digest) == nil }
+            if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .file)) {
+                if Self.isImportCopy(audio) {
+                    let entry = await landUntranscribed(audio: audio, digest: digest)
+                    keepCopy = entry == nil
+                    if let entry, downloadGate.isInLine(settings.modelName) { waitsForText(entry.id) }
+                }
                 finishRun(token: generation, .cancelled)
                 return .blocked
             }
@@ -651,7 +655,10 @@ final class TranscriptionCoordinator {
             let title = entry.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) } ?? Self.runName(for: audio)
             await beginRun(token: generation, name: title, audio: audio)
             do {
-                if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName)) { throw CancellationError() }
+                if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .savedRecording)) {
+                    if downloadGate.isInLine(settings.modelName), settings.takesWaitingForText[id] == nil, entry?.modelName.isEmpty == true { waitsForText(id) }
+                    throw CancellationError()
+                }
                 try Task.checkCancellation()
                 runObserver?.fileRunReady(runID: generation, duration: activeRun?.token == generation ? activeRun?.duration : nil)
                 if !ModelStore.shared.isInstalled(settings.modelName) {
@@ -865,7 +872,7 @@ final class TranscriptionCoordinator {
         guard !savesAudioOnly, !writesAfterStop else { return false }
         guard let downloadGate, await downloadGate.asksFirst(for: model) else { return true }
         guard takeIsLive(generation) else { return false }
-        let question = Task { await downloadGate.allowsDownload(of: model) }
+        let question = Task { await downloadGate.allowsDownload(of: model, for: .runningRecording) }
         downloadQuestion = question
         let answer = await withTaskCancellationHandler { await question.value } onCancel: { question.cancel() }
         let mayFetch = answer && !question.isCancelled
@@ -1381,9 +1388,10 @@ final class TranscriptionCoordinator {
     }
 
     /// Has the take's text written as soon as nothing else runs, also after a restart.
-    func waitsForText(_ id: LibraryEntry.ID) {
-        guard settings.transcribesRecordings else { return }
-        settings.takesWaitingForText[id] = 0
+    func waitsForText(_ id: LibraryEntry.ID) { settings.takesWaitingForText[id] = 0 }
+
+    func tookBack(_ id: LibraryEntry.ID) {
+        if settings.transcribesRecordings { waitsForText(id) }
     }
 
     /// Writes the words of the takes that have none: recorded without a model, or before theirs was here. Oldest first.

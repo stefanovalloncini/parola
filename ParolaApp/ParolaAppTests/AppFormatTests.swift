@@ -31,6 +31,8 @@ struct AppFormatTests {
     func oneLocaleDrivesTheWholeCard() {
         let english = Locale(identifier: "en_US")
         #expect(AppFormat.byteSize(6_400_000, locale: english) == "6.4 MB")
+        #expect(AppFormat.byteSize(632_200_000, locale: english) == "632 MB")
+        #expect(AppFormat.byteSize(1_630_000_000, locale: english) == "1.63 GB")
         #expect(AppFormat.byteSize(6_400_000, locale: Locale(identifier: "it_IT")) == "6,4 MB")
         #expect(AppFormat.percent(0.45, locale: english) == "45%")
         #expect(AppFormat.percent(0.455, fractionDigits: 1, locale: english) == "45.5%")

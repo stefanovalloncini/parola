@@ -26,9 +26,14 @@ enum UITestHarness {
             defaults.set(modelID, forKey: "selectedModel")
         }
 
+        let isOnMobileData = ProcessInfo.processInfo.environment["PAROLA_UITEST_MOBILE_DATA"] != nil
+        let mobileData: DownloadLane.Lines = { AsyncStream<DownloadLane.Line> { $0.yield(.metered) } }
+        let connection = isOnMobileData ? mobileData : DownloadLane.networkLines
         let model = AppModel(
             libraryURL: libraryURL, defaults: defaults,
-            crashReportsDirectory: root.appending(path: "Crashes"), exportsURL: root.appending(path: "Exports")
+            crashReportsDirectory: root.appending(path: "Crashes"), exportsURL: root.appending(path: "Exports"),
+            downloadGate: isOnMobileData ? CellularDownloadGate(path: MobileData(), isInstalled: { _ in false }) : CellularDownloadGate(),
+            connection: connection
         )
         let audio = root.appending(path: "audio", directoryHint: .isDirectory)
         model.coordinator.makeStreamingSession = { ScriptedTake(audioFolder: audio) }
@@ -111,6 +116,10 @@ enum UITestHarness {
         try data.write(to: url)
         return url
     }
+}
+
+private final class MobileData: DownloadPathMonitoring {
+    var isExpensiveOrConstrained: Bool { get async { true } }
 }
 
 private struct SilentAudioSession: RecordingAudioSessioning {

@@ -1,6 +1,34 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ is %@. Downloaded once, it works without a connection.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ist %2$@ groß. Einmal geladen, arbeitet es ohne Verbindung."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ocupa %2$@. Una vez descargado, funciona sin conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ pèse %2$@. Une fois téléchargé, il fonctionne sans connexion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ è di %2$@. Scaricato una volta, funziona senza connessione."
+          }
+        }
+      }
+    },
     "%@ isn't installed on this Mac.": {
       "extractionState": "manual",
       "localizations": {
@@ -26,6 +54,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ non è installato su questo Mac."
+          }
+        }
+      }
+    },
+    "Download %@?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ laden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Descargar %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@ ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scaricare %@?"
+          }
+        }
+      }
+    },
+    "Download Now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar ahora"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger maintenant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica ora"
+          }
+        }
+      }
+    },
+    "Live Captions need a model, and none is on this device yet. Start them again when it is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Live-Untertitel brauchen ein Modell, und auf diesem Gerät ist noch keins. Starte sie erneut, wenn es da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los subtítulos en directo necesitan un modelo y en este dispositivo aún no hay ninguno. Vuelve a iniciarlos cuando esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sous-titres en direct ont besoin d'un modèle, et il n'y en a pas encore sur cet appareil. Relancez-les quand il sera là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ai sottotitoli in tempo reale serve un modello e su questo dispositivo non ce n'è ancora uno. Avviali di nuovo quando è arrivato."
+          }
+        }
+      }
+    },
+    "Live Captions start when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Live-Untertitel starten, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los subtítulos en directo empiezan cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les sous-titres en direct commencent quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I sottotitoli in tempo reale partono quando il modello è qui."
           }
         }
       }
@@ -175,6 +315,62 @@
         }
       }
     },
+    "Parola needs a model to write the text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola braucht ein Modell, um den Text zu schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola necesita un modelo para escribir el texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola a besoin d'un modèle pour écrire le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Parola serve un modello per scrivere il testo"
+          }
+        }
+      }
+    },
+    "Parola writes it as soon as it can. You can leave this page.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schreibt ihn, sobald es geht. Du kannst diese Seite verlassen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lo escribe en cuanto puede. Puedes salir de esta página."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola l'écrit dès que possible. Vous pouvez quitter cette page."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lo scrive appena può. Puoi lasciare questa pagina."
+          }
+        }
+      }
+    },
     "Recording without words, because the model isn’t downloaded. You can transcribe it later.": {
       "extractionState": "manual",
       "localizations": {
@@ -229,6 +425,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La registrazione è terminata mentre era in pausa. Quello che è stato registrato è nella tua libreria."
+          }
+        }
+      }
+    },
+    "The recording goes on. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme läuft weiter. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación sigue. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement continue. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione continua. Il testo arriva quando il modello è qui."
           }
         }
       }
@@ -1117,6 +1341,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "TSV"
+          }
+        }
+      }
+    },
+    "Wait for Wi-Fi": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf WLAN warten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperar a la Wi-Fi"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attendre le Wi-Fi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspetta il Wi-Fi"
+          }
+        }
+      }
+    },
+    "Waiting for its text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf den Text"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esperando su texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En attente du texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In attesa del testo"
           }
         }
       }
@@ -3749,6 +4029,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parole intere"
+          }
+        }
+      }
+    },
+    "Your file is kept. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Datei bleibt erhalten. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu archivo se conserva. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre fichier est gardé. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il file resta qui. Il testo arriva quando il modello è qui."
+          }
+        }
+      }
+    },
+    "Your recording is saved. Its text comes when the model is here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Aufnahme ist gesichert. Der Text kommt, sobald das Modell da ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu grabación está guardada. El texto llega cuando el modelo esté aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre enregistrement est gardé. Son texte arrive quand le modèle est là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è salvata. Il testo arriva quando il modello è qui."
           }
         }
       }
@@ -14488,6 +14824,34 @@
         }
       }
     },
+    "You’re on mobile data, a hotspot or in Low Data Mode.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du nutzt mobile Daten, einen Hotspot oder den Datensparmodus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estás usando datos móviles, un punto de acceso o el modo de datos reducidos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous utilisez les données cellulaires, un partage de connexion ou le mode données réduites."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stai usando i dati cellulare, un hotspot o la modalità dati ridotti."
+          }
+        }
+      }
+    },
     "· %@": {
       "extractionState": "manual",
       "localizations": {
@@ -14852,35 +15216,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non ora"
-          }
-        }
-      }
-    },
-    "%@ is %@. Download over a limited connection?": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ist %@ groß. Über eine eingeschränkte Verbindung laden?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ocupa %@. ¿Descargarlo con una conexión limitada?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pèse %@. Le télécharger avec une connexion limitée ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ pesa %@. Vuoi scaricarlo con una connessione limitata?"
           }
         }
       }
