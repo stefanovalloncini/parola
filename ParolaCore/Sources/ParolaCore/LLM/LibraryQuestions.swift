@@ -944,12 +944,13 @@ public struct LibraryStoreQuestionSource: LibraryQuestionSource {
 
 /// A few bullet points on what a meeting still running has said so far.
 public enum CatchMeUp {
-    static let instructions = """
-        Someone in a meeting that is still going on looked away and wants to catch up. From the transcript below, write three to six short bullet points, each starting with "- ", on what has been said and decided so far, newest last. Name who said it when the lines show speakers. Use only what the transcript says. Write in the transcript's language.
+    /// A model asked to name speakers where the lines have none writes "(no speaker)" instead.
+    static func instructions(namingSpeakers: Bool) -> String { """
+        Someone in a meeting that is still going on looked away and wants to catch up. From the transcript below, write three to six short bullet points, each starting with "- ", on what has been said and decided so far, newest last.\(namingSpeakers ? " Name who said it when the lines show speakers." : "") Use only what the transcript says. Write in the transcript's language.
 
         TRANSCRIPT:
 
-        """
+        """ }
 
     /// The newest lines that fit `maxTokens`, in order; a note stands in for the lines left out.
     static func lines(_ segments: [TranscriptSegment], maxTokens: Int, budget: TokenBudget) -> String {
@@ -972,6 +973,7 @@ public enum CatchMeUp {
         budget: TokenBudget,
         makeModel: @Sendable (String) async throws -> any LanguageModel
     ) async throws -> String? {
+        let instructions = instructions(namingSpeakers: segments.contains { $0.speaker?.isEmpty == false })
         let room = budget.tokens - budget.estimate(instructions) - 64
         let transcript = lines(segments, maxTokens: room, budget: budget)
         guard !transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }

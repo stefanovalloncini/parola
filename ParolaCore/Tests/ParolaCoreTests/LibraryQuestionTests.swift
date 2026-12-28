@@ -392,4 +392,18 @@ struct LibraryQuestionTests {
         #expect(!text.contains("line number 0 "))
         #expect(CatchMeUp.lines(Array(segments.prefix(2)), maxTokens: 600, budget: budget).hasPrefix("00:00"))
     }
+
+    @Test("Catch Me Up asks for names only when the lines have some, or the model writes that nobody spoke")
+    func catchMeUpAsksForNamesItHas() async throws {
+        for speaker in [nil, "Anna"] {
+            let log = InstructionLog()
+            let line = TranscriptSegment(id: 0, start: 0, end: 1, text: "We start on Monday.", speaker: speaker)
+            _ = try await CatchMeUp.summarise([line], budget: budget) { instructions in
+                await log.add(instructions)
+                return MockLanguageModel(scriptedResponses: ["- Monday."])
+            }
+            let asked = try #require(await log.all.first)
+            #expect(asked.contains("Name who said it") == (speaker != nil))
+        }
+    }
 }

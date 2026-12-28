@@ -24,6 +24,7 @@
 - With the clear or tinted Home Screen, the widgets' Record and Stop buttons no longer turn into blank white shapes. Stop is as large as Record.
 - In dark mode the widgets' green is easier to read, and a recording made today is listed with its time.
 - The introduction suggests a model for the language you pick there.
+- Catch Me Up no longer writes "(no speaker)".
 - A chat answer goes on when you close the page or lock the phone for a moment, and is there when you come back. A first question that gets no answer now says why.
 - Chat reads the new text after Transcribe Again.
 - A recording made while the speech model is still downloading shows how far the download is, and is transcribed when it ends.
