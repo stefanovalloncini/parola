@@ -298,6 +298,8 @@ struct TranscriptDetailView: View {
             header: header,
             segments: filtered,
             isEmpty: transcriptIsEmpty,
+            media: transcriptIsEmpty ? loaded.document.audioURL : nil,
+            kind: EntrySourceKind(entry: loaded.entry),
             offersTranscribe: Self.isUntranscribed(loaded.document),
             isBusy: model.coordinator.isOccupied,
             run: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? model.coordinator : nil,
@@ -933,6 +935,9 @@ private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
     let isEmpty: Bool
+    /// The sound to draw where there are no words.
+    let media: URL?
+    let kind: EntrySourceKind
     let offersTranscribe: Bool
     let isBusy: Bool
     /// Set while this recording's text is being made.
@@ -954,6 +959,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -961,6 +968,12 @@ private struct TranscriptScrollView<Header: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .padding(.bottom, DS.Spacing.large)
+                    // On its side the phone has room for Transcribe or for the sound, and the player shows the sound.
+                    if let media, vSize != .compact {
+                        PageSound(media: media, kind: kind)
+                            .frame(height: typeSize.isAccessibilitySize ? 56 : 96)
+                            .padding(.bottom, DS.Spacing.large)
+                    }
                     if isEmpty, offersTranscribe, let run {
                         RunningText(phase: run.phase, progress: run.progress, stop: { run.cancelFileTranscription() })
                     } else if isEmpty, offersTranscribe, isWaiting {
@@ -968,7 +981,7 @@ private struct TranscriptScrollView<Header: View>: View {
                             .frame(maxWidth: .infinity, minHeight: 280)
                     } else if isEmpty, offersTranscribe {
                         ContentUnavailableView {
-                            Label("Not transcribed", systemImage: "waveform")
+                            Text("Not transcribed").bold()
                         } description: {
                             if let failure {
                                 Text(failure)
@@ -980,7 +993,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                 .buttonStyle(.borderedProminent)
                                 .disabled(isBusy)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 280)
+                        .frame(maxWidth: .infinity)
                     } else if isEmpty {
                         ContentUnavailableView(
                             "No Speech Detected",
