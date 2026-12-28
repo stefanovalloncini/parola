@@ -721,7 +721,7 @@ private struct LibraryBrowseList: View, Equatable {
             if category == nil, folder == nil, model.personFilter == nil {
                 UpcomingMeetingsShelf()
             }
-            ClashBanner()
+            ClashBanner(sync: model.iCloud.sync)
             LibraryFailureBanner(insets: EdgeInsets(top: DS.Spacing.regular, leading: 0, bottom: 0, trailing: 0))
         }
     }

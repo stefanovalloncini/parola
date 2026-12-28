@@ -17,7 +17,7 @@ struct ICloudPane: View {
     }
 }
 
-private struct ICloudSettings: View {
+struct ICloudSettings: View {
     let sync: ICloudSync
     @State private var confirmingStop = false
     @State private var failure: String?
@@ -40,6 +40,10 @@ private struct ICloudSettings: View {
             } message: {
                 Text("Everything stays on this Mac. If you delete the copy in iCloud, your other devices stop syncing too and keep what they have.")
             }
+            .alert("Couldn't stop syncing", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { Text(verbatim: $0) }
+            .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync) }
             if sync.isOn { standing }
         }
         if sync.isOn {
@@ -53,11 +57,6 @@ private struct ICloudSettings: View {
                 .axLeaf("ICloud.Toggle.Audio")
             }
         }
-        Color.clear.frame(height: 0)
-            .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync) }
-            .alert("Couldn't stop syncing", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure) { _ in
-                Button("OK", role: .cancel) {}
-            } message: { Text(verbatim: $0) }
     }
 
     @ViewBuilder

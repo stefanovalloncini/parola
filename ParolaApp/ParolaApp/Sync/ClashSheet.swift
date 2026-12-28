@@ -65,7 +65,7 @@ struct ClashSheet: View {
         }
         .padding(DS.Spacing.regular)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: DS.Radius.regular, style: .continuous))
+        .wellBackground()
     }
 
     private func keep(here: Bool) {
@@ -84,11 +84,11 @@ struct ClashSheet: View {
 
 /// The library's line about recordings that wait for an answer.
 struct ClashBanner: View {
-    @Environment(AppModel.self) private var model: AppModel?
+    let sync: ICloudSync?
     @State private var answering: LibrarySync.Clash?
 
     var body: some View {
-        if let sync = model?.iCloud.sync, let first = sync.clashes.first {
+        if let sync, let first = sync.clashes.first {
             HStack(spacing: DS.Spacing.small) {
                 Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange).accessibilityHidden(true)
                 Text(sync.clashes.count == 1 ? "A recording was changed on two devices." : "\(sync.clashes.count) recordings were changed on two devices.")
@@ -97,7 +97,7 @@ struct ClashBanner: View {
             }
             .font(DS.Font.body)
             .padding(DS.Spacing.regular)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: DS.Radius.regular, style: .continuous))
+            .wellBackground()
             .padding(.top, DS.Spacing.regular)
             .sheet(item: $answering) { ClashSheet(clash: $0, sync: sync) }
         }
