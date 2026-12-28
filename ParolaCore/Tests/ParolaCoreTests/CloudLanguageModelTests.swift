@@ -37,6 +37,19 @@ struct CloudLanguageModelTests {
         #expect(messages?.first?["role"] == "user")
     }
 
+    @Test("the models a new service starts with answer without reasoning first, and no other model is told to")
+    func defaultModelsSkipReasoning() throws {
+        func body(_ provider: CloudLLMProviderID, _ model: String? = nil) throws -> [String: Any] {
+            let request = try CloudLanguageModel(provider: provider, model: model, apiKey: "k").buildRequest(prompt: "Hi")
+            return try #require(try JSONSerialization.jsonObject(with: request.httpBody ?? Data()) as? [String: Any])
+        }
+        #expect(try body(.openAI)["reasoning_effort"] as? String == "none")
+        #expect(try body(.anthropic)["thinking"] as? [String: String] == ["type": "disabled"])
+        #expect(try body(.openAI, "gpt-4.1")["reasoning_effort"] == nil)
+        #expect(try body(.anthropic, "claude-haiku-4-5")["thinking"] == nil)
+        #expect(try body(.groq)["reasoning_effort"] == nil)
+    }
+
     @Test("Groq points to api.groq.com OpenAI-compatible endpoint")
     func groqRequest() throws {
         let model = CloudLanguageModel(provider: .groq, model: "llama-3.3-70b-versatile", apiKey: "gsk-test")

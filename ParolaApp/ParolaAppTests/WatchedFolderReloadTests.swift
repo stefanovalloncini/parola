@@ -176,7 +176,7 @@ struct WatchedFolderOptionsBridgeTests {
     func transcriptionService() async throws {
         let (model, context, command, id, root) = try makeRig(buildStore: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let openAI = AIServiceConfig(kind: .openAI, name: "Work OpenAI", model: "gpt-4o-mini")
+        let openAI = AIServiceConfig(kind: .openAI, name: "Work OpenAI", model: "gpt-4.1")
         let ollama = AIServiceConfig(kind: .ollama, name: "Local", model: "llama3.2:3b")
         model.aiServices = [openAI, ollama]
 

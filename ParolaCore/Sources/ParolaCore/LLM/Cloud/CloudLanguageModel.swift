@@ -116,6 +116,7 @@ struct CloudLanguageModel: LanguageModel {
         }
     }
 
+    /// The models a new service starts with are asked to answer without reasoning first, which they otherwise do: a dictation waits for them.
     func buildRequest(history: [ChatTurn], streaming: Bool = true) throws -> URLRequest {
         if let baseURL {
             return try buildOpenAICompatibleRequest(url: baseURL.appending(path: "chat/completions"), history: history, streaming: streaming)
@@ -155,6 +156,7 @@ struct CloudLanguageModel: LanguageModel {
             "messages": openAIMessages(history: history)
         ]
         if streaming { body["stream"] = true }
+        if provider == .openAI, model == "gpt-6-luna" { body["reasoning_effort"] = "none" }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }
@@ -165,13 +167,14 @@ struct CloudLanguageModel: LanguageModel {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
         request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
-        let body: [String: Any] = [
+        var body: [String: Any] = [
             "model": model,
             "max_tokens": Self.anthropicMaxTokens,
             "system": instructions,
             "messages": anthropicMessages(history: history),
             "stream": true
         ]
+        if model == "claude-haiku-5-5" { body["thinking"] = ["type": "disabled"] }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         return request
     }

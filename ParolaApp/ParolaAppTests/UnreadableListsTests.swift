@@ -70,7 +70,7 @@ struct UnreadableListsTests {
                     name: "Vault", vaultBookmark: Data([0x01]), vaultPath: "/tmp/parola-unreadable-lists/Vault"
                 )))
             case .aiServices:
-                model.addAIService(AIServiceConfig(kind: .openAI, name: "Work OpenAI", endpoint: nil, model: "gpt-4o-mini"))
+                model.addAIService(AIServiceConfig(kind: .openAI, name: "Work OpenAI", endpoint: nil, model: "gpt-4.1"))
             }
         }
     }

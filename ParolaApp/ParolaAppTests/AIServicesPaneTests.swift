@@ -29,7 +29,7 @@ struct AIServicesPaneTests {
     }
 
     private func openAI() -> AIServiceConfig {
-        AIServiceConfig(kind: .openAI, name: "Work OpenAI", endpoint: nil, model: "gpt-4o-mini")
+        AIServiceConfig(kind: .openAI, name: "Work OpenAI", endpoint: nil, model: "gpt-4.1")
     }
 
     private let ollamaEndpoint = URL(string: "http://127.0.0.1:11434")!
@@ -45,9 +45,29 @@ struct AIServicesPaneTests {
 
         let second = makeModel(defaults: defaults)
         #expect(second.aiServices.map(\.id) == [service.id])
-        #expect(second.aiServices.first?.model == "gpt-4o-mini")
+        #expect(second.aiServices.first?.model == "gpt-4.1")
         #expect(second.languageModelSelection[.summary] == service.choice)
         #expect(second.resolvedLanguageModelChoice(for: .summary) == service.choice)
+    }
+
+    @Test("a service saved with a model OpenAI switches off moves to the new one with its tasks, and nothing else moves")
+    func retiredModelIsReplaced() throws {
+        let defaults = temporaryDefaults()
+        let retired = AIServiceConfig(kind: .openAI, name: "Old", model: "gpt-4o-mini")
+        let chosen = AIServiceConfig(kind: .openAI, name: "Mine", model: "gpt-4.1")
+        let server = AIServiceConfig(kind: .custom, name: "Server", endpoint: URL(string: "https://ai.example.com/v1"), model: "gpt-4o-mini")
+        let first = makeModel(defaults: defaults)
+        first.acknowledgeRemoteAI()
+        first.setAIServices([retired, chosen, server])
+        first.setLanguageModel(retired.choice, for: .summary)
+        first.setLanguageModel(server.choice, for: .chat)
+
+        for _ in 1...2 {
+            let later = makeModel(defaults: defaults)
+            #expect(later.aiServices.map(\.model) == ["gpt-6-luna", "gpt-4.1", "gpt-4o-mini"])
+            #expect(later.resolvedLanguageModelChoice(for: .summary) == .cloud(provider: .openAI, model: "gpt-6-luna"))
+            #expect(later.resolvedLanguageModelChoice(for: .chat) == server.choice)
+        }
     }
 
     @Test("editing a service keeps the tasks that pointed at it")

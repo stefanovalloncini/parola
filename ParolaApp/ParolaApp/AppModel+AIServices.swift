@@ -182,7 +182,19 @@ extension AppModel {
     func loadAIServices() {
         if let stored = defaults.storedJSON([AIServiceConfig].self, for: .aiServices).loaded(ifAbsent: []) { setAIServices(stored) }
         setLanguageModelSelection(defaults.readJSON(LanguageModelSelection.self, for: .languageModelSelection) ?? .onDevice)
+        replaceRetiredModels()
         refreshAIServiceKeyStatus()
+    }
+
+    /// Moves the person's own services, and the tasks that use them, off a model its service has switched off or is about to.
+    private func replaceRetiredModels() {
+        let current = aiServices.map { service in
+            guard !service.isManaged, let model = service.kind.info?.replacements[service.model] else { return service }
+            var service = service
+            service.model = model
+            return service
+        }
+        if current != aiServices { setAIServices(current) }
     }
 
     func refreshAIServiceKeyStatus() {

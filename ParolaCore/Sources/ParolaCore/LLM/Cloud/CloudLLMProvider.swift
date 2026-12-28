@@ -31,19 +31,23 @@ public struct CloudLLMProviderInfo: Sendable, Hashable {
     public let keychainAccount: String
     public let apiKeyPlaceholder: String
     public let contextWindowTokens: Int
+    /// Models Parola once filled in that the service switches off, each with the one the service names in its place.
+    public var replacements: [String: String] = [:]
 
     public static let openAI = CloudLLMProviderInfo(
         id: .openAI,
         displayName: "OpenAI",
-        defaultModel: "gpt-4o-mini",
+        defaultModel: "gpt-6-luna",
         keychainAccount: "app.parola.cloudllm.openai",
         apiKeyPlaceholder: "sk-…",
-        contextWindowTokens: 128_000
+        contextWindowTokens: 128_000,
+        // Off on 14 January 2027: https://developers.openai.com/api/docs/deprecations
+        replacements: ["gpt-4o-mini": "gpt-6-luna"]
     )
     public static let anthropic = CloudLLMProviderInfo(
         id: .anthropic,
         displayName: "Anthropic",
-        defaultModel: "claude-haiku-4-5",
+        defaultModel: "claude-haiku-5-5",
         keychainAccount: "app.parola.cloudllm.anthropic",
         apiKeyPlaceholder: "sk-ant-…",
         contextWindowTokens: 200_000
