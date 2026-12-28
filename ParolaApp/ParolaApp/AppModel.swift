@@ -269,6 +269,7 @@ final class AppModel {
     @ObservationIgnored let find: TranscriptFinder
     @ObservationIgnored let keptTranscriptRows = KeptTranscriptRows()
     @ObservationIgnored let loudness = EntryLoudness()
+    @ObservationIgnored private(set) lazy var soundPictures = SoundPictures(loudness: loudness)
 
     var liveSegments: [TranscriptSegment] = []
     /// A live speaker's name being typed in the floating panel.

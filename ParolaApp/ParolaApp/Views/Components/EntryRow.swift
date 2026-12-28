@@ -76,7 +76,7 @@ struct EntryTile: View {
     }
 
     private var kindTile: some View {
-        RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
+        RoundedRectangle(cornerRadius: DS.Radius.forTile(side: side), style: .continuous)
             .fill(LinearGradient(
                 colors: [DS.KindTile.top(of: kind.tileFill).color, kind.tileFill.color], startPoint: .top, endPoint: .bottom
             ))
@@ -88,7 +88,7 @@ struct EntryTile: View {
             }
             .overlay {
                 if onAccent {
-                    RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
+                    RoundedRectangle(cornerRadius: DS.Radius.forTile(side: side), style: .continuous)
                         .strokeBorder(DS.Color.onAccent.opacity(0.5), lineWidth: 1)
                 }
             }
@@ -448,12 +448,7 @@ struct EntryRow<Accessory: View, Actions: View>: View {
             .monospacedDigit()
             .foregroundStyle(secondaryStyle)
             .lineLimit(1)
-            .padding(.horizontal, DS.Spacing.snug)
-            .padding(.vertical, 1)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(onAccent ? DS.Color.onAccentWash : DS.Palette.subtleFill)
-            )
+            .padding(.horizontal, DS.Spacing.tight)
             .fixedSize()
     }
 }

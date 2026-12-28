@@ -77,7 +77,7 @@ struct DSPillButtonStyle: ButtonStyle {
 
 extension View {
     func sheetPrimaryAction() -> some View {
-        buttonStyle(.borderedProminent).controlSize(.large)
+        buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
     }
 
     func sheetSecondaryAction() -> some View {
@@ -86,7 +86,7 @@ extension View {
 
     /// A key window would draw the sheet's accent tint into a bordered button's label; the system's grey reads native.
     func sheetButton() -> some View {
-        buttonStyle(.bordered).tint(nil)
+        buttonStyle(.bordered).buttonBorderShape(.capsule).tint(nil)
     }
 }
 
@@ -371,5 +371,44 @@ private struct LightsRowActions: ViewModifier {
             .environment(\.pointerIsOnRow, hovering)
             .contentShape(Rectangle().inset(by: -FormRowMetrics.margin))
             .onHover { hovering = $0 }
+    }
+}
+
+/// A value that can be changed, beside its label: the value itself and a small sign that it opens, on a capsule only under the pointer.
+struct ValueMenuStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Chrome(configuration: configuration)
+    }
+
+    private struct Chrome: View {
+        let configuration: Configuration
+
+        @Environment(\.isEnabled) private var isEnabled
+        @State private var hovering = false
+
+        var body: some View {
+            HStack(spacing: DS.Spacing.tight) {
+                configuration.label
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.Color.primaryText)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(DS.Color.secondaryText)
+                    .accessibilityHidden(true)
+            }
+            .padding(.horizontal, DS.Spacing.small)
+            .frame(height: 22)
+            .background(Capsule(style: .continuous).fill(lit ? DS.Palette.pillFillHover : .clear))
+            .contentShape(Capsule(style: .continuous))
+            .opacity(isEnabled ? 1 : DS.Opacity.disabled)
+            .rowStateAnimation(hovering)
+            .onHover { hovering = $0 }
+            // The value ends where the plain values above and below it end.
+            .padding(.trailing, -DS.Spacing.small)
+        }
+
+        private var lit: Bool { configuration.isPressed || (isEnabled && hovering) }
     }
 }

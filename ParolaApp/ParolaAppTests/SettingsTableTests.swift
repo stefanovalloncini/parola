@@ -266,7 +266,7 @@ struct SettingsTableTests {
             "removesTranscribedAudio": .bool(false),
             "audioRetentionDays": .int(0),
             "appTheme": .string("system"),
-            "monospacedTimestamps": .bool(true),
+            "monospacedTimestamps": .bool(false),
             "serifTranscript": .bool(false),
             "showTranscriptTimestamps": .bool(true),
             "showTimestampMilliseconds": .bool(false),

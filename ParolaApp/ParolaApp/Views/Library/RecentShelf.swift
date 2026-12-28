@@ -131,27 +131,13 @@ struct RecentTile: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top) {
-                EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 36, onAccent: onAccent)
-                Spacer(minLength: DS.Spacing.small)
-                HStack(spacing: DS.Spacing.snug) {
-                    LabelDots(names: row.labels, onAccent: onAccent)
-                    if let duration = row.duration {
-                        Text(verbatim: duration)
-                            .font(DS.Font.caption)
-                            .monospacedDigit()
-                            .foregroundStyle(secondaryInk)
-                            .padding(.horizontal, DS.Spacing.snug)
-                            .padding(.vertical, DS.Spacing.hair)
-                            .background(Capsule().fill(onAccent ? DS.Color.onAccentWash : DS.Palette.subtleFill))
-                    }
-                }
-            }
+            SoundPictureView(entry: row.entry, kind: row.sourceKind, onAccent: onAccent)
+                .frame(height: 36)
             ViewThatFits(in: .horizontal) {
                 text(titleLines: 1, excerptLines: 3)
                 text(titleLines: 2, excerptLines: 2)
             }
-            .padding(.top, DS.Spacing.small)
+            .padding(.top, DS.Spacing.regular)
         }
     }
 
@@ -164,10 +150,13 @@ struct RecentTile: View {
                 .lineLimit(titleLines)
                 .fixedSize(horizontal: titleLines == 1, vertical: true)
             HStack(spacing: DS.Spacing.snug) {
-                Text(verbatim: row.when)
-                    .font(DS.Font.body)
+                EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 16, onAccent: onAccent)
+                Text(verbatim: [row.when, row.duration].compactMap { $0 }.joined(separator: " · "))
+                    .font(DS.Font.secondary)
+                    .monospacedDigit()
                     .foregroundStyle(secondaryInk)
                     .lineLimit(1)
+                LabelDots(names: row.labels, onAccent: onAccent)
                 if let state = row.takeState {
                     TakeStateChip(state: state, onAccent: onAccent)
                 }
