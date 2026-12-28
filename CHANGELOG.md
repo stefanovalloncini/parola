@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 — 2026-12-28
 
 - Chat with Apple Intelligence answers sooner in recordings short enough to be read whole, up to about 20 minutes: it reads the transcript when you open Chat, and once instead of at every question.
 - Dictation cleanup, prompts, Chat and Ask Library no longer stop at a quoted insult or threat, as in a witness statement or a history lecture, with Apple Intelligence.
