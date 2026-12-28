@@ -15,16 +15,13 @@ struct StorageRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.hair) {
             HStack(spacing: 8) {
-                Image(systemName: "folder")
-                    .foregroundStyle(DS.Color.secondaryText)
-                    .frame(width: 20)
                 Text("Models folder")
-                    .font(DS.Font.bodyStrong)
-                    .foregroundStyle(DS.Color.secondaryText)
+                    .font(DS.Font.body)
+                    .foregroundStyle(DS.Color.primaryText)
                 Spacer()
                 Text(verbatim: model.cacheDirectoryDisplayPath)
                     .font(DS.Font.body)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(DS.Color.secondaryText)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Button("Reveal in Finder") { model.revealCacheDirectory() }

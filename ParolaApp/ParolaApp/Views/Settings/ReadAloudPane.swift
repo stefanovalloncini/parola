@@ -21,6 +21,7 @@ struct ReadAloudPane: View {
                     }
                     .labelsHidden()
                     .fixedSize()
+                    .menuPicker()
                     .axLeaf("ReadAloud.Picker.Speed")
                 }
             }
@@ -81,7 +82,7 @@ struct ReadAloudPane: View {
                     }
                 }
                 if let summary = board.summary {
-                    UsageRow(icon: DS.Symbol.voice, label: "Voices on disk", value: summary.usageText)
+                    UsageRow(label: "Voices on disk", value: summary.usageText)
                         .axLeaf("ReadAloud.Text.VoicesOnDisk")
                 }
                 if let failure = board.deleteFailure {

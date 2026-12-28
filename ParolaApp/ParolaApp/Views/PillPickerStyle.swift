@@ -146,7 +146,9 @@ struct PillPopoverRow: View {
                             .lineLimit(1)
                             .truncationMode(.tail)
                         if let badge {
-                            ModelTagChip(label: badge, fill: badgeTokens.fill, text: badgeTokens.text)
+                            Text(verbatim: badge)
+                                .font(DS.Font.secondary)
+                                .foregroundStyle(secondaryInk)
                                 .fixedSize()
                         }
                     }
@@ -266,12 +268,6 @@ struct PillPopoverRow: View {
 
     /// Selection paints over a caller's warning tint, so the warning says so with a glyph instead.
     private var showsWarningGlyph: Bool { isSelected && subtitleTint != nil }
-
-    private var badgeTokens: (fill: Color, text: Color) {
-        isSelected
-            ? (fill: DS.Color.onAccentWash, text: DS.Color.onAccent)
-            : DS.Color.neutralChip
-    }
 }
 
 struct PillProgressRing: View {
