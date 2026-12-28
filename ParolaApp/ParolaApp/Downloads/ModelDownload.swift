@@ -39,14 +39,14 @@ final class ModelDownload {
 
     // MARK: - The suggestion
 
-    /// The model to suggest beside Apple Speech, for a Mac with `memory` bytes and someone who records `languages`.
+    /// The model to suggest beside Apple Speech to someone who records `languages`.
     static func offer(
-        managed: ManagedConfiguration, memory: UInt64 = .max, languages: [String] = [], catalog: [ModelVariant] = ModelCatalog.all
+        managed: ManagedConfiguration, languages: [String] = [], catalog: [ModelVariant] = ModelCatalog.all
     ) -> String? {
         guard !managed.disableModelDownloads else { return nil }
         let allowed = managed.filterAllowed(catalog)
         guard allowed.contains(where: { $0.engineID == .appleSpeech }) else { return nil }
-        return ModelCatalog.suggestion(among: allowed, memory: memory, languages: languages)?.id
+        return ModelCatalog.suggestion(among: allowed, languages: languages)?.id
     }
 
     /// The model to suggest on Home: only to someone who still writes with Apple Speech and has downloaded nothing.

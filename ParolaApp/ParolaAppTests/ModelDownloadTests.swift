@@ -160,13 +160,13 @@ struct ModelDownloadTests {
         #expect(ModelDownload(defaults: defaults, offeredID: Self.better).offer(selected: Self.apple, downloaded: []) == nil)
     }
 
-    @Test("a small Mac is offered the light model only when it speaks the person's languages, and a barred one nothing")
-    func offerFitsTheMac() {
+    @Test("Ultra is offered to someone whose languages it speaks, turbo to anyone else, and a barred Mac nothing")
+    func offerFitsTheLanguages() {
         let open = ManagedConfiguration(plistOverride: [:])
-        #expect(ModelDownload.offer(managed: open, memory: 16 << 30, languages: ["it"]) == Self.better)
-        #expect(ModelDownload.offer(managed: open, memory: 8 << 30, languages: ["it", "en"]) == ModelCatalog.ultraID)
-        #expect(ModelDownload.offer(managed: open, memory: 8 << 30, languages: ["it", "ja"]) == Self.better)
-        #expect(ModelDownload.offer(managed: ManagedConfiguration(plistOverride: ["disableModelDownloads": true])) == nil)
+        #expect(ModelDownload.offer(managed: open, languages: ["it", "en"]) == ModelCatalog.ultraID)
+        #expect(ModelDownload.offer(managed: open, languages: ["it", "ja"]) == Self.better)
+        #expect(ModelDownload.offer(managed: open) == Self.better)
+        #expect(ModelDownload.offer(managed: ManagedConfiguration(plistOverride: ["disableModelDownloads": true]), languages: ["en"]) == nil)
     }
 }
 

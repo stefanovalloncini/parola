@@ -22,7 +22,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 
 - **Apple Speech** works at once, with nothing to download.
 - **Whisper, Parakeet and Cohere** can be downloaded and then work without the internet. [Choose a speech model](speech-models.md)
-- **A suggestion for your Mac**, based on its memory and your languages.
+- **A suggestion for you**, based on the languages you speak.
 - **Different models** for files, live text and dictation.
 - **Your own model.** Add a Whisper model converted for WhisperKit.
 - **An online service** for files, such as OpenAI or Groq, with your own key. Off until you choose it.

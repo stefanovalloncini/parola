@@ -9,6 +9,7 @@
 - The Action items prompt no longer copies square brackets from its own instructions.
 - Ask Library finds a recording by the title the library shows for it.
 - Whisper and Parakeet models are downloaded in the version Parola was tested with.
+- Parola suggests Parakeet Ultra on every Mac if it speaks your languages, and Whisper Turbo if not. Ultra made fewer mistakes in our tests. The model you use now stays.
 
 ### iPhone and iPad
 - After Stop, a recording is read once more as a whole, as on the Mac, which corrects mistakes in the live text. Settings has a switch for it, and Low Power Mode skips it with a model that takes long.

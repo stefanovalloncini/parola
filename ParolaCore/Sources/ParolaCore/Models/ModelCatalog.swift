@@ -683,15 +683,13 @@ public struct DictationModelChoice: Equatable, Sendable {
 }
 
 extension ModelCatalog {
-    /// What the recommended Whisper needs to work beside a person's other apps: it held over 4 GB while a batch ran.
-    static let roomyMemoryBytes: UInt64 = 12 << 30
-
-    /// The one model to suggest: the recommended Whisper, or on a Mac with little memory the light Parakeet when it speaks all of `languages`.
-    public static func suggestion(among variants: [ModelVariant] = all, memory: UInt64, languages: [String]) -> ModelVariant? {
+    /// The one model to suggest on a Mac: Parakeet Ultra when it speaks all of `languages`, else the recommended Whisper. Ultra makes
+    /// fewer mistakes (docs/accuracy.md) and holds under 1 GB where that Whisper held over 4 while a batch ran.
+    public static func suggestion(among variants: [ModelVariant] = all, languages: [String]) -> ModelVariant? {
         let whisper = variants.first { $0.category == .recommended && $0.engineID != .appleSpeech }
-        guard memory < roomyMemoryBytes, let light = variants.first(where: { $0.id == ultraID && isListed($0.id, installed: false) }),
-              languages.allSatisfy({ staticCapabilities(for: light)?.supportedLanguages.allows($0) == true })
+        guard !languages.isEmpty, let ultra = variants.first(where: { $0.id == ultraID && isListed($0.id, installed: false) }),
+              languages.allSatisfy({ staticCapabilities(for: ultra)?.supportedLanguages.allows($0) == true })
         else { return whisper }
-        return light
+        return ultra
     }
 }

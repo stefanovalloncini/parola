@@ -7,12 +7,12 @@ The model is the part that turns sound into words. You can go a long way without
 | Model | Good for | Size |
 | --- | --- | --- |
 | **Apple Speech** | Starting out. Built into macOS. | no download |
-| **Whisper Large v3 Turbo** | Most people. Fewer mistakes, about 100 languages, and mixed languages in one recording. | 1.6 GB |
-| **Parakeet TDT Ultra** | Speed, and Macs with 8 GB of memory. 25 European languages. | 630 MB |
+| **Parakeet TDT Ultra** | Most people who speak one of its 25 European languages. The fastest, and light on memory. | 630 MB |
+| **Whisper Large v3 Turbo** | Other languages, about 100 in all. Takes a list of names to expect, and can translate to English. | 1.6 GB |
 | **Cohere Transcribe 2.0 Nano** | People far from the microphone. 14 languages. Files and finished recordings only. | 590 MB |
 | **Whisper Large v3** | Recordings where Turbo isn't good enough and time doesn't matter. Needs 16 GB of memory. | 3 GB |
 
-If you don't want to think about it: take the one Parola suggests on the card in the Library. It looks at your Mac's memory and your languages.
+If you don't want to think about it: take the one Parola suggests on the card in the Library. It's Parakeet Ultra if that speaks your languages, and Whisper Turbo if not.
 
 The small Whisper models (Tiny, Base, Small) are quick to download but make many more mistakes.
 

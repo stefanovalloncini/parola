@@ -2940,7 +2940,7 @@ final class AppModel {
     private func suggestModel() {
         let spoken = [settings.selectedLanguage, Locale.preferredLanguages.first].compactMap { $0 } + recentLanguages
         let languages = spoken.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
-        modelDownload.suggest(ModelDownload.offer(managed: managedConfiguration, memory: physicalMemoryBytes, languages: languages))
+        modelDownload.suggest(ModelDownload.offer(managed: managedConfiguration, languages: languages))
     }
 
     /// nil when `current` is installed or still downloading, else the default — a deliberate pick must survive a scan landing mid-download.
