@@ -32,7 +32,7 @@ To correct a line, hold it and choose **Edit Text…**. **Play** plays only that
 
 When two people ended up in one line, open **Edit Text…**, put the cursor where the second one begins and tap **Split at the Cursor**. Parola shows both lines, and you can choose who says the second. To make two lines one again, hold the lower one and choose **Join with Line Above**. The joined line keeps the speaker of the upper one.
 
-For a word that is wrong in many places, choose **Find in Transcript** in the **⋯** menu, tap the magnifying glass and switch on **Replace**. **Replace** changes the match you are on, **Replace All** changes every one. Matches ignore case and accents unless you switch on **Exact match** in the same menu, and **Whole words** leaves longer words alone. With one speaker chosen above the text, only that speaker's lines are searched and changed.
+For a word that is wrong in many places, choose **Find** in the **⋯** menu, tap the magnifying glass and switch on **Replace**. **Replace** changes the match you are on, **Replace All** changes every one. Matches ignore case and accents unless you switch on **Exact match** in the same menu, and **Whole words** leaves longer words alone. With one speaker chosen above the text, only that speaker's lines are searched and changed.
 
 You can take back any of this as long as the transcript is open: shake the phone or choose **Undo Edit** in the **⋯** menu.
 
@@ -46,11 +46,11 @@ The sparkles in the library open **Ask Library**, for a question about all your 
 
 A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
 
-**Skip Silences** in the **⋯** menu of a transcript goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
 
 ## Trim a recording
 
-**Trim Audio…** in the **⋯** menu of a transcript removes the start, the end or anything in the middle, and the text goes with it.
+**Trim Audio…**, under **Audio** in the **⋯** menu of a transcript, removes the start, the end or anything in the middle, and the text goes with it.
 
 1. Drag the ends, or choose **Add Cut** for a part in the middle. **Trim to Speech** drops the silence before the first word and after the last.
 2. To be exact, move the enlarged sound under the picture, or use **−** and **+**. **Play** lets you hear three seconds on either side, and **Play Result** all that is left.
