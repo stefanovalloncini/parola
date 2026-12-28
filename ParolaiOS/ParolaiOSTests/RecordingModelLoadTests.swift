@@ -380,6 +380,52 @@ struct RecordingModelLoadTests {
         #expect(settings.takesWaitingForText.isEmpty)
     }
 
+    @Test("without a model a deleted take doesn't hold up the ones after it", .timeLimit(.minutes(1)))
+    func deletedTakeHoldsUpNobody() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let ids = try await waitingTakes(2, in: library, audio: audio, defaults: defaults).sorted()
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        let isHere = OSAllocatedUnfairLock(initialState: false)
+        coord.isModelInstalled = { _ in isHere.withLock(\.self) }
+        coord.transcribeFile = { url, options, _ in
+            isHere.withLock { $0 = true }
+            return Self.words("The real one.", model: options.model, from: url)
+        }
+        try await library.delete(ids[0])
+        await coord.transcribeWaitingTakes(mayDownload: true)?.value
+        #expect(try await library.load(ids[1]).document.transcript.text == "The real one.")
+        #expect(settings.takesWaitingForText == [ids[0]: 0])
+    }
+
+    @Test("an Undo that comes before the stopped run has ended still brings the text", .timeLimit(.minutes(1)))
+    func undoBeforeTheRunEnds() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let id = try await waitingTakes(1, in: library, audio: audio, defaults: defaults)[0]
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        let runs = OSAllocatedUnfairLock(initialState: 0)
+        coord.transcribeFile = { [weak coord] url, options, _ in
+            guard runs.withLock({ $0 += 1; return $0 }) == 1 else { return Self.words("After all.", model: options.model, from: url) }
+            try await library.delete(id)
+            coord?.entryWasDeleted(id)
+            try await library.restore(id)
+            throw CancellationError()
+        }
+        let round = coord.transcribeWaitingTakes()
+        await round?.value
+        await coord.transcribeReturnedTakes().value
+        #expect(try await library.load(id).document.transcript.text == "After all.")
+        #expect(settings.takesWaitingForText.isEmpty)
+    }
+
     @Test("without a model several waiting takes ask for one once, not once each", .timeLimit(.minutes(1)))
     func oneQuestionForAll() async throws {
         let audio = try makeAudio(bytes: 20_000)

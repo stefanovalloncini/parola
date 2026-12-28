@@ -9,7 +9,7 @@ struct LibrarySelecting: ViewModifier {
     @Environment(AppModel.self) private var model
     @State private var labeling: Picked?
     @State private var sharing: SharedFiles?
-    @State private var isMakingFiles = false
+    @State private var makingFiles: Task<Void, Never>?
     @State private var showsWait = false
 
     private struct Picked: Identifiable {
@@ -76,7 +76,7 @@ struct LibrarySelecting: ViewModifier {
         let allPinned = !picked.isEmpty && picked.allSatisfy(\.pinned)
         return HStack(alignment: .top, spacing: 0) {
             action("Share", "square.and.arrow.up", waits: showsWait, run: share)
-                .disabled(isMakingFiles || !picked.contains(where: AppModel.offersShare))
+                .disabled(makingFiles != nil || !picked.contains(where: AppModel.offersShare))
             action("Labels", "tag") { labeling = Picked(entries: picked) }
                 .disabled(picked.isEmpty)
             action(allPinned ? "Unpin" : "Pin", allPinned ? "pin.slash" : "pin") {
@@ -123,28 +123,32 @@ struct LibrarySelecting: ViewModifier {
     }
 
     private func close() {
+        makingFiles?.cancel()
+        makingFiles = nil
+        showsWait = false
         withAnimation { selection.mode = .inactive }
     }
 
     /// A spinner stands in for the button only when the files take longer than a moment.
     private func share() {
         let ids = selection.ids
-        isMakingFiles = true
-        Task {
+        makingFiles = Task {
             let wait = Task {
                 try? await Task.sleep(for: .milliseconds(400))
                 if !Task.isCancelled { showsWait = true }
             }
             defer {
                 wait.cancel()
-                isMakingFiles = false
-                showsWait = false
+                if !Task.isCancelled {
+                    makingFiles = nil
+                    showsWait = false
+                }
             }
             do {
                 let files = try await model.shareFiles(for: ids)
-                if selection.isOn, !files.isEmpty { sharing = SharedFiles(files: files) }
+                if !Task.isCancelled, !files.isEmpty { sharing = SharedFiles(files: files) }
             } catch {
-                model.lastError = FailureText.message(for: error)
+                if !Task.isCancelled { model.lastError = FailureText.message(for: error) }
             }
         }
     }

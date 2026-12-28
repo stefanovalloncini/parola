@@ -212,7 +212,7 @@ extension AppModel {
                 do {
                     try await library.delete(id)
                     deleted.append(id)
-                    if coordinator.transcribingEntryID == id { coordinator.cancelFileTranscription() }
+                    coordinator.entryWasDeleted(id)
                 } catch {
                     lastError = FailureText.message(for: error)
                 }
