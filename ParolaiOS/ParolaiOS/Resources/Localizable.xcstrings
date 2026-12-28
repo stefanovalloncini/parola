@@ -1,6 +1,34 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ can't write while you record, so %@ does.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ kann während der Aufnahme nicht schreiben, deshalb übernimmt %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ no puede escribir mientras grabas, así que lo hace %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ ne peut pas écrire pendant l'enregistrement, c'est donc %2$@ qui le fait."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ non può scrivere mentre registri, quindi lo fa %2$@."
+          }
+        }
+      }
+    },
     "%@ is %@. Downloaded once, it works without a connection.": {
       "localizations": {
         "de": {
@@ -54,6 +82,118 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ non è installato su questo Mac."
+          }
+        }
+      }
+    },
+    "A line that says exactly one of these is left out of new transcripts. The suggested ones are what speech models make up over silence or music.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Zeile, die genau so lautet, kommt nicht in neue Transkripte. Die vorgeschlagenen sind Sätze, die Sprachmodelle bei Stille oder Musik erfinden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una línea que dice exactamente una de estas frases no entra en las transcripciones nuevas. Las sugeridas son las que los modelos de voz se inventan con silencio o música."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une ligne qui dit exactement une de ces phrases n'entre pas dans les nouvelles transcriptions. Les phrases suggérées sont celles que les modèles inventent sur du silence ou de la musique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una riga che dice esattamente una di queste frasi non entra nelle nuove trascrizioni. Quelle suggerite sono frasi che i modelli vocali inventano su silenzio o musica."
+          }
+        }
+      }
+    },
+    "After I stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Stoppen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando paro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après l'arrêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dopo che mi fermo"
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App"
+          }
+        }
+      }
+    },
+    "Apple Intelligence gives each transcript a short title and a one-line summary, on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence gibt jedem Transkript einen kurzen Titel und eine einzeilige Zusammenfassung, auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence da a cada transcripción un título corto y un resumen de una línea, en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence donne à chaque transcription un titre court et un résumé d'une ligne, sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence dà a ogni trascrizione un titolo breve e un riassunto di una riga, su questo dispositivo."
           }
         }
       }
@@ -114,6 +254,62 @@
         }
       }
     },
+    "Files to Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu schreibende Dateien"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivos que se escriben"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichiers à écrire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File da scrivere"
+          }
+        }
+      }
+    },
+    "Instead of": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Statt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lugar de"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Au lieu de"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al posto di"
+          }
+        }
+      }
+    },
     "Live Captions need a model, and none is on this device yet. Start them again when it is here.": {
       "localizations": {
         "de": {
@@ -166,6 +362,230 @@
           "stringUnit": {
             "state": "translated",
             "value": "I sottotitoli in tempo reale partono quando il modello è qui."
+          }
+        }
+      }
+    },
+    "Mark each word in playback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jedes Wort beim Abspielen markieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcar cada palabra al reproducir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre chaque mot à l'écoute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evidenzia ogni parola nell'ascolto"
+          }
+        }
+      }
+    },
+    "Marked at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiert bei %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marcado en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repère à %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Segnato a %@"
+          }
+        }
+      }
+    },
+    "More Options": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Optionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más opciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus d'options"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altre opzioni"
+          }
+        }
+      }
+    },
+    "New Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Regel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvelle règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova regola"
+          }
+        }
+      }
+    },
+    "New Word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra nueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouveau mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nuova parola"
+          }
+        }
+      }
+    },
+    "Note at %@: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz bei %1$@: %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota en %1$@: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note à %1$@ : %2$@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota a %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Only for These File Types": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für diese Dateitypen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para estos tipos de archivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement pour ces types de fichier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo per questi tipi di file"
+          }
+        }
+      }
+    },
+    "Only when I ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur auf Wunsch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo cuando lo pido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seulement à ma demande"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo quando lo chiedo"
           }
         }
       }
@@ -343,6 +763,62 @@
         }
       }
     },
+    "Parola only records, then writes the text. This is the safest way for the recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola nimmt erst nur auf und schreibt dann den Text. Für die Aufnahme ist das am sichersten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola primero solo graba y luego escribe el texto. Es la forma más segura para la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola enregistre d'abord, puis écrit le texte. C'est le plus sûr pour l'enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola prima registra e basta, poi scrive il testo. Per la registrazione è il modo più sicuro."
+          }
+        }
+      }
+    },
+    "Parola saves the audio. Open a recording and tap Transcribe when you want its text.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola sichert das Audio. Öffne eine Aufnahme und tippe auf „Transkribieren“, wenn du den Text möchtest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola guarda el audio. Abre una grabación y toca Transcribir cuando quieras su texto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola garde l'audio. Ouvrez un enregistrement et touchez Transcrire quand vous voulez son texte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola salva l'audio. Apri una registrazione e tocca Trascrivi quando vuoi il testo."
+          }
+        }
+      }
+    },
     "Parola writes it as soon as it can. You can leave this page.": {
       "localizations": {
         "de": {
@@ -367,6 +843,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola lo scrive appena può. Puoi lasciare questa pagina."
+          }
+        }
+      }
+    },
+    "Read again as a whole, a recording has fewer mistakes. A long one takes a few minutes, and Low Power Mode leaves it out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal am Stück gelesen, hat eine Aufnahme weniger Fehler. Bei einer langen dauert das ein paar Minuten, und im Stromsparmodus entfällt es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leída otra vez entera, una grabación tiene menos errores. Si es larga tarda unos minutos, y en el modo de bajo consumo no se hace."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relu en entier, un enregistrement contient moins d'erreurs. S'il est long, cela prend quelques minutes, et le mode économie d'énergie ne le fait pas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riletta per intero, una registrazione ha meno errori. Se è lunga ci vuole qualche minuto, e in Risparmio energetico non succede."
+          }
+        }
+      }
+    },
+    "Read again as a whole, a recording has fewer mistakes. With this model that is quick.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal am Stück gelesen, hat eine Aufnahme weniger Fehler. Mit diesem Modell geht das schnell."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leída otra vez entera, una grabación tiene menos errores. Con este modelo es rápido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relu en entier, un enregistrement contient moins d'erreurs. Avec ce modèle, c'est rapide."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riletta per intero, una registrazione ha meno errori. Con questo modello ci vuole poco."
+          }
+        }
+      }
+    },
+    "Read it again after Stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Stoppen noch einmal lesen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leerla otra vez al parar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relire après l'arrêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rileggila dopo lo stop"
           }
         }
       }
@@ -396,6 +956,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrazione senza testo, perché il modello non è scaricato. Potrai trascriverla più tardi."
+          }
+        }
+      }
+    },
+    "Rule": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regola"
           }
         }
       }
@@ -453,6 +1041,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "La registrazione continua. Il testo arriva quando il modello è qui."
+          }
+        }
+      }
+    },
+    "the right word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das richtige Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la palabra correcta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le bon mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la parola giusta"
+          }
+        }
+      }
+    },
+    "the wrong word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "das falsche Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la palabra equivocada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "le mot erroné"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la parola sbagliata"
           }
         }
       }
@@ -927,41 +1571,6 @@
         }
       }
     },
-    "Also write": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Auch schreiben"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Also write"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribir también"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrire aussi"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi anche"
-          }
-        }
-      }
-    },
     "Apple Intelligence is still preparing its model. Try again in a little while.": {
       "extractionState": "manual",
       "localizations": {
@@ -1109,6 +1718,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esportazione automatica"
+          }
+        }
+      }
+    },
+    "Titles and summaries": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titel und Zusammenfassungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Títulos y resúmenes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titres et résumés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titoli e riassunti"
           }
         }
       }
@@ -1345,6 +1982,34 @@
         }
       }
     },
+    "Version %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versione %@"
+          }
+        }
+      }
+    },
     "Wait for Wi-Fi": {
       "localizations": {
         "de": {
@@ -1397,6 +2062,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "In attesa del testo"
+          }
+        }
+      }
+    },
+    "When to Write the Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wann der Text geschrieben wird"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuándo escribir el texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand écrire le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando scrivere il testo"
+          }
+        }
+      }
+    },
+    "While I record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras grabo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant que j'enregistre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre registro"
+          }
+        }
+      }
+    },
+    "Word": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wort"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Palabra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mot"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola"
           }
         }
       }
@@ -3963,41 +4712,6 @@
         }
       }
     },
-    "When source is": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei Quelle"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "When source is"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando el origen es"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand la source est"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando la sorgente è"
-          }
-        }
-      }
-    },
     "Whole words": {
       "extractionState": "manual",
       "localizations": {
@@ -4033,6 +4747,62 @@
         }
       }
     },
+    "Write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi"
+          }
+        }
+      }
+    },
+    "You see the words as they are spoken. The model needs battery and memory meanwhile, and if iOS closes Parola for it, the recording ends there. You keep what was recorded until then.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du siehst die Wörter, während sie gesprochen werden. Das Modell braucht dabei Akku und Speicher, und wenn iOS Parola deshalb beendet, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, behältst du."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ves las palabras mientras se dicen. Entretanto el modelo gasta batería y memoria y, si iOS cierra Parola por eso, la grabación termina ahí. Conservas lo grabado hasta entonces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous voyez les mots au moment où ils sont dits. Le modèle consomme alors batterie et mémoire, et si iOS ferme Parola pour cette raison, l'enregistrement s'arrête là. Vous gardez ce qui a été enregistré jusque-là."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi le parole mentre vengono dette. Intanto il modello consuma batteria e memoria e, se iOS chiude Parola per questo, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
     "Your file is kept. Its text comes when the model is here.": {
       "localizations": {
         "de": {
@@ -4057,6 +4827,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il file resta qui. Il testo arriva quando il modello è qui."
+          }
+        }
+      }
+    },
+    "Your recording is ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Aufnahme ist fertig"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu grabación está lista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre enregistrement est prêt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è pronta"
           }
         }
       }
@@ -5798,41 +6596,6 @@
         }
       }
     },
-    "settings.modelsOnDevice": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelle auf dem Gerät"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Models on device"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelos en el dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modèles sur l'appareil"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modelli sul dispositivo"
-          }
-        }
-      }
-    },
     "settings.showWelcomeAgain": {
       "extractionState": "manual",
       "localizations": {
@@ -6039,76 +6802,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vocabolario personalizzato"
-          }
-        }
-      }
-    },
-    "settings.wordTimestamps": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitstempel pro Wort"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Word timestamps"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcas de tiempo por palabra"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Horodatage par mot"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Timestamp delle parole"
-          }
-        }
-      }
-    },
-    "settings.wordTimestamps.footer": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird für die Hervorhebung beim Abspielen benötigt."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needed for the playback highlight."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesario para resaltar las palabras durante la reproducción."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nécessaire pour surligner les mots pendant la lecture."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Serve per evidenziare le parole durante la riproduzione."
           }
         }
       }
@@ -6671,35 +7364,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld min"
-          }
-        }
-      }
-    },
-    "%lld of %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld von %2$lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld de %2$lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld sur %2$lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld di %lld"
           }
         }
       }
@@ -13606,35 +14270,6 @@
         }
       }
     },
-    "On-device speech to text": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprache zu Text auf dem Gerät"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voz a texto en el dispositivo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parole en texte sur l'appareil"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Da voce a testo sul dispositivo"
-          }
-        }
-      }
-    },
     "Parola didn’t find any speech in this audio.": {
       "extractionState": "manual",
       "localizations": {
@@ -13863,35 +14498,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca trascrizioni"
-          }
-        }
-      }
-    },
-    "Segments whose text exactly matches a phrase, ignoring case and punctuation around it, are removed from the transcript before it’s saved. Suggested phrases are ones speech models sometimes invent over silence or music.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segmente, deren Text genau einer Phrase entspricht, werden vor dem Sichern aus dem Transkript entfernt, ohne Rücksicht auf Groß- und Kleinschreibung und umgebende Satzzeichen. Die vorgeschlagenen Phrasen sind solche, die Sprachmodelle manchmal bei Stille oder Musik erfinden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los segmentos cuyo texto coincide exactamente con una frase de la lista, sin tener en cuenta mayúsculas ni la puntuación que lo rodea, se eliminan de la transcripción antes de guardarla. Las frases sugeridas son las que los modelos de voz a veces inventan durante el silencio o la música."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les segments dont le texte correspond exactement à une phrase de la liste, sans tenir compte de la casse ni de la ponctuation autour, sont retirés de la transcription avant son enregistrement. Les phrases suggérées sont celles que les modèles vocaux inventent parfois pendant les silences ou la musique."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I segmenti il cui testo è uguale a una frase della lista, ignorando maiuscole e punteggiatura ai bordi, vengono tolti dalla trascrizione prima del salvataggio. Le frasi suggerite sono quelle che i modelli vocali a volte inventano durante il silenzio o la musica."
           }
         }
       }
@@ -14679,35 +15285,6 @@
         }
       }
     },
-    "Version": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versión"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Versione"
-          }
-        }
-      }
-    },
     "Frees %@. You can download it again later.": {
       "extractionState": "manual",
       "localizations": {
@@ -15162,35 +15739,6 @@
         }
       }
     },
-    "Download": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Laden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descargar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Télécharger"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scarica"
-          }
-        }
-      }
-    },
     "Not Now": {
       "extractionState": "manual",
       "localizations": {
@@ -15509,62 +16057,6 @@
         }
       }
     },
-    "Transcribe recordings": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahmen transkribieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribir las grabaciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcrire les enregistrements"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrivi le registrazioni"
-          }
-        }
-      }
-    },
-    "Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeschaltet sichert Parola nur das Audio. Öffne eine Aufnahme und tippe auf „Transkribieren“, wenn du den Text möchtest."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si está desactivado, Parola guarda solo el audio. Abre una grabación y toca Transcribir cuando quieras su texto."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé, Parola garde seulement l'audio. Ouvrez un enregistrement et touchez Transcrire quand vous voulez son texte."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se è disattivato, Parola salva solo l'audio. Apri una registrazione e tocca Trascrivi quando vuoi il testo."
-          }
-        }
-      }
-    },
     "Voice recording": {
       "extractionState": "manual",
       "localizations": {
@@ -15735,35 +16227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tieni premuto per un secondo"
-          }
-        }
-      }
-    },
-    "Write a title and summary with Apple Intelligence": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Titel und Zusammenfassung mit Apple Intelligence schreiben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escribir título y resumen con Apple Intelligence"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rédiger un titre et un résumé avec Apple Intelligence"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrivi titolo e riassunto con Apple Intelligence"
           }
         }
       }
@@ -16199,35 +16662,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traduci"
-          }
-        }
-      }
-    },
-    "Adds a short title and a one-line summary to a transcript once it’s done. It runs on this device and needs Apple Intelligence.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fügt einem Transkript nach Abschluss einen kurzen Titel und eine einzeilige Zusammenfassung hinzu. Das läuft auf diesem Gerät und setzt Apple Intelligence voraus."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añade un título corto y un resumen de una línea a una transcripción cuando termina. Funciona en este dispositivo y requiere Apple Intelligence."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajoute un titre court et un résumé d'une ligne à une transcription une fois terminée. Fonctionne sur cet appareil et nécessite Apple Intelligence."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiunge un titolo breve e un riassunto di una riga a una trascrizione quando è pronta. Funziona su questo dispositivo e richiede Apple Intelligence."
           }
         }
       }
@@ -21097,35 +21531,6 @@
         }
       }
     },
-    "Not used yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht verwendet"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no se ha usado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore utilisée"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non ancora usata"
-          }
-        }
-      }
-    },
     "Last used %@": {
       "extractionState": "manual",
       "localizations": {
@@ -21209,122 +21614,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerca parole…"
-          }
-        }
-      }
-    },
-    "heard": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "gehört"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "oído"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "entendu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "sentito"
-          }
-        }
-      }
-    },
-    "Heard": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gehört"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Oído"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Entendu"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sentito"
-          }
-        }
-      }
-    },
-    "written": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "geschrieben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "escrito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "écrit"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "scritto"
-          }
-        }
-      }
-    },
-    "Written": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschrieben"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Escrito"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Écrit"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scritto"
           }
         }
       }
@@ -25956,63 +26245,6 @@
         }
       }
     },
-    "This model can't record. Recordings use %@.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Modell kann nicht aufnehmen. Aufnahmen verwenden %@."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Este modelo no puede grabar. Las grabaciones usan %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce modèle ne peut pas enregistrer. Les enregistrements utilisent %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Questo modello non può registrare. Le registrazioni usano %@."
-          }
-        }
-      }
-    },
-    "%@ writes the text while you record. After Stop, this model reads the recording again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ schreibt den Text während der Aufnahme. Nach dem Stoppen liest dieses Modell die Aufnahme noch einmal."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ escribe el texto mientras grabas. Al detener, este modelo vuelve a leer la grabación."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ écrit le texte pendant l’enregistrement. Après l’arrêt, ce modèle relit l’enregistrement."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ scrive il testo mentre registri. Dopo Stop, questo modello rilegge la registrazione."
-          }
-        }
-      }
-    },
     "Transcribe this recording again?": {
       "extractionState": "manual",
       "localizations": {
@@ -27073,146 +27305,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessuna registrazione contiene le parole della tua domanda. Prova con altre parole."
-          }
-        }
-      }
-    },
-    "Improve text after recording": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Text nach der Aufnahme verbessern"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mejorar el texto después de grabar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Améliorer le texte après l’enregistrement"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Migliora il testo dopo la registrazione"
-          }
-        }
-      }
-    },
-    "Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest nach dem Stoppen die ganze Aufnahme noch einmal, für weniger Fehler. Bei einer langen dauert das ein paar Minuten. Im Stromsparmodus nicht: Tippe dann auf Erneut transkribieren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al detener, vuelve a leer toda la grabación para cometer menos errores. Si es larga, tarda unos minutos. En modo de bajo consumo no lo hace: toca Transcribir otra vez."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après l’arrêt, relit tout l’enregistrement pour faire moins d’erreurs. S’il est long, cela prend quelques minutes. En mode Économie d’énergie, il ne le fait pas : touchez Transcrire à nouveau."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Se è lunga ci vuole qualche minuto. In Risparmio energetico non lo fa: tocca Trascrivi di nuovo."
-          }
-        }
-      }
-    },
-    "Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest nach dem Stoppen die ganze Aufnahme noch einmal, für weniger Fehler. Mit diesem Modell geht das schnell, auch bei einer langen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Al detener, vuelve a leer toda la grabación para cometer menos errores. Con este modelo es rápido, aunque sea larga."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Après l’arrêt, relit tout l’enregistrement pour faire moins d’erreurs. Avec ce modèle, c’est rapide, même s’il est long."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dopo Stop rilegge tutta la registrazione, per fare meno errori. Con questo modello è veloce, anche se è lunga."
-          }
-        }
-      }
-    },
-    "Show the words while you record": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wörter schon beim Aufnehmen zeigen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar las palabras mientras grabas"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher les mots pendant l'enregistrement"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra le parole mentre registri"
-          }
-        }
-      }
-    },
-    "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there. What was recorded until then is kept.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeschaltet nimmt Parola nur auf und schreibt den Text nach dem Stoppen. Eingeschaltet arbeitet das Modell während der Aufnahme. Das braucht mehr Akku und Speicher, und wenn iOS Parola deshalb beendet, endet auch die Aufnahme. Was bis dahin aufgenommen wurde, bleibt erhalten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Si está desactivado, Parola solo graba y escribe el texto cuando paras. Si está activado, el modelo trabaja durante la grabación. Gasta más batería y memoria y, si iOS cierra Parola por eso, la grabación termina ahí. Lo grabado hasta entonces se conserva."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Désactivé, Parola ne fait qu'enregistrer et écrit le texte après l'arrêt. Activé, le modèle travaille pendant l'enregistrement. Cela consomme plus de batterie et de mémoire, et si iOS ferme Parola pour cette raison, l'enregistrement s'arrête là. Ce qui a été enregistré jusque-là est conservé."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più batteria e memoria e, se iOS chiude Parola per questo, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
           }
         }
       }

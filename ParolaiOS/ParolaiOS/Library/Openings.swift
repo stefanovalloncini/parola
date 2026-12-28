@@ -26,9 +26,13 @@ final class Openings {
         }
     }
 
-    /// Nil for an entry with a name, one without words, and one brought back after a crash, whose title says so.
+    /// Nil for an entry with a name, and for one brought back after a crash, whose title says so. Its stored name is a date, and the date stands beside every title.
     func title(for entry: LibraryEntry) -> String? {
-        guard LibraryEntryDisplay.isUnnamed(entry), !InflightRecovery.isRecovered(entry) else { return nil }
-        return words[entry.id]
+        Self.plainTitle(for: entry).map { words[entry.id] ?? $0 }
+    }
+
+    /// For a page that shows the words anyway.
+    static func plainTitle(for entry: LibraryEntry) -> String? {
+        LibraryEntryDisplay.isUnnamed(entry) && !InflightRecovery.isRecovered(entry) ? String(localized: "Recording") : nil
     }
 }

@@ -156,7 +156,9 @@ struct RecordingSheet: View {
                 statusLine
                     .padding(.top, DS.Spacing.snug)
             }
-            if showingNotes {
+            if showsSoundAlone {
+                soundAlone
+            } else if showingNotes {
                 notepad
                     .padding(.top, DS.Spacing.regular)
             } else {
@@ -166,7 +168,7 @@ struct RecordingSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, DS.Spacing.large)
                 } else if hasRoomForWaveform {
-                    waveform
+                    waveform(height: Self.waveformHeight)
                         .padding(.top, DS.Spacing.large)
                 }
                 liveText
@@ -313,12 +315,41 @@ struct RecordingSheet: View {
     }
 
     private static let waveformHeight: CGFloat = 64
+    private static let tallWaveformHeight: CGFloat = 176
+    private static let lowWaveformHeight: CGFloat = 32
+
+    /// Without words to show, the page shows that the sound is heard and what has been marked in it.
+    private var showsSoundAlone: Bool { coordinator.modelIsMissing && !hasWords && !isCramped && !saysItCanBeLeft }
+
+    /// One sound picture for the page and for the notes over it, which would otherwise start again each time.
+    private var soundAlone: some View {
+        VStack(spacing: showingNotes ? DS.Spacing.regular : DS.Spacing.large) {
+            if !showingNotes { Spacer(minLength: 0) }
+            waveform(height: soundHeight)
+                .opacity(soundHeight > 0 ? 1 : 0)
+                .padding(.top, showingNotes && soundHeight > 0 ? DS.Spacing.regular : 0)
+            if showingNotes {
+                notepad
+            } else {
+                TakeMoments(marks: coordinator.takeMarkers, notes: coordinator.notes.pad.lines)
+                    .padding(.horizontal, DS.Spacing.large)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .animation(reduceMotion ? nil : DS.Motion.controlsMorph, value: showingNotes)
+    }
+
+    private var soundHeight: CGFloat {
+        guard showingNotes else { return min(Self.tallWaveformHeight, max(Self.waveformHeight, height * 0.24)) }
+        return height >= notepadHeight * 1.5 ? Self.lowWaveformHeight : 0
+    }
 
     private static var inputName: String {
         AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName ?? String(localized: "Microphone")
     }
 
-    private var waveform: some View {
+    private func waveform(height: CGFloat) -> some View {
         GeometryReader { proxy in
             let barWidth: CGFloat = 3
             let spacing: CGFloat = 2
@@ -327,21 +358,21 @@ struct RecordingSheet: View {
                 if coordinator.isPaused || isPreparing {
                     WaveformHistory(
                         samples: Array(repeating: 0, count: capacity),
-                        barWidth: barWidth, spacing: spacing, maxHeight: Self.waveformHeight, idleHeight: 3, fill: .secondary
+                        barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: 3, fill: .secondary
                     )
                 } else {
                     WaveformHistory(
                         meter: coordinator.levelMeter,
                         capacity: capacity,
-                        barWidth: barWidth, spacing: spacing, maxHeight: Self.waveformHeight, idleHeight: 3, fill: .secondary
+                        barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: 3, fill: .secondary
                     )
                 }
-                Capsule().fill(DS.Color.recordingFill).frame(width: 2, height: Self.waveformHeight)
+                Capsule().fill(DS.Color.recordingFill).frame(width: 2, height: height)
                     .opacity(coordinator.isPaused || isPreparing ? 0 : 1)
             }
             .frame(maxWidth: .infinity)
         }
-        .frame(height: Self.waveformHeight)
+        .frame(height: height)
         .padding(.horizontal, DS.Spacing.large)
         .accessibilityHidden(true)
     }
@@ -613,5 +644,52 @@ private struct StatusDot: View {
             .opacity(isPulsing && dim ? 0.35 : 1)
             .animation(isPulsing ? .easeInOut(duration: 1.2).repeatForever(autoreverses: true) : .default, value: dim)
             .onAppear { dim = true }
+    }
+}
+
+/// The marks and notes made so far, each with its time, so it shows that they were caught. The last few, as a page of them is under Notes.
+private struct TakeMoments: View {
+    let marks: [TimeInterval]
+    let notes: [TakeNote]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Moment: Identifiable, Equatable {
+        let id: String
+        let time: TimeInterval
+        var text: String?
+    }
+
+    private static let most = 6
+
+    private var moments: [Moment] {
+        let marked = marks.map { Moment(id: "mark-\($0)", time: $0) }
+        let noted = notes.compactMap { note -> Moment? in
+            let text = note.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? nil : Moment(id: note.id.uuidString, time: note.time, text: text)
+        }
+        return Array((marked + noted).sorted { $0.time < $1.time }.suffix(Self.most))
+    }
+
+    var body: some View {
+        let moments = moments
+        FlowLayout(spacing: DS.Spacing.small, isCentred: true) {
+            ForEach(moments) { moment in
+                HStack(spacing: DS.Spacing.snug) {
+                    Image(systemName: moment.text == nil ? "flag.fill" : "note.text")
+                        .foregroundStyle(DS.Color.accentInk)
+                    Text(ClockTime.string(moment.time)).monospacedDigit()
+                    if let text = moment.text { Text(verbatim: text).foregroundStyle(.secondary).lineLimit(1) }
+                }
+                .font(.subheadline)
+                .padding(.horizontal, DS.Spacing.regular)
+                .frame(minHeight: DS.Layout.chipHeight)
+                .background(Capsule().fill(Color(.secondarySystemBackground)))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(moment.text.map { Text("Note at \(ClockTime.string(moment.time)): \($0)") } ?? Text("Marked at \(ClockTime.string(moment.time))"))
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
+            }
+        }
+        .animation(DS.Motion.takeEntry, value: moments)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 }

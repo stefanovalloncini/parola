@@ -216,6 +216,8 @@ struct LibraryListView: View {
             }
         }
         .listStyle(.plain)
+        // A plain list keeps a gap above its first heading that nothing else takes away.
+        .contentMargins(.top, -DS.Spacing.medium, for: .scrollContent)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
 

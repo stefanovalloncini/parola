@@ -126,7 +126,7 @@ struct TranscriptDetailView: View {
                     }
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry else { return }
-                        title = LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
+                        title = Openings.plainTitle(for: listedEntry) ?? LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
                         if focusedNote == nil { notes?.adopt(listedEntry.takeNotes) }
                     }
                     .onChange(of: part) { _, shown in
@@ -574,7 +574,7 @@ struct TranscriptDetailView: View {
 
     private func install(_ entry: LoadedEntry) {
         loaded = entry
-        title = LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
+        title = Openings.plainTitle(for: entry.entry) ?? LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
         transcriptChanged(to: entry.document.transcript)
     }
 
@@ -748,11 +748,9 @@ private struct TranscriptHeader: View {
                 .tracking(-0.3)
                 .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
                 .accessibilityAddTraits(.isHeader)
-            if let meta {
-                Text(meta)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            Text(meta)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             if let summary, !summary.isEmpty {
                 Text(verbatim: summary)
                     .font(.subheadline)
@@ -786,7 +784,7 @@ private struct TranscriptHeader: View {
             if showsSpeakerChips {
                 SpeakerChipRow(speakers: speakers, selection: $selectedSpeaker)
                     .padding(.top, DS.Spacing.small)
-                    .padding(.horizontal, -(DS.Layout.screenMargin + DS.Spacing.small))
+                    .padding(.horizontal, -DS.Layout.screenMargin)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -806,14 +804,11 @@ private struct TranscriptHeader: View {
         }
     }
 
-    private var meta: String? {
-        var parts = [AppFormat.longDateAndTime(entry.createdAt)]
-        if let duration = LibraryRowFormat.duration(entry.durationSeconds) { parts.append(duration) }
-        if speakerCount >= 2 { parts.append(String(localized: "\(speakerCount) speakers")) }
-        if let language = LanguageDisplay.name(for: entry.language) { parts.append(language) }
-        // A line breaks after a dot, never before it or inside "3 speakers".
-        let whole = parts.dropFirst().map { $0.replacingOccurrences(of: " ", with: "\u{00A0}") }
-        return (parts.prefix(1) + whole).joined(separator: "\u{00A0}· ")
+    /// When and how long, then who and in what language, each on a line of its own.
+    private var meta: String {
+        let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)]
+        let who = [speakerCount >= 2 ? String(localized: "\(speakerCount) speakers") : nil, LanguageDisplay.name(for: entry.language)]
+        return [when, who].map { $0.compactMap(\.self).joined(separator: " · ") }.filter { !$0.isEmpty }.joined(separator: "\n")
     }
 }
 
@@ -831,7 +826,7 @@ private struct SpeakerChipRow: View {
             items: speakers.map { .init(value: $0, title: $0, tint: DS.speakerColor(for: $0, slots: slots)) },
             allTitle: String(localized: "All"),
             menuTitle: "Speaker",
-            margin: DS.Layout.screenMargin + DS.Spacing.small,
+            margin: DS.Layout.screenMargin,
             selection: $selection
         )
     }
@@ -1015,7 +1010,7 @@ private struct TranscriptScrollView<Header: View>: View {
                         }
                     }
                 }
-                .padding(.horizontal, DS.Layout.screenMargin + DS.Spacing.small)
+                .padding(.horizontal, DS.Layout.screenMargin)
                 .padding(.bottom, DS.Spacing.large)
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)

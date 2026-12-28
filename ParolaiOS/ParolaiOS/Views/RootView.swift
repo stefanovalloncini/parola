@@ -153,14 +153,6 @@ struct RootView: View {
             banner
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
-            if let note = model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, DS.Layout.screenMargin)
-                    .padding(.top, DS.Spacing.small)
-            }
             LibraryListView(
                 selection: $selectedEntry,
                 category: $category,
@@ -193,8 +185,10 @@ struct RootView: View {
             finished
         } else {
             StatusBanner(
-                phase: coordinator.phase, progress: coordinator.progress, name: coordinator.runName,
+                phase: coordinator.phase, progress: coordinator.progress,
+                name: coordinator.transcribingEntryID.flatMap { plainTitle(of: $0) } ?? coordinator.runName,
                 copying: coordinator.copyingName, waiting: coordinator.waitingFiles,
+                note: model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
                 stop: coordinator.takePhase.isBusy ? nil : { coordinator.cancelFileTranscription() },
                 dismiss: { coordinator.reset() }
             )
@@ -214,7 +208,8 @@ struct RootView: View {
         let runs = finishedElsewhere
         if let run = runs.first {
             ReadyBanner(
-                text: runs.count == 1 ? String(localized: "\(run.name) is ready") : String(localized: "\(runs.count) recordings are ready"),
+                text: runs.count > 1 ? String(localized: "\(runs.count) recordings are ready")
+                    : plainTitle(of: run.id) == nil ? String(localized: "\(run.name) is ready") : String(localized: "Your recording is ready"),
                 open: runs.count == 1 ? { selectedEntry = run.id } : nil,
                 dismiss: { model.coordinator.forgetFinishedRuns(runs.map(\.id)) }
             )
@@ -226,6 +221,11 @@ struct RootView: View {
         } else if let download = model.speechModelOnItsWay {
             DownloadBanner(download: download) { model.downloadAnyway(download.id) }
         }
+    }
+
+    /// A recording nobody named would go by its date, which says less than "your recording".
+    private func plainTitle(of id: LibraryEntry.ID) -> String? {
+        model.libraryEntries.first { $0.id == id }.flatMap(Openings.plainTitle)
     }
 
     private func forgetOpenedRun() {

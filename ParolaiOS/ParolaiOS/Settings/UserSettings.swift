@@ -26,6 +26,31 @@ enum AppTheme: String, CaseIterable, Identifiable {
     }
 }
 
+/// When a recording gets its text.
+enum TextTiming: CaseIterable, Identifiable {
+    case afterStop
+    case whileRecording
+    case whenAsked
+
+    var id: Self { self }
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .afterStop: "After I stop"
+        case .whileRecording: "While I record"
+        case .whenAsked: "Only when I ask"
+        }
+    }
+
+    var note: LocalizedStringKey {
+        switch self {
+        case .afterStop: "Parola only records, then writes the text. This is the safest way for the recording."
+        case .whileRecording: "You see the words as they are spoken. The model needs battery and memory meanwhile, and if iOS closes Parola for it, the recording ends there. You keep what was recorded until then."
+        case .whenAsked: "Parola saves the audio. Open a recording and tap Transcribe when you want its text."
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class UserSettings {
@@ -48,6 +73,14 @@ final class UserSettings {
     var offerCrashReports: Bool { didSet { defaults.set(offerCrashReports, forKey: "offerCrashReports") } }
     var appearance: AppTheme { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
     var generatesCardMetadata: Bool { didSet { defaults.set(generatesCardMetadata, forKey: "generateCardMetadata") } }
+
+    var textTiming: TextTiming {
+        get { !transcribesRecordings ? .whenAsked : showsLiveText ? .whileRecording : .afterStop }
+        set {
+            transcribesRecordings = newValue != .whenAsked
+            if newValue != .whenAsked { showsLiveText = newValue == .whileRecording }
+        }
+    }
 
     /// Whether a recording loads a model while it runs.
     var recordsWithModel: Bool { transcribesRecordings && showsLiveText }

@@ -67,6 +67,8 @@ struct StatusBanner: View {
     var name: String?
     var copying: String?
     var waiting = 0
+    /// What the person should know while it runs, such as that the app has to stay open.
+    var note: String?
     var stop: (() -> Void)?
     var dismiss: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -119,6 +121,7 @@ struct StatusBanner: View {
                 if let waitingText = StatusBannerCopy.waiting(waiting) {
                     Text(waitingText)
                 }
+                if let note { Text(verbatim: note) }
             }
             .font(title == nil ? .subheadline : .footnote)
             .foregroundStyle(title == nil ? .primary : .secondary)

@@ -15,7 +15,7 @@ struct PlayerBar: View {
     private var isLoading: Bool { playback.duration <= 0 }
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: DS.Spacing.small) {
             LoudnessScrubber(
                 peaks: peaks,
                 duration: playback.duration,

@@ -124,26 +124,6 @@ private struct AutoExportRuleEditor: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Use this rule", isOn: $rule.enabled)
-            }
-            Section {
-                TextField("mp4, mov", text: $extensionsText)
-                    .focused($extensionsFocused)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .onChange(of: extensionsText) { _, new in
-                        rule.sourceExtensions = Set(
-                            new.split(separator: ",")
-                                .map { AutoExportRule.normalizedExtension(String($0)) }
-                                .filter { !$0.isEmpty }
-                        )
-                    }
-            } header: {
-                Text("When source is")
-            } footer: {
-                Text("Leave it empty for every file and recording.")
-            }
-            Section {
                 FlowLayout(spacing: DS.Spacing.small) {
                     ForEach(AutoExportSettings.formats) { preset in
                         let isOn = rule.presetIDs.contains(preset.id)
@@ -159,17 +139,39 @@ private struct AutoExportRuleEditor: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())
             } header: {
-                Text("Also write")
+                Text("Files to Write")
             }
             Section {
-                Button("Delete Rule", role: .destructive) {
-                    onDelete()
-                    dismiss()
+                TextField("mp4, mov", text: $extensionsText)
+                    .focused($extensionsFocused)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .onChange(of: extensionsText) { _, new in
+                        rule.sourceExtensions = Set(
+                            new.split(separator: ",")
+                                .map { AutoExportRule.normalizedExtension(String($0)) }
+                                .filter { !$0.isEmpty }
+                        )
+                    }
+            } header: {
+                Text("Only for These File Types")
+            } footer: {
+                Text("Leave it empty for every file and recording.")
+            }
+            if !isNew {
+                Section {
+                    Toggle("Use this rule", isOn: $rule.enabled)
+                }
+                Section {
+                    Button("Delete Rule", role: .destructive) {
+                        onDelete()
+                        dismiss()
+                    }
                 }
             }
         }
         .tint(DS.Color.accentFill)
-        .navigationTitle("Auto-Export")
+        .navigationTitle(isNew ? "New Rule" : "Rule")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             extensionsText = rule.sourceExtensions.sorted().joined(separator: ", ")

@@ -62,7 +62,7 @@ struct ModelManagerView: View {
             }
         }
         .searchable(when: showsControls, text: $query, prompt: "Search models")
-        .navigationTitle(Text("settings.modelsOnDevice"))
+        .navigationTitle(Text("settings.model"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsControls {
@@ -151,6 +151,12 @@ struct ModelManagerView: View {
         }
     }
 
+    /// The first model somebody fetches is the one they mean to use.
+    private func fetch(_ entry: ModelInfo) {
+        if !model.availableModels.contains(where: { $0.name == model.settings.modelName && $0.isInstalled }) { model.settings.modelName = entry.name }
+        model.downloadModel(entry.name)
+    }
+
     private func canDelete(_ entry: ModelInfo) -> Bool {
         (entry.isInstalled || repairReason(entry) != nil) && entry.name != model.settings.modelName
             && ModelCatalog.variant(id: entry.name)?.engineID != .appleSpeech
@@ -190,7 +196,7 @@ struct ModelManagerView: View {
                 .controlSize(.small)
                 .accessibilityLabel(Text("Use \(entry.label)"))
         } else {
-            Button { model.downloadModel(entry.name) } label: {
+            Button { fetch(entry) } label: {
                 Image(systemName: "arrow.down.circle")
                     .font(.title2)
                     .foregroundStyle(DS.Color.accentInk)
@@ -223,9 +229,9 @@ struct ModelManagerView: View {
         } else {
             size = String(localized: "Built in")
         }
-        let language = entry.isMultilingual ? String(localized: "Multilingual") : String(localized: "English-only")
-        guard !entry.isInstalled, repairReason(entry) == nil, let tagline = ModelCatalog.variant(id: entry.name)?.localizedTagline else { return "\(size) · \(language)" }
-        return "\(tagline)\n\(size) · \(language)"
+        // What a model is good for says so too when it knows English only.
+        guard let tagline = ModelCatalog.variant(id: entry.name)?.localizedTagline else { return size }
+        return "\(tagline)\n\(size)"
     }
 }
 
