@@ -15426,30 +15426,30 @@
         }
       }
     },
-    "An hour takes about 60 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.": {
+    "An hour takes about 20 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Stunde braucht etwa 60 MB deines iCloud-Speichers. Dieses Gerät lädt das Audio einer Aufnahme, wenn du es möchtest. Videos bleiben, wo sie sind."
+            "value": "Eine Stunde braucht etwa 20 MB deines iCloud-Speichers. Dieses Gerät lädt das Audio einer Aufnahme, wenn du es möchtest. Videos bleiben, wo sie sind."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una hora ocupa unos 60 MB de tu almacenamiento de iCloud. Este dispositivo descarga el audio de una grabación cuando se lo pides. Los vídeos se quedan donde están."
+            "value": "Una hora ocupa unos 20 MB de tu almacenamiento de iCloud. Este dispositivo descarga el audio de una grabación cuando se lo pides. Los vídeos se quedan donde están."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une heure prend environ 60 Mo de votre stockage iCloud. Cet appareil télécharge l’audio d’un enregistrement quand vous le demandez. Les vidéos restent où elles sont."
+            "value": "Une heure prend environ 20 Mo de votre stockage iCloud. Cet appareil télécharge l’audio d’un enregistrement quand vous le demandez. Les vidéos restent où elles sont."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un'ora occupa circa 60 MB del tuo spazio iCloud. Questo dispositivo scarica l'audio di una registrazione quando lo chiedi. I video restano dove sono."
+            "value": "Un'ora occupa circa 20 MB del tuo spazio iCloud. Questo dispositivo scarica l'audio di una registrazione quando lo chiedi. I video restano dove sono."
           }
         }
       }

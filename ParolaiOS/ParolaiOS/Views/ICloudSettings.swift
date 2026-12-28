@@ -29,7 +29,7 @@ struct ICloudSettings: View {
                 Section {
                     Toggle("Audio too", isOn: Binding(get: { sync.carriesSounds }, set: { on in Task { await sync.setCarriesSounds(on) } }))
                 } footer: {
-                    Text("An hour takes about 60 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.")
+                    Text("An hour takes about 20 MB of your iCloud storage. This device downloads the audio of a recording when you ask for it. Videos stay where they are.")
                 }
             }
         }
