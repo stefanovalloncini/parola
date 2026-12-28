@@ -37,6 +37,7 @@ struct LabelNameSheet: View {
                 }
             }
             .padding(DS.Spacing.regular)
+            .padding(.bottom, DS.Spacing.small)
         } footer: {
             HStack(spacing: DS.Spacing.small) {
                 Spacer(minLength: DS.Spacing.small)

@@ -29,10 +29,11 @@ struct ExportPreview: View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
             ScrollView {
                 body(for: state)
-                    .font(DS.Font.mono)
+                    .font(readsAsProse ? DS.Font.body : DS.Font.mono)
+                    .lineSpacing(readsAsProse ? DS.Spacing.hair : 0)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(DS.Spacing.small)
+                    .padding(FormRowMetrics.margin)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .wellBackground()
@@ -58,6 +59,9 @@ struct ExportPreview: View {
             }
         }
     }
+
+    /// Documents a person reads; the others are lines of times and marks, which want their columns.
+    private var readsAsProse: Bool { [.txt, .md, .docx, .pdf].contains(spec.format) }
 
     @ViewBuilder
     private func body(for state: State) -> some View {

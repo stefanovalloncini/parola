@@ -35,6 +35,7 @@ struct SegmentNoteSheet: View {
                     .axLeaf("TextField.Note")
             }
             .padding(DS.Spacing.regular)
+            .padding(.bottom, DS.Spacing.small)
         } footer: {
             footer
         }
