@@ -330,6 +330,30 @@ struct RecordingModelLoadTests {
         #expect(settings.takesWaitingForText[ids[1]] == 0)
     }
 
+    @Test("a recording deleted while its text is written gets the text once it is put back", .timeLimit(.minutes(1)))
+    func deletedAndPutBack() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let id = try await waitingTakes(1, in: library, audio: audio, defaults: defaults)[0]
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        coord.transcribeFile = { _, _, _ in
+            try await library.delete(id)
+            throw CancellationError()
+        }
+        await coord.transcribeWaitingTakes()?.value
+        #expect(settings.takesWaitingForText[id] == 0)
+
+        try await library.restore(id)
+        coord.transcribeFile = { url, options, _ in Self.words("After all.", model: options.model, from: url) }
+        await coord.transcribeWaitingTakes()?.value
+        #expect(try await library.load(id).document.transcript.text == "After all.")
+        #expect(settings.takesWaitingForText.isEmpty)
+    }
+
     @Test("without a model several waiting takes ask for one once, not once each", .timeLimit(.minutes(1)))
     func oneQuestionForAll() async throws {
         let audio = try makeAudio(bytes: 20_000)

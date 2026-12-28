@@ -189,6 +189,7 @@ extension AppModel {
                 }
             }
             refreshLibrary()
+            coordinator.transcribeWaitingTakes()
         }
         restoringAll = task
         return task
@@ -247,6 +248,7 @@ extension AppModel {
                 lastError = FailureText.message(for: error)
             }
             refreshLibrary()
+            coordinator.transcribeWaitingTakes()
         }
     }
 

@@ -19,6 +19,14 @@
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
+- Correct the words of a line: touch and hold it and choose Edit Text.
+- Share a transcript as text, Word, PDF, Markdown or subtitles, or share its audio.
+- Select several recordings in the library to share, label, pin or delete them together: choose Select in the ⋯ menu, or draw two fingers down the list.
+- After you delete a recording, Undo brings it back.
+- The library can show only one person's recordings, or those of today, the last 7 or the last 30 days, also during a search.
+- Translate a transcript line by line on the device, and read it under the original or in its place.
+- A question in Chat or Ask Library that gets no answer stays, with the reason and Try Again. Ask Library gives each recording one number and lists its sources with title, day and moments.
+- An empty library shows one button to record and one to import a file.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
 - With the phone on its side a transcript has the whole width, and the player takes one row.
 - A recording that can't get its text by itself offers Transcribe and says why, in place of waiting for good. A shortcut that stops a long recording says that the text is still being written.

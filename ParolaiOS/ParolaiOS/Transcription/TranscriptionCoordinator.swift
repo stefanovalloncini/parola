@@ -1433,7 +1433,9 @@ final class TranscriptionCoordinator {
         let isWritten = await transcribeWhole(entry, missesWords: false) { settings.takesWaitingForText[id] = tries + 1 }
         let madeWay = !isWritten && runMadeWay
         let isPutOff = !isWritten && (entryRunStop?.comesBack == true || !isModelInstalled(settings.modelName))
-        settings.takesWaitingForText[id] = madeWay || isPutOff ? tries : nil
+        // Deleted while it was written, it keeps its place for an Undo.
+        let isDeleted = !isWritten && (try? await library.load(id).entry)?.deletedAt != nil
+        settings.takesWaitingForText[id] = madeWay || isPutOff || isDeleted ? tries : nil
         return !madeWay
     }
 
