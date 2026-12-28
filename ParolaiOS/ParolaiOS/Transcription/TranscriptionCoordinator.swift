@@ -757,7 +757,11 @@ final class TranscriptionCoordinator {
             }
             guard takeIsStillStarting(generation) else { return }
             do {
-                try audioSession.activate()
+                try await audioSession.activateInBackground()
+                guard takeIsStillStarting(generation) else {
+                    deactivateAudioSessionIfIdle()
+                    return
+                }
                 Task {
                     await session.levelMeter.waitForAudio(seconds: 0, noAudioLimit: .seconds(5))
                     guard generation == recordingGeneration, streamingSession != nil else { return }

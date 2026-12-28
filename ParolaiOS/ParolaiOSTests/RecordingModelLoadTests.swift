@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Synchronization
 import Testing
 @testable import Parola
@@ -81,6 +82,19 @@ private func makeAudio(bytes: Int) throws -> URL {
     return url
 }
 
+/// Audio that comes on when the test lets it.
+private struct SlowAudioSession: RecordingAudioSessioning {
+    let state = OSAllocatedUnfairLock(initialState: (isComingOn: false, isOff: false))
+    let gate = DispatchSemaphore(value: 0)
+
+    func activate() throws {
+        state.withLock { $0.isComingOn = true }
+        _ = gate.wait(timeout: .now() + 20)
+    }
+
+    func deactivate(keepingPlayback: Bool) { state.withLock { $0.isOff = true } }
+}
+
 @Suite("Recording while the model loads")
 @MainActor
 struct RecordingModelLoadTests {
@@ -94,6 +108,7 @@ struct RecordingModelLoadTests {
         settings.transcribesRecordings = transcribes
         settings.modelName = model
         let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.audioSession = NoAudioSession()
         coord.makeStreamingSession = { session }
         coord.requestMicrophonePermission = { true }
         return (coord, library)
@@ -113,6 +128,21 @@ struct RecordingModelLoadTests {
         #expect(coord.phase == .finishing)
         await session.release()
         try await pollUntil { coord.phase == .idle }
+    }
+
+    @Test("a stop while iOS still switches the audio on leaves no take, and switches it off again", .timeLimit(.minutes(1)))
+    func stopWhileAudioComesOn() async throws {
+        let audio = SlowAudioSession()
+        let (coord, library) = try makeCoordinator(session: LoadingSession(load: .cancelsOnItsOwn))
+        coord.audioSession = audio
+        coord.startRecording()
+        // Reached only because the switch isn't on the main thread, which this test runs on.
+        try await pollUntil { audio.state.withLock { $0.isComingOn } }
+        coord.stopRecording()
+        audio.gate.signal()
+        try await pollUntil { coord.phase == .idle && audio.state.withLock { $0.isOff } }
+        #expect(!coord.hasTake)
+        #expect(await library.list().isEmpty)
     }
 
     @Test("Not Now to the download, or a stop before the answer, leaves the take recording and its audio saved", .timeLimit(.minutes(1)), arguments: [true, false])

@@ -135,7 +135,11 @@ final class DictationSession {
             return
         }
         do {
-            try audioSession.activate(mixingWithOthers: true)
+            try await audioSession.activateInBackground(mixingWithOthers: true)
+            guard phase == .starting else {
+                audioSession.deactivate(keepingPlayback: isPlaybackRunning())
+                return
+            }
             try keepAlive.start()
         } catch {
             keepAlive.stop()
