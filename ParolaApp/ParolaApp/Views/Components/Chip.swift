@@ -238,6 +238,7 @@ struct FilterChipStyle: ButtonStyle {
         var body: some View {
             HStack(spacing: DS.Spacing.tight) {
                 configuration.label
+                    .labelStyle(ChipLabelStyle())
                     .font(DS.Font.secondary.weight(.medium))
                     .foregroundStyle(isActive ? DS.Color.accentInk : DS.Color.primaryText.opacity(0.85))
                 if showsChevron {
@@ -272,6 +273,17 @@ struct FilterChipStyle: ButtonStyle {
             case (false, true): (DS.Color.primaryText.opacity(0.25), 0.5)
             case (false, false): (.clear, 0)
             }
+        }
+    }
+}
+
+/// A sign and a word, each on the chip's middle: the system's label hangs the word from the sign, so a tall one lifts it.
+private struct ChipLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+                .font(.system(size: 11, weight: .medium))
+            configuration.title
         }
     }
 }

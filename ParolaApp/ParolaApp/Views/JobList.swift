@@ -131,6 +131,7 @@ struct JobList<Top: View>: View {
         SectionCaption(section.title)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, DS.Spacing.large)
+            .padding(.bottom, DS.Spacing.tight)
             .listRowInsets(Self.gutter)
             .listRowSeparator(.hidden)
             .selectionDisabled()

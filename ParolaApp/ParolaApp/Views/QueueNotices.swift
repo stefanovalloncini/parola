@@ -87,7 +87,8 @@ struct QueueNotices: View {
             if let offered = model.offeredConversationFiles {
                 notice(QueueCopy.conversationOffer(offered.count), symbol: "person.2.wave.2", axID: "Batch.Text.ConversationOffer") {
                     Button("Combine as One Conversation…") { model.combineOfferedFiles() }
-                        .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
+                        .buttonStyle(FilterChipStyle(showsChevron: false))
+                        .fixedSize()
                         .help("Make these files one transcript, each file one speaker.")
                         .axLeaf("Batch.Button.CombineConversation")
                 }
@@ -126,7 +127,8 @@ struct QueueNotices: View {
             Button("Reveal in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting(group.files)
             }
-            .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
+            .buttonStyle(FilterChipStyle(showsChevron: false))
+            .fixedSize()
             .help(group.folder.path)
             .axLeaf("Batch.Button.RevealInFinder")
         } else if groups.count > 1 {
@@ -142,9 +144,7 @@ struct QueueNotices: View {
             } label: {
                 Text("Reveal in Finder")
             }
-            .menuStyle(.button)
-            .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
-            .fixedSize()
+            .filterChip()
             .axLeaf("Batch.Menu.RevealInFinder")
         }
     }

@@ -272,8 +272,11 @@ struct JobRow: View, Equatable {
                     .lineLimit(1)
                     .fixedSize()
             }
-            if exportFailure == nil, let files = exports?.writtenExtensions {
-                ForEach(files, id: \.self) { BatchFormatChip(extension: $0) }
+            if exportFailure == nil, let files = exports?.writtenExtensions, !files.isEmpty {
+                Text(verbatim: "· " + files.map { ".\($0)" }.joined(separator: ", "))
+                    .font(DS.Font.secondary)
+                    .foregroundStyle(onAccent ? DS.Color.onAccentSecondary : DS.Color.secondaryText)
+                    .lineLimit(1)
             }
             destinationTag
             if let serviceName {
