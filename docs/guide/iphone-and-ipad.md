@@ -30,6 +30,8 @@ Tap a time to play from there. Hold a line to copy it, star it, or name its spea
 
 To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. To undo, shake the phone or choose **Undo Edit** in the ••• menu, as long as the transcript is open. While Parola is writing the text of a recording, its lines can't be edited.
 
+To read a transcript in another language, choose **Translate…** in the **⋯** menu. Each line gets its translation under it, or in its place if you prefer. This works on the device, also without Apple Intelligence. iOS may ask to download the language first.
+
 The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.

@@ -189,6 +189,25 @@ struct PlaybackControllerTests {
         #expect(controller.currentSegmentID == 1)
     }
 
+    @Test("the player's own report as it loads marks no line, so the page opens at its top")
+    func loadingMarksNothing() async {
+        let controller = PlaybackController()
+        controller.load(audioURL: sampleAudioURL, transcript: Fixtures.makeTranscript())
+        await controller._indexReadyForTest()
+        let before = controller.follow
+        controller._simulateObserverTickForTest(0)
+        #expect(controller.currentSegmentID == nil)
+        #expect(PlaybackFollow.scrollTarget(from: before, to: controller.follow) == nil)
+
+        controller.keepPlace()
+        controller.load(audioURL: sampleAudioURL, transcript: Fixtures.makeTranscript())
+        #expect(controller.currentSegmentID == nil)
+
+        controller.play()
+        controller._simulateObserverTickForTest(1.2)
+        #expect(controller.currentSegmentID == 1)
+    }
+
     @Test("a periodic tick during a pending seek doesn't move the shown time")
     func pendingSeekIgnoresObserverTicks() {
         let controller = PlaybackController()

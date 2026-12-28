@@ -47,7 +47,7 @@ final class PlaybackController {
 
     /// For a page about to be made again by a change of layout: the next load of the same audio goes on from here.
     func keepPlace() {
-        guard let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
+        guard hasTicked, let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
         keptPlace = (url, currentTime, isPlaying)
     }
 
@@ -188,7 +188,8 @@ final class PlaybackController {
     }
 
     private func observerTick(_ time: TimeInterval) {
-        guard pendingSeek == nil else { return }
+        // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
+        guard pendingSeek == nil, hasTicked else { return }
         tick(to: time)
         if let stopsAt, time >= stopsAt { pause() }
     }

@@ -28,6 +28,7 @@
 - A question in Chat or Ask Library that gets no answer stays, with the reason and Try Again. Ask Library gives each recording one number and lists its sources with title, day and moments.
 - An empty library shows one button to record and one to import a file.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
+- A transcript opens at its top, with no line marked before you press Play.
 - With the phone on its side a transcript has the whole width, and the player takes one row.
 - A recording that can't get its text by itself offers Transcribe and says why, in place of waiting for good. A shortcut that stops a long recording says that the text is still being written.
 - The menu of prompts has a sign beside each, and their names are spelled one way.

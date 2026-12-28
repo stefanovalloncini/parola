@@ -145,8 +145,11 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Live Captions** for what you say.
 - **Files** from other apps, through Share.
 - **Notes with times, favorites, labels and search.**
+- **Show** only one person's recordings, or those of the last days.
+- **Select several recordings** to share, label, pin or delete them together. **Undo** brings back what you deleted.
 - **Correct a line** while you listen to it, and undo with a shake.
 - **Share** a transcript or a part of it as text, Word, PDF, Markdown or subtitles, or share the sound.
+- **Translate** a transcript line by line on the device, and read it under the original or in its place.
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
 - **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.

@@ -1416,6 +1416,16 @@ final class TranscriptionCoordinator {
         return task
     }
 
+    /// For takes put back from Recently Deleted: the round that is going may have passed them over already.
+    @discardableResult
+    func transcribeReturnedTakes() -> Task<Void, Never> {
+        let round = waitingTakesTask
+        return Task {
+            await round?.value
+            await transcribeWaitingTakes()?.value
+        }
+    }
+
     /// False when the run made way for a new take and goes on after it.
     private func transcribeWaitingTake(_ id: LibraryEntry.ID) async -> Bool {
         // What was tried this often may be what ends the app. The entry still offers Transcribe.
@@ -1434,7 +1444,8 @@ final class TranscriptionCoordinator {
         let madeWay = !isWritten && runMadeWay
         let isPutOff = !isWritten && (entryRunStop?.comesBack == true || !isModelInstalled(settings.modelName))
         // Deleted while it was written, it keeps its place for an Undo.
-        let isDeleted = !isWritten && (try? await library.load(id).entry)?.deletedAt != nil
+        let left = isWritten ? nil : try? await library.load(id).entry
+        let isDeleted = left?.deletedAt != nil
         settings.takesWaitingForText[id] = madeWay || isPutOff || isDeleted ? tries : nil
         return !madeWay
     }

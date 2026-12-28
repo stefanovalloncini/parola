@@ -354,6 +354,32 @@ struct RecordingModelLoadTests {
         #expect(settings.takesWaitingForText.isEmpty)
     }
 
+    @Test("a recording put back while another is being written gets its text after that one", .timeLimit(.minutes(1)))
+    func putBackDuringAnotherRun() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let defaults = temporaryDefaults()
+        let (_, library) = try makeCoordinator(session: soundOnly(audio), showsLiveText: false, defaults: defaults)
+        let ids = try await waitingTakes(2, in: library, audio: audio, defaults: defaults).sorted()
+        let settings = UserSettings(defaults: defaults)
+        let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.isModelInstalled = { _ in true }
+        try await library.delete(ids[0])
+        let returned = OSAllocatedUnfairLock<Task<Void, Never>?>(initialState: nil)
+        coord.transcribeFile = { [weak coord] url, options, _ in
+            if try await library.load(ids[0]).entry.deletedAt != nil {
+                try await library.restore(ids[0])
+                let after = await coord?.transcribeReturnedTakes()
+                returned.withLock { $0 = after }
+            }
+            return Self.words("Here.", model: options.model, from: url)
+        }
+        await coord.transcribeWaitingTakes()?.value
+        await returned.withLock(\.self)?.value
+        for id in ids { #expect(try await library.load(id).document.transcript.text == "Here.") }
+        #expect(settings.takesWaitingForText.isEmpty)
+    }
+
     @Test("without a model several waiting takes ask for one once, not once each", .timeLimit(.minutes(1)))
     func oneQuestionForAll() async throws {
         let audio = try makeAudio(bytes: 20_000)
