@@ -45,6 +45,29 @@ enum LineChange: Equatable, Sendable {
         case .replace(_, let all): all ? String(localized: "Replace All") : String(localized: "Replace")
         }
     }
+
+    /// The same change among speakers who go by other names by now.
+    func renamingSpeakers(_ names: [String: String]) -> LineChange {
+        func renamed(_ state: LineState) -> LineState {
+            var state = state
+            state.line = Transcript(segments: [state.line], language: "", modelName: "").renamingSpeakers(names).segments[0]
+            return state
+        }
+        func renamed(_ line: RemovedLine) -> RemovedLine {
+            RemovedLine(state: renamed(line.state), next: line.next, nextBreak: line.nextBreak, isStarred: line.isStarred, note: line.note)
+        }
+        return switch self {
+        case .reword(let old, let new): .reword(from: renamed(old), to: renamed(new))
+        case .remove(let gone): .remove(renamed(gone))
+        case .restore(let back): .restore(renamed(back))
+        case .reshape(let reshape):
+            .reshape(LineReshape(
+                kind: reshape.kind, old: reshape.old.map(renamed), new: reshape.new.map(renamed),
+                oldMarks: reshape.oldMarks, newMarks: reshape.newMarks
+            ))
+        case .replace(let changes, let all): .replace(changes.map { $0.renamingSpeakers(names) }, all: all)
+        }
+    }
 }
 
 /// The edits a person makes to the lines of an open transcript. Each goes into what the library holds now, and only where the line still says what it said when the edit was opened: anything else is refused, so neither side's words are lost.
@@ -64,6 +87,8 @@ final class LineEdits {
     @ObservationIgnored private let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
+    /// The names speakers got since the first of these edits, in the order they got them.
+    @ObservationIgnored private var renames: [[String: String]] = []
 
     init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
         self.library = library
@@ -100,14 +125,23 @@ final class LineEdits {
     /// The page closes, or its lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
+        renames = []
         depth = 0
         canUndo = false
         hasHistory = false
     }
 
+    /// The page shows `new` in place of `old`. A speaker whose lines all went to another name goes by that one in what an undo puts back.
+    func speakersChanged(from old: Transcript, to new: Transcript) {
+        guard hasHistory else { return }
+        let names = new.newNames(since: old)
+        if !names.isEmpty { renames.append(names) }
+    }
+
     func register(_ change: LineChange) {
+        let known = renames.count
         undoManager.registerUndo(withTarget: self) { edits in
-            MainActor.assumeIsolated { edits.revert(change) }
+            MainActor.assumeIsolated { edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
         }
         undoManager.setActionName(change.name)
         depth += undoManager.isUndoing ? -1 : 1
@@ -171,6 +205,17 @@ extension TranscriptSegment {
 }
 
 extension Transcript {
+    /// The new name of each speaker of `old` whose lines are all under that one name by now, as far as they are still there.
+    fileprivate func newNames(since old: Transcript) -> [String: String] {
+        let now = Dictionary(segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var names: [String: Set<String?>] = [:]
+        for line in old.segments {
+            guard let speaker = line.speaker, let same = now[line.id], same.start == line.start else { continue }
+            names[speaker, default: []].insert(same.speaker)
+        }
+        return names.compactMapValues { $0.count == 1 ? $0.first ?? nil : nil }.filter { $0.key != $0.value }
+    }
+
     func position(of line: TranscriptSegment) -> Int? {
         segments.firstIndex { $0.isStill(line) }
     }

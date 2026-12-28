@@ -71,6 +71,15 @@ private struct Rig {
     func change(_ edit: @escaping @Sendable (inout Transcript) -> Void) async throws {
         try await library.mutateTranscript(for: id, edit)
     }
+
+    /// A speaker gets another name while the page is open, in all lines or only in some.
+    func rename(_ speaker: String, to name: String, onlyLines ids: Set<Int>? = nil) async throws {
+        let old = try await stored()
+        try await change { stored in
+            stored = if let ids { stored.assigningSpeaker(name, toSegments: ids) } else { stored.renamingSpeakers([speaker: name]) }
+        }
+        edits.speakersChanged(from: old, to: try await stored())
+    }
 }
 
 @Suite("Replacing words in lines")
@@ -336,5 +345,80 @@ struct LineReshapeTests {
         #expect(rig.edits.failure == nil && !rig.edits.canUndo)
         for _ in 0..<3 { await rig.goForward() }
         #expect(try await rig.stored().segments.map(\.text) == ["Good morning everyone", "Shall we start?", "Yes"])
+    }
+}
+
+@Suite("Undoing an edit after a speaker got a name")
+@MainActor
+struct RenamedSpeakerUndoTests {
+    private let named = Rig.meeting.renamingSpeakers(["Anna": "Zoe"])
+
+    @Test("a deleted line comes back under the name its speaker got since, and so do its words")
+    func deletedLine() async throws {
+        let rig = try await Rig()
+        try await rig.edits.remove(Rig.meeting.segments[0])
+        try await rig.rename("Anna", to: "Zoe")
+        await rig.goBack()
+        #expect(try await rig.stored() == named)
+        await rig.goForward()
+        #expect(try await rig.stored().segments == Array(named.segments.dropFirst()))
+
+        try await rig.rename("Zoe", to: "Zoe Conti")
+        await rig.goBack()
+        #expect(try await rig.stored() == Rig.meeting.renamingSpeakers(["Anna": "Zoe Conti"]))
+    }
+
+    @Test("a name given to one turn only is not given to the others")
+    func oneTurn() async throws {
+        var meeting = Rig.meeting
+        meeting.segments.append(Rig.line(3, "And then we go home", "Anna"))
+        let rig = try await Rig(meeting)
+        try await rig.edits.remove(meeting.segments[0])
+        try await rig.rename("Anna", to: "Zoe", onlyLines: [3])
+        await rig.goBack()
+        #expect(try await rig.stored().segments.map(\.speaker) == ["Anna", "Anna", "Ben", "Zoe"])
+    }
+
+    @Test("two speakers who swap names keep them apart")
+    func swappedNames() async throws {
+        let rig = try await Rig()
+        try await rig.edits.remove(Rig.meeting.segments[0])
+        let old = try await rig.stored()
+        try await rig.change { $0 = $0.renamingSpeakers(["Anna": "Ben", "Ben": "Anna"]) }
+        rig.edits.speakersChanged(from: old, to: try await rig.stored())
+        await rig.goBack()
+        #expect(try await rig.stored().segments.map(\.speaker) == ["Ben", "Ben", "Anna"])
+    }
+
+    @Test("new words, a split, a join and Replace All go back and forth under the new names")
+    func everyEdit() async throws {
+        let line = Rig.meeting.segments[1], last = Rig.meeting.segments[2]
+        let changes: [@MainActor (LineEdits) async throws -> Void] = [
+            { try await $0.reword(line, to: "Shall we begin?") },
+            { try await $0.split(line, head: "Shall we start?", tail: "Yes, let's start", speaker: "Ben") },
+            { try await $0.join(last, to: line) },
+            { try await $0.replace([NewWords(line: line, text: ""), NewWords(line: last, text: "First a budget")], all: true) },
+        ]
+        for change in changes {
+            let rig = try await Rig()
+            try await change(rig.edits)
+            let edited = try await rig.stored()
+            try await rig.rename("Anna", to: "Zoe")
+            await rig.goBack()
+            #expect(try await rig.stored() == named)
+            await rig.goForward()
+            #expect(try await rig.stored() == edited.renamingSpeakers(["Anna": "Zoe"]))
+            #expect(rig.edits.failure == nil)
+        }
+    }
+
+    @Test("a speaker the split brought in comes back by the name they got while it was undone")
+    func namedWhileUndone() async throws {
+        let rig = try await Rig()
+        try await rig.edits.split(Rig.meeting.segments[1], head: "Shall we start?", tail: "Yes, let's start", speaker: "Ben")
+        await rig.goBack()
+        try await rig.rename("Ben", to: "Carl")
+        await rig.goForward()
+        #expect(try await rig.stored().uniqueSpeakers == ["Anna", "Carl"])
     }
 }

@@ -787,17 +787,19 @@ struct TranscriptDetailView: View {
         guard let entry = loaded else { return }
         let document = ParolaDocument(transcript: transcript, audioURL: entry.document.audioURL, manifest: entry.document.manifest)
         loaded = LoadedEntry(entry: entry.entry, document: document)
-        transcriptChanged(to: transcript)
+        transcriptChanged(to: transcript, from: entry.document.transcript)
         recomputeFiltered()
     }
 
     private func install(_ entry: LoadedEntry) {
+        let old = loaded?.document.transcript
         loaded = entry
         title = Openings.plainTitle(for: entry.entry) ?? LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
-        transcriptChanged(to: entry.document.transcript)
+        transcriptChanged(to: entry.document.transcript, from: old)
     }
 
-    private func transcriptChanged(to transcript: Transcript) {
+    private func transcriptChanged(to transcript: Transcript, from old: Transcript?) {
+        if let old { lineEdits?.speakersChanged(from: old, to: transcript) }
         let spans = SpeakerTimeline.spans(of: transcript.segments)
         if spans != speakerSpans { speakerSpans = spans }
         chapters = transcript.chapterList
