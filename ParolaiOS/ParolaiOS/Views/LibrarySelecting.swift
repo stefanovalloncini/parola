@@ -47,11 +47,31 @@ struct LibrarySelecting: ViewModifier {
         }
         ToolbarItem(placement: .topBarTrailing) {
             // A sidebar's bar leaves the confirming button's fill out and keeps its white text.
-            if isSidebar { Button("Done", action: close).fontWeight(.semibold) } else { Button("Done", role: .confirm, action: close) }
+            if isSidebar {
+                Button(action: close) { Text("Done").fontWeight(.semibold).foregroundStyle(DS.Color.accentInk) }
+            } else {
+                Button("Done", role: .confirm, action: close)
+            }
         }
     }
 
     private var foot: some View {
+        VStack(spacing: DS.Spacing.snug) {
+            // A search hides the page's title, and a sidebar has no room for it beside the buttons.
+            if isSidebar || model.searchResults != nil {
+                selection.title
+                    .font(.footnote.weight(.semibold))
+                    .monospacedDigit()
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            }
+            actions
+        }
+        .padding(.horizontal, DS.Spacing.small)
+        .padding(.vertical, DS.Spacing.small)
+        .barBackdrop()
+    }
+
+    private var actions: some View {
         let picked = picked
         let allPinned = !picked.isEmpty && picked.allSatisfy(\.pinned)
         return HStack(alignment: .top, spacing: 0) {
@@ -70,9 +90,6 @@ struct LibrarySelecting: ViewModifier {
             }
             .disabled(picked.isEmpty)
         }
-        .padding(.horizontal, DS.Spacing.small)
-        .padding(.vertical, DS.Spacing.small)
-        .barBackdrop()
     }
 
     private func action(
@@ -85,6 +102,7 @@ struct LibrarySelecting: ViewModifier {
                     .opacity(waits ? 0 : 1)
                     .overlay { if waits { ProgressView() } }
                     .frame(height: 26)
+                    .accessibilityHidden(true)
                 Text(title)
                     .font(.caption)
                     .lineLimit(1)
@@ -96,9 +114,6 @@ struct LibrarySelecting: ViewModifier {
         }
         .buttonStyle(FootButtonStyle())
         .hoverEffect(.highlight)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(title))
-        .accessibilityAddTraits(.isButton)
         .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
     }
 

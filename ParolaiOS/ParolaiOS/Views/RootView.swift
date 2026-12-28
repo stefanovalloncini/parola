@@ -179,9 +179,7 @@ struct RootView: View {
                 )
             )
         }
-        .navigationTitle(title)
-        // A search hides the large title, and with it how many are picked.
-        .navigationBarTitleDisplayMode(picking.isOn && model.searchResults != nil ? .inline : .automatic)
+        .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
         .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
         .searchable(
             when: !model.libraryEntries.isEmpty,
@@ -195,15 +193,6 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
-    }
-
-    private var title: Text {
-        guard picking.isOn else { return Text("Library") }
-        return switch picking.chosen.count {
-        case 0: Text("Select Recordings")
-        case 1: Text("1 Selected")
-        case let count: Text("\(count) Selected")
-        }
     }
 
     private var banner: some View {

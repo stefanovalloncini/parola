@@ -20,6 +20,14 @@ final class LibrarySelection {
     /// What is picked, in the list's order.
     var ids: [LibraryEntry.ID] { choosable.filter(chosen.contains) }
 
+    var title: Text {
+        switch chosen.count {
+        case 0: Text("Select Recordings")
+        case 1: Text("1 Selected")
+        case let count: Text("\(count) Selected")
+        }
+    }
+
     var hasAll: Bool { !choosable.isEmpty && chosen.count == choosable.count }
 
     /// A recording that leaves the list is no longer picked: nothing acts on what isn't shown.
