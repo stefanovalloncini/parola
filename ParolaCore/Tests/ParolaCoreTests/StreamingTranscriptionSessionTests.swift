@@ -706,7 +706,7 @@ struct StreamingCaptureFirstTests {
             throw offline
         }
         let told = Awaitable(0)
-        await session.whenDownloadFails { told.increment() }
+        await session.whenModelFails { told.increment() }
         let starting = GuardedTask { try await session.start(options: TranscriptionOptions(model: Self.tiny)) }
         await failures.wait(atLeast: 1, "the download to fail")
         await told.wait(atLeast: 1, "the take to say that its model is missing")
@@ -1137,8 +1137,8 @@ struct StreamingCaptureFirstTests {
         })
     }
 
-    @Test("a model load failure after capture started stops capture, reports the failure and keeps the take's audio")
-    func loadFailureStopsCapture() async throws {
+    @Test("a take whose model fails to load records on until it is stopped, then reports the failure and keeps its audio")
+    func failedLoadRecordsOn() async throws {
         let gate = LoadGate()
         let loads = Awaitable(0)
         let cache = Self.failingCache(gate: gate, loads: loads)
@@ -1146,6 +1146,8 @@ struct StreamingCaptureFirstTests {
         let session = try Self.session(cache: cache, mic: mic, persistAudio: true)
         // Through the protocol, as the app asks: on the concrete actor an async call picks the extension's nil default.
         let transcriber: any StreamingTranscriber = session
+        let told = Awaitable(0)
+        await transcriber.whenModelFails { told.increment() }
         let starting = GuardedTask { try await session.start(options: TranscriptionOptions(model: Self.tiny)) }
         await loads.wait(atLeast: 1, "the model load to start")
         mic.speak(seconds: 1)
@@ -1153,13 +1155,17 @@ struct StreamingCaptureFirstTests {
         defer { try? FileManager.default.removeItem(at: audio) }
 
         await gate.open(Self.tiny)
+        await told.wait(atLeast: 1, "the take to say that its model is missing")
+        #expect(!mic.captureStopped.fired, "the failed load leaves the take recording")
+        mic.speak(seconds: 1)
+        await session.stop()
 
         await #expect(throws: ModelLoadFailure.self) { _ = try await starting.value("the start to fail") }
         #expect(mic.captureStopped.fired)
         #expect(mic.decodes.value == 0)
         #expect(await cache.leaseCount(for: Self.tiny) == 0)
         #expect(await transcriber.recordingAudioURL() == audio, "the failure leaves the file where the caller can find it")
-        #expect(try AVAudioFile(forReading: audio).length == 17_600)
+        #expect(try AVAudioFile(forReading: audio).length > 32_000, "both seconds are in the file")
     }
 
     @Test("a take stopped while its model then fails to load keeps its audio and still reports the failure")

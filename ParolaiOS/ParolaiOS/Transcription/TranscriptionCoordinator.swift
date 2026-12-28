@@ -730,7 +730,7 @@ final class TranscriptionCoordinator {
         lastActivityElapsed = 0
         publishActivity()
 
-        let downloadFailed: @Sendable () -> Void = { [weak self] in
+        let modelFailed: @Sendable () -> Void = { [weak self] in
             Task { @MainActor in self?.recordOnWithoutModel(generation) }
         }
         let writeFailed: @Sendable (String) -> Void = { [weak self] reason in
@@ -740,7 +740,7 @@ final class TranscriptionCoordinator {
             await self?.mayFetchModel(model, generation: generation) ?? false
         }
         streamingTask = Task {
-            await session.whenDownloadFails(downloadFailed)
+            await session.whenModelFails(modelFailed)
             await endLiveCaptions?()
             guard takeIsStillStarting(generation) else { return }
             await session.whenWriteFails(writeFailed)

@@ -34,9 +34,9 @@ public protocol StreamingTranscriber: Sendable {
     /// Calls `handler` once, with the reason, when the take's audio file stops taking writes; the take runs on and keeps what landed.
     /// Set before `start`; a transcriber that keeps no file never calls it.
     func whenWriteFails(_ handler: @escaping @Sendable (String) -> Void) async
-    /// Calls `handler` when the model's download fails and the take records on without it; `start` throws the failure once the take is stopped.
+    /// Calls `handler` when the model can't be downloaded or loaded and the take records on without it; `start` throws the failure once the take is stopped.
     /// Set before `start`.
-    func whenDownloadFails(_ handler: @escaping @Sendable () -> Void) async
+    func whenModelFails(_ handler: @escaping @Sendable () -> Void) async
     /// Asked once the take records, before its model is fetched. After a no the take that keeps its audio records on without words
     /// and finishes with no model name. Set before `start`.
     func askBeforeModel(_ mayFetch: @escaping @Sendable () async -> Bool) async
@@ -64,7 +64,7 @@ public extension StreamingTranscriber {
     func switchInput(to deviceUID: String?) async -> MicSwitchOutcome { .unavailable }
     func whenInputChanges(_ handler: @escaping @Sendable (MicInputChange) -> Void) async {}
     func whenWriteFails(_ handler: @escaping @Sendable (String) -> Void) async {}
-    func whenDownloadFails(_ handler: @escaping @Sendable () -> Void) async {}
+    func whenModelFails(_ handler: @escaping @Sendable () -> Void) async {}
     func askBeforeModel(_ mayFetch: @escaping @Sendable () async -> Bool) async {}
 }
 

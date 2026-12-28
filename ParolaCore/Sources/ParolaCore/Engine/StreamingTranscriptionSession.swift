@@ -80,9 +80,9 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
     private var capturePause: (@Sendable (Bool) async -> Void)?
     private var inputHandler: (@Sendable (MicInputChange) -> Void)?
     private var writeFailedHandler: (@Sendable (String) -> Void)?
-    private var downloadFailedHandler: (@Sendable () -> Void)?
+    private var modelFailedHandler: (@Sendable () -> Void)?
     private var mayFetchModel: (@Sendable () async -> Bool)?
-    /// Finished by a stop, which a take holding on past a failed download waits for.
+    /// Finished by a stop, which a take holding on without its model waits for.
     private var stopHeard: AsyncStream<Void>.Continuation?
     nonisolated let persistAudio: Bool
     nonisolated let decodeSlot: StreamingDecodeSlot?
@@ -144,17 +144,16 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
         }
     }
 
-    /// A take that keeps its audio records on past a failed download until it is stopped, and the failure is thrown then.
-    private static func fetch(
-        _ model: String, with fetch: FetchModel, progress: (@Sendable (Double) -> Void)?, holdingUntil stop: AsyncStream<Void>?,
-        whenHolding: (@Sendable () -> Void)?
-    ) async throws {
+    /// Runs `work`, which gets the model ready. When that fails and `stop` is set, the take records on until it is stopped and fails only then.
+    private static func recordingOn<T>(
+        until stop: AsyncStream<Void>?, telling: (@Sendable () -> Void)?, _ work: () async throws -> T
+    ) async throws -> T {
         do {
-            try await fetch(model, progress)
+            return try await work()
         } catch {
             guard let stop, !(error is CancellationError) else { throw error }
-            ParolaLog.error(.streaming, "model download failed, the take records on without it", [.error: .error(error)])
-            whenHolding?()
+            ParolaLog.error(.streaming, "model not ready, the take records on without it", [.error: .error(error)])
+            telling?()
             for await _ in stop {}
             throw error
         }
@@ -220,8 +219,9 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
         let (stopped, stopHeard) = AsyncStream<Void>.makeStream()
         self.stopHeard = stopHeard
         let fetch = fetchModel
-        let holdsOnFailedDownload = persistAudio ? stopped : nil
-        let downloadFailed = downloadFailedHandler
+        let holdsWithoutModel = persistAudio ? stopped : nil
+        let holdsUnloaded = purpose == .take ? holdsWithoutModel : nil
+        let modelFailed = modelFailedHandler
         let mayFetchModel = mayFetchModel
 
         let capture = captureFor(source)
@@ -255,21 +255,22 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
                     interruptStart: capture.interruptStart,
                     whenCaptureEnds: Self.endRegistration(of: capture),
                     model: .loading { [weak self] in
-                        if let stopped = holdsOnFailedDownload, let mayFetchModel, await !mayFetchModel() {
+                        if let stopped = holdsWithoutModel, let mayFetchModel, await !mayFetchModel() {
                             for await _ in stopped {}
                             try Task.checkCancellation()
                             throw StreamingRealtimeLoop.ModelDeclined()
                         }
-                        try await Self.fetch(
-                            modelName, with: fetch, progress: downloadProgress, holdingUntil: holdsOnFailedDownload,
-                            whenHolding: downloadFailed
-                        )
-                        let lease = try await modelCache.borrow(modelName, store: modelStore)
-                        guard let self else {
-                            await lease.release()
-                            throw CancellationError()
+                        try await Self.recordingOn(until: holdsWithoutModel, telling: modelFailed) {
+                            try await fetch(modelName, downloadProgress)
                         }
-                        return try await self.decoder(holding: lease, options: options)
+                        return try await Self.recordingOn(until: holdsUnloaded, telling: modelFailed) {
+                            let lease = try await modelCache.borrow(modelName, store: modelStore)
+                            guard let self else {
+                                await lease.release()
+                                throw CancellationError()
+                            }
+                            return try await self.decoder(holding: lease, options: options)
+                        }
                     },
                     tick: { try await Task.sleep(nanoseconds: 100_000_000) },
                     restartCapture: capture.restart,
@@ -683,8 +684,8 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
         persister?.whenWriteFails(handler)
     }
 
-    public func whenDownloadFails(_ handler: @escaping @Sendable () -> Void) async {
-        downloadFailedHandler = handler
+    public func whenModelFails(_ handler: @escaping @Sendable () -> Void) async {
+        modelFailedHandler = handler
     }
 
     public func askBeforeModel(_ mayFetch: @escaping @Sendable () async -> Bool) async {

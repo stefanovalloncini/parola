@@ -287,7 +287,7 @@ struct RecordingSheet: View {
                 if coordinator.modelIsMissing, !isFinishing {
                     Text(coordinator.downloadIsPutOff
                         ? "Recording without words, because the model isn’t downloaded. You can transcribe it later."
-                        : "The model couldn’t be downloaded. The recording goes on, and you can transcribe it later.")
+                        : "Parola couldn’t get the model ready. The recording goes on, and you can transcribe it later.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)

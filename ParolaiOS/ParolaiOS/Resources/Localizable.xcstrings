@@ -25363,31 +25363,31 @@
         }
       }
     },
-    "The model couldn’t be downloaded. The recording goes on, and you can transcribe it later.": {
+    "Parola couldn’t get the model ready. The recording goes on, and you can transcribe it later.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Modell konnte nicht heruntergeladen werden. Die Aufnahme läuft weiter und du kannst sie später transkribieren."
+            "value": "Parola konnte das Modell nicht bereitstellen. Die Aufnahme läuft weiter und du kannst sie später transkribieren."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido descargar el modelo. La grabación continúa y podrás transcribirla más tarde."
+            "value": "Parola no ha podido preparar el modelo. La grabación continúa y podrás transcribirla más tarde."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de télécharger le modèle. L'enregistrement continue et vous pourrez le transcrire plus tard."
+            "value": "Parola n'a pas pu préparer le modèle. L'enregistrement continue et vous pourrez le transcrire plus tard."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile scaricare il modello. La registrazione continua e potrai trascriverla più tardi."
+            "value": "Parola non è riuscita a preparare il modello. La registrazione continua e potrai trascriverla più tardi."
           }
         }
       }
