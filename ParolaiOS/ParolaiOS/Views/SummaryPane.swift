@@ -15,6 +15,8 @@ struct SummaryPane<Header: View>: View {
     let stop: () -> Void
     @Environment(PlaybackController.self) private var playback
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The air the summary's own headings have.
+    @ScaledMetric(relativeTo: .body) private var gapOverHeading: CGFloat = 32
 
     private static var below: String { "below the header" }
 
@@ -48,14 +50,12 @@ struct SummaryPane<Header: View>: View {
             if isWriting {
                 progress
             } else if let failure {
-                Label(failure, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                TurnFailure(reason: failure, retry: write)
             }
             page(summary)
         } else if isWriting {
             progress
-                .padding(.vertical, DS.Spacing.large)
+            RunTail()
         } else {
             nothing
         }
@@ -63,12 +63,15 @@ struct SummaryPane<Header: View>: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.regular) {
-            HStack(spacing: DS.Spacing.regular) {
-                ProgressView()
-                Text("Writing the summary…").font(.headline)
+            HStack(spacing: DS.Spacing.small) {
+                ProgressView().controlSize(.small)
+                Text("Writing the summary…")
             }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
             Text("You can leave this page while it is written.")
-                .font(.subheadline)
+                .font(.footnote)
                 .foregroundStyle(.secondary)
             Button("Stop", action: stop)
                 .quietButton()
@@ -80,28 +83,37 @@ struct SummaryPane<Header: View>: View {
         ContentUnavailableView {
             Label("No Summary", systemImage: "sparkles")
         } description: {
-            if let failure { Text(verbatim: failure) }
+            if let failure { Text(verbatim: write == nil ? failure : TurnFailure.besideButton(failure)) }
         } actions: {
-            if let write { Button("Try Again", action: write).quietButton() }
+            if let write {
+                if failure == nil {
+                    Button("Summarize", action: write).quietButton().buttonBorderShape(.capsule)
+                } else {
+                    TryAgainButton(action: write)
+                }
+            }
         }
     }
 
-    @ViewBuilder
     private func page(_ summary: Summary) -> some View {
-        byline(summary)
-        ReplyText(blocks: ChatMarkdown.blocks(summary.text))
-        if !summary.actionItems.isEmpty {
-            section("Action Items") {
-                ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString($0)) })])
+        VStack(alignment: .leading, spacing: 0) {
+            byline(summary)
+            ReplyText(blocks: ChatMarkdown.blocks(summary.text))
+                .padding(.top, DS.Spacing.medium)
+            if !summary.actionItems.isEmpty {
+                section("Action Items") {
+                    ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString($0)) })])
+                }
             }
-        }
-        if !summary.chapters.isEmpty {
-            section("Chapters") { chapters(summary.chapters) }
-        }
-        if !summary.leftOut.isEmpty {
-            Label(SummaryLeftOut.text(summary.leftOut), systemImage: "text.badge.minus")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+            if !summary.chapters.isEmpty {
+                section("Chapters") { chapters(summary.chapters) }
+            }
+            if !summary.leftOut.isEmpty {
+                Label(SummaryLeftOut.text(summary.leftOut), systemImage: "text.badge.minus")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, DS.Spacing.large)
+            }
         }
     }
 
@@ -124,12 +136,14 @@ struct SummaryPane<Header: View>: View {
             } label: {
                 Image(systemName: "ellipsis.circle")
                     .font(.title3)
+                    .foregroundStyle(DS.Color.accentInk)
                     .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: "\(String(localized: "Summary")): \(String(localized: "More"))"))
+            // A finger's height to tap, a line's height to look at.
+            .padding(.vertical, -DS.Spacing.regular)
         }
-        .padding(.vertical, -DS.Spacing.regular)
     }
 
     private func section(_ heading: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
@@ -139,6 +153,7 @@ struct SummaryPane<Header: View>: View {
                 .accessibilityAddTraits(.isHeader)
             content()
         }
+        .padding(.top, gapOverHeading)
     }
 
     private func chapters(_ chapters: [Chapter]) -> some View {
