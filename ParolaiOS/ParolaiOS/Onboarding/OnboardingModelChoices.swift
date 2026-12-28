@@ -29,7 +29,10 @@ enum OnboardingModelChoices {
         languages: [String] = phoneLanguages
     ) -> [ModelVariant] {
         let recommended = recommended(in: catalog, memory: memory, languages: languages)
-        let light = [selected, firstRunPick, UserSettings.firstModelID, ModelCatalog.fallbackModelID]
+        let others = [firstRunPick, UserSettings.firstModelID, ModelCatalog.fallbackModelID].filter { id in
+            languages.allSatisfy { ModelCatalog.staticCapabilities(forID: id)?.supportedLanguages.allows($0) ?? true }
+        }
+        let light = ([selected] + others)
             .lazy
             .filter { $0 != recommended?.id }
             .compactMap { id in catalog.first { $0.id == id } }

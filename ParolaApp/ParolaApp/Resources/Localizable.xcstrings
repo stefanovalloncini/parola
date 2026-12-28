@@ -4014,31 +4014,31 @@
         }
       }
     },
-    "Best balance for most people": {
+    "Accurate, in about 100 languages": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die beste Balance für die meisten"
+            "value": "Genau, in rund 100 Sprachen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El mejor equilibrio para la mayoría"
+            "value": "Preciso, en unos 100 idiomas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le meilleur équilibre pour la plupart"
+            "value": "Précis, dans une centaine de langues"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il miglior equilibrio per quasi tutti"
+            "value": "Preciso, in circa 100 lingue"
           }
         }
       }

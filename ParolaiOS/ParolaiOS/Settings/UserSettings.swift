@@ -115,6 +115,25 @@ final class UserSettings {
         set { languageRaw = newValue ?? "" }
     }
 
+    /// The languages a model is suggested for: the one picked, else the phone's.
+    var spokenLanguages: [String] { Self.spokenLanguages(picked: language) }
+
+    static func spokenLanguages(picked language: String?) -> [String] {
+        language.map { [$0] } ?? OnboardingModelChoices.phoneLanguages
+    }
+
+    /// After another language is picked in the introduction, chooses the usual model for it, unless somebody chose a model that speaks it.
+    func followLanguage(from earlier: String?) {
+        let wasUsual = modelName == Self.defaultModelID(languages: Self.spokenLanguages(picked: earlier))
+        guard wasUsual || !speaksLanguage(modelName) else { return }
+        let usual = Self.defaultModelID(languages: spokenLanguages)
+        modelName = speaksLanguage(usual) ? usual : Self.firstModelID
+    }
+
+    private func speaksLanguage(_ id: String) -> Bool {
+        ModelCatalog.staticCapabilities(forID: id)?.supportedLanguages.allows(language) ?? true
+    }
+
     /// What a run is asked for: English while the model knows no other language, whatever `language` says.
     var runLanguage: String? {
         ModelCatalog.staticCapabilities(forID: modelName)?.supportedLanguages.isEnglishOnly == true ? "en" : language

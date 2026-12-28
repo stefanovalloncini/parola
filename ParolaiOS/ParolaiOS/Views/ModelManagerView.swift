@@ -115,7 +115,9 @@ struct ModelManagerView: View {
     /// The model the introduction recommends, on its own above the others until it is here; a search or a filter asks for the plain list.
     private func suggestion(among available: [ModelInfo]) -> ModelInfo? {
         guard filter == .all, query.isEmpty,
-              let id = OnboardingModelChoices.recommended(in: ManagedConfiguration.shared.filterAllowed(ModelCatalog.all))?.id else { return nil }
+              let id = OnboardingModelChoices.recommended(
+                  in: ManagedConfiguration.shared.filterAllowed(ModelCatalog.all), languages: model.settings.spokenLanguages
+              )?.id else { return nil }
         return available.first { $0.name == id }
     }
 

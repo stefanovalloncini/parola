@@ -100,6 +100,17 @@ struct OnboardingPagesTests {
         #expect(cards(selected: pick, firstRunPick: pick) == [small, ultra])
     }
 
+    @Test("no card offers a model that doesn't speak the picked language, unless it is the one chosen")
+    func cardsSpeakTheLanguage() {
+        func cards(selected: String) -> [String] {
+            OnboardingModelChoices.cards(
+                selected: selected, firstRunPick: ultra, catalog: ModelCatalog.all, memory: 4 << 30, languages: ["ja"]
+            ).map(\.id)
+        }
+        #expect(cards(selected: small) == [tiny, small])
+        #expect(cards(selected: ultra) == [ultra, small])
+    }
+
     @Test("a model picked from More models takes card one's place")
     func sheetPickReplacesCardOne() {
         #expect(cards(selected: base, firstRunPick: tiny) == [base, ultra])

@@ -52,7 +52,7 @@ public enum ModelCatalog {
         ModelVariant(
             id: turboID,
             displayName: "Whisper Large v3 Turbo",
-            tagline: "Best balance for most people",
+            tagline: "Accurate, in about 100 languages",
             engineID: .whisperKit,
             sizeBytes: 1_600_000_000,
             downloadSource: whisperKitSource(
@@ -227,7 +227,7 @@ public enum ModelCatalog {
     private static let compactTurbo = ModelVariant(
         id: compactTurboID,
         displayName: "Whisper Large v3 Turbo (compact)",
-        tagline: "Best balance for most people",
+        tagline: "Accurate, in about 100 languages",
         engineID: .whisperKit,
         sizeBytes: 626_718_238,
         downloadSource: whisperKitSource("openai_whisper-large-v3-v20240930_626MB"),

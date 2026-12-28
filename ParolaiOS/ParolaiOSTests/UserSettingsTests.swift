@@ -78,6 +78,21 @@ struct UserSettingsTests {
         #expect(settings.takeModel(configuration: config, isInstalled: { $0 == ModelCatalog.ultraID || $0 == "openai_whisper-base" }) == "openai_whisper-base")
     }
 
+    @Test("the first model follows the language picked in the introduction, and a chosen one stays while it speaks it")
+    func modelFollowsTheLanguage() {
+        let settings = UserSettings(defaults: freshDefaults())
+        func pick(_ language: String?) { let earlier = settings.language; settings.language = language; settings.followLanguage(from: earlier) }
+        settings.modelName = ModelCatalog.ultraID
+        pick("ja")
+        #expect(settings.modelName == UserSettings.firstModelID, "Ultra doesn't speak Japanese")
+        pick("it")
+        #expect(settings.modelName == UserSettings.defaultModelID(languages: ["it"]))
+        settings.modelName = "openai_whisper-base"
+        pick("ja")
+        pick(nil)
+        #expect(settings.modelName == "openai_whisper-base")
+    }
+
     @Test("a recording runs on an installed Whisper when the picked model can't record")
     func recordingModel() {
         let config = ManagedConfiguration(plistOverride: [:])

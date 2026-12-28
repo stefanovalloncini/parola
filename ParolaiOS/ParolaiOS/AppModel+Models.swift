@@ -24,7 +24,7 @@ extension AppModel {
     }
 
     private func installModelList(_ listed: [ModelInfo]) {
-        availableModels = Self.inOrder(listed)
+        availableModels = Self.inOrder(listed, languages: settings.spokenLanguages)
         if !availableModels.contains(where: { $0.name == settings.modelName }) {
             settings.modelName = UserSettings.defaultModelID()
         }
@@ -32,8 +32,8 @@ extension AppModel {
     }
 
     /// The recommended model, then the others from the most to the least accurate, with the English-only ones last.
-    static func inOrder(_ models: [ModelInfo]) -> [ModelInfo] {
-        let recommended = OnboardingModelChoices.recommended(in: ModelCatalog.all)?.id
+    static func inOrder(_ models: [ModelInfo], languages: [String] = OnboardingModelChoices.phoneLanguages) -> [ModelInfo] {
+        let recommended = OnboardingModelChoices.recommended(in: ModelCatalog.all, languages: languages)?.id
         func rank(_ model: ModelInfo) -> (Int, Int, Int) {
             let quality = ModelCatalog.variant(id: model.name)?.qualityTier ?? .good
             return (model.name == recommended ? 0 : model.isMultilingual ? 1 : 2, -quality.rawValue, -(model.approximateSizeBytes ?? 0))

@@ -40,6 +40,7 @@ struct LanguagePickScreen: View {
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
         }
+        .onChange(of: settings.language) { earlier, _ in settings.followLanguage(from: earlier) }
         .onAppear {
             if OnboardingPreview.isOn(.languageList), isActive { showingFullList = true }
         }

@@ -57,7 +57,7 @@ struct ModelPickScreen: View {
             if OnboardingPreview.isOn(.moreModels), isActive { showingAll = true }
         }
         .onChange(of: model.settings.modelName) { _, id in
-            if id != OnboardingModelChoices.recommended(in: catalog)?.id { lightPick = id }
+            if id != OnboardingModelChoices.recommended(in: catalog, languages: model.settings.spokenLanguages)?.id { lightPick = id }
         }
     }
 
@@ -67,14 +67,16 @@ struct ModelPickScreen: View {
 
     private var cards: some View {
         let selected = model.settings.modelName
+        let languages = model.settings.spokenLanguages
         let choices = OnboardingModelChoices.cards(
             selected: selected,
             firstRunPick: lightPick ?? selected,
-            catalog: catalog
+            catalog: catalog,
+            languages: languages
         )
         // Marked only where it is also the one already chosen: a mark on the other card would argue with the tick.
-        let recommendedID = OnboardingModelChoices.recommended(in: catalog)?.id
-        let markedID = recommendedID == UserSettings.defaultModelID(isInstalled: { _ in false }) ? recommendedID : nil
+        let recommendedID = OnboardingModelChoices.recommended(in: catalog, languages: languages)?.id
+        let markedID = recommendedID == UserSettings.defaultModelID(languages: languages, isInstalled: { _ in false }) ? recommendedID : nil
         return ChoiceStack {
             ForEach(choices, id: \.id) { variant in
                 ModelChoiceCard(
