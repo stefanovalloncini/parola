@@ -37,7 +37,11 @@ enum DS {
     }
 
     enum Layout {
-        static let screenMargin: CGFloat = 16
+        /// The system's own margin: titles, headings and bars stand 20 points in on the large iPhones and 16 on the others.
+        static let screenMargin: CGFloat = MainActor.assumeIsolated {
+            let screen = UIScreen.main.bounds
+            return UIDevice.current.userInterfaceIdiom == .phone && min(screen.width, screen.height) >= 414 ? 20 : 16
+        }
         static let chipHeight: CGFloat = 34
         static let chipTarget: CGFloat = 44
 

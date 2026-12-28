@@ -279,6 +279,7 @@ struct TranscriptDetailView: View {
                     speakerSpans: speakerSpans,
                     speakerSlots: DS.speakerSlots(labels: speakers)
                 )
+                .barBackdrop()
             }
         }
         // Soft, the lines scrolling under the player show through its bars.
@@ -324,9 +325,11 @@ struct TranscriptDetailView: View {
     @ToolbarContentBuilder
     private func toolbarContent(_ loaded: LoadedEntry) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Text(title)
-                .font(.headline)
-                .lineLimit(1)
+            // Beside four buttons only a short title has room, and one cut to a word or two says nothing.
+            ViewThatFits(in: .horizontal) {
+                Text(title).font(.headline).lineLimit(1).fixedSize()
+                Color.clear.frame(width: 1, height: 1)
+            }
                 .opacity(titleVisible ? 1 : 0)
                 .animation(.easeOut(duration: 0.2), value: titleVisible)
         }
@@ -350,16 +353,16 @@ struct TranscriptDetailView: View {
 
     private func promptMenu(_ loaded: LoadedEntry) -> some View {
         Menu {
-            Button("Summarize") { summarize(loaded) }
+            Button("Summarize", systemImage: "text.quote") { summarize(loaded) }
             Divider()
             prompts(.often, on: loaded)
-            Button("YouTube Chapters") {
+            Button("YouTube Chapters", systemImage: "list.number") {
                 model.generateYouTubeChapters(for: loaded.document.transcript, of: entryID)
             }
             Divider()
-            Menu("Rewrite") { prompts(.rewrite, on: loaded) }
-            Menu("Translate") { prompts(.translate, on: loaded) }
-            Menu("More") { prompts(.more, on: loaded) }
+            Menu("Rewrite", systemImage: "pencil.line") { prompts(.rewrite, on: loaded) }
+            Menu("Translate", systemImage: "translate") { prompts(.translate, on: loaded) }
+            Menu("More", systemImage: "ellipsis") { prompts(.more, on: loaded) }
         } label: {
             if let running = model.runningPrompt, running.entryID != entryID {
                 ProgressView().controlSize(.small)
@@ -373,7 +376,7 @@ struct TranscriptDetailView: View {
 
     private func prompts(_ group: PromptGroup, on loaded: LoadedEntry) -> some View {
         ForEach(group.prompts) { prompt in
-            Button(prompt.displayName()) {
+            Button(prompt.displayName(), systemImage: prompt.symbol) {
                 model.runPrompt(prompt, on: loaded.document.transcript, of: entryID)
             }
         }
@@ -764,6 +767,9 @@ private struct TranscriptHeader: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // A finger's height to tap, a line's height to look at.
+                .padding(.vertical, -DS.Spacing.regular)
+                .padding(.top, DS.Spacing.tight)
             }
             if let deleted = entry.audioDeletedAt {
                 Label(AppModel.audioDeletedNote(on: deleted), systemImage: "speaker.slash")

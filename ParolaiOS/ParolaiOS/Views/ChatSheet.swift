@@ -70,7 +70,7 @@ struct ChatSheet: View {
             } else {
                 messages
                     .safeAreaBar(edge: .bottom) {
-                        if chat.isReady || chat.isAnswering { composer } else if let obstacle = chat.obstacle { whyNotNow(obstacle) }
+                        if chat.isReady || chat.isAnswering { composer.barBackdrop() } else if let obstacle = chat.obstacle { whyNotNow(obstacle) }
                     }
                     .scrollEdgeEffectStyle(.hard, for: .bottom)
             }

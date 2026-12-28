@@ -212,6 +212,15 @@ struct LibraryListView: View {
                     }
                 } header: {
                     groupHeader(group)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
+                        .background {
+                            if !isSidebar {
+                                Color(.systemBackground)
+                                    .padding(.horizontal, -DS.Layout.screenMargin)
+                                    .padding(.vertical, -DS.Spacing.small)
+                            }
+                        }
                 }
             }
         }

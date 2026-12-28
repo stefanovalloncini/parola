@@ -18,7 +18,7 @@ struct AskLibrarySheet: View {
                 if ask.turns.isEmpty { start } else { conversation }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)) }
+            .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)).barBackdrop() }
             .scrollEdgeEffectStyle(.hard, for: .bottom)
             .navigationTitle("Ask Library")
             .navigationBarTitleDisplayMode(.inline)
