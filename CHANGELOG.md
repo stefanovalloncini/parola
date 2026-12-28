@@ -10,6 +10,7 @@
 - Ask Library finds a recording by the title the library shows for it.
 - Whisper and Parakeet models are downloaded in the version Parola was tested with.
 - Parola suggests Parakeet Ultra on every Mac if it speaks your languages, and Whisper Turbo if not. Ultra made fewer mistakes in our tests. The model you use now stays.
+- The sources of an answer in Ask Library count from 1, in the order the answer uses them.
 - A speech model that can't be loaded no longer ends the recording. It goes on without live text, and you can transcribe it afterwards.
 - OpenAI switches GPT-4o mini off on 14 January 2027. A service you set up with it moves to GPT-6 Luna, the model OpenAI names in its place. New Anthropic services start with Claude Haiku 5.5.
 

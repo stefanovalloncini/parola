@@ -122,13 +122,19 @@ struct AskLibraryModelTests {
         await work.value
 
         let answer = try #require(ask.turns.first?.answer)
-        let linked = AskCitationLinks.linking(answer.passages, in: AttributedString(answer.text))
+        let shown = AskCitationLinks.shownNumbers(in: answer.text, from: answer.passages)
+        let linked = AskCitationLinks.linking(answer.passages, in: AttributedString(answer.text), shown: shown)
         var opened: [String] = []
         for run in linked.runs {
             guard let url = run.link else { continue }
             opened.append(try #require(AskCitationLinks.citation(for: url, in: answer.passages)).entryID)
         }
         #expect(opened == ["b", "a", "b"])
-        #expect(AskSource.all(in: answer).map(\.id) == ["a", "b"])
+        #expect(String(linked.characters) == "Twenty [1], or ten and twenty [2, 1], or [7].", "counted from 1 as they first appear")
+        #expect(AskSource.all(in: answer).map(\.id) == ["b", "a"])
+        #expect(AskSource.all(in: answer).map(\.numbers) == [[1], [2]])
+        let copied = AskLibraryModel.copyText(answer) { $0.entryID }
+        #expect(copied.hasPrefix(String(linked.characters)))
+        #expect(copied.contains("[1] b,") && copied.contains("[2] a,"))
     }
 }

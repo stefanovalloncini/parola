@@ -1,7 +1,7 @@
 import Foundation
 import ParolaCore
 
-/// A recording an answer cites, once however often it does.
+/// A recording an answer cites, once however often it does, under the numbers the answer shows for it.
 struct AskSource: Identifiable, Equatable {
     let first: LibraryCitation
     var numbers: [Int]
@@ -10,11 +10,11 @@ struct AskSource: Identifiable, Equatable {
 
     static func all(in answer: LibraryAnswer) -> [AskSource] {
         var sources: [AskSource] = []
-        for citation in answer.citations.sorted(by: { $0.number < $1.number }) {
-            if let index = sources.firstIndex(where: { $0.id == citation.entryID }) {
-                sources[index].numbers.append(citation.number)
+        for (index, citation) in answer.citations.enumerated() {
+            if let known = sources.firstIndex(where: { $0.id == citation.entryID }) {
+                sources[known].numbers.append(index + 1)
             } else {
-                sources.append(AskSource(first: citation, numbers: [citation.number]))
+                sources.append(AskSource(first: citation, numbers: [index + 1]))
             }
         }
         return sources
@@ -27,11 +27,24 @@ enum AskCitationLinks {
 
     /// The answer as the chat shows a reply, with its citations linked.
     static func blocks(of answer: LibraryAnswer) -> [ChatMarkdown.Block] {
-        ChatMarkdown.blocks(answer.text) { linking(answer.passages, in: $0) }
+        blocks(of: answer.text, from: answer.passages)
     }
 
-    /// Links [2] whole, and each number of [2, 5] on its own; a number no passage has stays text.
-    static func linking(_ passages: [LibraryPassage], in words: AttributedString) -> AttributedString {
+    /// The same for the words of an answer still being written from `passages`.
+    static func blocks(of text: String, from passages: [LibraryPassage]) -> [ChatMarkdown.Block] {
+        let shown = shownNumbers(in: text, from: passages)
+        return ChatMarkdown.blocks(text) { linking(passages, in: $0, shown: shown) }
+    }
+
+    /// The model cites passages under the numbers it was given, which can start at [39]. A reader sees them counted from 1, in the
+    /// order the answer first uses them.
+    static func shownNumbers(in text: String, from passages: [LibraryPassage]) -> [Int: Int] {
+        let cited = LibraryAnswer(question: "", text: text, passages: passages).citations
+        return Dictionary(uniqueKeysWithValues: cited.enumerated().map { ($1.number, $0 + 1) })
+    }
+
+    /// Links [2] whole, and each number of [2, 5] on its own, written as `shown` has it; a number no passage has stays text.
+    static func linking(_ passages: [LibraryPassage], in words: AttributedString, shown: [Int: Int]) -> AttributedString {
         let known = Set(passages.map(\.number))
         var text = words
         var cursor = text.startIndex
@@ -47,7 +60,30 @@ enum AskCitationLinks {
             }
             cursor = whole.upperBound
         }
-        return text
+        return renumbered(text, as: shown)
+    }
+
+    /// The answer's plain text with the numbers a reader sees.
+    static func shownText(of answer: LibraryAnswer) -> String {
+        let shown = shownNumbers(in: answer.text, from: answer.passages)
+        return answer.text.replacing(/\[\d+(?:\s*[,;]\s*\d+)*\]/) { match in
+            String(match.output).replacing(/\d+/) { digits in
+                Int(digits.output).flatMap { shown[$0] }.map(String.init) ?? String(digits.output)
+            }
+        }
+    }
+
+    private static func renumbered(_ linked: AttributedString, as shown: [Int: Int]) -> AttributedString {
+        var out = AttributedString()
+        for run in linked.runs {
+            var piece = AttributedString(linked[run.range])
+            if let link = run.link, link.scheme == scheme, let number = link.host().flatMap(Int.init), let new = shown[number],
+               let digits = piece.range(of: String(number)) {
+                piece.characters.replaceSubrange(digits, with: String(new))
+            }
+            out += piece
+        }
+        return out
     }
 
     static func citation(for url: URL, in passages: [LibraryPassage]) -> LibraryCitation? {

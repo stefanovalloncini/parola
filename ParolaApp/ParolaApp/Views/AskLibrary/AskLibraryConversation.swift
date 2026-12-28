@@ -145,8 +145,9 @@ private struct ArrivingAnswer: View {
                 .accessibilityLabel("Answering")
         } else {
             let passages = arriving.passages
+            let shown = AskCitationLinks.shownNumbers(in: arriving.live.shown, from: passages)
             ChatReplyText(blocks: arriving.live.display.map { block in
-                block.map { words, _ in AskCitationLinks.linking(passages, in: words) }
+                block.map { words, _ in AskCitationLinks.linking(passages, in: words, shown: shown) }
             })
             .opensCitations(of: passages)
         }
@@ -229,7 +230,7 @@ private struct AskSourceRow: View {
         .buttonStyle(QuietButtonStyle(reach: .zero))
         .help("Open the recording at this line")
         .accessibilityLabel(Text(verbatim: "\(title), \(day), \(time)"))
-        .axLeaf("Button.Source.\(source.first.number)")
+        .axLeaf("Button.Source.\(source.numbers[0])")
     }
 }
 

@@ -355,8 +355,8 @@ final class AskLibraryModel {
 
     static func copyText(_ answer: LibraryAnswer, bundle: Bundle = .main, title: (LibraryCitation) -> String) -> String {
         guard !answer.citations.isEmpty else { return answer.text }
-        let sources = answer.citations.map { "[\($0.number)] \(title($0)), \(Timecode.format($0.start))" }
-        return answer.text + "\n\n" + String(localized: "Sources:", bundle: bundle) + "\n" + sources.joined(separator: "\n")
+        let sources = answer.citations.enumerated().map { "[\($0 + 1)] \(title($1)), \(Timecode.format($1.start))" }
+        return AskCitationLinks.shownText(of: answer) + "\n\n" + String(localized: "Sources:", bundle: bundle) + "\n" + sources.joined(separator: "\n")
     }
 }
 

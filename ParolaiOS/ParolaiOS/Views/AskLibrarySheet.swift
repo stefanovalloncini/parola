@@ -207,7 +207,7 @@ private struct AskLibraryTurn: View {
         } else if turn.words.allSatisfy(\.isWhitespace) {
             ChatBubble.thinking
         } else {
-            words(ChatMarkdown.blocks(turn.words) { AskCitationLinks.linking(turn.passages, in: $0) })
+            words(AskCitationLinks.blocks(of: turn.words, from: turn.passages))
         }
     }
 
