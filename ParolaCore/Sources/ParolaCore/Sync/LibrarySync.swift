@@ -25,6 +25,7 @@ public actor LibrarySync {
         var stamp: String?
         var seen: SyncBase?
         var editedAt = Date.distantPast
+        var editedOn: String?
         var isErasedHere = false
         /// Another device erased it; it waits in Recently Deleted here and isn't sent again unless it is put back.
         var isErasedThere = false
@@ -57,12 +58,15 @@ public actor LibrarySync {
 
     private let library: LibraryStore
     private let ledgerURL: URL
+    private let device: String?
     private var ledger: Ledger
 
     /// Throws when the ledger is there and can't be read: starting without it would ask about every recording again.
-    public init(library: LibraryStore, ledgerURL: URL) throws {
+    /// `device` is the kind of device this is, for the question about a clash.
+    public init(library: LibraryStore, ledgerURL: URL, device: String? = nil) throws {
         self.library = library
         self.ledgerURL = ledgerURL
+        self.device = device
         do {
             ledger = try JSONDecoder().decode(Ledger.self, from: Data(contentsOf: ledgerURL))
         } catch CocoaError.fileReadNoSuchFile {
@@ -126,7 +130,7 @@ public actor LibrarySync {
     /// The version to send, and the mark of the one it follows.
     public func outgoing(_ id: LibraryEntry.ID) async throws -> (recording: SyncedRecording, version: Data?, sound: SyncedSound?) {
         let line = try await look(at: id)
-        return (try await library.syncedRecording(of: id, editedAt: line.editedAt), line.version, line.sound)
+        return (try await library.syncedRecording(of: id, editedAt: line.editedAt, editedOn: line.editedOn), line.version, line.sound)
     }
 
     public func sent(_ recording: SyncedRecording, sound: SyncedSound? = nil, id: LibraryEntry.ID, version: Data) throws {
@@ -156,7 +160,7 @@ public actor LibrarySync {
             line = try await look(at: id)
         }
         let base = line.base
-        let joined = try await library.takeIn(id, editedAt: line.editedAt) { here in
+        let joined = try await library.takeIn(id, editedAt: line.editedAt, editedOn: line.editedOn) { here in
             guard let here else { return .init(stores: there) }
             guard case .joined(let one, let aside) = try SyncJoin.join(base: base, here: here, there: there) else { return .init() }
             return .init(stores: one, keepsAside: aside)
@@ -207,7 +211,7 @@ public actor LibrarySync {
     public func clashes() async -> [Clash] {
         var clashes: [Clash] = []
         for (id, line) in ledger.lines {
-            guard let there = line.clash?.recording, let here = try? await library.syncedRecording(of: id, editedAt: line.editedAt) else { continue }
+            guard let there = line.clash?.recording, let here = try? await library.syncedRecording(of: id, editedAt: line.editedAt, editedOn: line.editedOn) else { continue }
             clashes.append(Clash(id: id, here: here, there: there))
         }
         return clashes.sorted { $0.id > $1.id }
@@ -218,7 +222,7 @@ public actor LibrarySync {
         guard var line = ledger.lines[id], let clash = line.clash else { return }
         let base = line.base
         let there = clash.recording
-        let settled = try await library.takeIn(id, editedAt: line.editedAt) { here in
+        let settled = try await library.takeIn(id, editedAt: line.editedAt, editedOn: line.editedOn) { here in
             guard let here else { return .init(stores: there) }
             return .init(
                 stores: SyncJoin.settled(base: base, here: here, there: there, keepsHere: keepsHere),
@@ -238,7 +242,7 @@ public actor LibrarySync {
         on there: SyncedRecording, version: Data, holding held: SyncedRecording, sound: SyncedSound?, id: LibraryEntry.ID
     ) throws -> Line {
         // No stamp: an edit may have landed since, and the next look finds it.
-        var line = Line(base: try there.base, version: version, stamp: nil, seen: try held.base, editedAt: held.editedAt)
+        var line = Line(base: try there.base, version: version, stamp: nil, seen: try held.base, editedAt: held.editedAt, editedOn: held.editedOn)
         // A sound this device has just sent and the other one doesn't know of is still to be told.
         let mine = ledger.lines[id].flatMap { $0.hasSoundToTell == true ? $0.sound : nil }
         line.sound = mine ?? sound
@@ -254,6 +258,11 @@ public actor LibrarySync {
             guard let line = ledger.lines[entry.id], line.base != nil, line.clash == nil, let own = library.syncedSoundFile(of: entry.id) else { return false }
             return line.sound.map { $0.contentID != own.contentID } ?? true
         }.map(\.id)
+    }
+
+    /// Every sound that could be fetched, by its entry.
+    public func soundsElsewhere() async -> [LibraryEntry.ID: SyncedSound] {
+        Dictionary(uniqueKeysWithValues: await library.list().compactMap { entry in soundElsewhere(for: entry).map { (entry.id, $0) } })
     }
 
     /// The entries that have no sound here though iCloud does, newest first.
@@ -343,6 +352,7 @@ public actor LibrarySync {
         if line.seen != now {
             line.seen = now
             line.editedAt = stamp.date
+            line.editedOn = device
         }
         line.stamp = stamp.text
         ledger.lines[id] = line

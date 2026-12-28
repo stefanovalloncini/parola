@@ -1,8 +1,22 @@
 import CloudKit
 import Foundation
 
+/// Where a library is kept in step with, as the apps use it.
+public protocol LibraryCloud: Sendable {
+    var pause: CloudSync.Pause? { get async }
+    var lastExchange: Date? { get async }
+    func start(automatically: Bool) async throws
+    func stop() async
+    func libraryChanged() async
+    func startAgain() async throws
+    func deleteCopy() async throws
+    func setSounds(_ sounds: CloudSync.Sounds) async
+    func moveSounds() async
+    func fetchSound(of id: LibraryEntry.ID) async throws -> Bool
+}
+
 /// The library in the person's own iCloud. Apple's engine decides when to send and fetch and tries again after a failure; ``LibrarySync`` decides what.
-public actor CloudSync: CKSyncEngineDelegate {
+public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     /// Why nothing goes back and forth until the person has a say. The library here stays whole in every case.
     public enum Pause: Equatable, Sendable {
         case signedOut
@@ -21,6 +35,8 @@ public actor CloudSync: CKSyncEngineDelegate {
 
     public private(set) var pause: Pause?
     public private(set) var sounds = Sounds.off
+    /// When iCloud and this library last had nothing left to tell each other.
+    public private(set) var lastExchange: Date?
     /// Recordings a newer Parola wrote, or that came damaged. They stay in iCloud as they are.
     public private(set) var unreadable: Set<LibraryEntry.ID> = []
 
@@ -32,6 +48,7 @@ public actor CloudSync: CKSyncEngineDelegate {
     private var underway: [LibraryEntry.ID: (recording: SyncedRecording, sound: SyncedSound?)] = [:]
     private var soundsUnderway: Task<Void, Never>?
     private var hasSoundZone = false
+    private var isAutomatic = true
 
     /// `changed` is told when the library, the clashes or the pause may read differently.
     public init(sync: LibrarySync, database: CKDatabase, changed: @escaping @Sendable () -> Void) {
@@ -42,6 +59,7 @@ public actor CloudSync: CKSyncEngineDelegate {
 
     /// `automatically` off, nothing is sent or fetched but by ``syncNow()``.
     public func start(automatically: Bool = true) async throws {
+        isAutomatic = automatically
         await sync.start()
         let state = await sync.engineState.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         var configuration = CKSyncEngine.Configuration(database: database, stateSerialization: state, delegate: self)
@@ -51,6 +69,36 @@ public actor CloudSync: CKSyncEngineDelegate {
         if state == nil { engine.state.add(pendingDatabaseChanges: [.saveZone(CKRecordZone(zoneID: SyncedRecord.zoneID))]) }
         await libraryChanged()
         await fetchMissing()
+    }
+
+    /// After a stop, on the person's word. Nothing counts as agreed on any more, so everything here goes to iCloud and what is there comes in, unless iCloud was only full.
+    public func startAgain() async throws {
+        guard let reason = pause else { return }
+        pause = nil
+        if reason != .full, reason != .signedOut {
+            let automatically = isAutomatic
+            await engine?.cancelOperations()
+            engine = nil
+            hasSoundZone = false
+            try await sync.forget()
+            try await start(automatically: automatically)
+        }
+        await libraryChanged()
+        moveSounds()
+        changed()
+    }
+
+    /// Takes everything of this library out of iCloud. The other devices keep what they have and stop.
+    public func deleteCopy() async throws {
+        await stop()
+        for zoneID in [SyncedRecord.zoneID, SyncedRecord.soundZoneID] {
+            do {
+                try await database.deleteRecordZone(withID: zoneID)
+            } catch let error as CKError where error.code == .zoneNotFound || error.code == .userDeletedZone {
+                // Gone already.
+            }
+        }
+        try await sync.forget()
     }
 
     public func stop() async {
@@ -207,8 +255,12 @@ public actor CloudSync: CKSyncEngineDelegate {
             changed()
         case .sentRecordZoneChanges(let sent):
             await took(sent)
-        case .sentDatabaseChanges, .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .didFetchChanges,
-             .willSendChanges, .didSendChanges:
+        case .didFetchChanges, .didSendChanges:
+            if pause == nil, syncEngine.state.pendingRecordZoneChanges.isEmpty {
+                lastExchange = Date()
+                changed()
+            }
+        case .sentDatabaseChanges, .willFetchChanges, .willFetchRecordZoneChanges, .didFetchRecordZoneChanges, .willSendChanges:
             break
         @unknown default:
             break

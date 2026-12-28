@@ -26,17 +26,17 @@ extension LibraryStore {
         return (parts.joined(separator: "/"), latest)
     }
 
-    func syncedRecording(of id: LibraryEntry.ID, editedAt: Date) async throws -> SyncedRecording {
+    func syncedRecording(of id: LibraryEntry.ID, editedAt: Date, editedOn: String? = nil) async throws -> SyncedRecording {
         let bundleURL = try bundle(id)
         guard FileManager.default.fileExists(atPath: bundleURL.path) else { throw LibraryError.notFound(id) }
         let document = try await offActorThrowingIO { try ParolaDocument.read(at: bundleURL) }
-        return SyncedRecording(manifest: document.manifest, transcript: document.transcript, editedAt: editedAt)
+        return SyncedRecording(manifest: document.manifest, transcript: document.transcript, editedAt: editedAt, editedOn: editedOn)
     }
 
     /// Reads the entry, lets `decide` say what becomes of it, and writes that. An edit made meanwhile is read again rather than overwritten.
     /// `decide` gets nil when the entry isn't here. Returns what the entry holds afterwards, nil when it was left as it is.
     func takeIn(
-        _ id: LibraryEntry.ID, editedAt: Date, _ decide: @Sendable (SyncedRecording?) throws -> SyncDecision
+        _ id: LibraryEntry.ID, editedAt: Date, editedOn: String? = nil, _ decide: @Sendable (SyncedRecording?) throws -> SyncDecision
     ) async throws -> SyncedRecording? {
         guard !id.isEmpty, !id.hasPrefix(".") else { throw LibraryError.notFound(id) }
         let bundleURL = try bundle(id)
@@ -55,7 +55,7 @@ extension LibraryStore {
                 try Task.checkCancellation()
                 continue
             }
-            let here = SyncedRecording(manifest: document.manifest, transcript: document.transcript, editedAt: editedAt)
+            let here = SyncedRecording(manifest: document.manifest, transcript: document.transcript, editedAt: editedAt, editedOn: editedOn)
             let decision = try decide(here)
             guard let stored = decision.stores else { return nil }
             // The sound here belongs to the words here: where a trimmed version takes their place, both go to Recently Deleted.

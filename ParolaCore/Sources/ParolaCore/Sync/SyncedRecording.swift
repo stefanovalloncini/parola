@@ -7,8 +7,10 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
     public private(set) var transcript: Transcript
     /// When it was last changed on the device this version comes from.
     public private(set) var editedAt: Date
+    /// The kind of device it was changed on, for the question about a clash: "Mac", "iPhone", "iPad".
+    public private(set) var editedOn: String?
 
-    public init(manifest: ParolaDocument.Manifest, transcript: Transcript, editedAt: Date) {
+    public init(manifest: ParolaDocument.Manifest, transcript: Transcript, editedAt: Date, editedOn: String? = nil) {
         var sent = manifest
         sent.audioFilename = nil
         sent.audioDeletedAt = nil
@@ -22,6 +24,7 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
         self.transcript = transcript
         if transcript.sourceURL?.isFileURL == true { self.transcript.sourceURL = nil }
         self.editedAt = editedAt
+        self.editedOn = editedOn
     }
 
     /// The manifest to store on a device that holds the recording already: what belongs to that device alone stays as it is, but for the sound of a version that was trimmed since.
@@ -56,6 +59,7 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
             written.marks = SyncMarks()
             written.manifest.updatedAt = nil
             written.editedAt = .distantPast
+            written.editedOn = nil
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
             encoder.dateEncodingStrategy = .iso8601
@@ -84,7 +88,14 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
         }
     }
 
-    fileprivate mutating func touch(_ date: Date) { editedAt = date }
+    /// As the later of the two edits left it.
+    fileprivate func edited(like one: SyncedRecording, or other: SyncedRecording) -> SyncedRecording {
+        var copy = self
+        let later = other.editedAt >= one.editedAt ? other : one
+        copy.editedAt = later.editedAt
+        copy.editedOn = later.editedOn
+        return copy
+    }
 }
 
 /// The small things about a recording, which two devices may both change without a question.
@@ -130,7 +141,7 @@ public enum SyncJoin: Equatable, Sendable {
             if deleted.here ? changed.there : changed.here {
                 let other = deleted.here ? here : there
                 let otherChanged = base != nil && (deleted.here ? changed.here : changed.there)
-                return .joined(living.edited(at: max(here.editedAt, there.editedAt)), aside: digests.here != digests.there && otherChanged ? other : nil)
+                return .joined(living.edited(like: here, or: there), aside: digests.here != digests.there && otherChanged ? other : nil)
             }
         }
 
@@ -160,20 +171,12 @@ public enum SyncJoin: Equatable, Sendable {
             base: base?.marks ?? SyncMarks(), here: here.marks, there: there.marks, thereWins: thereWins(here, there)
         )
         if !sameLines { joined.marks.favorites = favorites }
-        return joined.edited(at: max(here.editedAt, there.editedAt))
+        return joined.edited(like: here, or: there)
     }
 
     /// The later edit wins. At the same moment it is the one in iCloud, or two devices would go on correcting each other.
     private static func thereWins(_ here: SyncedRecording, _ there: SyncedRecording) -> Bool {
         there.editedAt >= here.editedAt
-    }
-}
-
-extension SyncedRecording {
-    fileprivate func edited(at date: Date) -> SyncedRecording {
-        var copy = self
-        copy.touch(date)
-        return copy
     }
 }
 

@@ -11,7 +11,7 @@ struct SyncedRecordTests {
         manifest.labels = ["Lavoro"]
         manifest.segmentNotes = ["0": "chiedere ad Anna"]
         let segments = (0..<2000).map { TranscriptSegment(id: $0, start: Double($0), end: Double($0) + 1, text: "Riga numero \($0), detta con calma.", speaker: "Anna") }
-        return SyncedRecording(manifest: manifest, transcript: Transcript(segments: segments, language: "it", modelName: "base"), editedAt: Date(timeIntervalSince1970: 1_800_000_100))
+        return SyncedRecording(manifest: manifest, transcript: Transcript(segments: segments, language: "it", modelName: "base"), editedAt: Date(timeIntervalSince1970: 1_800_000_100), editedOn: "Mac")
     }
 
     @Test("comes back as it went, and nothing written in it is readable in the record")
@@ -24,7 +24,7 @@ struct SyncedRecordTests {
         #expect(try SyncedRecord.recording(from: record).base == sent.base)
         let inTheClear = record.allKeys().filter { record[$0] != nil }
         #expect(Set(inTheClear) == ["format", "words"], "the words are an asset, which CloudKit encrypts itself")
-        #expect(Set(record.encryptedValues.allKeys()) == ["manifest", "editedAt"])
+        #expect(Set(record.encryptedValues.allKeys()) == ["manifest", "editedAt", "editedOn"])
         let again = try SyncedRecord.record(for: sent, id: "20270115T080000-a", version: SyncedRecord.version(of: record), folder: folder)
         #expect(again.recordID == record.recordID)
     }

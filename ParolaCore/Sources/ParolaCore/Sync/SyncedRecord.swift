@@ -25,6 +25,7 @@ enum SyncedRecord {
         record["format"] = format
         record.encryptedValues["manifest"] = try encoder.encode(recording.manifest)
         record.encryptedValues["editedAt"] = recording.editedAt
+        record.encryptedValues["editedOn"] = recording.editedOn
         record.encryptedValues["sound"] = try sound.map { try encoder.encode($0) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let file = folder.appendingPathComponent(UUID().uuidString)
@@ -41,7 +42,8 @@ enum SyncedRecord {
         do {
             let decoded = try decoder.decode(ParolaDocument.Manifest.self, from: manifest)
             guard decoded.version <= ParolaDocument.Manifest.currentVersion else { throw Unreadable(reason: .newerFormat) }
-            return SyncedRecording(manifest: decoded, transcript: try decoder.decode(Transcript.self, from: words), editedAt: editedAt)
+            return SyncedRecording(manifest: decoded, transcript: try decoder.decode(Transcript.self, from: words), editedAt: editedAt,
+                                    editedOn: record.encryptedValues["editedOn"] as? String)
         } catch let error as Unreadable {
             throw error
         } catch {
