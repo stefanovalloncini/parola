@@ -11,76 +11,113 @@ struct PlayerBar: View {
     @State private var scrubValue: Double = 0
     @State private var isScrubbing = false
     @State private var peaks: LoudnessPeaks?
+    @Environment(\.verticalSizeClass) private var vSize
+
+    private var playSide: CGFloat { vSize == .compact ? 40 : 52 }
 
     private var shownTime: Double { isScrubbing ? scrubValue : playback.currentTime }
     private var isLoading: Bool { playback.duration <= 0 }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.small) {
-            LoudnessScrubber(
-                peaks: peaks,
-                duration: playback.duration,
-                time: shownTime,
-                favoriteTimes: favoriteTimes,
-                spans: speakerSpans,
-                slots: speakerSlots,
-                onScrub: { time in
-                    if !isScrubbing {
-                        isScrubbing = true
-                    }
-                    scrubValue = time
-                },
-                onCommit: { time in
-                    playback.seek(to: time)
-                    isScrubbing = false
-                }
-            )
-            .frame(height: 28)
-            .overlay(alignment: .bottom) {
-                if !speakerSpans.isEmpty, playback.duration > 0 {
-                    SpeakerBandStrip(spans: speakerSpans, duration: playback.duration, slots: speakerSlots)
-                        .equatable()
-                        .frame(height: 3)
-                }
-            }
-            .accessibilityElement()
-            .accessibilityLabel(Text("Playback position"))
-            .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(playback.duration))"))
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: playback.skip(by: 5)
-                case .decrement: playback.skip(by: -5)
-                @unknown default: break
-                }
-            }
-
-            ZStack {
-                HStack {
-                    Text(ClockTime.string(shownTime))
-                    Spacer()
-                    Text(ClockTime.remaining(duration: playback.duration, elapsed: shownTime))
-                }
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-                HStack(spacing: 28) {
-                    skipButton(seconds: -5, symbol: "gobackward.5", label: "Back 5 seconds")
-                    playButton
-                    skipButton(seconds: 5, symbol: "goforward.5", label: "Forward 5 seconds")
-                }
-            }
+        Group {
+            if vSize == .compact { oneRow } else { twoRows }
         }
         // Any larger and the times run into the buttons.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.top, DS.Spacing.small)
-        .padding(.bottom, DS.Spacing.snug)
+        .padding(.top, vSize == .compact ? DS.Spacing.tight : DS.Spacing.small)
+        .padding(.bottom, vSize == .compact ? 0 : DS.Spacing.snug)
         .disabled(isLoading)
         .opacity(isLoading ? DS.Opacity.disabled : 1)
         .task(id: audioURL) {
             peaks = nil
             peaks = await model.sounds.peaks(for: audioURL)
+        }
+    }
+
+    private var twoRows: some View {
+        VStack(spacing: DS.Spacing.small) {
+            scrubber
+            ZStack {
+                HStack {
+                    elapsed
+                    Spacer()
+                    remaining
+                }
+                transport
+            }
+        }
+    }
+
+    /// On its side the phone is low, and the page needs the height for its lines.
+    private var oneRow: some View {
+        HStack(spacing: DS.Spacing.medium) {
+            transport
+            elapsed
+            scrubber
+            remaining
+        }
+    }
+
+    private var elapsed: some View {
+        time(ClockTime.string(shownTime))
+    }
+
+    private var remaining: some View {
+        time(ClockTime.remaining(duration: playback.duration, elapsed: shownTime))
+    }
+
+    private func time(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private var transport: some View {
+        HStack(spacing: vSize == .compact ? DS.Spacing.small : 28) {
+            skipButton(seconds: -5, symbol: "gobackward.5", label: "Back 5 seconds")
+            playButton
+            skipButton(seconds: 5, symbol: "goforward.5", label: "Forward 5 seconds")
+        }
+    }
+
+    private var scrubber: some View {
+        LoudnessScrubber(
+            peaks: peaks,
+            duration: playback.duration,
+            time: shownTime,
+            favoriteTimes: favoriteTimes,
+            spans: speakerSpans,
+            slots: speakerSlots,
+            onScrub: { time in
+                if !isScrubbing {
+                    isScrubbing = true
+                }
+                scrubValue = time
+            },
+            onCommit: { time in
+                playback.seek(to: time)
+                isScrubbing = false
+            }
+        )
+        .frame(height: 28)
+        .overlay(alignment: .bottom) {
+            if !speakerSpans.isEmpty, playback.duration > 0 {
+                SpeakerBandStrip(spans: speakerSpans, duration: playback.duration, slots: speakerSlots)
+                    .equatable()
+                    .frame(height: 3)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("Playback position"))
+        .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(playback.duration))"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: playback.skip(by: 5)
+            case .decrement: playback.skip(by: -5)
+            @unknown default: break
+            }
         }
     }
 
@@ -98,11 +135,11 @@ struct PlayerBar: View {
     private var playButton: some View {
         Button { playback.toggle() } label: {
             Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: playSide * 0.42, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
                 .offset(x: playback.isPlaying ? 0 : 1.5)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 52, height: 52)
+                .frame(width: playSide, height: playSide)
                 .background(Circle().fill(DS.Color.accentFill))
         }
         .accessibilityLabel(playback.isPlaying ? Text("Pause") : Text("Play"))

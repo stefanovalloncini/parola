@@ -22839,31 +22839,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Etwas sagen und zusehen, wie die Wörter erscheinen."
+            "value": "Sag etwas. Der Text kommt, wenn du stoppst."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Say something and watch the words appear."
+            "value": "Say something. The text comes when you stop."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Di algo y mira cómo aparecen las palabras."
+            "value": "Di algo. El texto llega cuando paras."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dites quelque chose et regardez les mots apparaître."
+            "value": "Dites quelque chose. Le texte arrive à l'arrêt."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Di' qualcosa e guarda le parole comparire."
+            "value": "Di' qualcosa. Il testo arriva quando ti fermi."
           }
         }
       }

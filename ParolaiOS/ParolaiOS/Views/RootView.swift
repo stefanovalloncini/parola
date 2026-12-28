@@ -5,9 +5,12 @@ import Combine
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.verticalSizeClass) private var vSize
+    /// A large iPhone on its side is wide enough for two columns and too low to read in either.
+    private var room: UserInterfaceSizeClass? { vSize == .compact ? .compact : hSize }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var zoomNamespace
-    /// Follows `hSize`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
+    /// Follows `room`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
     @State private var layoutSize: UserInterfaceSizeClass?
     @State private var selectedEntry: LibraryEntry.ID?
     @State private var category: EntryCategory?
@@ -23,13 +26,13 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            if (layoutSize ?? hSize) == .regular {
+            if (layoutSize ?? room) == .regular {
                 splitView
             } else {
                 stackView
             }
         }
-        .onChange(of: hSize, initial: true) { _, _ in followWidth() }
+        .onChange(of: room, initial: true) { _, _ in followWidth() }
         .onChange(of: selectedEntry) { _, _ in
             followWidth()
             forgetOpenedRun()
@@ -114,12 +117,12 @@ struct RootView: View {
     }
 
     private func followWidth() {
-        guard layoutSize != hSize else { return }
+        guard layoutSize != room else { return }
         if selectedEntry != nil {
             if layoutSize == .compact { return }
             model.playback.keepPlace()
         }
-        layoutSize = hSize
+        layoutSize = room
     }
 
     private func openPendingEntry() {
