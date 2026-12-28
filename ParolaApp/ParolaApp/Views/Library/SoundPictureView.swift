@@ -4,6 +4,8 @@ import SwiftUI
 /// A recording drawn by its own sound, in the colours of who speaks; one voice takes the colour of the recording's kind.
 struct SoundPictureView: View {
     let entry: LibraryEntry
+    /// Apart from the entry, which compares equal to its older self.
+    let updated: Date?
     let kind: EntrySourceKind
     var onAccent = false
 
@@ -15,7 +17,7 @@ struct SoundPictureView: View {
         let picture = loaded ?? model?.loudness.pictures.shown(for: entry)
         Bars(heights: picture?.heights ?? [], colors: colors(picture), quiet: quiet)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: picture == nil)
-            .task(id: entry.updatedAt) { loaded = await model?.loudness.pictures.picture(for: entry) }
+            .task(id: updated) { loaded = await model?.loudness.pictures.picture(for: entry) }
             .accessibilityHidden(true)
     }
 

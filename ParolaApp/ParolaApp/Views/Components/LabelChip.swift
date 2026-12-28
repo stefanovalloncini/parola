@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A small neutral chip: read-only for what a search hit counts, or a label with its dot and a remove button in the inspector.
+/// What a search hit counts, in plain words, or a label with its dot and a remove button on a chip in the inspector.
 struct LabelChip: View {
     let title: String
     var tint: LibraryTint?
@@ -16,13 +16,9 @@ struct LabelChip: View {
             removable(onRemove)
         } else {
             Text(verbatim: title)
-                .font(DS.Font.caption)
-                .monospacedDigit()
+                .font(DS.Font.secondaryDigits)
                 .foregroundStyle(onAccent ? DS.Color.onAccent : DS.Color.secondaryText)
                 .lineLimit(1)
-                .padding(.horizontal, DS.Spacing.snug)
-                .padding(.vertical, 1)
-                .background(Capsule(style: .continuous).fill(onAccent ? DS.Color.onAccentWash : DS.Palette.subtleFill))
                 .fixedSize()
         }
     }

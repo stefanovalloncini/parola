@@ -100,7 +100,7 @@ struct AIServiceEditor: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .menuPicker()
             .frame(width: 240, alignment: .trailing)
             .axLeaf("AIServices.Picker.OllamaModel")
         } else {
@@ -157,7 +157,7 @@ struct AIServiceEditor: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .fixedSize()
                 .disabled(transcriptionModelText.wrappedValue.trimmingCharacters(in: .whitespaces).isEmpty)
                 .axLeaf("AIServices.Picker.LargestUpload")

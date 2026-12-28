@@ -20,7 +20,7 @@ struct DictationModelRow: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .menuPicker()
             .frame(minWidth: 220, alignment: .trailing)
             .axLeaf("Dictation.Picker.Model")
         } label: {

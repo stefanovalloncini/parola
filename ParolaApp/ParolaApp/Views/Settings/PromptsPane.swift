@@ -37,7 +37,7 @@ struct PromptsPane: View {
                     onRemove: { pendingDelete = custom.first { $0.id == selection } }
                 )
             } header: {
-                VStack(alignment: .leading, spacing: DS.Spacing.regular) {
+                VStack(alignment: .leading, spacing: DS.Spacing.medium) {
                     HStack(spacing: 8) {
                         SearchPill(text: $searchText, placeholder: "Search prompts…", leaf: "Prompts.TextField.Search")
                         RuleListSortMenu(title: "Sort prompts", leaf: "Prompts.Menu.Sort") { sortOptions }

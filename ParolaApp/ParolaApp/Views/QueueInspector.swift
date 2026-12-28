@@ -49,18 +49,3 @@ struct QueueInspector: View {
         .axBranch("Inspector")
     }
 }
-
-struct BatchFormatChip: View {
-    let `extension`: String
-
-    var body: some View {
-        Text(".\(`extension`)")
-            .font(DS.Font.mono)
-            .foregroundStyle(DS.Color.secondaryText)
-            .padding(.horizontal, DS.Spacing.snug)
-            .padding(.vertical, DS.Spacing.hair)
-            .background(
-                Capsule().fill(DS.Color.separator.opacity(0.4))
-            )
-    }
-}

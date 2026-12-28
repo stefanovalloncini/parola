@@ -116,7 +116,7 @@ struct TranscriptionDefaultsPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 160, alignment: .trailing)
                     .axLeaf("TranscriptionDefaults.Picker.MaximumSegmentLength")
                 }
@@ -150,7 +150,7 @@ struct TranscriptionDefaultsPane: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .fixedSize()
                         .axLeaf("TranscriptionDefaults.Picker.Temperature")
                     }
@@ -163,7 +163,7 @@ struct TranscriptionDefaultsPane: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .fixedSize()
                         .axLeaf("TranscriptionDefaults.Picker.SamplingCandidates")
                     }

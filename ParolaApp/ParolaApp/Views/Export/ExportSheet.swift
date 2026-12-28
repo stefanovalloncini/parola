@@ -84,7 +84,8 @@ struct ExportSheet: View {
 
             VStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: DS.Spacing.small) {
-                    SectionCaption("Preview")
+                    SectionCaption("Preview", tint: DS.Color.primaryText)
+                        .padding(.leading, FormRowMetrics.margin)
                     preview.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 }
                 .padding([.horizontal, .top], SheetFrame<EmptyView, EmptyView>.margin)
@@ -375,7 +376,7 @@ struct ExportSheet: View {
         SettingRow(title) {
             control()
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .axLeaf("Export.Picker.\(leaf)")
         }
         .help(detail.map { Text($0) } ?? Text(verbatim: ""))

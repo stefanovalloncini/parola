@@ -104,7 +104,7 @@ struct WorkflowRow: View {
             }
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .frame(maxWidth: 190, alignment: .trailing)
         .help("Cleanup style")
         .axLeaf("Workflow.Picker.Prompt")
@@ -125,7 +125,7 @@ struct WorkflowRow: View {
             Text("Keystrokes").tag(DictationInsertionMode.keystroke)
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .fixedSize()
         .help("How the text goes in: pasted, or typed letter by letter for apps that don't take a paste")
         .axLeaf("Workflow.Picker.Insertion")
@@ -138,7 +138,7 @@ struct WorkflowRow: View {
             Text("Send: Always").tag(SendChoice.always)
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .fixedSize()
         .help("Whether Parola presses Return after the text")
         .axLeaf("Workflow.Picker.Send")

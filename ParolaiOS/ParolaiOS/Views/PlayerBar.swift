@@ -6,78 +6,118 @@ struct PlayerBar: View {
     var favoriteTimes: [Double] = []
     var speakerSpans: [SpeakerSpan] = []
     var speakerSlots: [String: Int] = [:]
+    @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
     @State private var isScrubbing = false
     @State private var peaks: LoudnessPeaks?
+    @Environment(\.verticalSizeClass) private var vSize
+
+    private var playSide: CGFloat { vSize == .compact ? 40 : 52 }
 
     private var shownTime: Double { isScrubbing ? scrubValue : playback.currentTime }
     private var isLoading: Bool { playback.duration <= 0 }
 
     var body: some View {
-        VStack(spacing: DS.Spacing.small) {
-            LoudnessScrubber(
-                peaks: peaks,
-                duration: playback.duration,
-                time: shownTime,
-                favoriteTimes: favoriteTimes,
-                onScrub: { time in
-                    if !isScrubbing {
-                        isScrubbing = true
-                    }
-                    scrubValue = time
-                },
-                onCommit: { time in
-                    playback.seek(to: time)
-                    isScrubbing = false
-                }
-            )
-            .frame(height: 28)
-            .overlay(alignment: .bottom) {
-                if !speakerSpans.isEmpty, playback.duration > 0 {
-                    SpeakerBandStrip(spans: speakerSpans, duration: playback.duration, slots: speakerSlots)
-                        .equatable()
-                        .frame(height: 3)
-                }
-            }
-            .accessibilityElement()
-            .accessibilityLabel(Text("Playback position"))
-            .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(playback.duration))"))
-            .accessibilityAdjustableAction { direction in
-                switch direction {
-                case .increment: playback.skip(by: 5)
-                case .decrement: playback.skip(by: -5)
-                @unknown default: break
-                }
-            }
-
-            ZStack {
-                HStack {
-                    Text(ClockTime.string(shownTime))
-                    Spacer()
-                    Text(ClockTime.remaining(duration: playback.duration, elapsed: shownTime))
-                }
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-                HStack(spacing: 28) {
-                    skipButton(seconds: -5, symbol: "gobackward.5", label: "Back 5 seconds")
-                    playButton
-                    skipButton(seconds: 5, symbol: "goforward.5", label: "Forward 5 seconds")
-                }
-            }
+        Group {
+            if vSize == .compact { oneRow } else { twoRows }
         }
         // Any larger and the times run into the buttons.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.top, DS.Spacing.small)
-        .padding(.bottom, DS.Spacing.snug)
+        .padding(.top, vSize == .compact ? DS.Spacing.tight : DS.Spacing.small)
+        .padding(.bottom, vSize == .compact ? 0 : DS.Spacing.snug)
         .disabled(isLoading)
         .opacity(isLoading ? DS.Opacity.disabled : 1)
         .task(id: audioURL) {
             peaks = nil
-            peaks = await PlayerLoudness.peaks(for: audioURL)
+            peaks = await model.sounds.peaks(for: audioURL)
+        }
+    }
+
+    private var twoRows: some View {
+        VStack(spacing: DS.Spacing.small) {
+            scrubber
+            ZStack {
+                HStack {
+                    elapsed
+                    Spacer()
+                    remaining
+                }
+                transport
+            }
+        }
+    }
+
+    /// On its side the phone is low, and the page needs the height for its lines.
+    private var oneRow: some View {
+        HStack(spacing: DS.Spacing.medium) {
+            transport
+            elapsed
+            scrubber
+            remaining
+        }
+    }
+
+    private var elapsed: some View {
+        time(ClockTime.string(shownTime))
+    }
+
+    private var remaining: some View {
+        time(ClockTime.remaining(duration: playback.duration, elapsed: shownTime))
+    }
+
+    private func time(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private var transport: some View {
+        HStack(spacing: vSize == .compact ? DS.Spacing.small : 28) {
+            skipButton(seconds: -5, symbol: "gobackward.5", label: "Back 5 seconds")
+            playButton
+            skipButton(seconds: 5, symbol: "goforward.5", label: "Forward 5 seconds")
+        }
+    }
+
+    private var scrubber: some View {
+        LoudnessScrubber(
+            peaks: peaks,
+            duration: playback.duration,
+            time: shownTime,
+            favoriteTimes: favoriteTimes,
+            spans: speakerSpans,
+            slots: speakerSlots,
+            onScrub: { time in
+                if !isScrubbing {
+                    isScrubbing = true
+                }
+                scrubValue = time
+            },
+            onCommit: { time in
+                playback.seek(to: time)
+                isScrubbing = false
+            }
+        )
+        .frame(height: 28)
+        .overlay(alignment: .bottom) {
+            if !speakerSpans.isEmpty, playback.duration > 0 {
+                SpeakerBandStrip(spans: speakerSpans, duration: playback.duration, slots: speakerSlots)
+                    .equatable()
+                    .frame(height: 3)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("Playback position"))
+        .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(playback.duration))"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: playback.skip(by: 5)
+            case .decrement: playback.skip(by: -5)
+            @unknown default: break
+            }
         }
     }
 
@@ -95,27 +135,14 @@ struct PlayerBar: View {
     private var playButton: some View {
         Button { playback.toggle() } label: {
             Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.system(size: playSide * 0.42, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
                 .offset(x: playback.isPlaying ? 0 : 1.5)
                 .contentTransition(.symbolEffect(.replace))
-                .frame(width: 52, height: 52)
+                .frame(width: playSide, height: playSide)
                 .background(Circle().fill(DS.Color.accentFill))
         }
         .accessibilityLabel(playback.isPlaying ? Text("Pause") : Text("Play"))
-    }
-}
-
-enum PlayerLoudness {
-    /// Only an entry's own media keeps its peaks, in the `.parola` bundle beside it; the measuring runs off the main actor once per file.
-    static func peaks(for media: URL?) async -> LoudnessPeaks? {
-        guard let media, let bundle = bundle(of: media) else { return nil }
-        return await LoudnessSidecar.loadOrMeasure(bundle: bundle, media: media)?.peaks
-    }
-
-    static func bundle(of media: URL) -> URL? {
-        let folder = media.deletingLastPathComponent()
-        return folder.pathExtension == "parola" ? folder : nil
     }
 }
 
@@ -124,11 +151,15 @@ private struct LoudnessScrubber: View {
     let duration: Double
     let time: Double
     let favoriteTimes: [Double]
+    let spans: [SpeakerSpan]
+    let slots: [String: Int]
     let onScrub: (Double) -> Void
     let onCommit: (Double) -> Void
 
     @Environment(\.colorSchemeContrast) private var contrast
     @State private var heights: [Double] = []
+    /// Who speaks in each bar; nil in a pause, and everywhere when one voice was told apart.
+    @State private var speakers: [String?] = []
     @State private var width: CGFloat = 0
 
     private static let barWidth: CGFloat = 2
@@ -140,7 +171,7 @@ private struct LoudnessScrubber: View {
     private var ratio: Double { duration > 0 ? min(1, max(0, time / duration)) : 0 }
 
     var body: some View {
-        Canvas { [heights, ratio, favoriteRatios, grey] context, size in
+        Canvas { [heights, speakers, ratio, favoriteRatios, grey, voices, silence] context, size in
             let middle = size.height / 2
             let count = heights.count
             guard count > 0 else { return }
@@ -150,9 +181,10 @@ private struct LoudnessScrubber: View {
                 let x = step * (CGFloat(index) + 0.5)
                 let height = share <= 0 ? Self.dot : max(Self.dot + 1, Self.dot + CGFloat(share) * (Self.tallest - Self.dot))
                 let rect = CGRect(x: x - Self.barWidth / 2, y: middle - height / 2, width: Self.barWidth, height: height)
+                let voice = speakers.indices.contains(index) ? speakers[index].flatMap { voices[$0] } : nil
                 context.fill(
                     Path(roundedRect: rect, cornerRadius: Self.barWidth / 2),
-                    with: .color(x <= playedX ? DS.Color.accentFill : grey)
+                    with: .color(x <= playedX ? voice?.played ?? silence : voice?.ahead ?? grey)
                 )
             }
             for favorite in favoriteRatios {
@@ -168,8 +200,9 @@ private struct LoudnessScrubber: View {
                 .onEnded { onCommit(time(atX: $0.location.x)) }
         )
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task(id: Layout(width: width, duration: duration, peaks: peaks)) {
+        .task(id: Layout(width: width, duration: duration, peaks: peaks, spans: spans)) {
             heights = Self.heights(peaks: peaks, duration: duration, width: width)
+            speakers = SpeakerTimeline.speakers(in: spans, duration: duration, count: heights.count)
         }
     }
 
@@ -177,6 +210,19 @@ private struct LoudnessScrubber: View {
         let width: CGFloat
         let duration: Double
         let peaks: LoudnessPeaks?
+        let spans: [SpeakerSpan]
+    }
+
+    private var voices: [String: (played: Color, ahead: Color)] {
+        Set(speakers.compactMap(\.self)).reduce(into: [:]) { voices, speaker in
+            let color = DS.speakerColor(for: speaker, slots: slots)
+            voices[speaker] = (color, color.opacity(contrast == .increased ? 0.5 : 0.35))
+        }
+    }
+
+    /// What has been played and is nobody's: the accent when there is one voice, a darker grey between several.
+    private var silence: Color {
+        spans.isEmpty ? DS.Color.accentFill : Color.primary.opacity(contrast == .increased ? 0.7 : 0.5)
     }
 
     private var grey: Color {

@@ -168,8 +168,9 @@ enum FailureText {
 
     /// For a card whose title already says the summary or chat failed: Core's "Summary failed:" and "Chat failed:" lead-ins are left off.
     nonisolated static func cardMessage(for error: any Error, bundle: Bundle = .main) -> String {
-        if case .modelError(let cause)? = error as? SummaryService.FailureReason { return message(for: cause, bundle: bundle) }
-        if case .modelError(let cause)? = error as? TranscriptChatSession.FailureReason { return message(for: cause, bundle: bundle) }
+        if case .modelError(let cause)? = error as? SummaryService.FailureReason { return cardMessage(for: cause, bundle: bundle) }
+        // A chat about a long transcript is written from its summary, so what failed can be that.
+        if case .modelError(let cause)? = error as? TranscriptChatSession.FailureReason { return cardMessage(for: cause, bundle: bundle) }
         return message(for: error, bundle: bundle)
     }
 

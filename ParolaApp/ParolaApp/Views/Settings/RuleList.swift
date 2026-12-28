@@ -212,7 +212,7 @@ struct RuleListBar<AddItems: View, MoreItems: View>: View {
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: DS.Spacing.snug) {
             addControl
             Divider()
                 .frame(height: 14)
@@ -242,7 +242,8 @@ struct RuleListBar<AddItems: View, MoreItems: View>: View {
                 .axLeaf("\(leafPrefix).Menu.More")
             }
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.rowAction)
+        .frame(minHeight: 20)
     }
 
     @ViewBuilder private var addControl: some View {
@@ -270,8 +271,6 @@ struct RuleListBar<AddItems: View, MoreItems: View>: View {
 
     private func glyph(_ name: String) -> some View {
         Image(systemName: name)
-            .frame(width: 22, height: 20)
-            .contentShape(Rectangle())
     }
 }
 

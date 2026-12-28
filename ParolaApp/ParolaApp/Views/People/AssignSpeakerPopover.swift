@@ -87,6 +87,7 @@ struct AssignSpeakerPopover: View {
             }
         }
         .frame(width: 280)
+        .buttonBorderShape(.capsule)
         .closesOnEscape()
         .onAppear { if namesLiveTake { nameFocused = true } }
     }

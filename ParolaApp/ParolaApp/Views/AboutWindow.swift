@@ -125,8 +125,9 @@ private struct AboutLinks: View {
             link("GitHub", to: SupportLinks.repository, leaf: "Button.OpenRepository")
             link("Feedback", to: SupportLinks.feedback, leaf: "Button.Feedback")
         }
-        .buttonStyle(.link)
+        .buttonStyle(.quiet)
         .font(DS.Font.body)
+        .foregroundStyle(DS.Color.accentInk)
     }
 
     private func link(_ title: LocalizedStringKey, to url: URL, leaf: String) -> some View {
@@ -187,6 +188,7 @@ struct AboutWindow: View {
                 }
                 .axLeaf("Button.CopyVersion")
             }
+            .buttonStyle(FormButtonStyle())
             VStack(spacing: DS.Spacing.hair) {
                 if let copyright = AboutInfo.copyright {
                     Text(verbatim: copyright)

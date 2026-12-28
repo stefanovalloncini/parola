@@ -14,7 +14,11 @@ struct FolderEditSheet: View {
     @State private var loaded = false
     @FocusState private var fieldFocused: Bool
 
-    private static let symbolColumns = Array(repeating: GridItem(.fixed(32), spacing: DS.Spacing.tight), count: 10)
+    private static let columns = 10
+    private static let cellWidth: CGFloat = 32
+    private static let symbolRows = stride(from: 0, to: FolderSymbol.choices.count, by: columns).map {
+        Array(FolderSymbol.choices[$0..<min($0 + columns, FolderSymbol.choices.count)])
+    }
 
     var body: some View {
         let clash = model.folderNameClash(name, renaming: folderID)
@@ -46,6 +50,7 @@ struct FolderEditSheet: View {
                 }
             }
             .padding(DS.Spacing.regular)
+            .padding(.bottom, DS.Spacing.small)
         } footer: {
             HStack(spacing: DS.Spacing.small) {
                 Spacer(minLength: DS.Spacing.small)
@@ -67,9 +72,19 @@ struct FolderEditSheet: View {
     }
 
     private var colours: some View {
-        HStack(spacing: DS.Spacing.small) {
-            swatch(nil)
-            ForEach(LibraryTint.allCases) { swatch($0) }
+        gridRow([nil] + LibraryTint.allCases.map(Optional.some)) { swatch($0) }
+    }
+
+    /// Colours and symbols stand in the same columns, the first and the last at the edges of the name's row.
+    private func gridRow<Choice: Hashable>(_ choices: [Choice], @ViewBuilder cell: @escaping (Choice) -> some View) -> some View {
+        HStack(spacing: 0) {
+            ForEach(0..<Self.columns, id: \.self) { column in
+                if column > 0 { Spacer(minLength: 0) }
+                Group {
+                    if choices.indices.contains(column) { cell(choices[column]) } else { Color.clear.frame(height: 1) }
+                }
+                .frame(width: Self.cellWidth)
+            }
         }
     }
 
@@ -100,27 +115,31 @@ struct FolderEditSheet: View {
     }
 
     private var symbols: some View {
-        LazyVGrid(columns: Self.symbolColumns, alignment: .leading, spacing: DS.Spacing.tight) {
-            ForEach(FolderSymbol.choices, id: \.self) { choice in
-                let chosen = symbol == choice
-                Button { symbol = choice; changedSymbol = true } label: {
-                    Image(systemName: choice)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(chosen ? (tint?.color ?? DS.Color.accent) : DS.Color.secondaryText)
-                        .frame(width: 32, height: 28)
-                        .background(
-                            RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
-                                .fill(chosen ? (tint?.color ?? DS.Color.accent).opacity(0.16) : .clear)
-                        )
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(QuietButtonStyle(reach: .zero, isChosen: chosen))
-                .help(Text(verbatim: FolderSymbol.name(of: choice)))
-                .accessibilityLabel(Text(verbatim: FolderSymbol.name(of: choice)))
-                .accessibilityAddTraits(chosen ? .isSelected : [])
-                .axLeaf("Symbol.\(choice)")
+        VStack(spacing: DS.Spacing.tight) {
+            ForEach(Self.symbolRows, id: \.self) { row in
+                gridRow(row) { symbolButton($0) }
             }
         }
+    }
+
+    private func symbolButton(_ choice: String) -> some View {
+        let chosen = symbol == choice
+        return Button { symbol = choice; changedSymbol = true } label: {
+            Image(systemName: choice)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(chosen ? (tint?.color ?? DS.Color.accent) : DS.Color.secondaryText)
+                .frame(width: Self.cellWidth, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
+                        .fill(chosen ? (tint?.color ?? DS.Color.accent).opacity(0.16) : .clear)
+                )
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(QuietButtonStyle(reach: .zero, isChosen: chosen))
+        .help(Text(verbatim: FolderSymbol.name(of: choice)))
+        .accessibilityLabel(Text(verbatim: FolderSymbol.name(of: choice)))
+        .accessibilityAddTraits(chosen ? .isSelected : [])
+        .axLeaf("Symbol.\(choice)")
     }
 
     private func load() {

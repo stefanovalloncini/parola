@@ -127,8 +127,7 @@ struct PeopleDirectoryList: View {
             }
             Spacer(minLength: DS.Spacing.small)
             Text(verbatim: SegmentCount.assignments(model.peopleController.usageCount(of: person)))
-                .font(DS.Font.caption)
-                .monospacedDigit()
+                .font(DS.Font.secondaryDigits)
                 .foregroundStyle(DS.Color.secondaryText)
             Menu {
                 Button("Rename…") {
@@ -151,7 +150,7 @@ struct PeopleDirectoryList: View {
                 Image(systemName: "ellipsis")
             }
             .menuStyle(.button)
-            .buttonStyle(.borderless)
+            .buttonStyle(.rowAction)
             .menuIndicator(.hidden)
             .fixedSize()
             .help("More")
@@ -168,6 +167,7 @@ struct PeopleDirectoryList: View {
                 photoDropTarget = nil
             }
         }
+        .lightsRowActions()
     }
 
     private var addRow: some View {

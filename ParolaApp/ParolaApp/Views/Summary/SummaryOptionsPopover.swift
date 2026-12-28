@@ -36,6 +36,7 @@ struct SummaryOptionsPopover: View {
         .frame(width: DS.Layout.popoverMaxWidth)
         .fixedSize(horizontal: false, vertical: true)
         .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+        .buttonBorderShape(.capsule)
         .modifier(PopoverEscape())
     }
 
@@ -48,7 +49,7 @@ struct SummaryOptionsPopover: View {
             Text("Meeting").tag(SummaryOptions.Style.meeting)
             Text("Automatic").tag(SummaryOptions.Style.automatic)
         }
-        .pickerStyle(.menu)
+        .menuPicker()
         .axLeaf("Summary.Picker.Style")
     }
 
@@ -72,7 +73,7 @@ struct SummaryOptionsPopover: View {
                 Text(SupportedLanguages.displayName(for: code)).tag(String?.some(code))
             }
         }
-        .pickerStyle(.menu)
+        .menuPicker()
         .axLeaf("Summary.Picker.Language")
     }
 

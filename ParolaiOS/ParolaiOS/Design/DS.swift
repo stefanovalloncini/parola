@@ -37,7 +37,19 @@ enum DS {
     }
 
     enum Layout {
-        static let screenMargin: CGFloat = 16
+        /// The system's own margin: titles, headings and bars stand 20 points in on the large iPhones and 16 on the others.
+        static var screenMargin: CGFloat { MainActor.assumeIsolated { margin } }
+
+        @MainActor private static var margin: CGFloat {
+            if let knownMargin { return knownMargin }
+            // Without a scene, as when a widget starts the app in the background, there is no screen to ask yet.
+            guard let screen = UIApplication.shared.connectedScenes.lazy.compactMap({ $0 as? UIWindowScene }).first?.screen.bounds else { return 16 }
+            let margin: CGFloat = UIDevice.current.userInterfaceIdiom == .phone && min(screen.width, screen.height) >= 414 ? 20 : 16
+            knownMargin = margin
+            return margin
+        }
+
+        @MainActor private static var knownMargin: CGFloat?
         static let chipHeight: CGFloat = 34
         static let chipTarget: CGFloat = 44
 

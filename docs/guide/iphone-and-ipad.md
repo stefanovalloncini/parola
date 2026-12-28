@@ -10,7 +10,7 @@ Parola saves the audio as it comes in and writes the text after you stop. For a 
 
 To see the words as they are spoken, choose **While I record** in Settings, under **When to Write the Text**. The model then runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there; what was recorded until then is kept. The live words are quick and rough, so Parola reads the whole recording again after you stop, unless you switch off **Read it again after Stop** or the phone is in Low Power Mode. It leaves a transcript alone that you have changed meanwhile.
 
-To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. For longer ones, choose **While I record**.
+To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. After that the shortcut stops and says that the text is still being written. For longer ones, choose **While I record**.
 
 **Notes** opens a page to write on while it records. On an iPad the notes are open beside the recording from the start. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
@@ -24,18 +24,35 @@ Tap **+** in the library, or share an audio file from another app and choose Par
 
 If a transcription is long, keep an eye on the battery: when it's low, iOS may stop work in the background, and Parola tells you to keep it open.
 
-## Read and ask
+## Read, correct and ask
 
-Tap a time to play from there. Hold a line to copy it, star it, or name its speaker. The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
+Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
+
+To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. To undo, shake the phone or choose **Undo Edit** in the ••• menu, as long as the transcript is open. While Parola is writing the text of a recording, its lines can't be edited.
+
+To read a transcript in another language, choose **Translate…** in the **⋯** menu. Each line gets its translation under it, or in its place if you prefer. This works on the device, also without Apple Intelligence. iOS may ask to download the language first.
+
+The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
+
+## Find and tidy
+
+The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.
+
+To share, label, pin or delete several recordings at once, choose **Select** there, or draw two fingers down the list. What you delete can be brought back with **Undo** for a few seconds, and from **Recently Deleted** for 30 days.
+
+## Share
+
+**Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
+
+To share a part, hold its first line, choose **Share from Here…** and tap the last line you want.
 
 ## What it doesn't do
 
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.
 - **It can't record phone calls or other apps.** iOS doesn't allow it. For a call, use the Mac.
 - **It doesn't tell speakers apart.** Names come along with transcripts from the Mac.
-- **You can't correct words in it**, only on the Mac.
 - **There are no folders.** Labels do that job.
 - **It can't dictate into other apps.**
 

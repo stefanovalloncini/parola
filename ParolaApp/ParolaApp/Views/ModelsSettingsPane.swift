@@ -188,7 +188,7 @@ struct ModelsSettingsPane: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .fixedSize()
                 .axLeaf("LocalModels.Picker.KeepLoaded")
             }
@@ -200,7 +200,7 @@ struct ModelsSettingsPane: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .fixedSize()
                 .axLeaf("LocalModels.Picker.LiveComputeUnits")
             }
@@ -213,7 +213,7 @@ struct ModelsSettingsPane: View {
     @ViewBuilder
     private var freeSpaceRow: some View {
         if let space = model.modelsDiskSpace {
-            UsageRow(icon: "internaldrive", label: "Free space", value: Self.freeSpaceText(space))
+            UsageRow(label: "Free space", value: Self.freeSpaceText(space))
         }
     }
 
@@ -227,7 +227,7 @@ struct ModelsSettingsPane: View {
     private var modelsUsageRow: some View {
         let summary = model.modelsOnDiskSummary
         if summary.bytes > 0 {
-            UsageRow(icon: DS.Symbol.speechModel, label: "Models", value: summary.usageText)
+            UsageRow(label: "Models", value: summary.usageText)
         }
     }
 
@@ -235,7 +235,6 @@ struct ModelsSettingsPane: View {
     private var speakerModelsUsageRow: some View {
         if let bytes = model.speakerModelsBytes, !SpeakerModel.allCases.contains(where: { model.modelDownload.lane.download($0.id) != nil }) {
             UsageRow(
-                icon: DS.Symbol.people,
                 label: "Speaker detection",
                 value: AppFormat.byteSize(bytes),
                 delete: UsageRow.Delete(
@@ -256,7 +255,7 @@ struct ModelsSettingsPane: View {
     @ViewBuilder
     private var voicesUsageRow: some View {
         if let summary = model.voiceDownloads.summary {
-            UsageRow(icon: DS.Symbol.voice, label: "Voices on disk", value: summary.usageText)
+            UsageRow(label: "Voices on disk", value: summary.usageText)
         }
     }
 
@@ -265,7 +264,6 @@ struct ModelsSettingsPane: View {
         let totalBytes = model.libraryBundleSizes.values.reduce(Int64(0), +)
         if !model.libraryEntries.isEmpty {
             UsageRow(
-                icon: "tray.full",
                 label: "Library",
                 value: AppModel.libraryUsageText(entries: model.libraryEntries.count, bytes: totalBytes)
             )
@@ -322,7 +320,7 @@ struct ModelsSettingsPane: View {
                     .frame(maxWidth: .infinity)
             }
         } header: {
-            VStack(alignment: .leading, spacing: DS.Spacing.regular) {
+            VStack(alignment: .leading, spacing: DS.Spacing.medium) {
                 controls
                 if let first = shown.first {
                     sectionHeader(first, in: sections)

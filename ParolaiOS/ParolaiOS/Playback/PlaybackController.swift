@@ -25,6 +25,8 @@ final class PlaybackController {
     @ObservationIgnored private var unindexedSegments: [TranscriptSegment] = []
     @ObservationIgnored private var seekGeneration = 0
     @ObservationIgnored private var pendingSeek: Int?
+    /// The end of the one line that plays.
+    @ObservationIgnored private var stopsAt: TimeInterval?
     @ObservationIgnored private var keptPlace: (url: URL, time: TimeInterval, isPlaying: Bool)?
     @ObservationIgnored var seekHoldLimit: Duration = .milliseconds(750)
 
@@ -45,7 +47,7 @@ final class PlaybackController {
 
     /// For a page about to be made again by a change of layout: the next load of the same audio goes on from here.
     func keepPlace() {
-        guard let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
+        guard hasTicked, let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
         keptPlace = (url, currentTime, isPlaying)
     }
 
@@ -96,10 +98,29 @@ final class PlaybackController {
         }
     }
 
+    /// The words of the loaded audio changed: the player goes on, and the lines and words it marks are the new ones.
+    func reindex(_ transcript: Transcript) {
+        indexTask?.cancel()
+        indexTask = Task { [weak self] in
+            let built = await Task.detached(priority: .userInitiated) { TranscriptIndex(transcript: transcript) }.value
+            guard !Task.isCancelled else { return }
+            self?.installIndex(built)
+        }
+    }
+
     var isOutputActive: Bool { player.map { $0.timeControlStatus != .paused } ?? false }
+
+    /// Plays one line and stops at its end.
+    func play(from start: TimeInterval, to end: TimeInterval) {
+        guard player != nil else { return }
+        seek(to: start)
+        play()
+        stopsAt = end
+    }
 
     func play() {
         guard let player else { return }
+        stopsAt = nil
         configurePlaybackSession()
         if duration > 0, currentTime >= duration - 0.05 {
             seekGeneration += 1
@@ -119,6 +140,7 @@ final class PlaybackController {
     }
 
     func pause() {
+        stopsAt = nil
         player?.pause()
         isPlaying = false
     }
@@ -141,6 +163,7 @@ final class PlaybackController {
 
     func seek(to time: TimeInterval) {
         guard let player else { return }
+        stopsAt = nil
         let t = CMTime(seconds: max(0, time), preferredTimescale: 1000)
         seekGeneration += 1
         let generation = seekGeneration
@@ -165,8 +188,10 @@ final class PlaybackController {
     }
 
     private func observerTick(_ time: TimeInterval) {
-        guard pendingSeek == nil else { return }
+        // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
+        guard pendingSeek == nil, hasTicked else { return }
         tick(to: time)
+        if let stopsAt, time >= stopsAt { pause() }
     }
 
     private func seekCompleted(generation: Int, time: TimeInterval) {
@@ -230,6 +255,7 @@ final class PlaybackController {
         index = nil
         unindexedSegments = []
         pendingSeek = nil
+        stopsAt = nil
         if let timeObserver, let player {
             player.removeTimeObserver(timeObserver)
             #if DEBUG

@@ -38,8 +38,7 @@ struct DetectSpeakersAgainSheet: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
-                    .tint(nil)
+                    .menuPicker()
                     .fixedSize()
                     .disabled(model.isDetectingSpeakers)
                     .axLeaf("Menu.Count")

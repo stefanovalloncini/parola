@@ -82,16 +82,20 @@ struct AskLibraryTests {
         #expect(ask.draft.isEmpty)
     }
 
-    @Test("a question that fails comes back, unless another is being typed")
-    func failureGivesBack() async {
+    @Test("a question that fails stays, and is asked again over the recordings it was about")
+    func failureIsAskedAgain() async throws {
         let ask = library([], .fails)
+        ask.scope = .lastDays(7)
         await ask.ask("When does the printer send the posters?")?.value
-        #expect(ask.turns.last?.failure != nil)
-        #expect(ask.draft == "When does the printer send the posters?")
-        ask.draft = "Something else"
-        await ask.ask("When does the printer send the posters?")?.value
-        #expect(ask.turns.count == 1, "asked again, it takes the place of the one that failed")
-        #expect(ask.draft == "Something else")
+        let failed = try #require(ask.turns.last)
+        #expect(failed.failure != nil)
+        #expect(ask.draft.isEmpty)
+        ask.scope = .all
+        ask.askAgain(failed)
+        await wait { !ask.isAnswering }
+        #expect(ask.turns.count == 1, "it takes the place of the one that failed")
+        #expect(ask.turns.last?.id != failed.id)
+        #expect(ask.turns.last?.scope == .lastDays(7))
     }
 
     @Test("an answer cleared away doesn't come back")

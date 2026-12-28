@@ -5,8 +5,11 @@ import ParolaCore
 struct StatisticsModelTable: View {
     let rows: [LibraryStatistics.ModelRow]
 
+    /// The least a column of figures takes, so a short one doesn't crowd its neighbours.
+    private static let numberWidth: CGFloat = 48
+
     var body: some View {
-        Grid(alignment: .leading, horizontalSpacing: DS.Spacing.medium, verticalSpacing: 0) {
+        Grid(alignment: .leading, horizontalSpacing: DS.Spacing.large, verticalSpacing: 0) {
             GridRow {
                 Text("Model")
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -46,6 +49,7 @@ struct StatisticsModelTable: View {
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .fixedSize()
+            .frame(minWidth: Self.numberWidth, alignment: .trailing)
             .gridColumnAlignment(.trailing)
     }
 }

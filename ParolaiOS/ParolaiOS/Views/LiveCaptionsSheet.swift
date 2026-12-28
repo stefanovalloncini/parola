@@ -67,7 +67,7 @@ struct LiveCaptionsSheet: View {
                     captions
                 }
             }
-            .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) { sourceChip }
+            .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) { if state.error == nil { sourceChip } }
             .navigationTitle("Live Captions")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

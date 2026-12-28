@@ -32,7 +32,7 @@ struct StatisticsLocalizationTests {
             ("Transcripts", "Trascrizioni"),
             ("Audio transcribed", "Audio trascritto"),
             ("Average speed", "Velocità media"),
-            ("Times real time", "Volte il tempo reale"),
+            ("real time", "tempo reale"),
             ("Words", "Parole"),
             ("Records", "Record"),
             ("Longest transcript", "Trascrizione più lunga"),

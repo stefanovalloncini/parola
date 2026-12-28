@@ -18,7 +18,7 @@ struct CustomizationPane: View {
                         Text("Dark").tag("dark")
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 160, alignment: .trailing)
                     .axLeaf("Customization.Picker.Appearance")
                 }
@@ -76,7 +76,7 @@ struct CustomizationPane: View {
                         Text("Large").tag(VideoCaptionSize.large)
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .axLeaf("Customization.Picker.CaptionSize")
                 }
                 SettingToggle(

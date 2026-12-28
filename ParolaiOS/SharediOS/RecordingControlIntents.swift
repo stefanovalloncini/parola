@@ -23,6 +23,7 @@ enum RecordingPerformers {
 enum RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
     case unavailable
     case stillSaving
+    case textStillComing
     case captionsDuringTake
     case captionsDuringDictation
     case downloadNeedsApp
@@ -35,6 +36,8 @@ enum RecordingIntentError: Error, CustomLocalizedStringResourceConvertible {
             LocalizedStringResource("Parola can't do this right now. Open the app and try again.", table: "RecordingActivity")
         case .stillSaving:
             LocalizedStringResource("The last recording is still being saved. Try again in a moment.", table: "RecordingActivity")
+        case .textStillComing:
+            LocalizedStringResource("The recording is saved. Parola is still writing its text.", table: "RecordingActivity")
         case .captionsDuringTake:
             LocalizedStringResource("Live captions can't run while you're recording.", table: "RecordingActivity")
         case .captionsDuringDictation:

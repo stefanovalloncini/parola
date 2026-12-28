@@ -87,17 +87,16 @@ struct RecentlyDeletedRow: View {
     private var actions: some View {
         HStack(spacing: DS.Spacing.tight) {
             Button(action: onRestore) {
-                Image(systemName: "arrow.uturn.backward")
+                RowActionGlyph(systemImage: "arrow.uturn.backward", onAccent: onAccent)
             }
-            .buttonStyle(DSIconChipButtonStyle())
+            .buttonStyle(WashOverButtonStyle(tinted: onAccent))
             .help("Restore")
             .accessibilityLabel("Restore")
             .axLeaf("Row.Button.Restore")
             Button(action: onPurge) {
-                Image(systemName: "trash")
-                    .foregroundStyle(DS.Color.dangerText)
+                RowActionGlyph(systemImage: "trash", onAccent: onAccent, tint: DS.Color.dangerText)
             }
-            .buttonStyle(DSIconChipButtonStyle())
+            .buttonStyle(WashOverButtonStyle(tinted: onAccent))
             .help("Delete Now")
             .accessibilityLabel("Delete Now")
             .axLeaf("Row.Button.Purge")
@@ -123,6 +122,8 @@ struct RecentlyDeletedRow: View {
     }
 
     private var revealed: Bool { hovered || isSelected }
+
+    private var onAccent: Bool { DS.onAccent(isSelected: isSelected, prominence: backgroundProminence) }
 
     private var bucket: RecentlyDeletedCopy.ExpiryBucket {
         RecentlyDeletedCopy.bucket(daysLeft: daysLeft)

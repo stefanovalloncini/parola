@@ -131,8 +131,12 @@ struct RecentTile: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SoundPictureView(entry: row.entry, kind: row.sourceKind, onAccent: onAccent)
-                .frame(height: 36)
+            if SoundPicture.media(of: row.entry) == nil {
+                EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 36, onAccent: onAccent)
+            } else {
+                SoundPictureView(entry: row.entry, updated: row.entry.updatedAt, kind: row.sourceKind, onAccent: onAccent)
+                    .frame(height: 36)
+            }
             ViewThatFits(in: .horizontal) {
                 text(titleLines: 1, excerptLines: 3)
                 text(titleLines: 2, excerptLines: 2)
@@ -150,7 +154,9 @@ struct RecentTile: View {
                 .lineLimit(titleLines)
                 .fixedSize(horizontal: titleLines == 1, vertical: true)
             HStack(spacing: DS.Spacing.snug) {
-                EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 16, onAccent: onAccent)
+                if SoundPicture.media(of: row.entry) != nil {
+                    EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 16, onAccent: onAccent)
+                }
                 Text(verbatim: [row.when, row.duration].compactMap { $0 }.joined(separator: " · "))
                     .font(DS.Font.secondary)
                     .monospacedDigit()

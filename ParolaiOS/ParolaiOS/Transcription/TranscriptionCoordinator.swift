@@ -49,6 +49,8 @@ final class TranscriptionCoordinator {
     /// iOS gives an intent half a minute.
     @ObservationIgnored var textWaitLimit = Duration.seconds(25)
     private static let mostTriesForText = 3
+    /// The take whose run goes on, or waits, while the app is off the screen.
+    @ObservationIgnored private var uncountedTry: LibraryEntry.ID?
     @ObservationIgnored var isSparingPower: () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }
     @ObservationIgnored var isModelInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) }
     private(set) var downloadIsPutOff = false
@@ -85,7 +87,7 @@ final class TranscriptionCoordinator {
     @ObservationIgnored private var lastActivityElapsed = 0.0
     @ObservationIgnored private var activityLevels: [Float] = []
     @ObservationIgnored private var activityLevelTask: Task<Void, Never>?
-    @ObservationIgnored private var textWaiters: [(take: Int, continuation: CheckedContinuation<String, Never>)] = []
+    @ObservationIgnored private var textWaiters: [(take: Int, continuation: CheckedContinuation<String?, Never>)] = []
     @ObservationIgnored var activityChanged: (@MainActor (RecordingActivityEvent) -> Void)?
     @ObservationIgnored var endLiveCaptions: (@MainActor () async -> Void)?
     @ObservationIgnored private var routeObservers: [any NSObjectProtocol] = []
@@ -677,7 +679,7 @@ final class TranscriptionCoordinator {
                 entryChangedMeanwhile = !replaced
                 if replaced {
                     try await library.setTranscriptionDetails(modelName: processed.modelName, language: processed.language, for: id)
-                    if let entry = try? await library.load(id).entry { onComplete?(entry) }
+                    if let entry = try? await library.load(id).entry, entry.deletedAt == nil { onComplete?(entry) }
                 }
                 finishRun(token: generation, replaced ? .saved(entryID: id) : .cancelled)
                 return replaced
@@ -932,7 +934,7 @@ final class TranscriptionCoordinator {
         activityChanged?(.end(take: take, final.state, immediately: final.immediately))
     }
 
-    private func wakeTextWaiters(of take: Int, with text: String) {
+    private func wakeTextWaiters(of take: Int, with text: String?) {
         let waiting = textWaiters.filter { $0.take == take }
         textWaiters.removeAll { $0.take == take }
         for waiter in waiting { waiter.continuation.resume(returning: text) }
@@ -957,8 +959,8 @@ final class TranscriptionCoordinator {
         return true
     }
 
-    /// Stops the take the way the sheet's Stop does and waits for it to land; empty when nothing was heard.
-    func stopAndWaitForText() async -> String {
+    /// Stops the take the way the sheet's Stop does and waits for its text; empty when nothing was heard, nil when the text takes longer than a shortcut may.
+    func stopAndWaitForText() async -> String? {
         guard hasTake else { return "" }
         guard sessionStarted else {
             // Nothing is recorded yet, and the start may be waiting for an answer nobody is there to give.
@@ -971,7 +973,7 @@ final class TranscriptionCoordinator {
         if writesAfterStop {
             Task {
                 try? await Task.sleep(for: textWaitLimit)
-                wakeTextWaiters(of: take, with: "")
+                wakeTextWaiters(of: take, with: nil)
             }
         }
         return await withCheckedContinuation { textWaiters.append((take, $0)) }
@@ -1278,6 +1280,7 @@ final class TranscriptionCoordinator {
                         // Stopped from the Lock Screen, the app has half a minute.
                         let time = BackgroundTime(named: "Write the text") {
                             guard !self.runGoesOnOutOfSight() else { return }
+                            self.leftScreen()
                             self.postTakeNotice?(String(localized: "The recording is in your library. Parola writes its text the next time you open the app."))
                         }
                         await transcribeWaitingTakes(mayDownload: true)?.value
@@ -1312,7 +1315,7 @@ final class TranscriptionCoordinator {
     }
 
     /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
-    private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true) async -> Bool {
+    private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true, starts: () -> Void = {}) async -> Bool {
         let landed = try? await library.edits(of: entry.id)
         onSalvage?()
         while true {
@@ -1326,6 +1329,7 @@ final class TranscriptionCoordinator {
                 return false
             }
             guard transcribeTask == nil, !isOccupied else { continue }
+            starts()
             if await transcribeEntry(entry.id, audio: audio, replacing: edits) { return true }
             if entryChangedMeanwhile { continue }
             if missesWords, transcriptionFailure(of: entry.id) != nil { sayWordsAreMissing(in: saved.entry) }
@@ -1403,6 +1407,8 @@ final class TranscriptionCoordinator {
             var tried: Set<LibraryEntry.ID> = []
             while let id = settings.takesWaitingForText.keys.sorted().first(where: { !tried.contains($0) }) {
                 if await transcribeWaitingTake(id) { tried.insert(id) }
+                // Without a model the next take would only ask the same question again.
+                if settings.takesWaitingForText[id] != nil, !isModelInstalled(settings.modelName) { break }
             }
             waitingTakesTask = nil
         }
@@ -1410,23 +1416,51 @@ final class TranscriptionCoordinator {
         return task
     }
 
+    /// For takes put back from Recently Deleted: the round that is going may have passed them over already.
+    @discardableResult
+    func transcribeReturnedTakes() -> Task<Void, Never> {
+        let round = waitingTakesTask
+        return Task {
+            await round?.value
+            await transcribeWaitingTakes()?.value
+        }
+    }
+
     /// False when the run made way for a new take and goes on after it.
     private func transcribeWaitingTake(_ id: LibraryEntry.ID) async -> Bool {
         // What was tried this often may be what ends the app. The entry still offers Transcribe.
         guard let tries = settings.takesWaitingForText[id], tries < Self.mostTriesForText,
-              let entry = try? await library.load(id).entry, entry.deletedAt == nil, entry.modelName.isEmpty
+              let entry = try? await library.load(id).entry, entry.modelName.isEmpty
         else {
             settings.takesWaitingForText[id] = nil
             return true
         }
-        settings.takesWaitingForText[id] = tries + 1
+        // In Recently Deleted it keeps its place, for when it is put back.
+        guard entry.deletedAt == nil else { return true }
         runMadeWay = false
         entryRunStop = nil
-        let isWritten = await transcribeWhole(entry, missesWords: false)
+        // Counted as the model starts, not while the take waits for its turn: only a run can be what ends the app.
+        let isWritten = await transcribeWhole(entry, missesWords: false) { settings.takesWaitingForText[id] = tries + 1 }
         let madeWay = !isWritten && runMadeWay
         let isPutOff = !isWritten && (entryRunStop?.comesBack == true || !isModelInstalled(settings.modelName))
-        settings.takesWaitingForText[id] = madeWay || isPutOff ? tries : nil
+        // Deleted while it was written, it keeps its place for an Undo.
+        let left = isWritten ? nil : try? await library.load(id).entry
+        let isDeleted = left?.deletedAt != nil
+        settings.takesWaitingForText[id] = madeWay || isPutOff || isDeleted ? tries : nil
         return !madeWay
+    }
+
+    /// iOS may now end the app for reasons of its own, which says nothing about the run: its try doesn't count until the app is back.
+    func leftScreen() {
+        guard let id = transcribingEntryID, let tries = settings.takesWaitingForText[id], tries > 0, uncountedTry == nil, !runGoesOnOutOfSight() else { return }
+        uncountedTry = id
+        settings.takesWaitingForText[id] = tries - 1
+    }
+
+    func cameBack() {
+        guard let id = uncountedTry else { return }
+        uncountedTry = nil
+        if transcribingEntryID == id, let tries = settings.takesWaitingForText[id] { settings.takesWaitingForText[id] = tries + 1 }
     }
 
     /// Only a take's own run ends for a new take: it can be done again from the audio. No model stays in memory beside the recording.

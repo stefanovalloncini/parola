@@ -66,7 +66,7 @@ struct MicrophonePane: View {
                         Text("10 seconds").tag(10)
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 140, alignment: .trailing)
                     .axLeaf("Microphone.Picker.CountIn")
                 }
@@ -93,7 +93,7 @@ struct MicrophonePane: View {
                         Text("120 min").tag(120)
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 140, alignment: .trailing)
                     .axLeaf("Microphone.Picker.AutoStop")
                 }
@@ -198,13 +198,14 @@ struct MicrophoneOrderRows: View {
                     Button(device.name) { model.addInputDevice(device) }
                 }
             }
+            .tint(nil)
             .disabled(addable.isEmpty)
             .fixedSize()
             .axLeaf("Microphone.Menu.AddMicrophone")
         }
         ForEach(Array(model.settings.inputDeviceOrder.enumerated()), id: \.element.uid) { index, mic in
             LabeledContent {
-                HStack(spacing: DS.Spacing.small) {
+                HStack(spacing: DS.Spacing.tight) {
                     Button { model.moveInputDevice(mic.uid, by: -1) } label: { Image(systemName: "arrow.up") }
                         .disabled(index == 0)
                         .help("Move Up")
@@ -220,7 +221,7 @@ struct MicrophoneOrderRows: View {
                         .accessibilityLabel("Remove")
                         .axLeaf("Microphone.Button.Remove.\(index)")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.rowAction)
             } label: {
                 if mic.name.isEmpty {
                     Text("Saved microphone")
@@ -231,6 +232,7 @@ struct MicrophoneOrderRows: View {
                     Text(status)
                 }
             }
+            .lightsRowActions()
         }
     }
 
@@ -406,7 +408,7 @@ struct MarkerLabelRows: View {
         .help("The Recording menu and the menu bar item list them too. Up to 6, each up to 24 characters.")
         ForEach(Array(model.settings.markerLabels.indices), id: \.self) { index in
             LabeledContent {
-                HStack(spacing: DS.Spacing.small) {
+                HStack(spacing: DS.Spacing.tight) {
                     Button { model.moveMarkerLabel(at: index, by: -1) } label: { Image(systemName: "arrow.up") }
                         .disabled(index == 0)
                         .help("Move Up")
@@ -422,7 +424,7 @@ struct MarkerLabelRows: View {
                         .accessibilityLabel(String(localized: "Remove \(name(at: index))"))
                         .axLeaf("\(pane).Button.MarkerLabelRemove.\(index)")
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.rowAction)
             } label: {
                 TextField(String(localized: "Label \(index + 1)"), text: text(at: index), prompt: Text("Label"))
                     .labelsHidden()
@@ -430,6 +432,7 @@ struct MarkerLabelRows: View {
                     .frame(maxWidth: 220)
                     .axLeaf("\(pane).TextField.MarkerLabel.\(index)")
             }
+            .lightsRowActions()
         }
     }
 

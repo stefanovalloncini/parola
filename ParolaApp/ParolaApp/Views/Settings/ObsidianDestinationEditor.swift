@@ -97,7 +97,7 @@ struct ObsidianDestinationEditor: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 160, alignment: .trailing)
                 .axLeaf("SendTo.Picker.Collision")
             }

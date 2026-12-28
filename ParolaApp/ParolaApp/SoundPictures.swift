@@ -11,6 +11,12 @@ struct SoundPicture: Equatable, Sendable {
     /// Every speaker, in the order they are first heard.
     let labels: [String]
 
+    /// The file an entry's picture is drawn from; nil for one without sound, or whose audio was deleted.
+    nonisolated static func media(of entry: LibraryEntry) -> URL? {
+        guard entry.audioDeletedAt == nil, let name = entry.manifest.audioFilename, !name.isEmpty else { return nil }
+        return entry.bundleURL.appendingPathComponent(name)
+    }
+
     nonisolated static func make(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double) -> SoundPicture {
         let speakers = SpeakerTimeline.speakers(in: SpeakerTimeline.spans(of: segments), duration: duration, count: barCount)
         var labels: [String] = []
@@ -51,9 +57,8 @@ final class SoundPictures {
         let before = last
         let turn = Task { [loudness] in
             await before?.value
-            guard !Task.isCancelled, self.kept[key] == nil, entry.audioDeletedAt == nil,
-                  let name = entry.manifest.audioFilename, !name.isEmpty,
-                  let peaks = await loudness.peaks(for: entry.bundleURL.appendingPathComponent(name)) else { return }
+            guard !Task.isCancelled, self.kept[key] == nil, let media = SoundPicture.media(of: entry),
+                  let peaks = await loudness.peaks(for: media) else { return }
             let bundle = entry.bundleURL
             let seconds = entry.durationSeconds
             let picture = try? await OffMain.io(qos: .utility) {

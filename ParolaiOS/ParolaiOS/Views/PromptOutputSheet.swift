@@ -49,7 +49,7 @@ struct PromptOutputSheet: View {
             )
         } else {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: DS.Spacing.large) {
                     ReplyText(blocks: ChatMarkdown.blocks(shownText))
                     if !output.unsaid.isEmpty {
                         Text("Not in the transcript: \(output.unsaid.joined(separator: ", "))")
@@ -57,7 +57,8 @@ struct PromptOutputSheet: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                .padding()
+                .padding(.horizontal, DS.Layout.screenMargin)
+                .padding(.vertical, DS.Spacing.medium)
             }
         }
     }

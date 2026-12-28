@@ -1,0 +1,211 @@
+import Foundation
+import Observation
+import ParolaCore
+import os
+
+/// A line as an edit found or left it, with its translation in each language the transcript keeps.
+struct LineState: Equatable, Sendable {
+    var line: TranscriptSegment
+    var translations: [String: String] = [:]
+}
+
+/// A line taken out of a transcript, with all it takes to put it back.
+struct RemovedLine: Equatable, Sendable {
+    let state: LineState
+    /// The line after it, which takes over its paragraph break.
+    let next: TranscriptSegment.ID?
+    let nextBreak: Bool?
+    var isStarred = false
+    var note: String?
+}
+
+enum LineChange: Equatable, Sendable {
+    case reword(from: LineState, to: LineState)
+    case remove(RemovedLine)
+    case restore(RemovedLine)
+
+    var reversed: LineChange {
+        switch self {
+        case .reword(let old, let new): .reword(from: new, to: old)
+        case .remove(let gone): .restore(gone)
+        case .restore(let back): .remove(back)
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .reword: String(localized: "Edit Text")
+        case .remove, .restore: String(localized: "Delete Line")
+        }
+    }
+}
+
+/// The edits a person makes to the lines of an open transcript. Each goes into what the library holds now, and only where the line still says what it said when the edit was opened: anything else is refused, so neither side's words are lost.
+@MainActor
+@Observable
+final class LineEdits {
+    /// For the menu; a shake goes to the undo manager by itself.
+    private(set) var canUndo = false
+    /// Whether there is something to undo or to redo.
+    private(set) var hasHistory = false
+    /// Goes up with each edit that was undone or redone, or could not be.
+    private(set) var reverts = 0
+    /// Why the last one could not be.
+    private(set) var failure: (any Error)?
+    @ObservationIgnored private let library: LibraryStore
+    @ObservationIgnored private let entryID: LibraryEntry.ID
+    @ObservationIgnored private let undoManager: UndoManager
+    @ObservationIgnored private(set) var reverting: Task<Void, Never>?
+    @ObservationIgnored private var depth = 0
+
+    init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
+        self.library = library
+        self.entryID = entryID
+        self.undoManager = undoManager ?? UndoManager()
+    }
+
+    /// The line with new words, timed the way the Mac times an edited line.
+    func reword(_ line: TranscriptSegment, to text: String) async throws {
+        await reverting?.value
+        let change = try await write { $0.reword(line, to: text) }
+        register(change)
+    }
+
+    /// The line goes, with its star and its note.
+    func remove(_ line: TranscriptSegment) async throws {
+        await reverting?.value
+        let entry = try await library.load(entryID).entry
+        let isStarred = entry.manifest.favoriteSegments.contains(line.id)
+        let note = entry.segmentNotes[String(line.id)]
+        let change = try await write { stored in
+            guard var gone = stored.remove(line) else { return nil }
+            gone.isStarred = isStarred
+            gone.note = note
+            return .remove(gone)
+        }
+        register(change)
+        // The line is gone by now: a mark that stays behind names nothing.
+        try? await moveMarks(of: change)
+    }
+
+    func undo() { undoManager.undo() }
+
+    /// The page closes, or its lines are not the ones these edits were made to any more.
+    func forget() {
+        undoManager.removeAllActions(withTarget: self)
+        depth = 0
+        canUndo = false
+        hasHistory = false
+    }
+
+    private func register(_ change: LineChange) {
+        undoManager.registerUndo(withTarget: self) { edits in
+            MainActor.assumeIsolated { edits.revert(change) }
+        }
+        undoManager.setActionName(change.name)
+        depth += undoManager.isUndoing ? -1 : 1
+        canUndo = depth > 0
+        hasHistory = true
+    }
+
+    private func revert(_ change: LineChange) {
+        let back = change.reversed
+        // While the undo manager is undoing, this is what a redo takes back.
+        register(back)
+        let earlier = reverting
+        reverting = Task {
+            await earlier?.value
+            do {
+                try await moveMarks(of: write { $0.make(back) ? back : nil })
+                failure = nil
+            } catch {
+                forget()
+                failure = error
+            }
+            reverts += 1
+        }
+    }
+
+    private func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
+        let made = OSAllocatedUnfairLock<LineChange?>(initialState: nil)
+        try await library.mutateTranscript(for: entryID) { stored in
+            let change = edit(&stored)
+            made.withLock { $0 = change }
+        }
+        guard let change = made.withLock(\.self) else { throw LibraryStore.LibraryError.staleContent(entryID) }
+        return change
+    }
+
+    private func moveMarks(of change: LineChange) async throws {
+        let (line, stays): (RemovedLine, Bool)
+        switch change {
+        case .reword: return
+        case .remove(let gone): (line, stays) = (gone, false)
+        case .restore(let back): (line, stays) = (back, true)
+        }
+        let id = line.state.line.id
+        if line.isStarred { try await library.setSegmentFavorite(stays, segmentID: id, for: entryID) }
+        if let note = line.note { try await library.setSegmentNote(stays ? note : nil, segmentID: id, for: entryID) }
+    }
+}
+
+private extension Transcript {
+    func position(of line: TranscriptSegment) -> Int? {
+        segments.firstIndex { $0.id == line.id && $0.text == line.text && $0.start == line.start }
+    }
+
+    func state(at index: Int) -> LineState {
+        let id = segments[index].id
+        let kept = translations.compactMap { translation in translation.segments[id].map { (translation.targetLanguage, $0) } }
+        return LineState(line: segments[index], translations: Dictionary(kept, uniquingKeysWith: { first, _ in first }))
+    }
+
+    mutating func setTranslations(_ kept: [String: String], of id: TranscriptSegment.ID) {
+        updateTranslations { translation in
+            var translation = translation
+            translation.segments[id] = kept[translation.targetLanguage]
+            return translation
+        }
+    }
+
+    mutating func reword(_ line: TranscriptSegment, to text: String) -> LineChange? {
+        guard let index = position(of: line), let edited = rewording(line.id, to: text) else { return nil }
+        let before = state(at: index)
+        self = edited
+        return .reword(from: before, to: state(at: index))
+    }
+
+    mutating func remove(_ line: TranscriptSegment) -> RemovedLine? {
+        guard let index = position(of: line), let removal = SegmentSurgery.delete(segments: segments, id: line.id) else { return nil }
+        let next = segments.indices.contains(index + 1) ? segments[index + 1] : nil
+        let gone = RemovedLine(state: state(at: index), next: next?.id, nextBreak: next?.paragraphBreak)
+        segments = removal.segments
+        setTranslations([:], of: line.id)
+        return gone
+    }
+
+    /// Makes a change that was made or undone before; false where the lines are not what it left.
+    mutating func make(_ change: LineChange) -> Bool {
+        switch change {
+        case .reword(let old, let new):
+            guard let index = position(of: old.line) else { return false }
+            segments[index].retext(new.line.text)
+            // A speaker named since stands in every word, so those times are worked out again.
+            if segments[index].speaker == new.line.speaker { segments[index].words = new.line.words }
+            setTranslations(new.translations, of: new.line.id)
+        case .remove(let gone):
+            return remove(gone.state.line) != nil
+        case .restore(let back):
+            let line = back.state.line
+            guard !segments.contains(where: { $0.id == line.id }) else { return false }
+            if let next = segments.firstIndex(where: { $0.id == back.next }) {
+                segments[next].paragraphBreak = back.nextBreak
+                segments.insert(line, at: next)
+            } else {
+                segments.insert(line, at: segments.firstIndex { $0.start > line.start } ?? segments.endIndex)
+            }
+            setTranslations(back.state.translations, of: line.id)
+        }
+        return true
+    }
+}

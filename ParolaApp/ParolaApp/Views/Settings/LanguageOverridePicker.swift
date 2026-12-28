@@ -27,7 +27,7 @@ struct LanguageOverridePicker: View {
             Text("Other Language…").tag(Self.otherLanguage)
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .frame(minWidth: 110, maxWidth: 150, alignment: .trailing)
         .axLeaf(leaf)
         .popover(isPresented: $choosingOther, arrowEdge: .bottom) {

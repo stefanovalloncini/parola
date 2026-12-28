@@ -100,7 +100,7 @@ struct SpeakersSheet: View {
 
     /// Who spoke and for how long on the left, the name they get on the right, with what else can become of them under it.
     private func speakerRow(_ speaker: String, among speakers: [String]) -> some View {
-        HStack(alignment: .top, spacing: DS.Spacing.small) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) {
             if let line = firstLines[speaker], model.player != nil {
                 FirstLineButton(label: speaker, line: line, leaf: "Speakers.Button.PlayFirstLine")
             }

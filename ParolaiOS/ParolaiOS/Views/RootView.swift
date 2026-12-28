@@ -5,13 +5,18 @@ import Combine
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var hSize
+    @Environment(\.verticalSizeClass) private var vSize
+    /// A large iPhone on its side is wide enough for two columns and too low to read in either.
+    private var room: UserInterfaceSizeClass? { vSize == .compact ? .compact : hSize }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var zoomNamespace
-    /// Follows `hSize`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
+    /// Follows `room`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
     @State private var layoutSize: UserInterfaceSizeClass?
     @State private var selectedEntry: LibraryEntry.ID?
     @State private var category: EntryCategory?
+    @State private var span: LibrarySpan?
     @State private var sort: LibrarySort = .newestFirst
+    @State private var picking = LibrarySelection()
     @State private var showingSettings = false
     @State private var showingRecording = false
     @State private var chooseModelAfterRecording = false
@@ -20,16 +25,17 @@ struct RootView: View {
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
     @State private var searchText = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         ZStack {
-            if (layoutSize ?? hSize) == .regular {
+            if (layoutSize ?? room) == .regular {
                 splitView
             } else {
                 stackView
             }
         }
-        .onChange(of: hSize, initial: true) { _, _ in followWidth() }
+        .onChange(of: room, initial: true) { _, _ in followWidth() }
         .onChange(of: selectedEntry) { _, _ in
             followWidth()
             forgetOpenedRun()
@@ -103,6 +109,8 @@ struct RootView: View {
             if model.libraryEntries.isEmpty {
                 searchText = ""
                 category = nil
+                span = nil
+                picking.mode = .inactive
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .parolaStartRecording)) { _ in
@@ -114,12 +122,12 @@ struct RootView: View {
     }
 
     private func followWidth() {
-        guard layoutSize != hSize else { return }
+        guard layoutSize != room else { return }
         if selectedEntry != nil {
             if layoutSize == .compact { return }
             model.playback.keepPlace()
         }
-        layoutSize = hSize
+        layoutSize = room
     }
 
     private func openPendingEntry() {
@@ -137,6 +145,7 @@ struct RootView: View {
         showingSettings = false
         showingTrash = false
         showingAskLibrary = false
+        picking.mode = .inactive
     }
 
     private func startRecording() {
@@ -154,33 +163,48 @@ struct RootView: View {
             banner
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
                 .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
+                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
             LibraryListView(
                 selection: $selectedEntry,
                 category: $category,
+                span: $span,
                 sort: sort,
+                picking: picking,
                 isSidebar: isSidebar,
                 zoomNamespace: zoomNamespace,
                 actions: .init(
                     record: startRecording,
-                    importFile: { showingImporter = true },
-                    openSettings: { showingSettings = true }
+                    importFile: { showingImporter = true }
                 )
             )
         }
-        .navigationTitle("Library")
-        .toolbar { toolbarItems(isSidebar: isSidebar) }
+        .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
+        .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
         .searchable(
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
-            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : .automatic,
+            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
+            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
+        .searchFocused($isTyping)
+        .searchPresentationToolbarBehavior(.avoidHidingContent)
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
+        .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
+        .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
+    }
+
+    private var banner: some View {
+        VStack(spacing: DS.Spacing.small) {
+            if let offer = model.deletions.offer {
+                DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
+            }
+            runBanner
+        }
     }
 
     @ViewBuilder
-    private var banner: some View {
+    private var runBanner: some View {
         let coordinator = model.coordinator
         if coordinator.phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
             finished
@@ -237,7 +261,7 @@ struct RootView: View {
         NavigationStack {
             libraryColumn(isSidebar: false)
                 .navigationDestination(item: $selectedEntry) { id in
-                    TranscriptDetailView(entryID: id)
+                    TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                         .id(id)
                         .zoomTransition(sourceID: id, in: zoomNamespace, enabled: !reduceMotion)
                 }
@@ -279,20 +303,27 @@ struct RootView: View {
                 moreMenu
             }
         }
-        if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
-        ToolbarSpacer(.flexible, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            Button("Import File…", systemImage: "plus") { showingImporter = true }
+        // An iPhone's empty library has both buttons on its page.
+        if isSidebar || !model.libraryEntries.isEmpty {
+            if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+            ToolbarSpacer(.flexible, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                Button("Import File…", systemImage: "plus") { showingImporter = true }
+            }
+            ToolbarSpacer(.fixed, placement: .bottomBar)
+            ToolbarItem(placement: .bottomBar) {
+                recordButton(side: isSidebar ? 36 : 44)
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
-        ToolbarSpacer(.fixed, placement: .bottomBar)
-        ToolbarItem(placement: .bottomBar) {
-            recordButton(side: isSidebar ? 36 : 44)
-        }
-        .sharedBackgroundVisibility(.hidden)
     }
 
     private var moreMenu: some View {
         Menu {
+            if !model.libraryEntries.isEmpty {
+                Button("Select", systemImage: "checkmark.circle") { withAnimation { picking.mode = .active } }
+                Divider()
+            }
             Picker(selection: $sort) {
                 ForEach(LibrarySort.allCases) { order in
                     Text(order.label).tag(order)
@@ -309,6 +340,28 @@ struct RootView: View {
                     }
                 } label: {
                     Label("Labels", systemImage: "tag")
+                }
+                .pickerStyle(.menu)
+            }
+            if !model.people.known.isEmpty {
+                Picker(selection: Bindable(model.people).filter) {
+                    Text("All People").tag(String?.none)
+                    ForEach(model.people.known, id: \.self) { name in
+                        Text(verbatim: name).tag(String?.some(name))
+                    }
+                } label: {
+                    Label("People", systemImage: "person.2")
+                }
+                .pickerStyle(.menu)
+            }
+            if !model.libraryEntries.isEmpty {
+                Picker(selection: $span) {
+                    Text("Any Time").tag(LibrarySpan?.none)
+                    ForEach(LibrarySpan.allCases) { span in
+                        Text(span.label).tag(LibrarySpan?.some(span))
+                    }
+                } label: {
+                    Label("Date", systemImage: "calendar")
                 }
                 .pickerStyle(.menu)
             }

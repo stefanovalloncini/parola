@@ -42,7 +42,8 @@ struct YouTubeURLSheet: View {
     private var contentBody: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: DS.Spacing.tight) {
-                TextField("https://www.youtube.com/watch?v=…", text: $draft.text, axis: .vertical)
+                // Verbatim: a key is read as Markdown, which paints an address blue, as if one were typed already.
+                TextField("https://www.youtube.com/watch?v=…", text: $draft.text, prompt: Text(verbatim: "https://www.youtube.com/watch?v=…"), axis: .vertical)
                     .textFieldStyle(.plain)
                     .lineLimit(1...8)
                     .focused($fieldFocused)

@@ -117,6 +117,11 @@ extension AppModel {
         return current
     }
 
+    /// Whether a recording gets its text without anyone doing something: a model is here, or on its way.
+    func textIsComing(for id: LibraryEntry.ID) -> Bool {
+        settings.takesWaitingForText[id] != nil && (coordinator.isModelInstalled(settings.modelName) || speechModelOnItsWay != nil)
+    }
+
     /// The person's yes to the connection there is, for a download that waits for Wi-Fi.
     func downloadAnyway(_ name: String) {
         downloadGate.agree(to: name)

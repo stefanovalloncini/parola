@@ -528,6 +528,11 @@ struct ScrubberTrack: View {
     static let barGrey = 0.20
     static let barGreyIncreased = 0.30
     static let reachGrey = 0.30
+    /// A bar nobody speaks in, once it has been played.
+    static let playedPause = 0.45
+    /// How strong a speaker's colour is ahead of the playhead.
+    static let ahead = 0.42
+    static let aheadIncreased = 0.6
 
     static func barCount(width: CGFloat, inset: CGFloat) -> Int {
         max(0, Int((width - 2 * inset + Style.barGap) / (Style.barWidth + Style.barGap)))
@@ -578,18 +583,19 @@ struct ScrubberTrack: View {
                 ? loudness.map { barMemo.heights($0, duration: duration, count: Self.barCount(width: width, inset: inset)) }
                 : nil
             let gaps = gapFractions(width: width, inset: inset)
+            let voices = bars.map { barMemo.speakers(speakers, duration: duration, count: $0.count) } ?? []
 
             ZStack(alignment: .leading) {
                 if let bars {
                     ZStack(alignment: .leading) {
-                        LoudnessBars(heights: bars, gaps: gaps, inset: inset, tallest: style.tallestBar, color: Color.primary.opacity(contrast == .increased ? Self.barGreyIncreased : Self.barGrey))
+                        LoudnessBars(heights: bars, gaps: gaps, inset: inset, tallest: style.tallestBar, color: Color.primary.opacity(contrast == .increased ? Self.barGreyIncreased : Self.barGrey), tints: tints(voices, isPlayed: false))
                             .equatable()
                         if showsRunReach {
                             LoudnessBars(heights: bars, gaps: gaps, inset: inset, tallest: style.tallestBar, color: Color.primary.opacity(Self.reachGrey))
                                 .equatable()
                                 .mask(alignment: .leading) { RunReach(width: width, inset: inset) }
                         }
-                        LoudnessBars(heights: bars, gaps: gaps, inset: inset, tallest: style.tallestBar, color: DS.Color.accentFill)
+                        LoudnessBars(heights: bars, gaps: gaps, inset: inset, tallest: style.tallestBar, color: showsSpeakers ? Color.primary.opacity(Self.playedPause) : DS.Color.accentFill, tints: tints(voices, isPlayed: true))
                             .equatable()
                             .mask(alignment: .leading) { Rectangle().frame(width: ratio > 0 ? knobX : 0) }
                     }
@@ -722,6 +728,14 @@ struct ScrubberTrack: View {
         .tip(.speakerBand, when: showsSpeakers && style == .band, arrowEdge: .top, attachment: .point(style.speakerBandTop))
     }
 
+    /// Each bar in the colour of who speaks in it; nil keeps the bar's own grey, for a pause and for a speaker the filter leaves out.
+    private func tints(_ voices: [String?], isPlayed: Bool) -> [Color?] {
+        let strength = isPlayed ? 1 : contrast == .increased ? Self.aheadIncreased : Self.ahead
+        return voices.map { voice in
+            voice.flatMap { speakerPaint.isDimmed($0) ? nil : speakerPaint.color(for: $0).opacity(strength) }
+        }
+    }
+
     private func gapFractions(width: CGFloat, inset: CGFloat) -> [Double] {
         guard style == .band, duration > 0, width > 0 else { return [] }
         return chapters.map { $0.start / duration }.filter { $0 > 0.002 && $0 < 0.998 }.sorted()
@@ -792,7 +806,7 @@ private struct ChapterGapMask: View, Equatable {
     }
 }
 
-/// The bar heights for one width, worked out when the peaks, the duration or the bar count change and not per frame.
+/// The bar heights for one width and who speaks in each bar, worked out when the peaks, the speakers, the duration or the bar count change and not per frame.
 @MainActor
 final class LoudnessBarMemo {
     private var key: (peaks: LoudnessPeaks, duration: Double, count: Int)?
@@ -804,6 +818,17 @@ final class LoudnessBarMemo {
         key = (peaks, duration, count)
         return heights
     }
+
+    private var spokenKey: (spans: [SpeakerSpan], duration: Double, count: Int)?
+    private var spoken: [String?] = []
+
+    func speakers(_ spans: [SpeakerSpan], duration: Double, count: Int) -> [String?] {
+        guard !spans.isEmpty else { return [] }
+        if let spokenKey, spokenKey.count == count, spokenKey.duration == duration, spokenKey.spans == spans { return spoken }
+        spoken = SpeakerTimeline.speakers(in: spans, duration: duration, count: count)
+        spokenKey = (spans, duration, count)
+        return spoken
+    }
 }
 
 /// One rounded upright bar per slice of time on the knob's travel, silence as a dot, none at a chapter start; equatable so the playhead's moves don't redraw it.
@@ -813,13 +838,15 @@ struct LoudnessBars: View, Equatable {
     let inset: CGFloat
     let tallest: CGFloat
     let color: Color
+    /// A colour of its own for each bar; nil, or no entry, takes `color`.
+    var tints: [Color?] = []
 
     @Environment(AppModel.self) private var model
 
     static let dot: CGFloat = 2
 
     nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.heights == rhs.heights && lhs.gaps == rhs.gaps && lhs.inset == rhs.inset && lhs.tallest == rhs.tallest && lhs.color == rhs.color
+        lhs.heights == rhs.heights && lhs.gaps == rhs.gaps && lhs.inset == rhs.inset && lhs.tallest == rhs.tallest && lhs.color == rhs.color && lhs.tints == rhs.tints
     }
 
     static func barHeight(_ share: Double, tallest: CGFloat) -> CGFloat {
@@ -828,7 +855,7 @@ struct LoudnessBars: View, Equatable {
 
     var body: some View {
         let _ = BodyProbe.hit("LoudnessBars", model)
-        Canvas { [heights, gaps, inset, tallest, color] context, size in
+        Canvas { [heights, gaps, inset, tallest, color, tints] context, size in
             let count = heights.count
             guard count > 0 else { return }
             let middle = size.height / 2
@@ -840,7 +867,7 @@ struct LoudnessBars: View, Equatable {
                 let height = Self.barHeight(share, tallest: tallest)
                 context.fill(
                     Path(roundedRect: CGRect(x: x - width / 2, y: middle - height / 2, width: width, height: height), cornerRadius: width / 2),
-                    with: .color(color)
+                    with: .color((tints.indices.contains(index) ? tints[index] : nil) ?? color)
                 )
             }
         }

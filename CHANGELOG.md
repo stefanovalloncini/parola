@@ -8,8 +8,9 @@
 - While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
 - The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
-- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet.
-- Buttons have one shape in every window, and plain facts such as a length or a folder no longer look like buttons.
+- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
+- Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
+- The preview in Export shows a document in a normal typeface.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
@@ -18,6 +19,21 @@
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
+- Correct the words of a line: touch and hold it and choose Edit Text.
+- Share a transcript as text, Word, PDF, Markdown or subtitles, or share its audio.
+- Select several recordings in the library to share, label, pin or delete them together: choose Select in the ⋯ menu, or draw two fingers down the list.
+- After you delete a recording, Undo brings it back.
+- The library can show only one person's recordings, or those of today, the last 7 or the last 30 days, also during a search.
+- Translate a transcript line by line on the device, and read it under the original or in its place.
+- A question in Chat or Ask Library that gets no answer stays, with the reason and Try Again. Ask Library gives each recording one number and lists its sources with title, day and moments.
+- An empty library shows one button to record and one to import a file.
+- Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
+- A transcript opens at its top, with no line marked before you press Play.
+- With the phone on its side a transcript has the whole width, and the player takes one row.
+- A recording that can't get its text by itself offers Transcribe and says why, in place of waiting for good. A shortcut that stops a long recording says that the text is still being written.
+- The menu of prompts has a sign beside each, and their names are spelled one way.
+- A recording with places the model could not read says that a part is missing, as on the Mac.
+- The library draws each recording by its own sound, in the colours of the people who speak, and so does the player. A recording without text shows its sound on its page.
 - In dark mode, links, menus and the skip buttons are easier to read.
 - The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.
 - A recording without a name is listed as Voice recording until it has words, not by a date that stands beside it anyway.

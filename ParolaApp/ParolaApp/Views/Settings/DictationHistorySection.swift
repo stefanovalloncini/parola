@@ -27,7 +27,7 @@ struct DictationHistorySection: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 200, alignment: .trailing)
                     .disabled(!model.settings.dictationHistoryEnabled)
                     .axLeaf("Dictation.Picker.KeepFor")

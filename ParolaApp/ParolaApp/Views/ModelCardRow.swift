@@ -27,13 +27,8 @@ struct ModelCardRow: View {
         HStack(alignment: .top, spacing: 14) {
             ModelEngineIcon(engineID: variant.engineID)
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: DS.Spacing.snug) {
-                    Text(variant.displayName)
-                        .font(DS.Font.bodyStrong)
-                    ForEach(chips) { chip in
-                        ModelTagChip(label: chip.label, fill: chip.fill, text: chip.text)
-                    }
-                }
+                Text(variant.displayName)
+                    .font(DS.Font.bodyStrong)
                 Text(verbatim: meta)
                     .font(DS.Font.secondary)
                     .foregroundStyle(DS.Color.secondaryText)
@@ -153,13 +148,12 @@ struct ModelCardRow: View {
     private var meta: String {
         let sizeBytes = actualSizeBytes ?? variant.sizeBytes
         let size = sizeBytes > 0 ? AppFormat.byteSize(sizeBytes) : nil
-        switch kind {
-        case .suggested(let why): return [why, size].compactMap { $0 }.joined(separator: "\n")
-        case .available: return [variant.localizedTagline, size].compactMap { $0 }.joined(separator: " · ")
-        case .active, .installed, .needsRepair:
-            guard let size else { return variant.localizedTagline }
-            return "\(variant.engineID.displayName) · \(size)"
+        let line = switch kind {
+        case .active, .installed, .needsRepair: size == nil ? variant.localizedTagline : variant.engineID.displayName
+        case .suggested, .available: variant.localizedTagline
         }
+        if case .suggested(let why) = kind { return why + "\n" + (strengths + [size].compactMap { $0 }).joined(separator: " · ") }
+        return ([line] + strengths + [size].compactMap { $0 }).joined(separator: " · ")
     }
 
     private var repairNote: String? {
@@ -180,20 +174,12 @@ struct ModelCardRow: View {
         }
     }
 
-    private var chips: [ModelTagChip.Chip] {
-        var result: [ModelTagChip.Chip] = []
-        if variant.qualityTier == .best {
-            result.append(.init(label: String(localized: "High accuracy"), tokens: DS.Color.warningChip))
-        }
-        if variant.speedTier == .fastest {
-            result.append(.init(label: String(localized: "Fast"), tokens: DS.Color.successChip))
-        }
-        if case .some(.only(let codes)) = variant.languageScope, codes == ["en"] {
-            result.append(.init(label: String(localized: "English-only"), tokens: DS.Color.neutralChip))
-        }
-        if isAdded {
-            result.append(.init(label: String(localized: "Added"), tokens: DS.Color.neutralChip))
-        }
+    private var strengths: [String] {
+        var result: [String] = []
+        if variant.qualityTier == .best { result.append(String(localized: "High accuracy")) }
+        if variant.speedTier == .fastest { result.append(String(localized: "Fast")) }
+        if case .some(.only(let codes)) = variant.languageScope, codes == ["en"] { result.append(String(localized: "English-only")) }
+        if isAdded { result.append(String(localized: "Added")) }
         return result
     }
 }
@@ -226,32 +212,3 @@ struct ModelEngineIcon: View {
         }
     }
 }
-
-struct ModelTagChip: View {
-    struct Chip: Identifiable {
-        let label: String
-        let fill: Color
-        let text: Color
-        var id: String { label }
-
-        init(label: String, tokens: (fill: Color, text: Color)) {
-            self.label = label
-            self.fill = tokens.fill
-            self.text = tokens.text
-        }
-    }
-
-    let label: String
-    let fill: Color
-    let text: Color
-
-    var body: some View {
-        Text(label)
-            .font(DS.Font.caption)
-            .foregroundStyle(text)
-            .padding(.horizontal, DS.Spacing.small)
-            .padding(.vertical, DS.Spacing.hair)
-            .background(fill, in: Capsule())
-    }
-}
-

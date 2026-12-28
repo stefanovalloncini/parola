@@ -3,12 +3,13 @@ import ParolaCore
 
 struct TranscriptDetailView: View {
     let entryID: LibraryEntry.ID
-    var onClosed: () -> Void = {}
+    /// Closes the page. Its own `dismiss` is a new one after every redraw, so a page this large that read it would redraw without end.
+    let onClosed: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.undoManager) private var undoManager
     @State private var loaded: LoadedEntry?
     /// Kept apart from `loaded`: after a rename the reloaded entry compares equal to the old one (LibraryEntry compares by id).
     @State private var title = ""
@@ -17,7 +18,10 @@ struct TranscriptDetailView: View {
     @State private var showingSpeakers: Bool = false
     /// The line whose speaker is being named.
     @State private var namingLine: TranscriptSegment?
+    @State private var editingLine: TranscriptSegment?
+    @State private var lineEdits: LineEdits?
     @State private var showingLabels = false
+    @State private var showingLanguages = false
     @State private var isFinding = false
     @State private var query: String = ""
     @State private var find = TranscriptFindState()
@@ -28,6 +32,9 @@ struct TranscriptDetailView: View {
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
     @State private var shareTextTask: Task<Void, Never>?
+    @State private var sharing = TranscriptSharing()
+    /// The first line of a part to share.
+    @State private var sharingFrom: TranscriptSegment?
     @State private var favorites: Set<Int> = []
     @State private var titleVisible = false
     @State private var renaming = false
@@ -53,6 +60,8 @@ struct TranscriptDetailView: View {
                 content(loaded)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbarContent(loaded) }
+                    .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
+                    .shareSheet(sharing)
                     .task(id: query) {
                         await find.queryChanged(query, in: filtered)
                     }
@@ -87,8 +96,34 @@ struct TranscriptDetailView: View {
                                 .pageMessages(.quietSheet)
                         }
                     }
+                    .sheet(item: $editingLine) { line in
+                        let speaker = Self.showsSpeakerLabels(speakerCount: speakers.count) ? Self.speakerLabel(for: line.speaker) : nil
+                        EditLineSheet(
+                            line: line, speaker: speaker,
+                            color: speaker.map { DS.speakerColor(for: $0, slots: DS.speakerSlots(labels: speakers)) } ?? .primary,
+                            save: { words in await edit { try await $0.reword(line, to: words) } },
+                            remove: { await edit { try await $0.remove(line) } }
+                        )
+                        .halfHeightForm()
+                        .pageMessages()
+                    }
+                    .sheet(item: $sharingFrom) { first in
+                        ShareLinesSheet(
+                            entryID: loaded.entry.id, lines: Array(filtered.drop { $0.id != first.id }),
+                            showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), slots: DS.speakerSlots(labels: speakers)
+                        )
+                        .environment(model)
+                        .halfHeightSheet()
+                        .pageMessages()
+                    }
                     .sheet(isPresented: $showingLabels) {
                         LabelsSheet(entry: loaded.entry)
+                            .environment(model)
+                            .halfHeightForm()
+                            .pageMessages()
+                    }
+                    .sheet(isPresented: $showingLanguages) {
+                        TranslateSheet(entryID: entryID, transcript: loaded.document.transcript)
                             .environment(model)
                             .halfHeightForm()
                             .pageMessages()
@@ -102,7 +137,9 @@ struct TranscriptDetailView: View {
                         Button("Transcribe Again") { transcribe(loaded) }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        if Self.summary(of: loaded) == nil, !hasChat {
+                        if loaded.document.transcript.translation != nil {
+                            Text("The new text replaces this one, your edits, the speaker names and the translation included. Line notes, stars, the summary and the chat stay.")
+                        } else if Self.summary(of: loaded) == nil, !hasChat {
                             Text("The new text replaces this one, your edits and speaker names included. Line notes and stars stay.")
                         } else {
                             Text("The new text replaces this one, your edits and speaker names included. Line notes, stars, the summary and the chat stay.")
@@ -135,7 +172,13 @@ struct TranscriptDetailView: View {
                         if shown != .transcript { endFinding() }
                         if shown != .notes { writeRequest = 0 }
                     }
+                    .onChange(of: lineEdits?.reverts ?? 0) { _, reverts in
+                        if reverts > 0 { Task { await linesChanged(lineEdits?.failure) } }
+                    }
                     .onChange(of: model.chats.saved) { _, saved in
+                        if let saved, saved.entryID == entryID { show(saved.transcript) }
+                    }
+                    .onChange(of: model.translations.saved) { _, saved in
                         if let saved, saved.entryID == entryID { show(saved.transcript) }
                     }
                     .onChange(of: model.summaries.isWriting(entryID)) { _, writing in
@@ -163,6 +206,7 @@ struct TranscriptDetailView: View {
                 model.markOpened(entryID)
                 favorites = Set(result.entry.manifest.favoriteSegments)
                 openNotes(of: result)
+                lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
                 install(result)
                 recomputeFiltered()
                 playback.load(
@@ -179,7 +223,9 @@ struct TranscriptDetailView: View {
             guard previous == entryID, current != entryID else { return }
             awaitsText = true
             Task {
+                let before = loaded?.document.transcript.segments
                 await reload()
+                if loaded?.document.transcript.segments != before { lineEdits?.forget() }
                 awaitsText = false
             }
         }
@@ -189,7 +235,11 @@ struct TranscriptDetailView: View {
             playback.cancelIndexing()
         }
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
-        .onDisappear { model.summaries.forgetFailure(of: entryID) }
+        .onDisappear {
+            model.summaries.forgetFailure(of: entryID)
+            lineEdits?.forget()
+            sharing.stop()
+        }
     }
 
     private func showCitedLine() {
@@ -218,7 +268,7 @@ struct TranscriptDetailView: View {
             summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary,
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
-            missesWords: loaded.entry.holdsLiveText && model.coordinator.transcribingEntryID != entryID && !awaitsText,
+            missesWords: (loaded.entry.holdsLiveText || loaded.document.transcript.skippedAudio != nil) && model.coordinator.transcribingEntryID != entryID && !awaitsText,
             onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = true },
             transcript: loaded.document.transcript,
             speakerCount: speakers.count,
@@ -250,9 +300,12 @@ struct TranscriptDetailView: View {
             }
         }
         .environment(\.speakerSlots, DS.speakerSlots(labels: speakers))
+        .environment(\.shownTranslation, model.translations.shown(in: loaded.document.transcript, of: entryID))
         .safeAreaInset(edge: .top) {
             if let running = model.runningPrompt, running.entryID == entryID {
                 WorkCapsule(stop: { model.stopPrompt() }) { Text("Working on “\(running.name)”…") }
+            } else if let run = model.translations.run, run.entryID == entryID {
+                WorkCapsule(stop: { model.translations.stop() }) { TranslationProgress(run: run) }
             } else if model.coordinator.transcribingEntryID == loaded.entry.id, !Self.isUntranscribed(loaded.document) {
                 VStack(spacing: DS.Spacing.small) {
                     WorkCapsule(stop: { model.coordinator.cancelFileTranscription() }) {
@@ -281,13 +334,21 @@ struct TranscriptDetailView: View {
                     speakerSpans: speakerSpans,
                     speakerSlots: DS.speakerSlots(labels: speakers)
                 )
+                .barBackdrop()
             } else if let sync = model.iCloud, let sound = sync.soundsElsewhere[entryID], loaded.document.audioURL == nil, !writingNeedsTheRoom {
                 SoundInICloudBar(sound: sound, isOnTheWay: sync.soundsOnTheWay.contains(entryID)) { fetchSound(through: sync) }
+                    .barBackdrop()
             }
         }
-        // Soft, the lines scrolling under the player show through its bars.
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        // Soft, the lines run behind the clock and through the bars.
+        .scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
         .animation(.easeInOut(duration: 0.25), value: isFinding)
+    }
+
+    /// Whether something with a text field is open over the page or on it.
+    private var hasFieldOpen: Bool {
+        editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
+            || showingChat || showingSpeakers || showingLabels
     }
 
     /// The keyboard leaves too little height for the player and a line of notes both.
@@ -302,10 +363,12 @@ struct TranscriptDetailView: View {
             header: header,
             segments: filtered,
             isEmpty: transcriptIsEmpty,
+            media: transcriptIsEmpty ? loaded.document.audioURL : nil,
+            kind: EntrySourceKind(entry: loaded.entry),
             offersTranscribe: Self.isUntranscribed(loaded.document),
             isBusy: model.coordinator.isOccupied,
             run: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? model.coordinator : nil,
-            isWaiting: model.settings.takesWaitingForText[loaded.entry.id] != nil,
+            isWaiting: model.textIsComing(for: loaded.entry.id),
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
             showSpeaker: showSpeaker,
@@ -317,6 +380,9 @@ struct TranscriptDetailView: View {
             notes: loaded.entry.segmentNotes,
             measure: measure,
             titleVisible: $titleVisible,
+            // A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
+            onEdit: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? nil : { editingLine = $0 },
+            onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -326,9 +392,11 @@ struct TranscriptDetailView: View {
     @ToolbarContentBuilder
     private func toolbarContent(_ loaded: LoadedEntry) -> some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Text(title)
-                .font(.headline)
-                .lineLimit(1)
+            // Beside four buttons only a short title has room, and one cut to a word or two says nothing.
+            ViewThatFits(in: .horizontal) {
+                Text(title).font(.headline).lineLimit(1).fixedSize()
+                Color.clear.frame(width: 1, height: 1)
+            }
                 .opacity(titleVisible ? 1 : 0)
                 .animation(.easeOut(duration: 0.2), value: titleVisible)
         }
@@ -341,8 +409,17 @@ struct TranscriptDetailView: View {
                     }
                     .accessibilityLabel(Text("Chat"))
                 }
-                ShareLink(item: shareText)
-                    .disabled(shareText.isEmpty)
+            }
+        }
+        let formats = ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: !transcriptIsEmpty)
+        if !formats.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareMenu(formats: formats) { format in
+                    sharing.share(format, of: entryID, from: model.library) { model.lastError = FailureText.message(for: $0) }
+                } label: {
+                    ShareSymbol(isSlow: sharing.isSlow)
+                }
+                .accessibilityLabel(Text("Share"))
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -352,16 +429,20 @@ struct TranscriptDetailView: View {
 
     private func promptMenu(_ loaded: LoadedEntry) -> some View {
         Menu {
-            Button("Summarize") { summarize(loaded) }
+            Button("Summarize", systemImage: "text.quote") { summarize(loaded) }
             Divider()
             prompts(.often, on: loaded)
-            Button("YouTube Chapters") {
+            Button("YouTube Chapters", systemImage: "list.number") {
                 model.generateYouTubeChapters(for: loaded.document.transcript, of: entryID)
             }
             Divider()
-            Menu("Rewrite") { prompts(.rewrite, on: loaded) }
-            Menu("Translate") { prompts(.translate, on: loaded) }
-            Menu("More") { prompts(.more, on: loaded) }
+            Menu("Rewrite", systemImage: "pencil.line") { prompts(.rewrite, on: loaded) }
+            Menu("Translate", systemImage: "translate") {
+                Button("Line by Line…", systemImage: "text.line.first.and.arrowtriangle.forward", action: chooseLanguage)
+                Divider()
+                prompts(.translate, on: loaded)
+            }
+            Menu("More", systemImage: "ellipsis") { prompts(.more, on: loaded) }
         } label: {
             if let running = model.runningPrompt, running.entryID != entryID {
                 ProgressView().controlSize(.small)
@@ -375,7 +456,7 @@ struct TranscriptDetailView: View {
 
     private func prompts(_ group: PromptGroup, on loaded: LoadedEntry) -> some View {
         ForEach(group.prompts) { prompt in
-            Button(prompt.displayName()) {
+            Button(prompt.displayName(), systemImage: prompt.symbol) {
                 model.runPrompt(prompt, on: loaded.document.transcript, of: entryID)
             }
         }
@@ -392,6 +473,7 @@ struct TranscriptDetailView: View {
                     Label("Copy Transcript", systemImage: "doc.on.doc")
                 }
                 .disabled(shareText.isEmpty)
+                TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
             }
             if playback.hasAudio {
                 Menu {
@@ -405,6 +487,9 @@ struct TranscriptDetailView: View {
                 }
             }
             Divider()
+            if let lineEdits, lineEdits.canUndo {
+                Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
+            }
             Button {
                 part = .notes
                 writeRequest += 1
@@ -436,7 +521,6 @@ struct TranscriptDetailView: View {
             Button("Delete", role: .destructive) {
                 model.deleteEntry(entryID)
                 onClosed()
-                dismiss()
             }
             Button("Cancel", role: .cancel) {}
         }
@@ -510,10 +594,34 @@ struct TranscriptDetailView: View {
         install(reloaded)
         recomputeFiltered()
         let after = reloaded.document
-        guard playback.entryID == entryID,
-              after.audioURL != before.audioURL || after.transcript.segments != before.transcript.segments else { return }
-        playback.keepPlace()
-        playback.load(audioURL: after.audioURL, transcript: after.transcript, of: entryID)
+        guard playback.entryID == entryID else { return }
+        if after.audioURL != before.audioURL {
+            playback.keepPlace()
+            playback.load(audioURL: after.audioURL, transcript: after.transcript, of: entryID)
+        } else if after.transcript.segments != before.transcript.segments {
+            playback.reindex(after.transcript)
+        }
+    }
+
+    /// Whether the edit is in the library; if not, the message comes up over the sheet, which keeps the words.
+    private func edit(_ change: (LineEdits) async throws -> Void) async -> Bool {
+        guard let lineEdits else { return false }
+        do {
+            try await change(lineEdits)
+        } catch LibraryStore.LibraryError.staleContent(_) {
+            model.lastError = String(localized: "This line has changed since you opened it. Copy your words before you close the sheet.")
+            return false
+        } catch {
+            model.lastError = FailureText.message(for: error)
+            return false
+        }
+        await linesChanged(nil)
+        return true
+    }
+
+    private func linesChanged(_ failure: (any Error)?) async {
+        await reload()
+        model.entryEditEnded(failure)
     }
 
     private func rename(to name: String) {
@@ -558,6 +666,11 @@ struct TranscriptDetailView: View {
             case .notes: notes?.isEmpty == false || part == .notes
             }
         }
+    }
+
+    private func chooseLanguage() {
+        part = .transcript
+        showingLanguages = true
     }
 
     private func endFinding() {
@@ -778,6 +891,9 @@ private struct TranscriptHeader: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                // A finger's height to tap, a line's height to look at.
+                .padding(.vertical, -DS.Spacing.regular)
+                .padding(.top, DS.Spacing.tight)
             }
             if let deleted = entry.audioDeletedAt {
                 Label(AppModel.audioDeletedNote(on: deleted), systemImage: "speaker.slash")
@@ -792,6 +908,7 @@ private struct TranscriptHeader: View {
                 }
                 .font(.footnote)
             }
+            if part == .transcript { TranslationNote(entryID: entry.id, translation: transcript.translation) }
             if parts.count > 1 {
                 PartPicker(parts: parts, part: $part)
                     .padding(.top, DS.Spacing.small)
@@ -949,6 +1066,9 @@ private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
     let isEmpty: Bool
+    /// The sound to draw where there are no words.
+    let media: URL?
+    let kind: EntrySourceKind
     let offersTranscribe: Bool
     let isBusy: Bool
     /// Set while this recording's text is being made.
@@ -966,10 +1086,15 @@ private struct TranscriptScrollView<Header: View>: View {
     let notes: [String: String]
     let measure: CGFloat?
     @Binding var titleVisible: Bool
+    /// Nil while the lines can't be edited.
+    let onEdit: ((TranscriptSegment) -> Void)?
+    let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -977,6 +1102,12 @@ private struct TranscriptScrollView<Header: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .padding(.bottom, DS.Spacing.large)
+                    // On its side the phone has room for Transcribe or for the sound, and the player shows the sound.
+                    if let media, vSize != .compact {
+                        PageSound(media: media, kind: kind)
+                            .frame(height: typeSize.isAccessibilitySize ? 56 : 96)
+                            .padding(.bottom, DS.Spacing.large)
+                    }
                     if isEmpty, offersTranscribe, let run {
                         RunningText(phase: run.phase, progress: run.progress, stop: { run.cancelFileTranscription() })
                     } else if isEmpty, offersTranscribe, isWaiting {
@@ -984,7 +1115,7 @@ private struct TranscriptScrollView<Header: View>: View {
                             .frame(maxWidth: .infinity, minHeight: 280)
                     } else if isEmpty, offersTranscribe {
                         ContentUnavailableView {
-                            Label("Not transcribed", systemImage: "waveform")
+                            Text("Not transcribed").bold()
                         } description: {
                             if let failure {
                                 Text(failure)
@@ -996,7 +1127,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                 .buttonStyle(.borderedProminent)
                                 .disabled(isBusy)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 280)
+                        .frame(maxWidth: .infinity)
                     } else if isEmpty {
                         ContentUnavailableView(
                             "No Speech Detected",
@@ -1016,6 +1147,8 @@ private struct TranscriptScrollView<Header: View>: View {
                                     isCited: segment.id == citedLine,
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
+                                    onEdit: onEdit.map { edit in { edit(segment) } },
+                                    onShare: { onShare(segment) },
                                     onToggleFavorite: { onToggleFavorite(segment.id) },
                                     onRenameSpeaker: { onRenameSpeaker(segment) },
                                     onIgnorePhrase: { onIgnorePhrase(segment.text) }
@@ -1071,12 +1204,15 @@ private struct SegmentView: View {
     let isCited: Bool
     let isFavorite: Bool
     let note: String?
+    let onEdit: (() -> Void)?
+    let onShare: () -> Void
     let onToggleFavorite: () -> Void
     let onRenameSpeaker: () -> Void
     let onIgnorePhrase: () -> Void
     @Environment(PlaybackController.self) private var playback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.speakerSlots) private var slots
+    @Environment(\.shownTranslation) private var translation
 
     var body: some View {
         let isActive = playback.isActive(segment: segment.id)
@@ -1103,9 +1239,18 @@ private struct SegmentView: View {
             if playback.hasAudio {
                 Button { playback.seek(to: segment.start) } label: { Label("Play from Here", systemImage: "play") }
             }
+            Button { onEdit?() } label: { Label("Edit Text…", systemImage: "pencil") }
+                .disabled(onEdit == nil)
             Button { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) } label: {
                 Label("Copy", systemImage: "doc.on.doc")
             }
+            Button { UIPasteboard.general.string = stampedText } label: {
+                Label("Copy with Time", systemImage: "clock")
+            }
+            if let translated = translation?.words(for: segment.id) {
+                Button { UIPasteboard.general.string = translated } label: { Label("Copy Translation", systemImage: "translate") }
+            }
+            Button(action: onShare) { Label("Share from Here…", systemImage: "square.and.arrow.up") }
             Button(action: onToggleFavorite) {
                 isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
             }
@@ -1123,14 +1268,25 @@ private struct SegmentView: View {
         .accessibilityValue(isFavorite ? Text("Starred") : Text(verbatim: ""))
         .accessibilityActions {
             if playback.hasAudio { Button("Play from Here") { playback.seek(to: segment.start) } }
+            if let onEdit { Button("Edit Text…", action: onEdit) }
             Button("Copy") { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) }
+            Button("Copy with Time") { UIPasteboard.general.string = stampedText }
+            Button("Share from Here…", action: onShare)
             Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
         }
     }
 
+    /// The line with its time, and with its speaker where the page names them.
+    private var stampedText: String {
+        var line = segment
+        if !showSpeaker { line.speaker = nil }
+        return TranscriptTimestampedText.render(Transcript(segments: [line], language: "", modelName: ""))
+    }
+
     private var spokenLabel: String {
-        let body = TranscriptDetailView.displayText(segment.text)
+        let words = TranscriptDetailView.displayText(segment.text), translated = translation?.words(for: segment.id)
+        let body = translated.map { translation?.isInPlace == true ? $0 : "\(words) \($0)" } ?? words
         let spoken = note.map { $0.isEmpty ? body : "\(body) \(String(localized: "Note: \($0)"))" } ?? body
         guard showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) else { return spoken }
         return "\(speaker), \(TranscriptDetailView.segmentTimecode(segment.start)). \(spoken)"
@@ -1188,10 +1344,12 @@ private struct SegmentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DS.Color.accentInk)
             }
-            if let words = segment.words, !words.isEmpty {
-                ActiveWordsView(segmentID: segment.id, words: words, query: query)
-            } else {
-                SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+            TranslatedLine(segment: segment, isFinding: !query.isEmpty) {
+                if let words = segment.words, !words.isEmpty {
+                    ActiveWordsView(segmentID: segment.id, words: words, query: query)
+                } else {
+                    SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+                }
             }
         }
     }

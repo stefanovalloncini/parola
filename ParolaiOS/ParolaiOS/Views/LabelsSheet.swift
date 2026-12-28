@@ -1,16 +1,20 @@
 import SwiftUI
 import ParolaCore
 
-/// The library's labels with a tick by the ones this transcript has, a colour for each, and a field for a new one.
+/// The library's labels with a tick by the ones these transcripts have, a colour for each, and a field for a new one.
 struct LabelsSheet: View {
-    let entry: LibraryEntry
+    let entries: [LibraryEntry]
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Only grows while the sheet is open: a label taken off its last transcript stays in reach.
     @State private var names: [String] = []
-    @State private var carried: [String] = []
+    @State private var carried: [LibraryEntry.ID: [String]] = [:]
     @State private var newName = ""
+
+    init(entries: [LibraryEntry]) { self.entries = entries }
+
+    init(entry: LibraryEntry) { self.init(entries: [entry]) }
 
     private var labels: LibraryLabels { model.labels }
 
@@ -52,13 +56,14 @@ struct LabelsSheet: View {
             }
         }
         .onAppear {
-            carried = model.libraryEntries.first { $0.id == entry.id }?.labels ?? entry.labels
-            names = LibraryLabel.known(in: [labels.known, carried])
+            let listed = Dictionary(model.libraryEntries.map { ($0.id, $0.labels) }) { first, _ in first }
+            for entry in entries { carried[entry.id] = listed[entry.id] ?? entry.labels }
+            names = LibraryLabel.known(in: [labels.known] + carried.values)
         }
     }
 
     private func row(_ name: String) -> some View {
-        let isOn = LibraryLabel.contains(name, in: carried)
+        let share = share(of: name)
         return HStack(spacing: DS.Spacing.regular) {
             colorMenu(name)
             Button { toggle(name) } label: {
@@ -67,15 +72,16 @@ struct LabelsSheet: View {
                         .foregroundStyle(Color.primary)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: DS.Spacing.small)
-                    if isOn {
-                        Image(systemName: "checkmark").fontWeight(.semibold)
+                    if share != .none {
+                        Image(systemName: share == .all ? "checkmark" : "minus").fontWeight(.semibold)
                     }
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(Text(verbatim: name))
-            .accessibilityAddTraits(isOn ? .isSelected : [])
+            .accessibilityAddTraits(share == .all ? .isSelected : [])
+            .accessibilityValue(share == .some ? Text("On some of the recordings") : Text(verbatim: ""))
         }
     }
 
@@ -112,12 +118,22 @@ struct LabelsSheet: View {
             toggle(name)
             return
         }
-        if !LibraryLabel.contains(listed, in: carried) { toggle(listed) }
+        if share(of: listed) != .all { toggle(listed) }
     }
 
+    private enum Share { case none, some, all }
+
+    private func share(of name: String) -> Share {
+        let count = carried.values.count { LibraryLabel.contains(name, in: $0) }
+        return count == 0 ? .none : count == carried.count ? .all : .some
+    }
+
+    /// A label only some of them have goes to the others too; one they all have comes off them all.
     private func toggle(_ name: String) {
         labels.colorIfNew(name)
-        carried = LibraryLabel.toggling(name, in: carried)
-        labels.setLabels(carried, for: entry.id)
+        let removes = share(of: name) == .all
+        let changed = carried.filter { removes || !LibraryLabel.contains(name, in: $0.value) }.mapValues { LibraryLabel.toggling(name, in: $0) }
+        carried.merge(changed) { _, new in new }
+        labels.setLabels(changed)
     }
 }

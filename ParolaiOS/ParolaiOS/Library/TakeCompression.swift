@@ -54,6 +54,8 @@ final class TakeCompression {
             } else if try await library.compressAudio(of: id) {
                 waiting[id] = Date.timeIntervalSinceReferenceDate
             } else {
+                // Made small already, by a pass the app ended in: its samples may still lie beside it.
+                try await library.removeReplacedAudio(of: id)
                 waiting.removeValue(forKey: id)
             }
             compressed()

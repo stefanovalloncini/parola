@@ -204,7 +204,7 @@ struct IntakeSettingsPopover: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .fixedSize()
                         .axLeaf("Intake.Menu.ExpectedSpeakers")
                     }

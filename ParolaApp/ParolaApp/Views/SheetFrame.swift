@@ -65,6 +65,7 @@ struct SheetFrame<Content: View, Footer: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             content
+                .buttonStyle(FormButtonStyle())
                 .padding(.horizontal, Self.margin - DS.Spacing.regular)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             Divider()
@@ -77,6 +78,7 @@ struct SheetFrame<Content: View, Footer: View>: View {
         .frame(width: width)
         .frame(minHeight: minHeight, maxHeight: maxHeight)
         .tint(DS.Color.accent)
+        .buttonBorderShape(.capsule)
     }
 
     private var header: some View {

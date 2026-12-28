@@ -458,6 +458,7 @@ struct SettingsForm<Content: View>: View {
             content
         }
         .formStyle(.grouped)
+        .buttonStyle(FormButtonStyle())
     }
 }
 

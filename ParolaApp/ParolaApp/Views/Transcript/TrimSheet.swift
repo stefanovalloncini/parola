@@ -106,7 +106,8 @@ struct TrimSheet: View {
                 .sheetForm()
                 .disabled(isRunning)
                 impactLines(loaded)
-                    .padding([.horizontal, .bottom], DS.Spacing.regular)
+                    .padding(.horizontal, DS.Spacing.regular)
+                    .padding(.bottom, DS.Spacing.regular + DS.Spacing.small)
             }
         } else if let failure {
             Text(verbatim: failure)

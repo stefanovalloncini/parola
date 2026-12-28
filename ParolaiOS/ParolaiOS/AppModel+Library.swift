@@ -46,7 +46,7 @@ extension AppModel {
             coordinator.startRecording()
             NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
         }
-        let stop: @MainActor () async -> String = { [weak self] in
+        let stop: @MainActor () async -> String? = { [weak self] in
             guard let self else { return "" }
             guard coordinator.hasTake else {
                 recordingActivity.endStale()
@@ -55,7 +55,10 @@ extension AppModel {
             return await coordinator.stopAndWaitForText()
         }
         IntentPerformers.startRecording = start
-        IntentPerformers.stopRecording = stop
+        IntentPerformers.stopRecording = {
+            guard let text = await stop() else { throw RecordingIntentError.textStillComing }
+            return text
+        }
         RecordingPerformers.startTake = start
         RecordingPerformers.stopTake = { _ = await stop() }
         RecordingPerformers.pauseTake = { [weak self] in self?.coordinator.setPaused(true) }
@@ -88,6 +91,8 @@ extension AppModel {
             self.libraryEntries = active
             self.deletedEntries = deleted
             self.labels.libraryChanged(active: active, deleted: deleted)
+            self.people.libraryChanged(active: active)
+            self.deletions.libraryChanged(deleted: deleted)
             self.openings.libraryChanged(active: active)
             self.libraryRevision &+= 1
             self.widgets.libraryLoaded()
@@ -111,12 +116,12 @@ extension AppModel {
 
     static let searchSnippetLimit = 25
 
-    func setPinned(_ pinned: Bool, for id: LibraryEntry.ID) {
+    func setPinned(_ pinned: Bool, for id: LibraryEntry.ID) { setPinned(pinned, for: [id]) }
+
+    func setPinned(_ pinned: Bool, for ids: [LibraryEntry.ID]) {
         Task {
-            do {
-                try await library.setPinned(pinned, for: id)
-            } catch {
-                lastError = FailureText.message(for: error)
+            for id in ids {
+                do { try await library.setPinned(pinned, for: id) } catch { lastError = FailureText.message(for: error) }
             }
             refreshLibrary()
         }
@@ -149,35 +154,32 @@ extension AppModel {
         refreshLibrary()
     }
 
-    enum ShareItem: Equatable {
-        case text(String)
-        case audio(URL)
-    }
+    func restoreAllDeleted() { restoreDeleted(deletedEntries.map(\.id)) }
 
-    /// The transcript as text, or the entry's audio while nothing has been transcribed.
-    func shareItem(for id: LibraryEntry.ID) async -> ShareItem? {
-        guard let loaded = try? await library.load(id) else { return nil }
-        let transcript = loaded.document.transcript
-        let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
-        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .text(text) }
-        return loaded.document.audioURL.map(ShareItem.audio)
-    }
-
-    static func offersShare(_ entry: LibraryEntry) -> Bool {
-        entry.manifest.audioFilename != nil || entry.wordCount != 0
-    }
-
-    func restoreAllDeleted() {
-        let ids = deletedEntries.map(\.id)
+    @discardableResult
+    private func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         let earlier = restoringAll
-        restoringAll = Task {
+        let task = Task {
             await earlier?.value
             for id in ids {
-                do { try await library.restore(id) } catch { lastError = FailureText.message(for: error) }
+                do {
+                    try await library.restore(id)
+                } catch LibraryStore.LibraryError.notFound(_) {
+                    continue
+                } catch {
+                    lastError = FailureText.message(for: error)
+                }
             }
             refreshLibrary()
+            coordinator.transcribeReturnedTakes()
         }
+        restoringAll = task
+        return task
     }
+
+    /// Brings back what the last Delete took away, in the line a purge waits for.
+    @discardableResult
+    func undoDeletion() -> Task<Void, Never> { restoreDeleted(deletions.take()) }
 
     /// Deletes for good, leaving out any entry recovered since the list was drawn.
     @discardableResult
@@ -199,13 +201,23 @@ extension AppModel {
         }
     }
 
-    func deleteEntry(_ id: LibraryEntry.ID) {
+    func deleteEntry(_ id: LibraryEntry.ID) { deleteEntries([id]) }
+
+    /// Moves each to Recently Deleted; one that can't be moved doesn't stop the others, and Undo is offered for those that were.
+    @discardableResult
+    func deleteEntries(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         Task {
-            do {
-                try await library.delete(id)
-            } catch {
-                lastError = FailureText.message(for: error)
+            var deleted: [LibraryEntry.ID] = []
+            for id in ids {
+                do {
+                    try await library.delete(id)
+                    deleted.append(id)
+                    if coordinator.transcribingEntryID == id { coordinator.cancelFileTranscription() }
+                } catch {
+                    lastError = FailureText.message(for: error)
+                }
             }
+            deletions.offerUndo(of: deleted)
             refreshLibrary()
         }
     }
@@ -218,6 +230,7 @@ extension AppModel {
                 lastError = FailureText.message(for: error)
             }
             refreshLibrary()
+            coordinator.transcribeReturnedTakes()
         }
     }
 

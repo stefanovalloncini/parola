@@ -54,7 +54,7 @@ struct ExportFormatsPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 200, alignment: .trailing)
                     .axLeaf("ExportFormats.Picker.SubtitleLength")
                 }
@@ -78,7 +78,7 @@ struct ExportFormatsPane: View {
                         }
                     }
                     .labelsHidden()
-                    .pickerStyle(.menu)
+                    .menuPicker()
                     .frame(width: 160, alignment: .trailing)
                     .axLeaf("ExportFormats.Picker.HtmlTheme")
                 }
@@ -170,7 +170,9 @@ private struct ExportPresetRow: View {
                 }
                 Spacer(minLength: DS.Spacing.small)
                 if ExportPresetChecks.needsExtensionChip(preset) {
-                    BatchFormatChip(extension: preset.spec.format.fileExtension)
+                    Text(verbatim: ".\(preset.spec.format.fileExtension)")
+                        .font(DS.Font.secondary)
+                        .foregroundStyle(DS.Color.secondaryText)
                 }
                 controls
             }

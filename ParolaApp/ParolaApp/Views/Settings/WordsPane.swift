@@ -89,7 +89,7 @@ struct WordsPane: View {
                     Picker("Applies to", selection: $pastedAppliesTo) {
                         ForEach(FindReplaceRule.AppliesTo.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    .tint(nil)
+                    .menuPicker()
                     .axLeaf("Words.Picker.PasteAppliesTo")
                 )
             ) { text in
@@ -125,7 +125,7 @@ struct WordsPane: View {
     private var pasteButton: some View {
         HStack(spacing: DS.Spacing.small) {
             Button("Paste a List…") { pastedList = .fromClipboard() }
-                .buttonStyle(.bordered)
+                .sheetButton()
                 .help("Add several words at once, one per line.")
                 .axLeaf("Words.Button.PasteList")
             if let addedNotice, addedNotice.total == model.ruleLists.wordRules.count {
@@ -282,9 +282,11 @@ private struct WordListToolbar: View {
             RuleEnabledFilterPicker(filter: $query.filter, leaf: "Words.Picker.Filter")
             Toggle("Learned", isOn: $query.learnedOnly)
                 .toggleStyle(.button)
+                .buttonStyle(.bordered)
                 .axLeaf("Words.Toggle.Learned")
             Toggle("Starred", isOn: $query.starredOnly)
                 .toggleStyle(.button)
+                .buttonStyle(.bordered)
                 .axLeaf("Words.Toggle.Starred")
             Spacer()
             RuleListSortMenu(leaf: "Words.Menu.Sort") {
@@ -374,6 +376,7 @@ private struct WordRuleRow: View {
                 .labelsHidden()
                 .fixedSize()
                 .frame(width: WordColumn.appliesTo, alignment: .leading)
+                .menuPicker()
                 .axLeaf("Words.Picker.AppliesTo")
                 Toggle(isOn: $rule.starred) {
                     Image(systemName: rule.starred ? "star.fill" : "star")

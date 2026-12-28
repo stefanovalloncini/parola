@@ -12,6 +12,8 @@ final class AppModel {
     let settings: UserSettings
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
+    let people: LibraryPeople
+    let deletions = LibraryDeletions()
     let openings: Openings
     /// Nil in a build that isn't signed for iCloud.
     var iCloud: ICloudSync?
@@ -21,6 +23,8 @@ final class AppModel {
     let catchUp = CatchUp()
     let intelligence: AppleIntelligence
     let chats: Chats
+    let translations: Translations
+    @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
@@ -147,6 +151,7 @@ final class AppModel {
         let store = LibraryStore(libraryURL: libraryURL, mirrorsToSpotlight: !LibraryStore.isTestProcess)
         self.library = store
         labels = LibraryLabels(library: store)
+        people = LibraryPeople(libraryURL: libraryURL)
         openings = Openings(library: store)
         iCloud = LibraryStore.isTestProcess ? nil : ICloudSync.container.map { container in
             ICloudSync(
@@ -165,6 +170,7 @@ final class AppModel {
             )
         }
         askLibrary = AskLibrary(library: store)
+        translations = Translations(library: store, defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -187,6 +193,7 @@ final class AppModel {
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }
         iCloud?.libraryArrived = { [weak self] in self?.refreshLibrary() }
+        translations.failed = { [weak self] in self?.lastError = $0 }
         coordinator.downloadGate = downloadGate
         downloadGate.isInLine = { [downloadLane] in downloadLane.download($0) != nil }
         downloadGate.fetchOnWiFi = { [weak self] in self?.downloadModel($0, asks: false) }

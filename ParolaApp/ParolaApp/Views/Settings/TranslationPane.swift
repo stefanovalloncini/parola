@@ -23,7 +23,7 @@ struct TranslationPane: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .frame(width: 200, alignment: .trailing)
                         .axLeaf("Translation.Picker.AutoTarget")
                     }
@@ -43,7 +43,7 @@ struct TranslationPane: View {
                                 Text("AI service").tag(AutoTranslateEngine.ai)
                             }
                             .labelsHidden()
-                            .pickerStyle(.menu)
+                            .menuPicker()
                             .frame(width: 200, alignment: .trailing)
                             .axLeaf("Translation.Picker.AutoEngine")
                         }
@@ -151,7 +151,7 @@ private struct AutoTranslateRulesSection: View {
                             }
                         }
                         .labelsHidden()
-                        .pickerStyle(.menu)
+                        .menuPicker()
                         .frame(width: 200, alignment: .trailing)
                         .accessibilityLabel("Translate into")
                         .axLeaf("Translation.Picker.RuleTarget")

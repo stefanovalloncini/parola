@@ -38,7 +38,7 @@ struct StatisticsTiles: View {
         StatTile(
             label: "Average speed",
             value: stats.averageSpeed.map { TranscriptionSpeed.label($0, locale: AppFormat.locale) } ?? "—",
-            note: String(localized: "Times real time"),
+            unit: stats.averageSpeed == nil ? nil : "real time",
             axID: "Tile.Speed"
         )
     }
@@ -53,10 +53,11 @@ enum TileGrid {
     )
 }
 
-/// A label, its figure, and a line under it that every tile keeps, so tiles with and without a note stay one height.
+/// A label, its figure with what it counts beside it, and a note on what is left out.
 struct StatTile: View {
     let label: LocalizedStringKey
     let value: String
+    var unit: LocalizedStringKey?
     var note: String?
     let axID: String
 
@@ -67,18 +68,27 @@ struct StatTile: View {
                 .foregroundStyle(DS.Color.secondaryText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
-            Text(value)
-                .font(DS.Font.title)
-                .foregroundStyle(DS.Color.primaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .axLeaf(axID)
-            Text(note ?? " ")
-                .font(DS.Font.caption)
-                .foregroundStyle(DS.Color.secondaryText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .accessibilityHidden(note == nil)
+            if let unit {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
+                        figure
+                        unitText(unit)
+                    }
+                    VStack(alignment: .leading, spacing: DS.Spacing.hair) {
+                        figure
+                        unitText(unit)
+                    }
+                }
+            } else {
+                figure
+            }
+            if let note {
+                Text(note)
+                    .font(DS.Font.secondary)
+                    .foregroundStyle(DS.Color.secondaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(DS.Library.statTilePadding)
@@ -90,5 +100,22 @@ struct StatTile: View {
         // The ideal width is what `ViewThatFits` measures; the text inside scales down rather than widening the tile.
         .frame(minWidth: TileGrid.tileMinimum, idealWidth: TileGrid.tileMinimum, maxWidth: .infinity)
         .accessibilityElement(children: .combine)
+    }
+
+    private var figure: some View {
+        Text(value)
+            .font(DS.Font.title)
+            .foregroundStyle(DS.Color.primaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .axLeaf(axID)
+    }
+
+    private func unitText(_ unit: LocalizedStringKey) -> some View {
+        Text(unit)
+            .font(DS.Font.secondary)
+            .foregroundStyle(DS.Color.secondaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
     }
 }

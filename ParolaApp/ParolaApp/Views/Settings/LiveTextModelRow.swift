@@ -18,7 +18,7 @@ struct LiveTextModelRow: View {
                 }
             }
             .labelsHidden()
-            .pickerStyle(.menu)
+            .menuPicker()
             .frame(minWidth: 220, alignment: .trailing)
             .axLeaf(axID)
         }

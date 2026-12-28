@@ -306,7 +306,7 @@ private struct DestinationRow: View {
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .menuPicker()
                 .frame(width: 150, alignment: .trailing)
                 .axLeaf(leaf("Picker.TitleFormat"))
             } else {
@@ -398,6 +398,7 @@ private struct CategoryToggle: View {
     var body: some View {
         Toggle(LocalizedStringKey(libraryCategoryName(category)), isOn: Binding(get: { isSelected }, set: { _ in toggle() }))
             .toggleStyle(.button)
+            .buttonStyle(.bordered)
             .axLeaf(leaf)
     }
 }

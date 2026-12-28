@@ -50,7 +50,7 @@ struct DefaultLanguagePicker: View {
             }
         }
         .labelsHidden()
-        .pickerStyle(.menu)
+        .menuPicker()
         .fixedSize()
         .task(id: model.settings.selectedModel) {
             guard LanguageChoices.engine(of: model.settings.selectedModel) == .appleSpeech else { return }
