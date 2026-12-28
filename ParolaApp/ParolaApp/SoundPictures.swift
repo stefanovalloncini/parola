@@ -36,7 +36,8 @@ final class SoundPictures {
         let updated: Date?
     }
 
-    private let loudness: EntryLoudness
+    /// Its owner.
+    private unowned let loudness: EntryLoudness
     private var kept: [Key: SoundPicture] = [:]
     private var order: [Key] = []
     private var last: Task<Void, Never>?
@@ -62,15 +63,15 @@ final class SoundPictures {
                   let peaks = await loudness.peaks(for: entry.bundleURL.appendingPathComponent(name)) else { return }
             let bundle = entry.bundleURL
             let seconds = entry.durationSeconds
-            let picture = await Task.detached(priority: .utility) {
+            let picture = try? await OffMain.io(qos: .utility) {
                 let data = try? Data(contentsOf: bundle.appendingPathComponent("transcript.json"))
                 let segments = data.flatMap { try? JSONDecoder().decode(Lines.self, from: $0) }?.segments ?? []
                 return SoundPicture.make(
                     peaks: peaks, segments: segments.map { TranscriptSegment(id: 0, start: $0.start, end: $0.end, text: "", speaker: $0.speaker) },
                     duration: max(seconds ?? 0, Double(peaks.levels.count) * LoudnessPeaks.secondsPerLevel)
                 )
-            }.value
-            self.keep(picture, for: key)
+            }
+            if let picture { self.keep(picture, for: key) }
         }
         last = turn
         await withTaskCancellationHandler { await turn.value } onCancel: { turn.cancel() }

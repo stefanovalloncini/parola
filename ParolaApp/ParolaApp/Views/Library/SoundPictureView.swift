@@ -12,10 +12,10 @@ struct SoundPictureView: View {
     @State private var loaded: SoundPicture?
 
     var body: some View {
-        let picture = loaded ?? model?.soundPictures.shown(for: entry)
+        let picture = loaded ?? model?.loudness.pictures.shown(for: entry)
         Bars(heights: picture?.heights ?? [], colors: colors(picture), quiet: quiet)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: picture == nil)
-            .task(id: entry.updatedAt) { loaded = await model?.soundPictures.picture(for: entry) }
+            .task(id: entry.updatedAt) { loaded = await model?.loudness.pictures.picture(for: entry) }
             .accessibilityHidden(true)
     }
 

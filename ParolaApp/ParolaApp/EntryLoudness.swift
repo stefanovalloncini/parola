@@ -24,6 +24,7 @@ final class EntryLoudness {
     private var failed: [URL: LoudnessSidecar.Source] = [:]
     private var nextID = 0
     static let memoryLimit = 12
+    private(set) lazy var pictures = SoundPictures(loudness: self)
 
     init(
         measure: @escaping Measure = { await LoudnessSidecar.loadOrMeasure(bundle: $0, media: $1) },
