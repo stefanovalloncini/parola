@@ -10,6 +10,11 @@ protocol RecordingAudioSessioning: Sendable {
 
 extension RecordingAudioSessioning {
     func activate(mixingWithOthers: Bool) throws { try activate() }
+
+    /// Off the main thread, as iOS can take a moment to switch the audio on and the page would stand still. Whoever calls it looks afterwards whether it is still wanted.
+    func activateInBackground(mixingWithOthers: Bool = false) async throws {
+        try await Task.detached(priority: .userInitiated) { try activate(mixingWithOthers: mixingWithOthers) }.value
+    }
 }
 
 struct RecordingAudioSession: RecordingAudioSessioning {

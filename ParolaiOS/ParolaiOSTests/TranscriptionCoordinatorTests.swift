@@ -155,6 +155,7 @@ struct TranscriptionCoordinatorTests {
         settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.audioSession = NoAudioSession()
         let name = "Interview \(UUID().uuidString.prefix(8))"
         let picked = tmp.appendingPathComponent("\(name).wav")
         try FileManager.default.copyItem(
@@ -268,6 +269,7 @@ struct TranscriptionCoordinatorTests {
         settings.readsTakesAgain = false
         settings.modelName = "apple-speech-analyzer"
         let coord = TranscriptionCoordinator(library: library, settings: settings)
+        coord.audioSession = NoAudioSession()
         #expect(coord.modelResidency.hasFileSession, "the residency knows the coordinator's session")
         let picked = tmp.appendingPathComponent("counted.wav")
         try FileManager.default.copyItem(

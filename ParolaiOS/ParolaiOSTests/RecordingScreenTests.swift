@@ -85,6 +85,7 @@ struct RecordingScreenTests {
         let settings = UserSettings(defaults: temporaryDefaults())
         settings.readsTakesAgain = false
         let coordinator = TranscriptionCoordinator(library: library, settings: settings)
+        coordinator.audioSession = NoAudioSession()
         let transcript = Transcript(
             segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Kept.")],
             language: "en",

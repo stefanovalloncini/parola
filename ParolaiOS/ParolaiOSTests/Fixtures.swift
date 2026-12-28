@@ -44,3 +44,9 @@ enum Fixtures {
         return Transcript(segments: segments, language: "en", modelName: "test")
     }
 }
+
+/// Stands in for the device's audio, so no test switches the Mac's on or off.
+struct NoAudioSession: RecordingAudioSessioning {
+    func activate() throws {}
+    func deactivate(keepingPlayback: Bool) {}
+}
