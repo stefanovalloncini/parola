@@ -17,12 +17,12 @@ struct SummaryOptionsPopover: View {
             Section {
                 if !hasOwnLayout {
                     toggle("Organize into sections", isOn: $settings.summaryOptions.sections, leaf: "Summary.Toggle.Sections")
-                    toggle("Bullet points", isOn: $settings.summaryOptions.bulletPoints, leaf: "Summary.Toggle.BulletPoints")
+                    toggle(LocalizedStringResource("summaryOptions.bulletPoints", defaultValue: "Bullet points"), isOn: $settings.summaryOptions.bulletPoints, leaf: "Summary.Toggle.BulletPoints")
                     toggle("Key points only", isOn: $settings.summaryOptions.keyPointsOnly, leaf: "Summary.Toggle.KeyPointsOnly")
                     toggle("Include speakers", isOn: $settings.summaryOptions.includeSpeakers, leaf: "Summary.Toggle.IncludeSpeakers")
                 }
                 toggle("Include timestamps", isOn: $settings.summaryOptions.includeTimestamps, leaf: "Summary.Toggle.IncludeTimestamps")
-                toggle("Action items", isOn: $settings.summaryOptions.actionItems, leaf: "Summary.Toggle.ActionItems")
+                toggle(LocalizedStringResource("summaryOptions.actionItems", defaultValue: "Action items"), isOn: $settings.summaryOptions.actionItems, leaf: "Summary.Toggle.ActionItems")
             }
             Section("Custom instructions") {
                 customPromptEditor
@@ -61,7 +61,7 @@ struct SummaryOptionsPopover: View {
         }
     }
 
-    private func toggle(_ title: LocalizedStringKey, isOn: Binding<Bool>, leaf: String) -> some View {
+    private func toggle(_ title: LocalizedStringResource, isOn: Binding<Bool>, leaf: String) -> some View {
         Toggle(title, isOn: isOn)
             .axLeaf(leaf)
     }

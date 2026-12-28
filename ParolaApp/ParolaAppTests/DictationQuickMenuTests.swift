@@ -67,7 +67,7 @@ struct DictationMenuContentTests {
         #expect(model.dictationStyleID(for: mail) == saved)
         #expect(model.dictationStyleName(id: saved) == "Email")
         #expect(model.dictationPrompt(id: saved) == .email)
-        #expect(model.dictationMenuContent(for: mail).selectionPrompts.first { $0.id == saved }?.title == "Professional tone")
+        #expect(model.dictationMenuContent(for: mail).selectionPrompts.first { $0.id == saved }?.title == "Professional Tone")
     }
 
     @Test("a clean-up style on this Mac names Apple Intelligence, with spoken punctuation on")
@@ -145,7 +145,7 @@ struct DictationMenuContentTests {
         let bullets = try #require(Prompt.builtIns.first { $0.name == "Bullet points" })
         model.settings.dictationCleanupPromptID = bullets.id.uuidString
         let items = titles(model, for: nil)
-        #expect(items.contains("✓ Bullet points"))
+        #expect(items.contains("✓ Bullet Points"))
         #expect(items.filter { $0.hasPrefix("✓ ") }.count == 3)
     }
 
