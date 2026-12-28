@@ -59,7 +59,7 @@ struct AskLibrarySheet: View {
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 } else {
-                    suggestions
+                    suggestions(offered)
                         .padding(.top, DS.Spacing.small)
                 }
             }
@@ -88,7 +88,14 @@ struct AskLibrarySheet: View {
         return found
     }
 
-    private var suggestions: some View {
+    /// The ones not asked yet, where the conversation has nothing to go on with.
+    private var furtherSuggestions: [Suggestion] {
+        guard !ask.isAnswering, ask.turns.count <= 2, let last = ask.turns.last, last.gaveNothing, model.intelligence.note == nil else { return [] }
+        let asked = Set(ask.turns.map(\.question))
+        return offered.filter { !asked.contains($0.question) }
+    }
+
+    private func suggestions(_ offered: [Suggestion]) -> some View {
         VStack(spacing: DS.Spacing.small) {
             ForEach(offered) { suggestion in
                 Button {
@@ -96,11 +103,12 @@ struct AskLibrarySheet: View {
                     ask.ask(suggestion.question, reading: .everyRecording)
                 } label: {
                     Label { Text(verbatim: suggestion.question).multilineTextAlignment(.leading) } icon: {
-                        Image(systemName: suggestion.symbol).foregroundStyle(DS.Color.accentInk).frame(width: 24)
+                        Image(systemName: suggestion.symbol).foregroundStyle(DS.Color.accentInk).frame(minWidth: 24)
                     }
                     .font(.subheadline)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .padding(.horizontal, DS.Spacing.medium)
+                    .padding(.vertical, DS.Spacing.small)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                     .contentShape(Rectangle())
                 }
@@ -118,26 +126,31 @@ struct AskLibrarySheet: View {
                     ForEach(Array(ask.turns.enumerated()), id: \.element.id) { index, turn in
                         AskLibraryTurn(
                             turn: turn, scopeNote: note(at: index), isAnswering: ask.isAnswering && turn.id == ask.turns.last?.id,
+                            retry: ask.isAnswering ? nil : { ask.askAgain(turn) },
                             open: { cited in
                                 dismiss()
                                 open(cited)
                             }
                         )
+                        .id(turn.id)
                     }
+                    if !furtherSuggestions.isEmpty { suggestions(furtherSuggestions) }
                     Color.clear.frame(height: 1).id(Self.end)
                 }
-                .padding(DS.Layout.screenMargin)
+                .padding([.horizontal, .bottom], DS.Layout.screenMargin)
                 .frame(maxWidth: 680)
                 .frame(maxWidth: .infinity)
             }
+            .contentMargins(.top, DS.Layout.screenMargin, for: .scrollContent)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .onAppear { proxy.scrollTo(Self.end, anchor: .bottom) }
             .onChange(of: ask.turns.last?.id) { _, _ in
                 withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(Self.end, anchor: .bottom) }
             }
-            // The recordings under an answer come all at once, below the fold.
-            .onChange(of: ask.landed) { _, _ in
-                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(Self.end, anchor: .bottom) }
+            // An answer that has come is read from its start; its sources follow under it.
+            .onChange(of: ask.landed) { _, landed in
+                guard let landed else { return }
+                withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(landed, anchor: .top) }
             }
         }
     }
@@ -174,8 +187,11 @@ private struct AskLibraryTurn: View {
     let turn: AskLibrary.Turn
     let scopeNote: String?
     let isAnswering: Bool
+    let retry: (() -> Void)?
     let open: (LibraryCitation) -> Void
     @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.regular) {
@@ -200,15 +216,11 @@ private struct AskLibraryTurn: View {
         } else if let answer = turn.answer {
             finished(answer)
         } else if let failure = turn.failure {
-            Label { Text(verbatim: failure) } icon: {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            }
-            .font(.footnote)
-            .foregroundStyle(.secondary)
+            TurnFailure(reason: failure, retry: retry)
         } else if turn.words.allSatisfy(\.isWhitespace) {
             ChatBubble.thinking
         } else {
-            words(AskCitationLinks.blocks(of: turn.words, from: turn.passages))
+            words(NumberedAnswer.blocks(of: turn.words, from: turn.passages, isArriving: isAnswering))
         }
     }
 
@@ -222,13 +234,22 @@ private struct AskLibraryTurn: View {
         } else if answer.text.isEmpty {
             Text("No response").foregroundStyle(.secondary)
         } else {
-            words(AskCitationLinks.blocks(of: answer))
-            if answer.cutOff { small(Text(verbatim: FailureText.message(for: ReplyCutOff()))) }
-            if !answer.unsaid.isEmpty { small(Text("Not in the recordings: \(answer.unsaid.joined(separator: ", "))")) }
-            if let count = answer.readPartsOf {
-                small(count == 1 ? Text("Read parts of this recording") : Text("Read parts of \(count) recordings"))
-            }
+            words(NumberedAnswer.blocks(of: answer.text, from: answer.passages))
+            notes(on: answer)
             sources(of: answer)
+        }
+    }
+
+    @ViewBuilder
+    private func notes(on answer: LibraryAnswer) -> some View {
+        if answer.cutOff || !answer.unsaid.isEmpty || answer.readPartsOf != nil {
+            VStack(alignment: .leading, spacing: DS.Spacing.tight) {
+                if answer.cutOff { small(Text(verbatim: FailureText.message(for: ReplyCutOff()))) }
+                if !answer.unsaid.isEmpty { small(Text("Not in the recordings: \(answer.unsaid.joined(separator: ", "))")) }
+                if let count = answer.readPartsOf {
+                    small(count == 1 ? Text("Read parts of this recording") : Text("Read parts of \(count) recordings"))
+                }
+            }
         }
     }
 
@@ -250,42 +271,102 @@ private struct AskLibraryTurn: View {
 
     private func sources(of answer: LibraryAnswer) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ForEach(AskSource.all(in: answer)) { source in
-                Divider()
-                Button { open(source.first) } label: { row(source) }
-                    .buttonStyle(.plain)
-                    .disabled(title(of: source.first) == nil)
-                    .accessibilityHint(Text("Open the recording at this line"))
+            HStack {
+                Text("Sources")
+                    .font(.subheadline.weight(.semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                copyButton(answer)
             }
-        }
-        .contextMenu {
-            Button { UIPasteboard.general.string = LibraryAnswer.withoutCitations(answer.text) } label: { Label("Copy Answer", systemImage: "doc.on.doc") }
+            ForEach(NumberedAnswer.recordings(in: answer)) { source in
+                if source.number > 1 { Divider().padding(.leading, typeSize.isAccessibilitySize ? 0 : Self.titleInset) }
+                Button { open(source.moments[0]) } label: { row(source) }
+                    .buttonStyle(.plain)
+                    .disabled(title(of: source.moments[0]) == nil)
+                    .accessibilityHint(Text("Open the recording at this line"))
+                    .contextMenu {
+                        if source.moments.count > 1, title(of: source.moments[0]) != nil {
+                            ForEach(source.moments) { moment in
+                                Button(ClockTime.string(moment.start), systemImage: "text.line.first.and.arrowtriangle.forward") { open(moment) }
+                            }
+                        }
+                    }
+            }
         }
     }
 
-    private func row(_ source: AskSource) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) {
-            Text(verbatim: source.numbers.map(String.init).joined(separator: ", "))
-                .foregroundStyle(DS.Color.accentInk)
-            Text(verbatim: title(of: source.first) ?? source.first.title)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(verbatim: ClockTime.string(source.first.start))
+    private func copyButton(_ answer: LibraryAnswer) -> some View {
+        Button {
+            UIPasteboard.general.string = LibraryAnswer.withoutCitations(answer.text)
+            copied = true
+        } label: {
+            Image(systemName: copied ? "checkmark" : "doc.on.doc")
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44, alignment: .trailing)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(copied ? Text("Copied") : Text("Copy Answer"))
+        .task(id: copied) {
+            guard copied, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+            copied = false
+        }
+    }
+
+    private static let tileSide: CGFloat = 32
+    private static let numberWidth: CGFloat = 18
+    private static let titleInset = numberWidth + tileSide + DS.Spacing.small + DS.Spacing.regular
+
+    private func row(_ source: NumberedAnswer.Recording) -> some View {
+        let first = source.moments[0]
+        let entry = entry(of: first)
+        return HStack(spacing: DS.Spacing.small) {
+            Text(verbatim: String(source.number))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(minWidth: Self.numberWidth, alignment: .leading)
+            HStack(spacing: DS.Spacing.regular) {
+                EntryTile(kind: entry.map(EntrySourceKind.init(entry:)) ?? .audio, side: Self.tileSide)
+                    .opacity(entry == nil ? DS.Opacity.disabled : 1)
+                VStack(alignment: .leading, spacing: DS.Spacing.hair) {
+                    Text(verbatim: title(of: first) ?? first.title)
+                        .font(.subheadline.weight(.medium))
+                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                    Text(verbatim: facts(of: source))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
-        .font(.subheadline.monospacedDigit())
+        .padding(.vertical, DS.Spacing.small)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 
+    /// The day, and the moments the answer comes from: the first three, for a recording it uses all over. Its very start alone says nothing.
+    private func facts(of source: NumberedAnswer.Recording) -> String {
+        let day = AppFormat.dayAndMonth(source.moments[0].createdAt)
+        if source.moments.count == 1, source.moments[0].start < 1 { return day }
+        let times = source.moments.prefix(3).map { ClockTime.string($0.start) }.joined(separator: ", ")
+        let more = source.moments.count > 3 ? "…" : ""
+        return "\(day) · \(times)\(more)"
+    }
+
+    private func entry(of cited: LibraryCitation) -> LibraryEntry? {
+        model.libraryEntries.first { $0.id == cited.entryID }
+    }
+
     /// Nil once the recording is gone.
     private func title(of cited: LibraryCitation) -> String? {
-        model.libraryEntries.first { $0.id == cited.entryID }.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
+        entry(of: cited).map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
     }
 
     /// What Parola says when nothing was asked.
