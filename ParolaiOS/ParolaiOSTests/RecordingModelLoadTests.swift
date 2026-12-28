@@ -369,7 +369,7 @@ struct RecordingModelLoadTests {
         coord.transcribeFile = { [weak coord] url, options, _ in
             if try await library.load(ids[0]).entry.deletedAt != nil {
                 try await library.restore(ids[0])
-                let after = await coord?.transcribeReturnedTakes()
+                let after = coord?.transcribeReturnedTakes()
                 returned.withLock { $0 = after }
             }
             return Self.words("Here.", model: options.model, from: url)
