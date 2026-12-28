@@ -45,6 +45,7 @@ final class TranscriptionCoordinator {
     @ObservationIgnored private var waitingTakesTask: Task<Void, Never>?
     /// A new take needs the phone to itself, so the run for an earlier one ended and is taken up again after it.
     @ObservationIgnored private var runMadeWay = false
+    @ObservationIgnored private var runStoppedByDelete: LibraryEntry.ID?
     @ObservationIgnored var runGoesOnOutOfSight: () -> Bool = { false }
     /// iOS gives an intent half a minute.
     @ObservationIgnored var textWaitLimit = Duration.seconds(25)
@@ -715,6 +716,12 @@ final class TranscriptionCoordinator {
     }
 
     /// Ends the file run the way the person asked: a file that has no entry yet lands as one without words, and an entry stays as it was.
+    func entryWasDeleted(_ id: LibraryEntry.ID) {
+        guard transcribingEntryID == id else { return }
+        runStoppedByDelete = id
+        cancelFileTranscription()
+    }
+
     func cancelFileTranscription() {
         if transcribingEntryID == nil { activeRun?.stop = .byPerson }
         transcribeTask?.cancel()
@@ -1406,9 +1413,10 @@ final class TranscriptionCoordinator {
         let task = Task {
             var tried: Set<LibraryEntry.ID> = []
             while let id = settings.takesWaitingForText.keys.sorted().first(where: { !tried.contains($0) }) {
-                if await transcribeWaitingTake(id) { tried.insert(id) }
+                let turn = await transcribeWaitingTake(id)
+                if turn != .madeWay { tried.insert(id) }
                 // Without a model the next take would only ask the same question again.
-                if settings.takesWaitingForText[id] != nil, !isModelInstalled(settings.modelName) { break }
+                if turn != .isDeleted, settings.takesWaitingForText[id] != nil, !isModelInstalled(settings.modelName) { break }
             }
             waitingTakesTask = nil
         }
@@ -1426,28 +1434,35 @@ final class TranscriptionCoordinator {
         }
     }
 
-    /// False when the run made way for a new take and goes on after it.
-    private func transcribeWaitingTake(_ id: LibraryEntry.ID) async -> Bool {
+    private enum WaitingTurn {
+        case done
+        /// For a new take; the run goes on after it.
+        case madeWay
+        /// In Recently Deleted, or on its way there. It keeps its place for when it is put back, and holds up no other.
+        case isDeleted
+    }
+
+    private func transcribeWaitingTake(_ id: LibraryEntry.ID) async -> WaitingTurn {
         // What was tried this often may be what ends the app. The entry still offers Transcribe.
         guard let tries = settings.takesWaitingForText[id], tries < Self.mostTriesForText,
               let entry = try? await library.load(id).entry, entry.modelName.isEmpty
         else {
             settings.takesWaitingForText[id] = nil
-            return true
+            return .done
         }
-        // In Recently Deleted it keeps its place, for when it is put back.
-        guard entry.deletedAt == nil else { return true }
+        guard entry.deletedAt == nil else { return .isDeleted }
         runMadeWay = false
+        runStoppedByDelete = nil
         entryRunStop = nil
         // Counted as the model starts, not while the take waits for its turn: only a run can be what ends the app.
         let isWritten = await transcribeWhole(entry, missesWords: false) { settings.takesWaitingForText[id] = tries + 1 }
         let madeWay = !isWritten && runMadeWay
         let isPutOff = !isWritten && (entryRunStop?.comesBack == true || !isModelInstalled(settings.modelName))
-        // Deleted while it was written, it keeps its place for an Undo.
+        // An Undo may have put it back before the run came to its end.
         let left = isWritten ? nil : try? await library.load(id).entry
-        let isDeleted = left?.deletedAt != nil
+        let isDeleted = !isWritten && (runStoppedByDelete == id || left?.deletedAt != nil)
         settings.takesWaitingForText[id] = madeWay || isPutOff || isDeleted ? tries : nil
-        return !madeWay
+        return isDeleted ? .isDeleted : madeWay ? .madeWay : .done
     }
 
     /// iOS may now end the app for reasons of its own, which says nothing about the run: its try doesn't count until the app is back.

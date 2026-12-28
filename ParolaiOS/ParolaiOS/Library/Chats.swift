@@ -131,7 +131,7 @@ final class Chat {
     }
 
     func askAgain() {
-        if let unanswered { send(unanswered.question.text) }
+        if let unanswered { send(unanswered.question.text, isTyped: true) }
     }
 
     func send(_ text: String, isTyped: Bool = false) {

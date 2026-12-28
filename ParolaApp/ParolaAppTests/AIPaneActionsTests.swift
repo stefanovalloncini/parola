@@ -299,15 +299,15 @@ struct AIPaneActionsTests {
         let names = askAIItems(in: hosted).compactMap(\.name)
         hosted.close()
         let expected = [
-            "Generate Chapters", "Find Action Items", "Suggest Names", "Highlight key points", "Extract questions", "Extract statistics", "Identify emotions",
-            "Bullet points", "Split into paragraphs", "Follow-up email", "Generate FAQ", "Create a mind map", "YouTube Chapters",
-            "Cleanup", "Professional tone", "Concise", "Casual", "Paraphrase",
+            "Generate Chapters", "Find Action Items", "Suggest Names", "Highlight Key Points", "Extract Questions", "Extract Statistics", "Identify Emotions",
+            "Bullet Points", "Split into Paragraphs", "Follow-Up Email", "Generate FAQ", "Create a Mind Map", "YouTube Chapters",
+            "Cleanup", "Professional Tone", "Concise", "Casual", "Paraphrase",
             "Translate to English", "Translate to Italian",
             "Shorter", "Manage Prompts…",
         ]
         #expect(names == expected)
-        #expect(!names.contains("Action items"))
-        #expect(Set(names).isSuperset(of: offeredBuiltIns.map(\.name)), "a built-in prompt has no row in \(names)")
+        #expect(!names.contains("Action Items"))
+        #expect(Set(names).isSuperset(of: offeredBuiltIns.map { $0.displayName() }), "a built-in prompt has no row in \(names)")
     }
 
     @Test("each AI action keeps one verb: the first run's, then Regenerate or Again, in the panes and Ask AI")

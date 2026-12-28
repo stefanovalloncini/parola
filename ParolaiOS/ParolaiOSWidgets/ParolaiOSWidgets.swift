@@ -99,14 +99,30 @@ extension WidgetSnapshot {
                 title: String(localized: "Team standup"),
                 date: Date(),
                 durationSeconds: 900,
-                summary: String(localized: "Release moved to Thursday.")
+                summary: String(localized: "Release moved to Thursday."),
+                sound: .sample(kind: "meeting", voices: [0, 1, 0, 2, 1])
             ),
-            Recent(id: "placeholder-2", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-86_400), durationSeconds: 120, summary: nil),
-            Recent(id: "placeholder-3", title: String(localized: "Interview notes"), date: Date().addingTimeInterval(-172_800), durationSeconds: 2_400, summary: nil),
-            Recent(id: "placeholder-4", title: String(localized: "Team standup"), date: Date().addingTimeInterval(-259_200), durationSeconds: 840, summary: nil),
-            Recent(id: "placeholder-5", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-345_600), durationSeconds: 60, summary: nil)
+            Recent(id: "placeholder-2", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-86_400), durationSeconds: 120, summary: nil, sound: .sample(kind: "audio")),
+            Recent(id: "placeholder-3", title: String(localized: "Interview notes"), date: Date().addingTimeInterval(-172_800), durationSeconds: 2_400, summary: nil, sound: .sample(kind: "audio", voices: [0, 1, 0, 1])),
+            Recent(id: "placeholder-4", title: String(localized: "Team standup"), date: Date().addingTimeInterval(-259_200), durationSeconds: 840, summary: nil, sound: .sample(kind: "meeting", voices: [1, 0, 2, 0])),
+            Recent(id: "placeholder-5", title: String(localized: "Voice memo"), date: Date().addingTimeInterval(-345_600), durationSeconds: 60, summary: nil, sound: .sample(kind: "audio"))
         ],
-        week: Week(words: 4_200, minutes: 38, start: .distantPast, end: .distantFuture),
+        week: Week(
+            words: 4_200, minutes: 38, start: Calendar.current.dateInterval(of: .weekOfYear, for: Date())?.start ?? .distantPast, end: .distantFuture,
+            days: [6, 14, 0, 11, 7, 0, 0]
+        ),
         liveCaptionsOn: false
     )
+}
+
+private extension WidgetSnapshot.Sound {
+    /// Something like speech for the gallery, the voices taking turns.
+    static func sample(kind: String, voices: [Int] = []) -> Self {
+        let heights: [Double] = (0..<24).map { bar in
+            let quick: Double = abs(sin(Double(bar) * 1.7))
+            let slow: Double = abs(sin(Double(bar) * 0.6 + Double(kind.count)))
+            return 0.35 + 0.3 * quick + 0.35 * slow
+        }
+        return Self(heights: heights, speakers: voices.isEmpty ? nil : (0..<24).map { voices[$0 * voices.count / 24] }, kind: kind)
+    }
 }

@@ -220,6 +220,8 @@ struct TranscriptDetailView: View {
             }
         }
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
+            // An undo during the run would have its text refused at the end.
+            if current == entryID { lineEdits?.forget() }
             guard previous == entryID, current != entryID else { return }
             awaitsText = true
             Task {
@@ -367,7 +369,7 @@ struct TranscriptDetailView: View {
             kind: EntrySourceKind(entry: loaded.entry),
             offersTranscribe: Self.isUntranscribed(loaded.document),
             isBusy: model.coordinator.isOccupied,
-            run: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? model.coordinator : nil,
+            run: isBeingWritten ? model.coordinator : nil,
             isWaiting: model.textIsComing(for: loaded.entry.id),
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
@@ -381,7 +383,7 @@ struct TranscriptDetailView: View {
             measure: measure,
             titleVisible: $titleVisible,
             // A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
-            onEdit: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? nil : { editingLine = $0 },
+            onEdit: isBeingWritten ? nil : { editingLine = $0 },
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
@@ -427,6 +429,8 @@ struct TranscriptDetailView: View {
         }
     }
 
+    private var isBeingWritten: Bool { model.coordinator.transcribingEntryID == entryID || awaitsText }
+
     private func promptMenu(_ loaded: LoadedEntry) -> some View {
         Menu {
             Button("Summarize", systemImage: "text.quote") { summarize(loaded) }
@@ -439,6 +443,7 @@ struct TranscriptDetailView: View {
             Menu("Rewrite", systemImage: "pencil.line") { prompts(.rewrite, on: loaded) }
             Menu("Translate", systemImage: "translate") {
                 Button("Line by Line…", systemImage: "text.line.first.and.arrowtriangle.forward", action: chooseLanguage)
+                    .disabled(isBeingWritten)
                 Divider()
                 prompts(.translate, on: loaded)
             }
@@ -474,6 +479,7 @@ struct TranscriptDetailView: View {
                 }
                 .disabled(shareText.isEmpty)
                 TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
+                    .disabled(isBeingWritten)
             }
             if playback.hasAudio {
                 Menu {
@@ -504,7 +510,7 @@ struct TranscriptDetailView: View {
             }
             if loaded.document.audioURL != nil, !Self.isUntranscribed(loaded.document) {
                 Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
-                    .disabled(model.coordinator.isOccupied)
+                    .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
             }
             Divider()
             if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {

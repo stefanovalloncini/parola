@@ -4497,31 +4497,31 @@
         }
       }
     },
-    "More accurate than Tiny and Base": {
+    "Fairly accurate, in about 100 languages": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Genauer als Tiny und Base"
+            "value": "Ziemlich genau, in rund 100 Sprachen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más preciso que Tiny y Base"
+            "value": "Bastante preciso, en unos 100 idiomas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus précis que Tiny et Base"
+            "value": "Assez précis, dans une centaine de langues"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Più preciso di Tiny e Base"
+            "value": "Abbastanza preciso, in circa 100 lingue"
           }
         }
       }
@@ -20185,9 +20185,50 @@
         }
       }
     },
+    "summaryOptions.actionItems": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action items"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tareas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions à mener"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azioni"
+          }
+        }
+      }
+    },
     "Action items": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action Items"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -24907,9 +24948,50 @@
         }
       }
     },
+    "summaryOptions.bulletPoints": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullet points"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufzählungspunkte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lista con viñetas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste à puces"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elenco puntato"
+          }
+        }
+      }
+    },
     "Bullet points": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullet Points"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97669,6 +97751,12 @@
     "Professional tone": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Professional Tone"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97756,6 +97844,12 @@
     "Code comment": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code Comment"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97785,6 +97879,12 @@
     "Split into paragraphs": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Split into Paragraphs"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97814,6 +97914,12 @@
     "Highlight key points": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Highlight Key Points"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97843,6 +97949,12 @@
     "Extract questions": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Questions"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97872,6 +97984,12 @@
     "Identify emotions": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identify Emotions"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97930,6 +98048,12 @@
     "Follow-up email": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Follow-Up Email"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -97959,6 +98083,12 @@
     "Extract statistics": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Extract Statistics"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -98017,6 +98147,12 @@
     "Create a mind map": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create a Mind Map"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",

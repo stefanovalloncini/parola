@@ -32,13 +32,28 @@ struct WidgetSnapshotTests {
     func roundTrip() throws {
         let directory = try makeDirectory()
         let snapshot = WidgetSnapshot(
-            recents: [.init(id: "a", title: "Standup", date: Date(timeIntervalSince1970: 1_000), durationSeconds: 90, summary: "Moved to Thursday.")],
-            week: .init(words: 120, minutes: 4, start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 604_800)),
+            recents: [.init(id: "a", title: "Standup", date: Date(timeIntervalSince1970: 1_000), durationSeconds: 90, summary: "Moved to Thursday.", sound: .init(heights: [0, 0.5, 1.2], speakers: [-1, 0, 1], kind: "meeting"))],
+            week: .init(words: 120, minutes: 4, start: Date(timeIntervalSince1970: 0), end: Date(timeIntervalSince1970: 604_800), days: [4, 0]),
             liveCaptionsOn: true
         )
 
         #expect(WidgetSnapshotStore.write(snapshot, to: directory))
         #expect(WidgetSnapshotStore.read(from: directory) == snapshot)
+        #expect(snapshot.recents[0].sound?.heights == [0, 128, 255])
+    }
+
+    @Test("what the version before pictures wrote still shows after an update")
+    func readsOlderSnapshot() throws {
+        let directory = try makeDirectory()
+        let older = """
+        {"recents":[{"id":"a","title":"Standup","date":0,"durationSeconds":90}],"week":{"words":120,"minutes":4,"start":0,"end":604800},"liveCaptionsOn":false}
+        """
+        try Data(older.utf8).write(to: directory.appendingPathComponent(WidgetSnapshot.fileName))
+
+        let read = try #require(WidgetSnapshotStore.read(from: directory))
+        #expect(read.recents.map(\.title) == ["Standup"])
+        #expect(read.recents[0].sound == nil)
+        #expect(read.week.days == nil)
     }
 
     @Test("once the stored week is over the widget shows zero for the new one")
@@ -78,6 +93,7 @@ struct WidgetSnapshotTests {
         let thisWeek = statistics.dailyActivity.filter { $0.start >= monday.addingTimeInterval(-9 * 3600) }.reduce(0) { $0 + $1.audioSeconds }
         #expect(snapshot.week.minutes == Int((thisWeek / 60).rounded()))
         #expect(snapshot.week.minutes == 5)
+        #expect(snapshot.week.days == [2, 0, 3])
         #expect(snapshot.week.words == 750)
         #expect(snapshot.recents.map(\.id) == ["tue", "mon", "old"])
         #expect(snapshot.recents[1].summary == "Short one.")

@@ -16,6 +16,7 @@ final class ShareModel {
         let typeIdentifier: String
         var name: String
         var seconds: Double?
+        var isVideo: Bool { UTType(typeIdentifier)?.conforms(to: .movie) == true }
     }
 
     enum State: Equatable {

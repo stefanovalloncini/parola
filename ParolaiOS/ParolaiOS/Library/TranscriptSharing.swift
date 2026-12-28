@@ -189,5 +189,6 @@ extension TranscriptShareFile {
         for name in names where name.hasPrefix(folderPrefix) {
             try? FileManager.default.removeItem(at: temporary.appendingPathComponent(name))
         }
+        try? FileManager.default.removeItem(at: LibraryShareFiles.folder)
     }
 }

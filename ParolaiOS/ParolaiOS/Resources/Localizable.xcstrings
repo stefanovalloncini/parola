@@ -25154,31 +25154,31 @@
         }
       }
     },
-    "More accurate than Tiny and Base": {
+    "Fairly accurate, in about 100 languages": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Genauer als Tiny und Base"
+            "value": "Ziemlich genau, in rund 100 Sprachen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Más preciso que Tiny y Base"
+            "value": "Bastante preciso, en unos 100 idiomas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Plus précis que Tiny et Base"
+            "value": "Assez précis, dans une centaine de langues"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Più preciso di Tiny e Base"
+            "value": "Abbastanza preciso, in circa 100 lingue"
           }
         }
       }

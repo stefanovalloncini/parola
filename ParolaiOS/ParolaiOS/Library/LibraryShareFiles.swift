@@ -3,7 +3,7 @@ import ParolaCore
 
 /// Several recordings as files to share in one go, each named after its recording.
 enum LibraryShareFiles {
-    static var folder: URL { FileManager.default.temporaryDirectory.appending(path: "Shared Recordings", directoryHint: .isDirectory) }
+    nonisolated static var folder: URL { FileManager.default.temporaryDirectory.appending(path: "Shared Recordings", directoryHint: .isDirectory) }
 
     /// The files shared before make room: by now whoever got them has a copy.
     nonisolated static func empty(_ folder: URL) async throws {
@@ -20,7 +20,7 @@ enum LibraryShareFiles {
             case .text: "txt"
             case .audio(let url): url.pathExtension
             }
-            let name = SidecarSource(fileExtension: ending, folder: folder, baseName: String(title.prefix(80)), owner: "").baseName
+            let name = SidecarSource(fileExtension: ending, folder: folder, baseName: TranscriptShareFile.safeName(for: title), owner: "").baseName
             var file = folder.appending(path: "\(name).\(ending)")
             var number = 1
             while FileManager.default.fileExists(atPath: file.path) {
@@ -60,6 +60,7 @@ extension AppModel {
         try await LibraryShareFiles.empty(folder)
         var files: [URL] = []
         for id in ids {
+            try Task.checkCancellation()
             guard let entry = libraryEntries.first(where: { $0.id == id }), let item = await shareItem(for: id) else { continue }
             files.append(try await LibraryShareFiles.write(item, named: LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed), in: folder))
         }
