@@ -11,22 +11,27 @@ struct ListeningMenu: View {
     @Environment(PlaybackController.self) private var playback
 
     var body: some View {
-        if playback.hasAudio {
+        if playback.hasAudio || !chapters.isEmpty {
             Menu {
-                Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
-                    ForEach(TranscriptDetailView.playbackRates, id: \.self) { rate in
-                        Text(TranscriptDetailView.rateLabel(rate)).tag(rate)
+                if !chapters.isEmpty {
+                    Button(action: showChapters) { Label("Chapters…", systemImage: "list.bullet") }
+                }
+                if playback.hasAudio {
+                    if hasLines {
+                        Toggle(isOn: Bindable(model.settings).skipSilences) { Label("Skip Silences", systemImage: "waveform.badge.minus") }
+                    }
+                    Section("Playback Speed") {
+                        Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
+                            ForEach(TranscriptDetailView.playbackRates, id: \.self) { rate in
+                                Text(TranscriptDetailView.rateLabel(rate)).tag(rate)
+                            }
+                        }
+                        .labelsHidden()
                     }
                 }
             } label: {
-                Label("Playback Speed", systemImage: "gauge.with.dots.needle.33percent")
+                Label("Playback", systemImage: "play.circle")
             }
-            if hasLines {
-                Toggle(isOn: Bindable(model.settings).skipSilences) { Label("Skip Silences", systemImage: "waveform.badge.minus") }
-            }
-        }
-        if !chapters.isEmpty {
-            Button(action: showChapters) { Label("Chapters…", systemImage: "list.bullet") }
         }
     }
 }

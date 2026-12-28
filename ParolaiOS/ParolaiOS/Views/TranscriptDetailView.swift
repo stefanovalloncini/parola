@@ -538,29 +538,65 @@ struct TranscriptDetailView: View {
         }
     }
 
-    private func moreMenu(_ loaded: LoadedEntry) -> some View {
-        Menu {
-            if !transcriptIsEmpty {
+    /// What is done most, side by side at the head of the menu.
+    @ViewBuilder
+    private var quickActions: some View {
+        let note = Button {
+            part = .notes
+            writeRequest += 1
+        } label: { Label("Note", systemImage: "note.text.badge.plus") }
+            .accessibilityLabel(Text("Add Note"))
+        if transcriptIsEmpty {
+            note
+        } else {
+            ControlGroup {
                 Button {
                     part = .transcript
                     isFinding = true
-                } label: { Label("Find in Transcript", systemImage: "magnifyingglass") }
-                Button { UIPasteboard.general.string = shareText } label: {
-                    Label("Copy Transcript", systemImage: "doc.on.doc")
+                } label: { Label("Find", systemImage: "magnifyingglass") }
+                    .accessibilityLabel(Text("Find in Transcript"))
+                Button { UIPasteboard.general.string = shareText } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    .accessibilityLabel(Text("Copy Transcript"))
+                    .disabled(shareText.isEmpty)
+                note
+            }
+        }
+    }
+
+    /// What is done to the sound, and to the words made from it.
+    @ViewBuilder
+    private func audioMenu(_ loaded: LoadedEntry) -> some View {
+        if loaded.document.audioURL != nil {
+            Menu {
+                Button(action: startTrimming) { Label("Trim Audio…", systemImage: "scissors") }
+                if !Self.isUntranscribed(loaded.document) {
+                    Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
+                        .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
                 }
-                .disabled(shareText.isEmpty)
+                if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
+                    Divider()
+                    Button(role: .destructive) { confirmingAudioDelete = true } label: {
+                        Label("Delete Audio…", systemImage: "speaker.slash")
+                    }
+                }
+            } label: {
+                Label("Audio", systemImage: "waveform")
+            }
+        }
+    }
+
+    private func moreMenu(_ loaded: LoadedEntry) -> some View {
+        Menu {
+            quickActions
+            if let lineEdits, lineEdits.canUndo {
+                Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
+            }
+            if !transcriptIsEmpty {
                 TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
                     .disabled(isBeingWritten)
             }
             ListeningMenu(hasLines: !transcriptIsEmpty, chapters: chapters) { showingChapters = true }
             Divider()
-            if let lineEdits, lineEdits.canUndo {
-                Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
-            }
-            Button {
-                part = .notes
-                writeRequest += 1
-            } label: { Label("Add Note", systemImage: "note.text.badge.plus") }
             Button {
                 renameText = title
                 renaming = true
@@ -569,19 +605,8 @@ struct TranscriptDetailView: View {
             if !speakers.isEmpty {
                 Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
             }
-            if loaded.document.audioURL != nil, !Self.isUntranscribed(loaded.document) {
-                Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
-                    .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
-            }
-            if loaded.document.audioURL != nil {
-                Button(action: startTrimming) { Label("Trim Audio…", systemImage: "scissors") }
-            }
             Divider()
-            if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
-                Button(role: .destructive) { confirmingAudioDelete = true } label: {
-                    Label("Delete Audio…", systemImage: "speaker.slash")
-                }
-            }
+            audioMenu(loaded)
             Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
         } label: {
             Image(systemName: "ellipsis")
