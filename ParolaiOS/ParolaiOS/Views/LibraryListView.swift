@@ -313,10 +313,9 @@ struct LibraryListView: View {
             VStack(alignment: .leading, spacing: 3) {
                 titleLine(display)
                 if let meta = Self.meta(for: display, isRunning: model.coordinator.transcribingEntryID == entry.id, isWaiting: model.settings.takesWaitingForText[entry.id] != nil) {
-                    Text(meta)
+                    metaLine(meta, of: display)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
-                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 }
                 if !display.labels.isEmpty { LabelNames(names: display.labels) }
                 if isSearching, let snippet = display.excerpt {
@@ -326,7 +325,7 @@ struct LibraryListView: View {
                         .lineLimit(2)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         // A selected row turns its text white, for a fill this list doesn't draw.
         .foregroundStyle(Color.primary, Color.secondary)
@@ -354,6 +353,24 @@ struct LibraryListView: View {
             contextActions(for: entry)
         } preview: {
             preview(for: display)
+        }
+    }
+
+    /// The sound stands at the end of the line where the facts leave it the room.
+    @ViewBuilder
+    private func metaLine(_ meta: String, of display: LibraryRowDisplay) -> some View {
+        if let sound = SoundPictures.Key(display.entry), !typeSize.isAccessibilitySize {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 0) {
+                    Text(meta).lineLimit(1)
+                    Spacer(minLength: DS.Spacing.regular)
+                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind)
+                        .frame(width: 72, height: 16)
+                }
+                Text(meta).lineLimit(1)
+            }
+        } else {
+            Text(meta).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
         }
     }
 
