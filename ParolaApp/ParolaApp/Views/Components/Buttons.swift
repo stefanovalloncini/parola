@@ -77,7 +77,7 @@ struct DSPillButtonStyle: ButtonStyle {
 
 extension View {
     func sheetPrimaryAction() -> some View {
-        buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+        buttonStyle(.borderedProminent).controlSize(.large)
     }
 
     func sheetSecondaryAction() -> some View {
@@ -86,7 +86,7 @@ extension View {
 
     /// A key window would draw the sheet's accent tint into a bordered button's label; the system's grey reads native.
     func sheetButton() -> some View {
-        buttonStyle(.bordered).buttonBorderShape(.capsule).tint(nil)
+        buttonStyle(.bordered).tint(nil)
     }
 }
 

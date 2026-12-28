@@ -137,6 +137,7 @@ struct ParolaApp: App {
                 .tipsWindow(model)
                 .demoPlayback()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .serifTranscript(model.settings.serifTranscript)
                 .transcriptTextStep(model.settings.transcriptTextSizeStep)
@@ -219,6 +220,7 @@ struct ParolaApp: App {
         Settings {
             SettingsView()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .environment(liveCaptions)
                 .environment(\.programConnections, programs)
@@ -233,6 +235,7 @@ struct ParolaApp: App {
             EntryWindowView(entryID: entryID)
                 .tipsWindow(model)
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .serifTranscript(model.settings.serifTranscript)
                 .transcriptTextStep(model.settings.transcriptTextSizeStep)
@@ -245,6 +248,7 @@ struct ParolaApp: App {
         Window("About Parola", id: AboutWindowScene.id) {
             AboutWindow()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .preferredColorScheme(model.settings.preferredColorScheme)
                 .windowMinimizeBehavior(.disabled)
@@ -258,6 +262,7 @@ struct ParolaApp: App {
         Window("Acknowledgements", id: AcknowledgementsWindowScene.id) {
             AcknowledgementsWindow()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .preferredColorScheme(model.settings.preferredColorScheme)
         }
@@ -269,6 +274,7 @@ struct ParolaApp: App {
         Window("Keyboard Shortcuts", id: ShortcutsWindowScene.id) {
             ShortcutsWindow()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .preferredColorScheme(model.settings.preferredColorScheme)
         }
@@ -280,6 +286,7 @@ struct ParolaApp: App {
         Window("Ask Library", id: AskLibraryWindowScene.id) {
             AskLibraryWindow()
                 .tint(DS.Color.accent)
+                .buttonBorderShape(.capsule)
                 .environment(model)
                 .serifTranscript(model.settings.serifTranscript)
                 .transcriptTextStep(model.settings.transcriptTextSizeStep)
