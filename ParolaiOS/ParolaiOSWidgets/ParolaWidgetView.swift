@@ -57,7 +57,10 @@ struct ParolaWidgetView: View {
         if let latest = snapshot.recents.first {
             VStack(alignment: .leading, spacing: 2) {
                 Text(latest.title).font(.headline).lineLimit(2).privacySensitive().widgetAccentable()
-                lengthCaption(latest, font: .caption)
+                HStack(spacing: 8) {
+                    Text(ParolaWidgetFormat.length(latest.durationSeconds)).font(.caption).fixedSize()
+                    if let sound = latest.sound { WidgetSound(sound: sound).frame(height: 12) }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -69,9 +72,15 @@ struct ParolaWidgetView: View {
 
     private var small: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Image(systemName: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
+            if let sound = snapshot.recents.first?.sound {
+                WidgetSound(sound: sound, width: 2.5).frame(height: 22)
+            } else if snapshot.recents.isEmpty {
+                WidgetSound.atRest.frame(height: 22)
+            } else {
+                Image(systemName: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
+            }
             Spacer(minLength: 4)
-            if let latest = snapshot.recents.first { row(latest, lines: 2) } else { nothingYet }
+            if let latest = snapshot.recents.first { row(latest, lines: 2, showsSound: false) } else { nothingYet }
             Spacer(minLength: 8)
             recordButton()
         }
@@ -96,7 +105,11 @@ struct ParolaWidgetView: View {
                 recordButton(side: 48)
             }
             if snapshot.recents.isEmpty {
-                nothingYet.frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 12) {
+                    WidgetSound.atRest.frame(height: 22)
+                    nothingYet
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 VStack(alignment: .leading, spacing: 0) { rows(WidgetSnapshot.recentLimit, lines: 1) }
                     .frame(maxHeight: .infinity, alignment: .top)
@@ -121,19 +134,19 @@ struct ParolaWidgetView: View {
         }
     }
 
-    private func row(_ recent: WidgetSnapshot.Recent, lines: Int) -> some View {
+    private func row(_ recent: WidgetSnapshot.Recent, lines: Int, showsSound: Bool = true) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(recent.title).font(.subheadline.weight(.semibold)).lineLimit(lines).privacySensitive()
-            Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds, now: entry.date))
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            HStack(spacing: 8) {
+                Text(ParolaWidgetFormat.detail(date: recent.date, seconds: recent.durationSeconds, now: entry.date))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if showsSound, let sound = recent.sound { WidgetSound(sound: sound).frame(width: 72, height: 14) }
+            }
         }
         .minimumScaleFactor(0.85)
-    }
-
-    private func lengthCaption(_ recent: WidgetSnapshot.Recent, font: Font) -> some View {
-        Text(ParolaWidgetFormat.length(recent.durationSeconds)).font(font)
     }
 
     private func recordButton(side: CGFloat? = nil) -> some View {
@@ -217,16 +230,84 @@ struct ParolaWeekView: View {
                 .widgetAccentable()
             Spacer(minLength: 0)
             Text(snapshot.week.words, format: .number)
-                .font(.system(.title, design: .rounded).weight(.bold))
+                .font(.title.weight(.semibold))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
-            Text("words").font(.caption).foregroundStyle(.secondary)
-            Text("\(snapshot.week.minutes) min")
-                .font(.subheadline.weight(.semibold))
+            Text("\(Text("words")) · \(Text("\(snapshot.week.minutes) min"))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+            Spacer(minLength: 4)
+            WeekBars(week: snapshot.week, now: entry.date).frame(height: 40)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// How much was recorded on each day of the week, today's in full colour.
+private struct WeekBars: View {
+    let week: WidgetSnapshot.Week
+    let now: Date
+
+    var body: some View {
+        let calendar = Calendar.current
+        let days = (0..<7).map { day in week.days.flatMap { $0.indices.contains(day) ? $0[day] : nil } ?? 0 }
+        let most = max(days.max() ?? 0, 1)
+        let today = calendar.dateComponents([.day], from: week.start, to: now).day ?? 0
+        HStack(alignment: .bottom, spacing: 0) {
+            ForEach(0..<7, id: \.self) { day in
+                VStack(spacing: 3) {
+                    GeometryReader { space in
+                        Capsule()
+                            .fill(days[day] == 0 ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.tint.opacity(day == today ? 1 : 0.45)))
+                            .frame(height: days[day] == 0 ? 5 : max(5, space.size.height * CGFloat(days[day]) / CGFloat(most)))
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+                    .frame(width: 5)
+                    Text(Self.initial(of: day, in: calendar))
+                        .font(.system(size: 9, weight: day == today ? .bold : .regular))
+                        .foregroundStyle(day == today ? .primary : .secondary)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .widgetAccentable()
+        .accessibilityHidden(true)
+    }
+
+    private static func initial(of day: Int, in calendar: Calendar) -> String {
+        let names = calendar.veryShortStandaloneWeekdaySymbols
+        return names[(calendar.firstWeekday - 1 + day) % names.count]
+    }
+}
+
+/// A recording drawn by its own sound, as in the library.
+struct WidgetSound: View {
+    let sound: WidgetSnapshot.Sound
+    var width: CGFloat = 2
+
+    static var atRest: some View {
+        SoundBars(heights: Array(repeating: 0, count: 24), colors: Array(repeating: .secondary.opacity(0.5), count: 24), width: 2.5)
+    }
+
+    var body: some View {
+        SoundBars(heights: sound.heights.map { Double($0) / 255 }, colors: colors, width: width).widgetAccentable()
+    }
+
+    private var colors: [Color] {
+        guard let speakers = sound.speakers, speakers.contains(where: { $0 >= 0 }) else { return sound.heights.map { _ in kind } }
+        return speakers.map { $0 < 0 ? .primary.opacity(0.2) : Color(BrandPalette.speakerTints[$0 % BrandPalette.speakerTints.count]) }
+    }
+
+    private var kind: Color {
+        switch sound.kind {
+        case "meeting": Color(BrandPalette.KindTile.meeting)
+        case "video": Color(BrandPalette.KindTile.video)
+        case "web": Color(BrandPalette.KindTile.web)
+        case "dictation": Color(BrandPalette.KindTile.dictation)
+        default: Color(BrandPalette.KindTile.audio)
+        }
     }
 }
 

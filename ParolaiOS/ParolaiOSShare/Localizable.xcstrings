@@ -2,6 +2,34 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Parola keeps a copy and writes the text when you open it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola behält eine Kopie und schreibt den Text, wenn du die App öffnest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola guarda una copia y escribe el texto cuando la abres."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola garde une copie et écrit le texte quand vous l'ouvrez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne tiene una copia e scrive il testo quando la apri."
+          }
+        }
+      }
+    },
     "Transcribe in Parola": {
       "extractionState": "manual",
       "localizations": {

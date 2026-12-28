@@ -18,7 +18,10 @@ final class WidgetPublisher {
         WidgetCenter.shared.reloadAllTimelines()
         ControlCenter.shared.reloadAllControls()
     }
+    /// Draws the recordings the widgets list that have no picture yet; true when there is a new one to show.
+    @ObservationIgnored var draw: @MainActor () async -> Bool = { false }
     @ObservationIgnored private var isRunning = false
+    @ObservationIgnored private var drawing: Task<Void, Never>?
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var tail: Task<Void, Never>?
     @ObservationIgnored private var lastWritten: WidgetSnapshot?
@@ -70,6 +73,7 @@ final class WidgetPublisher {
 
     private func publishNow() async {
         guard isLibraryLoaded else { return }
+        defer { drawMissing() }
         let build = source()
         let write = write
         let last = lastWritten
@@ -81,6 +85,16 @@ final class WidgetPublisher {
         guard let written else { return }
         lastWritten = written
         reload()
+    }
+
+    /// After the names and times are out, which wait for no picture.
+    private func drawMissing() {
+        guard drawing == nil else { return }
+        drawing = Task {
+            let isNew = await draw()
+            drawing = nil
+            if isNew { schedule() }
+        }
     }
 
     private func patchStoredFlag(_ on: Bool) async {

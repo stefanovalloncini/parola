@@ -28,6 +28,8 @@
 - Translate a transcript line by line on the device, and read it under the original or in its place.
 - A question in Chat or Ask Library that gets no answer stays, with the reason and Try Again. Ask Library gives each recording one number and lists its sources with title, day and moments.
 - An empty library shows one button to record and one to import a file.
+- The widgets draw each recording by its own sound, as the library does, and This week shows how much you recorded each day.
+- The sheet for sending a file to Parola shows what you send the way the library will.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
 - A transcript opens at its top, with no line marked before you press Play.
 - With the phone on its side a transcript has the whole width, and the player takes one row.

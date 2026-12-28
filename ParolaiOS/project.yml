@@ -187,6 +187,7 @@ targets:
       - path: ParolaiOSShare
       - path: SharediOS/Colors.xcassets
       - path: SharediOS/ShareInbox.swift
+      - path: ../Shared/BrandPalette.swift
     info:
       path: ParolaiOSShare/Info.plist
       properties:

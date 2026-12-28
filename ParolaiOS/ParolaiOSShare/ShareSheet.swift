@@ -21,24 +21,20 @@ struct ShareSheet: View {
                 }
             }
         }
+        .buttonBorderShape(.capsule)
         .interactiveDismissDisabled(model.state == .saving)
     }
 
     @ViewBuilder private var content: some View {
         switch model.state {
         case .ready, .saving:
-            List(model.candidates) { candidate in
-                HStack {
-                    Text(candidate.name).lineLimit(2)
-                    Spacer(minLength: 12)
-                    if let seconds = candidate.seconds {
-                        Text(Duration.seconds(seconds).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond)))
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    ForEach(model.candidates, content: row)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .listStyle(.plain)
+            .scrollBounceBehavior(.basedOnSize)
         case .saved(let count):
             message(count == 1 ? "Parola will transcribe it when you open it." : "Parola will transcribe them next time you open it.", symbol: "checkmark.circle.fill")
         case .unsupported:
@@ -53,6 +49,10 @@ struct ShareSheet: View {
     @ViewBuilder private var actions: some View {
         switch model.state {
         case .ready:
+            Text("Parola keeps a copy and writes the text when you open it.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
             Button { Task { await model.save() } } label: {
                 Text("Transcribe in Parola").frame(maxWidth: .infinity)
             }
@@ -73,6 +73,36 @@ struct ShareSheet: View {
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
         }
+    }
+
+    /// As the library lists a recording.
+    private func row(_ candidate: ShareModel.Candidate) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: candidate.isVideo ? "film" : "waveform")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(tint(isVideo: candidate.isVideo).gradient, in: .rect(cornerRadius: 9, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(candidate.name).fontWeight(.semibold).lineLimit(2)
+                if let seconds = candidate.seconds {
+                    Text(Duration.seconds(seconds).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func tint(isVideo: Bool) -> Color {
+        let pair = isVideo ? BrandPalette.KindTile.video : BrandPalette.KindTile.audio
+        return Color(uiColor: UIColor { traits in
+            let shade = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
+            return UIColor(red: shade.r, green: shade.g, blue: shade.b, alpha: shade.a)
+        })
     }
 
     private func message(_ text: LocalizedStringKey, symbol: String) -> some View {
