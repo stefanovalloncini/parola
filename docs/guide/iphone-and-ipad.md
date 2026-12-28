@@ -40,6 +40,12 @@ The **⋯** menu in the library sorts the list and shows only one label, one per
 
 To share, label, pin or delete several recordings at once, choose **Select** there, or draw two fingers down the list. What you delete can be brought back with **Undo** for a few seconds, and from **Recently Deleted** for 30 days.
 
+## Share
+
+**Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
+
+To share a part, hold its first line, choose **Share from Here…** and tap the last line you want.
+
 ## What it doesn't do
 
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.

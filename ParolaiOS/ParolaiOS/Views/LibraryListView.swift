@@ -98,7 +98,7 @@ struct LibraryListView: View {
     @State private var cache = LibraryRowDisplayCache()
     @State private var renaming: LibraryEntry?
     @State private var renameText = ""
-    @State private var sharing: SharePayload?
+    @State private var sharing = TranscriptSharing()
     @State private var deletingAudio: LibraryEntry?
     @State private var labeling: LibraryEntry?
 
@@ -149,9 +149,14 @@ struct LibraryListView: View {
                 .halfHeightForm()
                 .pageMessages()
         }
-        .sheet(item: $sharing) { payload in
-            ActivityView(items: [payload.activityItem])
-                .presentationDetents([.medium, .large])
+        .shareSheet(sharing)
+        .overlay {
+            if sharing.isSlow {
+                ProgressView()
+                    .padding(DS.Spacing.large)
+                    .glassEffect(.regular, in: .rect(cornerRadius: DS.Radius.card))
+                    .accessibilityLabel(Text("Preparing…"))
+            }
         }
     }
 
@@ -390,8 +395,8 @@ struct LibraryListView: View {
                 Label("Delete", systemImage: "trash")
             }
             Button { labeling = entry } label: { Label("Labels", systemImage: "tag") }
-            if AppModel.offersShare(entry) {
-                Button { share(entry) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+            if let format = shareFormats(of: entry).first {
+                Button { share(entry, as: format) } label: { Label("Share", systemImage: "square.and.arrow.up") }
             }
         }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -466,11 +471,22 @@ struct LibraryListView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    private func shareFormats(of entry: LibraryEntry) -> [ShareFormat] {
+        ShareFormat.offered(for: entry, hasWords: !AppModel.hasNoWords(entry))
+    }
+
+    private func share(_ entry: LibraryEntry, as format: ShareFormat) {
+        sharing.share(format, of: entry.id, from: model.library) { model.lastError = FailureText.message(for: $0) }
+    }
+
     @ViewBuilder
     private func contextActions(for entry: LibraryEntry) -> some View {
         Button { selection = entry.id } label: { Label("Open", systemImage: "arrow.up.forward.app") }
-        if AppModel.offersShare(entry) {
-            Button { share(entry) } label: { Label("Share", systemImage: "square.and.arrow.up") }
+        let formats = shareFormats(of: entry)
+        if !formats.isEmpty {
+            ShareMenu(formats: formats) { share(entry, as: $0) } label: {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
         }
         Button { labeling = entry } label: { Label("Labels…", systemImage: "tag") }
         Button { model.setPinned(!entry.pinned, for: entry.id) } label: {
@@ -516,33 +532,4 @@ struct LibraryListView: View {
         .padding(DS.Spacing.medium)
         .frame(width: 320, alignment: .leading)
     }
-
-    private func share(_ entry: LibraryEntry) {
-        Task {
-            guard let item = await model.shareItem(for: entry.id) else { return }
-            sharing = SharePayload(item: item)
-        }
-    }
-}
-
-struct SharePayload: Identifiable {
-    let id = UUID()
-    let item: AppModel.ShareItem
-
-    var activityItem: Any {
-        switch item {
-        case .text(let text): text
-        case .audio(let url): url
-        }
-    }
-}
-
-struct ActivityView: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }

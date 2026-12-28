@@ -32,6 +32,9 @@ struct TranscriptDetailView: View {
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
     @State private var shareTextTask: Task<Void, Never>?
+    @State private var sharing = TranscriptSharing()
+    /// The first line of a part to share.
+    @State private var sharingFrom: TranscriptSegment?
     @State private var favorites: Set<Int> = []
     @State private var titleVisible = false
     @State private var renaming = false
@@ -58,6 +61,7 @@ struct TranscriptDetailView: View {
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbarContent(loaded) }
                     .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
+                    .shareSheet(sharing)
                     .task(id: query) {
                         await find.queryChanged(query, in: filtered)
                     }
@@ -101,6 +105,15 @@ struct TranscriptDetailView: View {
                             remove: { await edit { try await $0.remove(line) } }
                         )
                         .halfHeightForm()
+                        .pageMessages()
+                    }
+                    .sheet(item: $sharingFrom) { first in
+                        ShareLinesSheet(
+                            entryID: loaded.entry.id, lines: Array(filtered.drop { $0.id != first.id }),
+                            showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), slots: DS.speakerSlots(labels: speakers)
+                        )
+                        .environment(model)
+                        .halfHeightSheet()
                         .pageMessages()
                     }
                     .sheet(isPresented: $showingLabels) {
@@ -223,6 +236,7 @@ struct TranscriptDetailView: View {
         .onDisappear {
             model.summaries.forgetFailure(of: entryID)
             lineEdits?.forget()
+            sharing.stop()
         }
     }
 
@@ -363,6 +377,7 @@ struct TranscriptDetailView: View {
             titleVisible: $titleVisible,
             // A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
             onEdit: model.coordinator.transcribingEntryID == loaded.entry.id || awaitsText ? nil : { editingLine = $0 },
+            onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -389,8 +404,17 @@ struct TranscriptDetailView: View {
                     }
                     .accessibilityLabel(Text("Chat"))
                 }
-                ShareLink(item: shareText)
-                    .disabled(shareText.isEmpty)
+            }
+        }
+        let formats = ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: !transcriptIsEmpty)
+        if !formats.isEmpty {
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareMenu(formats: formats) { format in
+                    sharing.share(format, of: entryID, from: model.library) { model.lastError = FailureText.message(for: $0) }
+                } label: {
+                    ShareSymbol(isSlow: sharing.isSlow)
+                }
+                .accessibilityLabel(Text("Share"))
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -1048,6 +1072,7 @@ private struct TranscriptScrollView<Header: View>: View {
     @Binding var titleVisible: Bool
     /// Nil while the lines can't be edited.
     let onEdit: ((TranscriptSegment) -> Void)?
+    let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
@@ -1107,6 +1132,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
                                     onEdit: onEdit.map { edit in { edit(segment) } },
+                                    onShare: { onShare(segment) },
                                     onToggleFavorite: { onToggleFavorite(segment.id) },
                                     onRenameSpeaker: { onRenameSpeaker(segment) },
                                     onIgnorePhrase: { onIgnorePhrase(segment.text) }
@@ -1163,6 +1189,7 @@ private struct SegmentView: View {
     let isFavorite: Bool
     let note: String?
     let onEdit: (() -> Void)?
+    let onShare: () -> Void
     let onToggleFavorite: () -> Void
     let onRenameSpeaker: () -> Void
     let onIgnorePhrase: () -> Void
@@ -1201,9 +1228,13 @@ private struct SegmentView: View {
             Button { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) } label: {
                 Label("Copy", systemImage: "doc.on.doc")
             }
+            Button { UIPasteboard.general.string = stampedText } label: {
+                Label("Copy with Time", systemImage: "clock")
+            }
             if let translated = translation?.words(for: segment.id) {
                 Button { UIPasteboard.general.string = translated } label: { Label("Copy Translation", systemImage: "translate") }
             }
+            Button(action: onShare) { Label("Share from Here…", systemImage: "square.and.arrow.up") }
             Button(action: onToggleFavorite) {
                 isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
             }
@@ -1223,9 +1254,18 @@ private struct SegmentView: View {
             if playback.hasAudio { Button("Play from Here") { playback.seek(to: segment.start) } }
             if let onEdit { Button("Edit Text…", action: onEdit) }
             Button("Copy") { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) }
+            Button("Copy with Time") { UIPasteboard.general.string = stampedText }
+            Button("Share from Here…", action: onShare)
             Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
         }
+    }
+
+    /// The line with its time, and with its speaker where the page names them.
+    private var stampedText: String {
+        var line = segment
+        if !showSpeaker { line.speaker = nil }
+        return TranscriptTimestampedText.render(Transcript(segments: [line], language: "", modelName: ""))
     }
 
     private var spokenLabel: String {

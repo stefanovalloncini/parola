@@ -37,6 +37,24 @@ enum LibraryShareFiles {
 }
 
 extension AppModel {
+    enum ShareItem: Equatable {
+        case text(String)
+        case audio(URL)
+    }
+
+    /// The transcript as text, or the entry's audio while nothing has been transcribed.
+    func shareItem(for id: LibraryEntry.ID) async -> ShareItem? {
+        guard let loaded = try? await library.load(id) else { return nil }
+        let transcript = loaded.document.transcript
+        let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
+        if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .text(text) }
+        return loaded.document.audioURL.map(ShareItem.audio)
+    }
+
+    static func offersShare(_ entry: LibraryEntry) -> Bool {
+        entry.manifest.audioFilename != nil || entry.wordCount != 0
+    }
+
     /// The text of each recording, or its sound while it has none; one with neither is left out.
     func shareFiles(for ids: [LibraryEntry.ID], in folder: URL = LibraryShareFiles.folder) async throws -> [URL] {
         try await LibraryShareFiles.empty(folder)

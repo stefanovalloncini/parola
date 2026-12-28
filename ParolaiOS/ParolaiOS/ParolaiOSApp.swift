@@ -24,6 +24,7 @@ struct ParolaiOSApp: App {
             model.startBackgroundRuns()
         }
         model.endStaleRecordingActivities()
+        Task.detached(priority: .utility) { TranscriptShareFile.clearFolders() }
         _model = State(initialValue: model)
     }
 
