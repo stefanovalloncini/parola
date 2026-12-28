@@ -26,6 +26,7 @@ final class AskLibrary {
         let id = UUID()
         let question: String
         let scope: Scope
+        fileprivate let reading: LibraryQuestionReading
         /// The answer so far, and the lines it is written from.
         fileprivate(set) var words = ""
         fileprivate(set) var passages: [LibraryPassage] = []
@@ -34,6 +35,9 @@ final class AskLibrary {
         /// It asked nothing, so no recording was read and no model ran.
         fileprivate(set) var smallTalk: SmallTalk?
         fileprivate(set) var failure: String?
+
+        /// It ended with nothing from the recordings.
+        var gaveNothing: Bool { smallTalk != nil || failure != nil || answer?.foundNothing == true }
     }
 
     static let dayRanges = [7, 30, 90]
@@ -50,7 +54,7 @@ final class AskLibrary {
     /// A question offered, not typed: sent again from the field, it still reads every recording.
     @ObservationIgnored private var offered: String?
     @ObservationIgnored private var session: LibraryQuestionSession?
-    @ObservationIgnored private let makeSession: () -> LibraryQuestionSession
+    @ObservationIgnored var makeSession: () -> LibraryQuestionSession
 
     init(makeSession: @escaping () -> LibraryQuestionSession) {
         self.makeSession = makeSession
@@ -60,14 +64,17 @@ final class AskLibrary {
         self.init { Self.session(over: library) }
     }
 
-    nonisolated static func session(over library: LibraryStore) -> LibraryQuestionSession {
+    nonisolated static func session(
+        over library: LibraryStore,
+        makeModel: @escaping @Sendable (String) async throws -> any LanguageModel = { try await LanguageModelFactory.makeOnDevice(instructions: $0) }
+    ) -> LibraryQuestionSession {
         LibraryQuestionSession(
             scope: .all,
             source: LibraryStoreQuestionSource(
                 store: library, folders: { .empty }, title: { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
             ),
             budget: .onDevice,
-            makeModel: { try await LanguageModelFactory.makeOnDevice(instructions: $0) }
+            makeModel: makeModel
         )
     }
 
@@ -82,12 +89,13 @@ final class AskLibrary {
 
     /// `everyRecording` reads a share of each recording in scope, for a question whose words need not be in them.
     @discardableResult
-    func ask(_ question: String, reading: LibraryQuestionReading = .matches) -> Task<Void, Never>? {
+    func ask(_ question: String, reading: LibraryQuestionReading = .matches, in asked: Scope? = nil) -> Task<Void, Never>? {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        let scope = asked ?? scope
         guard !question.isEmpty, !isAnswering else { return nil }
         if reading == .everyRecording { offered = question }
         if let last = turns.last, last.failure != nil, last.question == question { turns.removeLast() }
-        var turn = Turn(question: question, scope: scope)
+        var turn = Turn(question: question, scope: scope, reading: reading)
         turn.smallTalk = SmallTalk(question)
         turns.append(turn)
         guard turn.smallTalk == nil else {
@@ -110,13 +118,19 @@ final class AskLibrary {
             } catch {
                 guard !Task.isCancelled else { return }
                 update(id) { $0.failure = FailureText.cardMessage(for: error) }
-                giveBack(question)
             }
             work = nil
             landed = id
         }
         work = task
         return task
+    }
+
+    /// Asks a question that failed once more, over the recordings it was about.
+    func askAgain(_ turn: Turn) {
+        guard !isAnswering, turn.failure != nil else { return }
+        turns.removeAll { $0.id == turn.id }
+        ask(turn.question, reading: turn.reading, in: turn.scope)
     }
 
     /// Ends the answer at the words it has; one stopped before its first word gives the question back.

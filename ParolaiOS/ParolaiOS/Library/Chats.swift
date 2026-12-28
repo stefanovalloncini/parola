@@ -19,7 +19,7 @@ final class Chats {
     /// Set to show the person why turns couldn't be saved.
     @ObservationIgnored var failed: (String) -> Void = { _ in }
     @ObservationIgnored fileprivate let library: LibraryStore
-    @ObservationIgnored fileprivate let makeSession: @MainActor (LibraryEntry.ID, Transcript, [ChatMessage]) async throws -> TranscriptChatSession
+    @ObservationIgnored var makeSession: @MainActor (LibraryEntry.ID, Transcript, [ChatMessage]) async throws -> TranscriptChatSession
     @ObservationIgnored private var chats: [LibraryEntry.ID: Chat] = [:]
 
     init(
@@ -55,14 +55,19 @@ final class Chats {
 @MainActor
 @Observable
 final class Chat {
+    /// A question without an answer. It stays on the page until it is asked again or another is.
+    struct Unanswered {
+        let question: ChatMessage
+        let reason: String
+    }
+
     let entryID: LibraryEntry.ID
     var draft = ""
     private(set) var history: [ChatMessage] = []
     /// The question being answered, and as much of the answer as has come.
     private(set) var asked: ChatMessage?
     private(set) var reply = ""
-    /// Why the last question got no answer.
-    private(set) var turnFailure: String?
+    private(set) var unanswered: Unanswered?
     /// Why no question can be asked at all.
     private(set) var obstacle: String?
     private(set) var isReady = false
@@ -125,10 +130,14 @@ final class Chat {
         send(text, isTyped: true)
     }
 
+    func askAgain() {
+        if let unanswered { send(unanswered.question.text) }
+    }
+
     func send(_ text: String, isTyped: Bool = false) {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, let session, !isAnswering else { return }
-        turnFailure = nil
+        unanswered = nil
         let question = ChatMessage(role: .user, text: text)
         if let smallTalk = SmallTalk(text) {
             Task { await keep([question, ChatMessage(role: .assistant, text: Self.words(for: smallTalk))]) }
@@ -162,9 +171,10 @@ final class Chat {
             turns = await session.keepStopped(question: question, reply: ChatMessage(role: .assistant, text: words))
         } else if failure == nil, !Task.isCancelled {
             turns = await session.history
-        } else {
-            if let failure, !Task.isCancelled { turnFailure = FailureText.cardMessage(for: failure) }
-            if isTyped, draft.allSatisfy(\.isWhitespace) { draft = question.text }
+        } else if let failure, !Task.isCancelled {
+            unanswered = Unanswered(question: question, reason: FailureText.cardMessage(for: failure))
+        } else if isTyped, draft.allSatisfy(\.isWhitespace) {
+            draft = question.text
         }
         history = Chats.merged(history, adding: turns)
         asked = nil

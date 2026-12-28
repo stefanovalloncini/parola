@@ -59,13 +59,13 @@ struct ChatSheet: View {
 
     private var page: some View {
         Group {
-            if let error = chat.obstacle, chat.history.isEmpty {
+            if let error = chat.obstacle, chat.history.isEmpty, chat.unanswered == nil {
                 ContentUnavailableView(
                     "Chat unavailable",
                     systemImage: "exclamationmark.bubble",
                     description: Text(error)
                 )
-            } else if !chat.isReady, chat.history.isEmpty, !chat.isAnswering {
+            } else if !chat.isReady, chat.history.isEmpty, !chat.isAnswering, chat.unanswered == nil {
                 ProgressView()
             } else {
                 messages
@@ -85,17 +85,32 @@ struct ChatSheet: View {
         let obstacle: LanguageModelFactory.OnDeviceUnavailability?
     }
 
-    private static let newest = "newest"
+    private static let end = "end"
 
-    private static let suggestions: [(title: LocalizedStringResource, prompt: LocalizedStringResource)] = [
-        ("Summary", "Summarize this transcript."),
-        ("Action Items", "List the action items from this transcript."),
-        ("Key Decisions", "List the key decisions made in this transcript."),
-    ]
+    private struct Suggestion: Identifiable {
+        let title: String
+        let prompt: String
+        var id: String { prompt }
+    }
+
+    private static var suggestions: [Suggestion] {
+        [
+            Suggestion(title: String(localized: "Summary"), prompt: String(localized: "Summarize this transcript.")),
+            Suggestion(title: String(localized: "Action Items"), prompt: String(localized: "List the action items from this transcript.")),
+            Suggestion(title: String(localized: "Key Decisions"), prompt: String(localized: "List the key decisions made in this transcript.")),
+        ]
+    }
+
+    /// The ones not asked yet, under a chat that is still short.
+    private var furtherSuggestions: [Suggestion] {
+        guard chat.isReady, !chat.isAnswering, chat.history.count <= 4 else { return [] }
+        let asked = Set((chat.history + [chat.unanswered?.question].compactMap(\.self)).filter { $0.role == .user }.map(\.text))
+        return Self.suggestions.filter { !asked.contains($0.prompt) }
+    }
 
     @ViewBuilder
     private var messages: some View {
-        if chat.history.isEmpty, !chat.isAnswering, chat.turnFailure == nil {
+        if chat.history.isEmpty, !chat.isAnswering, chat.unanswered == nil {
             emptyState
         } else {
             ScrollViewReader { proxy in
@@ -116,28 +131,31 @@ struct ChatSheet: View {
                                     ChatBubble(message: ChatMessage(id: asked.id, role: .assistant, text: chat.reply))
                                 }
                             }
-                            .id(Self.newest)
-                        } else if let turnFailure = chat.turnFailure {
-                            Label {
-                                Text(verbatim: turnFailure)
-                            } icon: {
-                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                            }
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.horizontal, DS.Spacing.regular)
+                        } else if let unanswered = chat.unanswered {
+                            ChatBubble(message: unanswered.question)
+                            TurnFailure(reason: unanswered.reason, retry: chat.isReady ? { chat.askAgain() } : nil)
                         }
+                        if !furtherSuggestions.isEmpty {
+                            FlowLayout(spacing: DS.Spacing.small) { chips(furtherSuggestions) }
+                                .padding(.top, DS.Spacing.tight)
+                                .transition(.opacity)
+                        }
+                        Color.clear.frame(height: 1).id(Self.end)
                     }
-                    .padding(DS.Layout.screenMargin)
+                    .padding([.horizontal, .bottom], DS.Layout.screenMargin)
                     .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: chat.history.count)
                 }
+                .contentMargins(.top, DS.Layout.screenMargin, for: .scrollContent)
                 .defaultScrollAnchor(.bottom, for: .sizeChanges)
-                .onChange(of: chat.asked?.id) { _, id in
-                    if id != nil { withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(Self.newest, anchor: .bottom) } }
-                }
-                .onChange(of: chat.history.count) { _, _ in
-                    if let last = chat.history.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                .onAppear { proxy.scrollTo(Self.end, anchor: .bottom) }
+                .onChange(of: [chat.asked?.id, chat.history.last?.id]) { before, _ in
+                    withAnimation(reduceMotion ? nil : .default) {
+                        // An answer that has come is read from its start.
+                        if chat.asked == nil, chat.unanswered == nil, let question = before[0] {
+                            proxy.scrollTo(question, anchor: .top)
+                        } else {
+                            proxy.scrollTo(Self.end, anchor: .bottom)
+                        }
                     }
                 }
             }
@@ -156,8 +174,8 @@ struct ChatSheet: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, DS.Spacing.regular)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Spacing.small) { suggestionChips }
-                VStack(spacing: typeSize.isAccessibilitySize ? DS.Spacing.small : 0) { suggestionChips }
+                HStack(spacing: DS.Spacing.small) { chips(Self.suggestions) }
+                VStack(spacing: typeSize.isAccessibilitySize ? DS.Spacing.small : 0) { chips(Self.suggestions) }
             }
             .padding(.top, DS.Spacing.large)
             .padding(.horizontal, DS.Layout.screenMargin)
@@ -167,11 +185,9 @@ struct ChatSheet: View {
         .frame(maxWidth: .infinity)
     }
 
-    private var suggestionChips: some View {
-        ForEach(Self.suggestions.indices, id: \.self) { index in
-            FilterChip(title: String(localized: Self.suggestions[index].title), isSelected: false) {
-                chat.send(String(localized: Self.suggestions[index].prompt))
-            }
+    private func chips(_ suggestions: [Suggestion]) -> some View {
+        ForEach(suggestions) { suggestion in
+            FilterChip(title: suggestion.title, isSelected: false) { chat.send(suggestion.prompt) }
         }
     }
 

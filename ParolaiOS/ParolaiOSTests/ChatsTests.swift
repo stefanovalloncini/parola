@@ -63,7 +63,7 @@ struct ChatsTests {
         for _ in 0..<400 where !done() { try? await Task.sleep(for: .milliseconds(10)) }
     }
 
-    @Test("a first question that fails says why and comes back to the field")
+    @Test("a question that fails stays with the reason and can be asked again")
     func firstQuestionFails() async throws {
         let fixture = try await fixture(fails: true)
         let chat = fixture.chats[fixture.entryID]
@@ -72,9 +72,12 @@ struct ChatsTests {
         chat.sendDraft()
         await fixture.gate.open()
         await wait { !chat.isAnswering }
-        #expect(chat.turnFailure != nil)
+        #expect(chat.unanswered?.question.text == "What about the budget?")
         #expect(chat.history.isEmpty)
-        #expect(chat.draft == "What about the budget?")
+        #expect(chat.draft.isEmpty, "the question is on the page, not in the field as well")
+        chat.askAgain()
+        #expect(chat.asked?.text == "What about the budget?")
+        #expect(chat.unanswered == nil)
     }
 
     @Test("an answer that lands after its page closed is in the library and on the page opened next")
