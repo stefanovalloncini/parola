@@ -8,7 +8,7 @@
 - While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
 - The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
-- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet.
+- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons have one shape in every window, and plain facts such as a length or a folder no longer look like buttons.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
