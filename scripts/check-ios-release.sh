@@ -2,6 +2,7 @@
 # Fails if the iPhone and iPad app in an archive holds something Apple would refuse or that may not leave this Mac.
 # Usage: scripts/check-ios-release.sh <Parola.xcarchive>
 # The parts: the app, its widgets and its share extension, all with one version, a privacy manifest and debug symbols.
+# What Siri and Shortcuts show: no "Apple" in it, in any language, which the App Store refuses (ITMS-90626).
 # Every file: no home folder path, no e-mail address of this Mac's owner.
 set -uo pipefail
 
@@ -27,6 +28,8 @@ for bundle in "$app" "$app"/PlugIns/*.appex; do
   uuid="$(dwarfdump --uuid "$program" 2>/dev/null | awk '{print $2; exit}')"
   dwarfdump --uuid "$archive"/dSYMs/*.dSYM 2>/dev/null | grep -q "${uuid:-none}" || fail "$name: no debug symbols, so a crash report can't be read"
 done
+
+while IFS= read -r line; do fail "$line"; done < <(python3 -I "$here/check-siri-texts.py" "$app" "$app"/PlugIns/*.appex)
 
 for framework in "$app"/Frameworks/*.framework; do
   [ -d "$framework" ] || continue

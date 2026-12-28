@@ -4,7 +4,7 @@ import ParolaCore
 /// A question about the recordings, asked by voice or from a shortcut without opening the app.
 struct AskLibraryIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Library"
-    static let description = IntentDescription("Answers a question from what was said in your recordings. It needs Apple Intelligence.")
+    static let description = IntentDescription("Answers a question from what was said in your recordings.")
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Question", requestValueDialog: "What do you want to know?")

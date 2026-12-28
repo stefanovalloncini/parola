@@ -26516,30 +26516,30 @@
         }
       }
     },
-    "Answers a question from what was said in your recordings. It needs Apple Intelligence.": {
+    "Answers a question from what was said in your recordings.": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beantwortet eine Frage mit dem, was in deinen Aufnahmen gesagt wurde. Benötigt Apple Intelligence."
+            "value": "Beantwortet eine Frage mit dem, was in deinen Aufnahmen gesagt wurde."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Responde a una pregunta con lo que se dijo en tus grabaciones. Necesita Apple Intelligence."
+            "value": "Responde a una pregunta con lo que se dijo en tus grabaciones."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Répond à une question à partir de ce qui a été dit dans vos enregistrements. Nécessite Apple Intelligence."
+            "value": "Répond à une question à partir de ce qui a été dit dans vos enregistrements."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Risponde a una domanda con quello che è stato detto nelle tue registrazioni. Richiede Apple Intelligence."
+            "value": "Risponde a una domanda con quello che è stato detto nelle tue registrazioni."
           }
         }
       }
