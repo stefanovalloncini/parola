@@ -88,7 +88,7 @@ struct RecentlyDeletedHeader: View {
 
     private var restoreSelectionButton: some View {
         Button(RecentlyDeletedCopy.restoreSelection(selection.count)) { onRestoreSelection() }
-            .buttonStyle(DSPillButtonStyle(kind: .primary, size: .compact))
+            .buttonStyle(DSPillButtonStyle(kind: .primary, size: .chip))
             .help("Put the selected items back in your library")
             .axLeaf("Selection.Button.Restore")
     }

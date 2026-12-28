@@ -206,6 +206,7 @@ struct MacRecentlyDeletedView: View {
             )
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, DS.Spacing.large)
+            .padding(.bottom, DS.Spacing.tight)
             .listRowInsets(EdgeInsets(top: 0, leading: DS.Spacing.small, bottom: 0, trailing: DS.Spacing.small))
             .listRowSeparator(.hidden)
             .selectionDisabled()
