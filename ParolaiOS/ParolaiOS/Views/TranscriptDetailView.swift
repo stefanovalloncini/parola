@@ -282,8 +282,8 @@ struct TranscriptDetailView: View {
                 .barBackdrop()
             }
         }
-        // Soft, the lines scrolling under the player show through its bars.
-        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        // Soft, the lines run behind the clock and through the bars.
+        .scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
         .animation(.easeInOut(duration: 0.25), value: isFinding)
     }
 
