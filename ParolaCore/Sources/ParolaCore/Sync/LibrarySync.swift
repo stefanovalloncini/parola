@@ -60,6 +60,7 @@ public actor LibrarySync {
     private let ledgerURL: URL
     private let device: String?
     private var ledger: Ledger
+    private var writeDown: (@Sendable (LibraryEntry.ID) async -> Void)?
 
     /// Throws when the ledger is there and can't be read: starting without it would ask about every recording again.
     /// `device` is the kind of device this is, for the question about a clash.
@@ -74,14 +75,25 @@ public actor LibrarySync {
         }
     }
 
-    public func start() async {
+    /// `written` is told of every write to the library, this one's own included.
+    public func start(written: (@Sendable () -> Void)? = nil) async {
         await library.whenErased { [weak self] id in
-            Task { await self?.erased(id) }
+            Task {
+                await self?.erased(id)
+                written?()
+            }
         }
+        await library.whenWritten(written)
     }
 
     public func stop() async {
         await library.whenErased(nil)
+        await library.whenWritten(nil)
+    }
+
+    /// Asked before another device's version comes in, so an app writes down what is still being typed in that entry.
+    public func beforeTakingIn(_ handler: (@Sendable (LibraryEntry.ID) async -> Void)?) {
+        writeDown = handler
     }
 
     public var engineState: Data? { ledger.engine }
@@ -151,6 +163,7 @@ public actor LibrarySync {
 
     /// A version from another device, or the one that stood in the way of a save.
     public func arrived(_ there: SyncedRecording, sound: SyncedSound? = nil, id: LibraryEntry.ID, version: Data) async throws {
+        await writeDown?(id)
         var line = ledger.lines[id] ?? Line()
         if line.isErasedHere {
             // Erased here and unchanged there: the deletion is still on its way out.

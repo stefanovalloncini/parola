@@ -25,6 +25,8 @@ final class ICloudSync {
 
     /// Told when recordings came in, so the lists read the library again.
     @ObservationIgnored var libraryArrived: () -> Void = {}
+    /// Writes down what is still being typed in an entry, before another device's version of it comes in.
+    @ObservationIgnored var writeDown: (LibraryEntry.ID) async -> Void = { _ in }
     @ObservationIgnored private let library: LibraryStore
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let ledgerURL: URL
@@ -71,6 +73,7 @@ final class ICloudSync {
             let cloud = connect(sync) { [weak self] in
                 Task { @MainActor in self?.read() }
             }
+            await sync.beforeTakingIn { [weak self] id in await self?.writeDown(id) }
             self.sync = sync
             self.cloud = cloud
             await cloud.setSounds(carriesSounds ? soundsHere : .off)
@@ -107,15 +110,6 @@ final class ICloudSync {
         read()
     }
 
-    /// The app wrote to the library.
-    func libraryChanged() {
-        guard let cloud else { return }
-        Task {
-            await cloud.libraryChanged()
-            await cloud.moveSounds()
-        }
-    }
-
     func startAgain() async {
         standing = .working
         do {
@@ -130,7 +124,8 @@ final class ICloudSync {
         try await sync?.settle(clash.id, keepsHere: keepsHere)
         clashes.removeAll { $0.id == clash.id }
         libraryArrived()
-        libraryChanged()
+        // Keeping the version that is here writes nothing to the library, which would have told iCloud.
+        await cloud?.libraryChanged()
     }
 
     func fetchSound(of id: LibraryEntry.ID) async throws {

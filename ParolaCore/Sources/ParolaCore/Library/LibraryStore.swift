@@ -123,6 +123,9 @@ public actor LibraryStore {
     var bundleNames: Set<String>?
     /// Told of every entry erased for good, so sync can tell that apart from one that is only missing.
     var didErase: (@Sendable (LibraryEntry.ID) -> Void)?
+    /// Told of every write to an entry, so nothing has to remember to tell sync.
+    var didWrite: (@Sendable () -> Void)?
+    nonisolated let syncTurns = OSAllocatedUnfairLock(initialState: [LibraryEntry.ID: Int]())
     /// The folder's date when `bundleNames` last matched the disk, so a check that finds it unmoved needs no listing.
     private var bundleNamesStamp: Date?
     /// A reader's view of the owner's index snapshot as of its last `reloadIfChangedElsewhere`.
@@ -1205,8 +1208,9 @@ public actor LibraryStore {
         guard FileManager.default.fileExists(atPath: bundleURL.path) else {
             throw LibraryError.notFound(id)
         }
-        if let expectingContent, try makeEntry(bundleURL: bundleURL).manifest.contentID != expectingContent.id {
-            throw LibraryError.staleContent(id)
+        if let expectingContent {
+            let isReplaced = expectingContent.syncTurn.map { $0 != syncTurn(of: id) } ?? false
+            guard !isReplaced, try makeEntry(bundleURL: bundleURL).manifest.contentID == expectingContent.id else { throw LibraryError.staleContent(id) }
         }
         let transcriptURL = bundleURL.appendingPathComponent("transcript.json")
         cachedLoaded.remove(id)
@@ -2041,6 +2045,7 @@ public actor LibraryStore {
 
     /// `aheadOfTies` for an entry just added: made this second, it is still the newest of them.
     private func patchCaches(with entry: LibraryEntry, aheadOfTies: Bool = false) {
+        defer { didWrite?() }
         cachedActive = patched(cachedActive, with: entry, belongs: entry.deletedAt == nil) {
             aheadOfTies ? $0.createdAt >= $1.createdAt : $0.createdAt > $1.createdAt
         }

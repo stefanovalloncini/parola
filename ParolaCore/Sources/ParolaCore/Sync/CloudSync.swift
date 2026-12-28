@@ -49,6 +49,7 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     private var soundsUnderway: Task<Void, Never>?
     private var hasSoundZone = false
     private var isAutomatic = true
+    private var written: Task<Void, Never>?
 
     /// `changed` is told when the library, the clashes or the pause may read differently.
     public init(sync: LibrarySync, database: CKDatabase, changed: @escaping @Sendable () -> Void) {
@@ -60,7 +61,9 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
     /// `automatically` off, nothing is sent or fetched but by ``syncNow()``.
     public func start(automatically: Bool = true) async throws {
         isAutomatic = automatically
-        await sync.start()
+        await sync.start { [weak self] in
+            Task { await self?.libraryWritten() }
+        }
         let state = await sync.engineState.flatMap { try? JSONDecoder().decode(CKSyncEngine.State.Serialization.self, from: $0) }
         var configuration = CKSyncEngine.Configuration(database: database, stateSerialization: state, delegate: self)
         configuration.automaticallySync = automatically
@@ -108,6 +111,17 @@ public actor CloudSync: CKSyncEngineDelegate, LibraryCloud {
         engine = nil
         await sync.stop()
         try? FileManager.default.removeItem(at: folder)
+    }
+
+    /// Writes come in bunches, so they wait for each other for a moment.
+    private func libraryWritten() {
+        guard isAutomatic, written == nil else { return }
+        written = Task {
+            try? await Task.sleep(for: .seconds(1))
+            written = nil
+            await libraryChanged()
+            moveSounds()
+        }
     }
 
     /// Something was written to the library: what is new goes on the engine's list.

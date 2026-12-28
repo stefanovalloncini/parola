@@ -14,12 +14,15 @@ enum TrimStep: Equatable, Sendable {
 /// Thrown by a test seam to stop a trim as a crash would: what is on disk stays as it is.
 struct TrimCrash: Error {}
 
-/// The content an edit was made from, so a save never lands on content a trim or a restore swapped in since.
+/// The content an edit was made from, so a save never lands on content a trim, a restore or another device swapped in since.
 public struct ContentStamp: Sendable, Equatable {
     public let id: UUID?
+    /// How often sync had replaced the words when they were read; nil when nobody kept count.
+    public let syncTurn: Int?
 
-    public init(_ id: UUID?) {
+    public init(_ id: UUID?, syncTurn: Int? = nil) {
         self.id = id
+        self.syncTurn = syncTurn
     }
 }
 

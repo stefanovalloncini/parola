@@ -12,6 +12,23 @@ extension LibraryStore {
         didErase = handler
     }
 
+    func whenWritten(_ handler: (@Sendable () -> Void)?) {
+        didWrite = handler
+    }
+
+    /// How often another device's version took the place of the words here since the app started. Read it before the entry is loaded and give it back
+    /// with the save (`ContentStamp`): a save made from words that were replaced meanwhile is refused.
+    public nonisolated func syncTurn(of id: LibraryEntry.ID) -> Int {
+        syncTurns.withLock { $0[id, default: 0] }
+    }
+
+    /// For an edit whose words were replaced before it could be saved: it goes to Recently Deleted as a version of its own.
+    @discardableResult
+    public func keepAside(_ transcript: Transcript, of id: LibraryEntry.ID) throws -> LibraryEntry {
+        let manifest = try makeEntry(bundleURL: bundle(id)).manifest
+        return try createAside(SyncedRecording(manifest: manifest, transcript: transcript, editedAt: Date()))
+    }
+
     /// Moves whenever something is written to the entry; nil when it isn't here.
     nonisolated func syncStamp(of id: LibraryEntry.ID) -> (text: String, date: Date)? {
         guard let url = try? bundle(id) else { return nil }
@@ -64,6 +81,7 @@ extension LibraryStore {
             if leavesSound { try createAside(here, copying: document.audioURL) }
             guard stored != here else { return stored }
             if stored.transcript != here.transcript {
+                syncTurns.withLock { $0[id, default: 0] += 1 }
                 var transcript = stored.transcript
                 transcript.sourceURL = transcript.sourceURL ?? document.transcript.sourceURL
                 try ParolaDocument.replaceTranscript(with: transcript, at: bundleURL)
@@ -86,11 +104,12 @@ extension LibraryStore {
         await show(try recacheEntry(at: bundleURL), transcript: recording.transcript)
     }
 
-    private func createAside(_ recording: SyncedRecording, copying audio: URL? = nil) throws {
+    @discardableResult
+    private func createAside(_ recording: SyncedRecording, copying audio: URL? = nil) throws -> LibraryEntry {
         var manifest = recording.manifest
         manifest.deletedAt = Date()
         let aside = SyncedRecording(manifest: manifest, transcript: recording.transcript, editedAt: recording.editedAt)
-        _ = try recacheEntry(at: write(aside, copying: audio, as: uniqueEntryName(at: manifest.createdAt)))
+        return try recacheEntry(at: write(aside, copying: audio, as: uniqueEntryName(at: manifest.createdAt)))
     }
 
     private func write(_ recording: SyncedRecording, copying audio: URL? = nil, as id: LibraryEntry.ID) throws -> URL {

@@ -257,6 +257,36 @@ struct LibrarySyncTests {
         #expect(cloud.sounds.isEmpty)
     }
 
+    @Test("an edit typed while another device's words come in never overwrites them: it is asked about, or kept in Recently Deleted")
+    func typedMeanwhile() async throws {
+        let (cloud, phone, mac) = (Cloud(), try await Device(), try await Device())
+        let id = try await phone.add("Buy the bread.")
+        try await Self.settleDown([phone, mac], cloud)
+        // Written down in time: both changed, so the person is asked.
+        let library = mac.library
+        await mac.sync.beforeTakingIn { [library] taken in try? await library.updateTranscript(Self.words("Typed on the Mac."), for: taken) }
+        try await phone.library.updateTranscript(Self.words("From the phone."), for: id)
+        try await phone.step(cloud)
+        try await mac.fetch(cloud)
+        #expect(await mac.sync.clashes().map(\.here.transcript.text) == ["Typed on the Mac."])
+        await mac.sync.beforeTakingIn(nil)
+        try await mac.sync.settle(id, keepsHere: false)
+
+        // Too late: the page was loaded before, and its save comes after.
+        let page = ContentStamp(nil, syncTurn: library.syncTurn(of: id))
+        try await phone.library.updateTranscript(Self.words("From the phone again."), for: id)
+        try await phone.step(cloud)
+        try await mac.fetch(cloud)
+        let late = Self.words("Typed too late.")
+        await #expect(throws: LibraryStore.LibraryError.self) { try await library.updateTranscript(late, for: id, expectingContent: page) }
+        try await library.keepAside(late, of: id)
+        let all = try await mac.texts()
+        #expect(all[id]?.text == "From the phone again.")
+        #expect(all.values.contains { $0.isDeleted && $0.text == "Typed too late." })
+        let now = ContentStamp(nil, syncTurn: library.syncTurn(of: id))
+        try await library.updateTranscript(Self.words("Typed in the new words."), for: id, expectingContent: now)
+    }
+
     @Test("a version trimmed on the other device takes over, and the whole sound goes to Recently Deleted with its words")
     func trimmedElsewhere() async throws {
         let device = try await Device()
