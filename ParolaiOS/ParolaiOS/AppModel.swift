@@ -20,6 +20,7 @@ final class AppModel {
     let catchUp = CatchUp()
     let intelligence: AppleIntelligence
     let chats: Chats
+    let translations: Translations
     @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
     let dictation = DictationSession()
@@ -158,6 +159,7 @@ final class AppModel {
             )
         }
         askLibrary = AskLibrary(library: store)
+        translations = Translations(library: store, defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -179,6 +181,7 @@ final class AppModel {
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }
+        translations.failed = { [weak self] in self?.lastError = $0 }
         coordinator.downloadGate = downloadGate
         downloadGate.isInLine = { [downloadLane] in downloadLane.download($0) != nil }
         downloadGate.fetchOnWiFi = { [weak self] in self?.downloadModel($0, asks: false) }

@@ -2,6 +2,7 @@
 import Foundation
 import os
 import ParolaCore
+import Translation
 
 /// What ParolaiOSUITests launch: a throwaway library and defaults with a few entries, and takes that never open the microphone.
 enum UITestHarness {
@@ -48,11 +49,27 @@ enum UITestHarness {
         model.dictation.audioSession = SilentAudioSession()
         model.dictation.keepAlive = IdleKeepAlive()
         model.dictation.prewarm = { _ in }
+        model.translations.system = scriptedTranslator
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_AI_FAILS"] != nil { failAnswers(of: model) }
         Task {
             await seed(model.library, audioFolder: audio)
             model.refreshLibrary()
         }
         return model
+    }
+
+    /// Knows the meeting's lines in Italian and answers after a moment. French fails, and German is still to be downloaded.
+    private static let scriptedTranslator = TranslationSystem(
+        targets: { _ in [.init(code: "it", isInstalled: true), .init(code: "fr", isInstalled: true), .init(code: "de", isInstalled: false)] },
+        open: { _, target in ScriptedTranslator(target: target) }
+    )
+
+    @MainActor
+    private static func failAnswers(of model: AppModel) {
+        let library = model.library
+        model.summaries.write = { _, _ in throw SummaryService.FailureReason.modelError(try await FailingModel.failure()) }
+        model.chats.makeSession = { _, transcript, history in TranscriptChatSession(transcript: transcript, history: history, model: FailingModel()) }
+        model.askLibrary.makeSession = { AskLibrary.session(over: library) { _ in FailingModel() } }
     }
 
     static let meetingTitle = "Weekly sync"
@@ -120,6 +137,30 @@ enum UITestHarness {
 
 private final class MobileData: DownloadPathMonitoring {
     var isExpensiveOrConstrained: Bool { get async { true } }
+}
+
+/// Thinks for a moment and fails the way Apple's model does.
+private struct FailingModel: LanguageModel {
+    func respond(history: [ChatTurn]) async throws -> String { throw try await Self.failure() }
+
+    static func failure() async throws -> any Error {
+        try await Task.sleep(for: .seconds(2))
+        return NSError(domain: "FoundationModels.LanguageModelError", code: 0)
+    }
+}
+
+private struct ScriptedTranslator: LineTranslating {
+    let target: String
+
+    func translate(_ lines: [(id: Int, text: String)]) async throws -> [Int: String] {
+        try await Task.sleep(for: .seconds(4))
+        guard target == "it" else { throw TranslationError.internalError }
+        let words = [
+            "Buongiorno, guardiamo il budget per il lancio di primavera.", "Il budget va bene ma il preventivo della tipografia è alto.",
+            "Allora chiediamo a una seconda tipografia prima di venerdì.", "Mando la richiesta oggi.",
+        ]
+        return Dictionary(uniqueKeysWithValues: lines.compactMap { line in words.indices.contains(line.id) ? (line.id, words[line.id]) : nil })
+    }
 }
 
 private struct SilentAudioSession: RecordingAudioSessioning {

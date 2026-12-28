@@ -18,6 +18,7 @@ struct TranscriptDetailView: View {
     /// The line whose speaker is being named.
     @State private var namingLine: TranscriptSegment?
     @State private var showingLabels = false
+    @State private var showingLanguages = false
     @State private var isFinding = false
     @State private var query: String = ""
     @State private var find = TranscriptFindState()
@@ -93,6 +94,12 @@ struct TranscriptDetailView: View {
                             .halfHeightForm()
                             .pageMessages()
                     }
+                    .sheet(isPresented: $showingLanguages) {
+                        TranslateSheet(entryID: entryID, transcript: loaded.document.transcript)
+                            .environment(model)
+                            .halfHeightForm()
+                            .pageMessages()
+                    }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
                         Button("Rename") { rename(to: renameText) }
@@ -102,7 +109,9 @@ struct TranscriptDetailView: View {
                         Button("Transcribe Again") { transcribe(loaded) }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        if Self.summary(of: loaded) == nil, !hasChat {
+                        if loaded.document.transcript.translation != nil {
+                            Text("The new text replaces this one, your edits, the speaker names and the translation included. Line notes, stars, the summary and the chat stay.")
+                        } else if Self.summary(of: loaded) == nil, !hasChat {
                             Text("The new text replaces this one, your edits and speaker names included. Line notes and stars stay.")
                         } else {
                             Text("The new text replaces this one, your edits and speaker names included. Line notes, stars, the summary and the chat stay.")
@@ -134,6 +143,9 @@ struct TranscriptDetailView: View {
                         if shown != .notes { writeRequest = 0 }
                     }
                     .onChange(of: model.chats.saved) { _, saved in
+                        if let saved, saved.entryID == entryID { show(saved.transcript) }
+                    }
+                    .onChange(of: model.translations.saved) { _, saved in
                         if let saved, saved.entryID == entryID { show(saved.transcript) }
                     }
                     .onChange(of: model.summaries.isWriting(entryID)) { _, writing in
@@ -248,9 +260,12 @@ struct TranscriptDetailView: View {
             }
         }
         .environment(\.speakerSlots, DS.speakerSlots(labels: speakers))
+        .environment(\.shownTranslation, model.translations.shown(in: loaded.document.transcript, of: entryID))
         .safeAreaInset(edge: .top) {
             if let running = model.runningPrompt, running.entryID == entryID {
                 WorkCapsule(stop: { model.stopPrompt() }) { Text("Working on “\(running.name)”…") }
+            } else if let run = model.translations.run, run.entryID == entryID {
+                WorkCapsule(stop: { model.translations.stop() }) { TranslationProgress(run: run) }
             } else if model.coordinator.transcribingEntryID == loaded.entry.id, !Self.isUntranscribed(loaded.document) {
                 VStack(spacing: DS.Spacing.small) {
                     WorkCapsule(stop: { model.coordinator.cancelFileTranscription() }) {
@@ -361,7 +376,11 @@ struct TranscriptDetailView: View {
             }
             Divider()
             Menu("Rewrite", systemImage: "pencil.line") { prompts(.rewrite, on: loaded) }
-            Menu("Translate", systemImage: "translate") { prompts(.translate, on: loaded) }
+            Menu("Translate", systemImage: "translate") {
+                Button("Line by Line…", systemImage: "text.line.first.and.arrowtriangle.forward", action: chooseLanguage)
+                Divider()
+                prompts(.translate, on: loaded)
+            }
             Menu("More", systemImage: "ellipsis") { prompts(.more, on: loaded) }
         } label: {
             if let running = model.runningPrompt, running.entryID != entryID {
@@ -393,6 +412,7 @@ struct TranscriptDetailView: View {
                     Label("Copy Transcript", systemImage: "doc.on.doc")
                 }
                 .disabled(shareText.isEmpty)
+                TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
             }
             if playback.hasAudio {
                 Menu {
@@ -547,6 +567,11 @@ struct TranscriptDetailView: View {
             case .notes: notes?.isEmpty == false || part == .notes
             }
         }
+    }
+
+    private func chooseLanguage() {
+        part = .transcript
+        showingLanguages = true
     }
 
     private func endFinding() {
@@ -784,6 +809,7 @@ private struct TranscriptHeader: View {
                 }
                 .font(.footnote)
             }
+            if part == .transcript { TranslationNote(entryID: entry.id, translation: transcript.translation) }
             if parts.count > 1 {
                 PartPicker(parts: parts, part: $part)
                     .padding(.top, DS.Spacing.small)
@@ -1080,6 +1106,7 @@ private struct SegmentView: View {
     @Environment(PlaybackController.self) private var playback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.speakerSlots) private var slots
+    @Environment(\.shownTranslation) private var translation
 
     var body: some View {
         let isActive = playback.isActive(segment: segment.id)
@@ -1109,6 +1136,9 @@ private struct SegmentView: View {
             Button { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) } label: {
                 Label("Copy", systemImage: "doc.on.doc")
             }
+            if let translated = translation?.words(for: segment.id) {
+                Button { UIPasteboard.general.string = translated } label: { Label("Copy Translation", systemImage: "translate") }
+            }
             Button(action: onToggleFavorite) {
                 isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
             }
@@ -1133,7 +1163,8 @@ private struct SegmentView: View {
     }
 
     private var spokenLabel: String {
-        let body = TranscriptDetailView.displayText(segment.text)
+        let words = TranscriptDetailView.displayText(segment.text), translated = translation?.words(for: segment.id)
+        let body = translated.map { translation?.isInPlace == true ? $0 : "\(words) \($0)" } ?? words
         let spoken = note.map { $0.isEmpty ? body : "\(body) \(String(localized: "Note: \($0)"))" } ?? body
         guard showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) else { return spoken }
         return "\(speaker), \(TranscriptDetailView.segmentTimecode(segment.start)). \(spoken)"
@@ -1191,10 +1222,12 @@ private struct SegmentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DS.Color.accentInk)
             }
-            if let words = segment.words, !words.isEmpty {
-                ActiveWordsView(segmentID: segment.id, words: words, query: query)
-            } else {
-                SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+            TranslatedLine(segment: segment, isFinding: !query.isEmpty) {
+                if let words = segment.words, !words.isEmpty {
+                    ActiveWordsView(segmentID: segment.id, words: words, query: query)
+                } else {
+                    SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+                }
             }
         }
     }
