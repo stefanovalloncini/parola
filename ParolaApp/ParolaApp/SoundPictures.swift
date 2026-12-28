@@ -12,14 +12,7 @@ struct SoundPicture: Equatable, Sendable {
     let labels: [String]
 
     nonisolated static func make(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double) -> SoundPicture {
-        let spans = SpeakerTimeline.spans(of: segments)
-        let slice = duration / Double(barCount)
-        let speakers: [String?] = (0..<barCount).map { bar in
-            let (from, to) = (Double(bar) * slice, Double(bar + 1) * slice)
-            var talk: [String: Double] = [:]
-            for span in spans where span.end > from && span.start < to { talk[span.speaker, default: 0] += min(span.end, to) - max(span.start, from) }
-            return talk.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
-        }
+        let speakers = SpeakerTimeline.speakers(in: SpeakerTimeline.spans(of: segments), duration: duration, count: barCount)
         var labels: [String] = []
         for segment in segments {
             if let speaker = segment.speaker, !speaker.isEmpty, !labels.contains(speaker) { labels.append(speaker) }
