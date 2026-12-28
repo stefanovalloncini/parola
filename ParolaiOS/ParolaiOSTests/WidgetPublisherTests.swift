@@ -1,3 +1,4 @@
+import AppIntents
 import Foundation
 import os
 import Testing
@@ -7,6 +8,12 @@ import ParolaCore
 @MainActor
 @Suite("Widget publisher")
 struct WidgetPublisherTests {
+    @Test("the Record buttons of the widgets and Control Center may show a Live Activity from the background")
+    func recordShowsItsLiveActivity() {
+        let actions: [any AppIntent.Type] = [StartRecordingIntent.self, RecordControlIntent.self]
+        for action in actions { #expect(action is any LiveActivityIntent.Type, "\(action)") }
+    }
+
     @Test("with no App Group container nothing reloads and nothing crashes")
     func noContainerSkipsReload() async {
         var reloads = 0

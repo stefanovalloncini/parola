@@ -42,8 +42,9 @@ public struct StartRecordingIntent: AppIntent {
 }
 
 #if os(iOS)
+/// iOS lets an app that isn't in front show a Live Activity only from a LiveActivityIntent; being an AudioRecordingIntent isn't enough.
 @available(iOS 18.0, *)
-extension StartRecordingIntent: AudioRecordingIntent {}
+extension StartRecordingIntent: AudioRecordingIntent, LiveActivityIntent {}
 
 @available(iOS 26.0, *)
 extension StartRecordingIntent {

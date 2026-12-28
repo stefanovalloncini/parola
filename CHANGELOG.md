@@ -21,6 +21,7 @@
 - Ask Library answers questions across your recordings. Each answer lists the recordings it comes from, and a tap opens one at that line. Siri and Shortcuts can ask too.
 - Catch Me Up, on the recording page, sums up what has been said so far while the recording goes on.
 - The widgets are laid out anew: a larger Record button, two recordings on the medium one and five on the large one. When a recording can't start from a widget or Control Center, Parola opens and says why.
+- A recording started from a widget or Control Center shows on the Lock Screen and in the Dynamic Island, where iOS refused it before.
 - With the clear or tinted Home Screen, the widgets' Record and Stop buttons no longer turn into blank white shapes. Stop is as large as Record.
 - In dark mode the widgets' green is easier to read, and a recording made today is listed with its time.
 - The introduction suggests a model for the language you pick there.

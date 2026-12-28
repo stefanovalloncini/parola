@@ -93,7 +93,7 @@ struct MarkMomentIntent: LiveActivityIntent {
     }
 }
 
-struct RecordControlIntent: SetValueIntent, AudioRecordingIntent {
+struct RecordControlIntent: SetValueIntent, AudioRecordingIntent, LiveActivityIntent {
     static let title = LocalizedStringResource("Record", table: "RecordingActivity")
     static let isDiscoverable = false
     static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
