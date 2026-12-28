@@ -38,6 +38,16 @@ struct MicrophonePane: View {
             }
 
             SettingsSection("While recording") {
+                SettingToggle(
+                    "Transcribe recordings",
+                    description: "Off, Parola saves only the audio. Open a recording and click Transcribe when you want its text.",
+                    isOn: Binding(
+                        get: { settings.recordingStopAction == .transcribe },
+                        set: { settings.recordingStopAction = $0 ? .transcribe : .saveAudioOnly }
+                    )
+                )
+                .help("A recording started from Apple Shortcuts or a connected program is always transcribed.")
+                .axLeaf("Microphone.Toggle.TranscribeRecordings")
                 SettingRow("Countdown",
                            description: "Counts down in Parola's window before recording starts. Esc cancels.") {
                     Picker("", selection: $settings.recordingCountInSeconds) {
@@ -78,19 +88,6 @@ struct MicrophonePane: View {
                     .frame(width: 140, alignment: .trailing)
                     .axLeaf("Microphone.Picker.AutoStop")
                 }
-                SettingRow("When a recording stops",
-                           description: "“Save the audio only” leaves the transcript for later.") {
-                    Picker("", selection: $settings.recordingStopAction) {
-                        ForEach(RecordingStopAction.allCases) { action in
-                            Text(action.label).tag(action)
-                        }
-                    }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .frame(width: 180, alignment: .trailing)
-                    .axLeaf("Microphone.Picker.WhenRecordingStops")
-                }
-                .help("A recording started from Apple Shortcuts or a connected program is always transcribed.")
             }
             SettingHelper(text: "Muting and pausing go for dictation too, and never for a recording of your Mac's own sound.")
 

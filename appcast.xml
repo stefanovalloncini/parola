@@ -8,6 +8,32 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <language>en</language>
         <!-- New items go directly below this line, newest first. -->
         <item>
+            <title>Version 1.2.0</title>
+            <pubDate>Mon, 28 Dec 2026 11:30:48 +0000</pubDate>
+            <sparkle:version>5988</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[
+- Chat with Apple Intelligence answers sooner in recordings short enough to be read whole, up to about 20 minutes: it reads the transcript when you open Chat, and once instead of at every question.
+- Dictation cleanup, prompts, Chat and Ask Library no longer stop at a quoted insult or threat, as in a witness statement or a history lecture, with Apple Intelligence.
+- A recording in Italian, Spanish, French or German that Apple Intelligence first turns down gets its title more often.
+- Chat answers about a long recording no longer open with "I am a foundation model developed by Apple", and one that gets too long keeps what it has.
+- The Action items prompt no longer copies square brackets from its own instructions.
+- Ask Library finds a recording by the title the library shows for it.
+- Whisper and Parakeet models are downloaded in the version Parola was tested with.
+- Parola suggests Parakeet Ultra on every Mac if it speaks your languages, and Whisper Turbo if not. Ultra made fewer mistakes in our tests. The model you use now stays.
+- The sources of an answer in Ask Library count from 1, in the order the answer uses them.
+- A speech model that can't be loaded no longer ends the recording. It goes on without live text, and you can transcribe it afterwards.
+- From 26 February 2027, when OpenAI switches Whisper off, files sent to OpenAI are transcribed by GPT-Transcribe. It gives no times, so the lines of those transcripts are placed approximately.
+- OpenAI switches GPT-4o mini off on 14 January 2027. A service you set up with it moves to GPT-6 Luna, the model OpenAI names in its place. New Anthropic services start with Claude Haiku 5.5.
+]]></description>
+            <enclosure
+                url="https://github.com/stefanovalloncini/Parola/releases/download/v1.2.0/Parola-1.2.0.dmg"
+                sparkle:edSignature="YmYMvWRkMzCmNBoT1GaZqfHbIJYa+kGVYuQCoyoQ6uFCmFifiNK2AvJ+AaKy7HZ/3WolayDeJD5xdSkV5XqXAQ=="
+                length="86514562"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.1.0</title>
             <pubDate>Fri, 25 Dec 2026 14:52:28 +0000</pubDate>
             <sparkle:version>5954</sparkle:version>
@@ -29,6 +55,6 @@ The changes you are most likely to notice:
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: ACD+y4StGHWie//0RA2ETGFFhPHqVPZvbTt/jnaDwCwDJwmwCBiQCpZREDq+/p2wRcsNu0lriQi7+utr2v4jCQ==
-length: 2594
+edSignature: 1AyrFY3Gkj4Pu2fr0pwEJ+LAxmoooN5XM1vEnoo5vlaaYM4wmS6yVDw+RTViZZFwNTTx0Dz5u8wFaByFV+OjAw==
+length: 5018
 -->

@@ -95,19 +95,27 @@ struct SettingsSheet: View {
                     Text("settings.translate").lineLimit(nil)
                 }
             }
-            Toggle(isOn: $settings.readsTakesAgain) {
-                Text("Improve text after recording")
-                if ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet {
-                    Text("Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.")
-                } else {
-                    Text("Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.")
+            Toggle(isOn: $settings.transcribesRecordings) {
+                Text("Transcribe recordings")
+                Text("Off, Parola saves only the audio. Open a recording and tap Transcribe when you want its text.")
+            }
+            if settings.transcribesRecordings {
+                Toggle(isOn: $settings.readsTakesAgain) {
+                    Text("Improve text after recording")
+                    if ModelCatalog.variant(id: settings.modelName)?.engineID == .parakeet {
+                        Text("Reads the whole recording again after Stop, for fewer mistakes. With this model that is quick, even for a long one.")
+                    } else {
+                        Text("Reads the whole recording again after Stop, for fewer mistakes. It takes a few minutes for a long one, and waits in Low Power Mode until you tap Transcribe Again.")
+                    }
                 }
             }
             Toggle("settings.wordTimestamps", isOn: $settings.wordTimestamps)
         } header: {
             Text("Transcription")
         } footer: {
-            if let recordingModel, settings.readsTakesAgain, capabilities.supportedLanguages.allows(settings.language) {
+            if !settings.transcribesRecordings {
+                EmptyView()
+            } else if let recordingModel, settings.readsTakesAgain, capabilities.supportedLanguages.allows(settings.language) {
                 Text("\(AppModel.modelLabel(recordingModel)) writes the text while you record. After Stop, this model reads the recording again.")
             } else if let recordingModel {
                 Text("This model can't record. Recordings use \(AppModel.modelLabel(recordingModel)).")

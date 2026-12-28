@@ -451,14 +451,15 @@ struct SessionCapsuleToolbarTests {
             await settle()
             #expect(element(Self.meter, in: hosted) == nil)
         }
-        let share = try #require(element(Self.share, in: hosted) ?? element(Self.more, in: hosted)).frame
+        // A few points of room decide whether Share stands before More or inside it.
+        let last = try #require([Self.share, Self.more].compactMap { element($0, in: hosted)?.frame }.max { $0.maxX < $1.maxX })
         let time = try #require(element(Self.time, in: hosted)).frame
         let stop = try #require(element(Self.stop, in: hosted)).frame
         let window = hosted.window.frame
-        let gap = time.minX - share.maxX
-        #expect(gap >= 0 && gap <= 32, "\(width) pt: \(gap) pt from Share (\(share)) to the capsule (\(time))")
+        let gap = time.minX - last.maxX
+        #expect(gap >= 0 && gap <= 32, "\(width) pt: \(gap) pt from the last control (\(last)) to the capsule (\(time))")
         #expect(stop.minX >= time.maxX - 0.5, "\(width) pt: time \(time), Stop \(stop)")
-        #expect(abs(stop.midY - time.midY) < 1 && abs(time.midY - share.midY) < 1, "\(width) pt: share \(share), time \(time), Stop \(stop)")
+        #expect(abs(stop.midY - time.midY) < 1 && abs(time.midY - last.midY) < 1, "\(width) pt: last control \(last), time \(time), Stop \(stop)")
         #expect(time.minX >= window.minX && stop.maxX <= window.maxX, "\(width) pt: capsule \(time)–\(stop) outside \(window)")
         if let plus = element(Self.newMenu, in: hosted)?.frame, plus.width > 0 {
             #expect(plus.minX >= stop.maxX, "\(width) pt: + at \(plus) over Stop at \(stop)")

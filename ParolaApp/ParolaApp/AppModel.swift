@@ -4283,7 +4283,7 @@ final class AppModel {
         startRecording(source: source, folderID: menu ? menuIntakeFolder : windowIntakeFolder)
     }
 
-    /// `wantsTranscript` is for a caller that hands the words on, such as a Shortcut: it transcribes whatever "When a recording stops" says.
+    /// `wantsTranscript` is for a caller that hands the words on, such as a Shortcut: it transcribes even with "Transcribe recordings" off.
     func startRecording(source: RecordSource, folderID: UUID? = nil, wantsTranscript: Bool = false) {
         introduction.defer()
         let needed = source.feature

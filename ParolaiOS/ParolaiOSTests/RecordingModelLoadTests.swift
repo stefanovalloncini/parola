@@ -84,13 +84,14 @@ private func makeAudio(bytes: Int) throws -> URL {
 @Suite("Recording while the model loads")
 @MainActor
 struct RecordingModelLoadTests {
-    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false, model: String = "openai_whisper-small") throws -> (TranscriptionCoordinator, LibraryStore) {
+    private func makeCoordinator(session: any StreamingTranscriber, readsTakesAgain: Bool = false, transcribes: Bool = true, model: String = "openai_whisper-small") throws -> (TranscriptionCoordinator, LibraryStore) {
         let tmp = FileManager.default.temporaryDirectory
             .appendingPathComponent("parola-load-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: tmp)
         let settings = UserSettings(defaults: temporaryDefaults())
         settings.readsTakesAgain = readsTakesAgain
+        settings.transcribesRecordings = transcribes
         settings.modelName = model
         let coord = TranscriptionCoordinator(library: library, settings: settings)
         coord.makeStreamingSession = { session }
@@ -144,6 +145,35 @@ struct RecordingModelLoadTests {
         let entry = try #require(await library.list().first)
         #expect(entry.modelName.isEmpty)
         #expect(entry.manifest.audioFilename != nil)
+    }
+
+    @Test("With transcribing off a take saves its sound, asks for no download, and stays without words when a model arrives", .timeLimit(.minutes(1)))
+    func audioOnly() async throws {
+        let audio = try TestAudio.writeWav(
+            samples: 16_000, named: "parola-recording-\(UUID().uuidString).wav", in: FileManager.default.temporaryDirectory
+        )
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = LoadingSession(
+            load: .finishes(Transcript(segments: [], language: "auto", modelName: "", sourceURL: audio)), audio: audio
+        )
+        let (coord, library) = try makeCoordinator(session: session, transcribes: false)
+        let gate = CellularDownloadGate(path: MeteredPath(), isInstalled: { _ in false })
+        coord.downloadGate = gate
+        coord.isModelInstalled = { _ in false }
+
+        coord.startRecording()
+        #expect(coord.savesAudioOnly && coord.modelIsMissing && coord.phase == .recording)
+        while await !session.loading { await Task.yield() }
+        #expect(gate.pending == nil)
+        coord.stopRecording()
+        await session.release()
+        try await pollUntil { !coord.hasTake && coord.phase == .idle }
+
+        let entry = try #require(await library.list().first)
+        #expect(entry.modelName.isEmpty)
+        #expect(entry.manifest.audioFilename != nil)
+        coord.isModelInstalled = { _ in true }
+        #expect(coord.transcribeWaitingTakes() == nil)
     }
 
     @Test("Cancel after Finish during the load cancels the waiting session and leaves nothing behind", .timeLimit(.minutes(1)))
