@@ -38,11 +38,23 @@ enum UITestHarness {
         model.dictation.audioSession = SilentAudioSession()
         model.dictation.keepAlive = IdleKeepAlive()
         model.dictation.prewarm = { _ in }
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_ICLOUD"] == "1" { model.iCloud = syncedLibrary(model, root: root, defaults: defaults) }
         Task {
             await seed(model.library, audioFolder: audio)
             model.refreshLibrary()
         }
         return model
+    }
+
+    /// Sync against nothing: up to date, the meeting changed on a Mac too, and the dictation's sound still in iCloud.
+    @MainActor
+    private static func syncedLibrary(_ model: AppModel, root: URL, defaults: UserDefaults) -> ICloudSync {
+        ICloudSync(
+            library: model.library, defaults: defaults, ledgerURL: root.appending(path: "Sync/ledger.json"), device: "iPhone", soundsHere: .onRequest
+        ) { [library = model.library] sync, changed in
+            let cloud = ScriptedCloud(library: library, sync: sync, changed: changed)
+            return cloud
+        }
     }
 
     static let meetingTitle = "Weekly sync"
@@ -191,5 +203,51 @@ private final class ScriptedTake: StreamingTranscriber {
         if let transcript { ended.continuation?.yield(.finished(transcript)) }
         ended.continuation?.finish()
     }
+}
+/// iCloud for the harness: says what another device would have sent.
+private actor ScriptedCloud: LibraryCloud {
+    private let library: LibraryStore
+    private let sync: LibrarySync
+    private let changed: @Sendable () -> Void
+    private(set) var pause: CloudSync.Pause?
+    private(set) var lastExchange: Date?
+
+    init(library: LibraryStore, sync: LibrarySync, changed: @escaping @Sendable () -> Void) {
+        self.library = library
+        self.sync = sync
+        self.changed = changed
+        pause = switch ProcessInfo.processInfo.environment["PAROLA_UITEST_ICLOUD_PAUSE"] {
+        case "emptied": .emptied
+        case "full": .full
+        default: nil
+        }
+    }
+
+    func start(automatically: Bool) async throws {
+        for entry in await library.list() {
+            guard let out = try? await sync.outgoing(entry.id) else { continue }
+            try? await sync.sent(out.recording, id: entry.id, version: Data([1]))
+            if entry.title == UITestHarness.dictationTitle {
+                try? await sync.arrived(out.recording, sound: SyncedSound(contentID: nil, bytes: 4_300_000, fileExtension: "m4a"), id: entry.id, version: Data([2]))
+            }
+            guard entry.title == UITestHarness.meetingTitle else { continue }
+            var (mine, theirs) = (out.recording.transcript, out.recording.transcript)
+            mine.segments[1].text = "The budget is fine, but the printer's quote came in too high."
+            theirs.segments[1].text = "The budget is fine but the printer quote came in at 4,200 euros."
+            try? await library.updateTranscript(mine, for: entry.id)
+            let there = SyncedRecording(manifest: out.recording.manifest, transcript: theirs, editedAt: Date().addingTimeInterval(-3000), editedOn: "Mac")
+            try? await sync.arrived(there, id: entry.id, version: Data([2]))
+        }
+        lastExchange = Date()
+        changed()
+    }
+
+    func stop() async {}
+    func libraryChanged() async {}
+    func startAgain() async throws { pause = nil }
+    func deleteCopy() async throws {}
+    func setSounds(_ sounds: CloudSync.Sounds) async {}
+    func moveSounds() async {}
+    func fetchSound(of id: LibraryEntry.ID) async throws -> Bool { false }
 }
 #endif

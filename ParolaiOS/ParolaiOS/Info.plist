@@ -88,6 +88,8 @@
 	<string>Parola uses Apple Speech to transcribe audio on this device when you pick the Apple Speech model.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>ParolaCloudContainer</key>
+	<string>$(PAROLA_CLOUD_CONTAINER)</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>

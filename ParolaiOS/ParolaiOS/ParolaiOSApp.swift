@@ -22,6 +22,7 @@ struct ParolaiOSApp: App {
             model.requeueInterruptedImports()
             model.startWidgetPublishing()
             model.startBackgroundRuns()
+            Task { await model.iCloud?.startIfOn() }
         }
         model.endStaleRecordingActivities()
         _model = State(initialValue: model)

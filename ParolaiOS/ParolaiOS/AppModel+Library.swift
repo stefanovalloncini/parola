@@ -89,6 +89,7 @@ extension AppModel {
             self.deletedEntries = deleted
             self.labels.libraryChanged(active: active, deleted: deleted)
             self.openings.libraryChanged(active: active)
+            self.iCloud?.libraryChanged()
             self.libraryRevision &+= 1
             self.widgets.libraryLoaded()
         }

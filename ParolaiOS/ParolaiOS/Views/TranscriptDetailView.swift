@@ -128,6 +128,8 @@ struct TranscriptDetailView: View {
                         guard let listedEntry else { return }
                         title = LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
                         if focusedNote == nil { notes?.adopt(listedEntry.takeNotes) }
+                        // Another device's version came in under the open page.
+                        if model.iCloud?.isOn == true, listedEntry.updatedAt != loaded.entry.updatedAt { Task { await reload() } }
                     }
                     .onChange(of: part) { _, shown in
                         if shown != .transcript { endFinding() }
@@ -279,6 +281,8 @@ struct TranscriptDetailView: View {
                     speakerSpans: speakerSpans,
                     speakerSlots: DS.speakerSlots(labels: speakers)
                 )
+            } else if let sync = model.iCloud, let sound = sync.soundsElsewhere[entryID], loaded.document.audioURL == nil, !writingNeedsTheRoom {
+                SoundInICloudBar(sound: sound, isOnTheWay: sync.soundsOnTheWay.contains(entryID)) { fetchSound(through: sync) }
             }
         }
         // Soft, the lines scrolling under the player show through its bars.
@@ -485,6 +489,17 @@ struct TranscriptDetailView: View {
         Task {
             guard await model.deleteAudio(of: entryID) != nil else { return }
             await reload()
+        }
+    }
+
+    private func fetchSound(through sync: ICloudSync) {
+        Task {
+            do {
+                try await sync.fetchSound(of: entryID)
+                await reload()
+            } catch {
+                model.lastError = FailureText.message(for: error)
+            }
         }
     }
 

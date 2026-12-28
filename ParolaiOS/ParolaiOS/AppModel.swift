@@ -1,6 +1,7 @@
 import Foundation
 import ParolaCore
 import ParolaDictation
+import UIKit
 
 @MainActor
 @Observable
@@ -12,6 +13,8 @@ final class AppModel {
     @ObservationIgnored let coordinator: TranscriptionCoordinator
     let labels: LibraryLabels
     let openings: Openings
+    /// Nil in a build that isn't signed for iCloud.
+    var iCloud: ICloudSync?
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
     let catchUp = CatchUp()
@@ -141,6 +144,14 @@ final class AppModel {
         self.library = store
         labels = LibraryLabels(library: store)
         openings = Openings(library: store)
+        iCloud = LibraryStore.isTestProcess ? nil : ICloudSync.container.map { container in
+            ICloudSync(
+                library: store, defaults: defaults,
+                ledgerURL: URL.applicationSupportDirectory.appending(path: "Parola/Sync/ledger.json"),
+                device: UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone", soundsHere: .onRequest,
+                connect: ICloudSync.connecting(to: container)
+            )
+        }
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
@@ -165,6 +176,7 @@ final class AppModel {
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }
+        iCloud?.libraryArrived = { [weak self] in self?.refreshLibrary() }
         coordinator.downloadGate = downloadGate
         coordinator.fetchSpeakerModels(through: speakerModels)
         coordinator.runObserver = backgroundRuns

@@ -38,6 +38,7 @@ extension AppModel {
         do {
             let entry = try await library.deleteAudio(of: id)
             audioDeletions[id] = entry.audioDeletedAt ?? Date()
+            iCloud?.soundDeleted(of: id)
             refreshLibrary()
             return entry
         } catch {

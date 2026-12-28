@@ -100,11 +100,13 @@ struct LibraryListView: View {
     @State private var sharing: SharePayload?
     @State private var deletingAudio: LibraryEntry?
     @State private var labeling: LibraryEntry?
+    @State private var answering: LibrarySync.Clash?
 
     private var isSearching: Bool { model.searchScores != nil }
 
     var body: some View {
         VStack(spacing: 0) {
+            if let sync = model.iCloud, let clash = sync.clashes.first { clashRow(sync.clashes.count, first: clash) }
             if !model.libraryEntries.isEmpty {
                 filterChips
                 if let label = model.labels.filter { labelFilter(label) }
@@ -147,6 +149,28 @@ struct LibraryListView: View {
         .sheet(item: $sharing) { payload in
             ActivityView(items: [payload.activityItem])
                 .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func clashRow(_ count: Int, first clash: LibrarySync.Clash) -> some View {
+        Button { answering = clash } label: {
+            HStack(spacing: DS.Spacing.small) {
+                Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
+                Text(count == 1 ? "A recording was changed on two devices." : "\(count) recordings were changed on two devices.")
+                    .foregroundStyle(Color.primary)
+                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text("Choose").foregroundStyle(DS.Color.accentInk)
+            }
+            .font(.subheadline)
+            .padding(DS.Spacing.regular)
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: DS.Radius.bubble, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, DS.Layout.screenMargin)
+        .padding(.bottom, DS.Spacing.small)
+        .sheet(item: $answering) { clash in
+            if let sync = model.iCloud { ClashSheet(clash: clash, sync: sync) }
         }
     }
 

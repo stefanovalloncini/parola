@@ -25,6 +25,7 @@ struct SettingsSheet: View {
                 vocabularySection
             }
             workflowsSection
+            iCloudSection
             intelligenceSection
             appearanceSection
             crashReportsSection
@@ -251,6 +252,23 @@ struct SettingsSheet: View {
             }
         } header: {
             Text("After Transcribing")
+        }
+    }
+
+    @ViewBuilder
+    private var iCloudSection: some View {
+        if let sync = model.iCloud {
+            Section {
+                NavigationLink {
+                    ICloudSettings(sync: sync)
+                } label: {
+                    LabeledContent {
+                        sync.isOn ? Text("On") : Text("Off")
+                    } label: {
+                        SettingsRowLabel(title: "Sync with iCloud", symbol: "icloud", tint: DS.Color.accentFill)
+                    }
+                }
+            }
         }
     }
 
