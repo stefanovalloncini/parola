@@ -141,7 +141,7 @@ function partsOf(entry: Entry, all: Map<string, Entry>): (string | GuidePicture)
     )
     .replaceAll(" ▸ ", "\u00a0▸ ")
     .replace(/<pre(?![^>]*tabindex)/g, '<pre tabindex="0"')
-    .replace(/<table>[\s\S]*?<\/table>/g, '<div class="table">$&</div>');
+    .replace(/<table>[\s\S]*?<\/table>/g, '<div class="table" tabindex="0">$&</div>');
   return html
     .split(/<p>\s*<img __ASTRO_IMAGE_="([^"]+)"[^>]*>\s*<\/p>/)
     .map((part, index) => (index % 2 ? pictureFrom(part, entry) : part));
