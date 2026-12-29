@@ -4,6 +4,7 @@ import UIKit
 struct PocketModeView: View {
     let elapsed: () -> Double
     let isPaused: Bool
+    let stopTitle: Text
     let stop: () -> Void
     let leave: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -35,9 +36,9 @@ struct PocketModeView: View {
                         .frame(width: 160, height: 160)
                         .background(Circle().fill(DS.Color.recordingFill))
                 }
-                .accessibilityLabel(Text("Stop and transcribe"))
+                .accessibilityLabel(stopTitle)
                 .accessibilityHint(Text("Press and hold for one second"))
-                .accessibilityAction(named: Text("Stop and transcribe"), stop)
+                .accessibilityAction(named: stopTitle, stop)
                 Text("Hold to stop")
                     .font(.footnote)
                     .foregroundStyle(Color.white.opacity(0.55))

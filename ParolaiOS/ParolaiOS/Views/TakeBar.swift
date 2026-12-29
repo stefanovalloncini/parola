@@ -1,6 +1,11 @@
 import ParolaCore
 import SwiftUI
 
+extension TranscriptionCoordinator {
+    /// What the stop button is called: with "Only when I ask" no text follows.
+    var stopTitle: Text { savesAudioOnly ? Text("Stop") : Text("Stop and transcribe") }
+}
+
 /// The running recording while its page is put aside: how long it is, its last sound and Stop. A tap brings the page back.
 struct TakeBar: View {
     /// Says so where the player would be.
@@ -145,7 +150,7 @@ struct TakeBar: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Stop and transcribe"))
+        .accessibilityLabel(coordinator.stopTitle)
     }
 }
 

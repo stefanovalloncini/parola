@@ -134,7 +134,7 @@ struct RecordingSheet: View {
             .fullScreenCover(isPresented: $showingPocketMode) {
                 PocketModeView(
                     elapsed: { coordinator.elapsedSeconds() ?? 0 },
-                    isPaused: coordinator.isPaused,
+                    isPaused: coordinator.isPaused, stopTitle: coordinator.stopTitle,
                     stop: {
                         showingPocketMode = false
                         coordinator.stopRecording()
@@ -644,7 +644,7 @@ struct RecordingSheet: View {
                 .background(Circle().fill(DS.Color.recordingFill))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Stop and transcribe"))
+            .accessibilityLabel(coordinator.stopTitle)
 
             Button { coordinator.markMoment() } label: {
                 Image(systemName: "star.fill")

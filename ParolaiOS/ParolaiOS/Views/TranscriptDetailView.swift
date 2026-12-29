@@ -875,6 +875,8 @@ struct TranscriptDetailView: View {
                 Color.clear.frame(width: 1, height: 1)
             }
                 .opacity(titleVisible ? 1 : 0)
+                // Until then the header has it.
+                .accessibilityHidden(!titleVisible)
                 .animation(.easeOut(duration: 0.2), value: titleVisible)
         }
         if hasWords(loaded) {
@@ -1906,6 +1908,8 @@ private struct SegmentView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(isFavorite ? Text("Starred") : Text(verbatim: ""))
+        .accessibilityAddTraits(onPlay == nil ? [] : .isButton)
+        .accessibilityAction { onPlay?() }
         .accessibilityActions {
             if let onPlay { Button("Play from Here", action: onPlay) }
             if let onEdit { Button("Edit Text…", action: onEdit) }
@@ -1939,8 +1943,9 @@ private struct SegmentView: View {
         let words = TranscriptDetailView.displayText(segment.text), translated = translation?.words(for: segment.id)
         let body = translated.map { translation?.isInPlace == true ? $0 : "\(words) \($0)" } ?? words
         let spoken = note.map { $0.isEmpty ? body : "\(body) \(String(localized: "Note: \($0)"))" } ?? body
-        guard showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) else { return spoken }
-        return "\(speaker), \(TranscriptDetailView.segmentTimecode(segment.start)). \(spoken)"
+        let time = TranscriptDetailView.segmentTimecode(segment.start)
+        guard showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) else { return showsHeader ? "\(time). \(spoken)" : spoken }
+        return "\(speaker), \(time). \(spoken)"
     }
 
     /// The line on a card of its own: lifted as it is, the system's rounded corners cut its first letters.
@@ -1959,11 +1964,13 @@ private struct SegmentView: View {
         .frame(width: 320, alignment: .leading)
     }
 
+    private var showsHeader: Bool { head != .line && head != .paragraph || isFavorite }
+
     /// A star stands beside the time, so a starred line shows its own wherever it is.
     @ViewBuilder
     private func header(isActive: Bool) -> some View {
         let speaker: String? = if case .turn(let speaker) = head { speaker } else { nil }
-        if head != .line && head != .paragraph || isFavorite {
+        if showsHeader {
             HStack(spacing: 0) {
                 if let speaker {
                     Text(speaker)
