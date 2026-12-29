@@ -43,7 +43,7 @@ struct TryAnotherModel: View {
             .axLeaf("\(place).Menu.TryAnotherModel")
             .sheet(item: $pending) { option in
                 RemoteAIAcknowledgementSheet(
-                    serviceName: option.name,
+                    serviceName: model.languageModelServiceName(for: option.choice) ?? option.name,
                     onAccept: {
                         model.acknowledgeRemoteAI()
                         pending = nil
