@@ -12,6 +12,7 @@
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu.
+- A long recording no longer loses its speakers because telling them apart takes more than three minutes.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad

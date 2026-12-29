@@ -180,6 +180,18 @@ struct SpeakerDetectionTests {
         #expect(await service.running == 0)
     }
 
+    @Test("the wait for the speakers covers a long recording, whose reading gives no sign")
+    func waitGrowsWithTheRecording() {
+        func limit(_ seconds: Double?, last end: Double = 0) -> Duration {
+            let line = TranscriptSegment(id: 0, start: 0, end: end, text: "Hello there.")
+            let transcript = Transcript(segments: [line], language: "en", modelName: "test", durationSeconds: seconds)
+            return TranscriptionSession.speakerQuietLimit(for: transcript, atLeast: .seconds(180))
+        }
+        #expect(limit(600) == .seconds(180))
+        #expect(limit(4 * 3600) == .seconds(1800))
+        #expect(limit(nil, last: 7200) == .seconds(900))
+    }
+
     @Test("a diarizer that stops moving on lands the transcript without speakers, marked, after its own stage")
     func stalledDiarizerKeepsTheTranscript() async throws {
         let dir = try temporaryDirectory()
