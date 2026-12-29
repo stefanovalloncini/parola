@@ -2,6 +2,80 @@ import Foundation
 import Observation
 import ParolaCore
 
+/// The words of a search, and which of them tell one place from another: "the" stands in every line.
+struct SearchWords {
+    private let query: LibrarySearchQuery
+    private let words: [String]
+    /// The words that tell a place. All of them where they are all short.
+    let telling: [String]
+
+    init(_ text: String) {
+        query = LibrarySearchQuery(text)
+        words = query.plain.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
+        let long = words.filter { !Self.isShort($0) }
+        telling = long.isEmpty && query.phrases.isEmpty ? words : long
+    }
+
+    var isSingle: Bool { words.count + query.phrases.count < 2 }
+
+    /// The same search without the words that tell nothing.
+    var tellingQuery: String {
+        LibrarySearchQuery.compose(query.tokens, text: (telling + query.phrases.map { "\"\($0)\"" }).joined(separator: " "))
+    }
+
+    /// The places of the words in `text`, each from where a word starts, as the search finds them.
+    func ranges(in text: String) -> [Range<String.Index>] {
+        let terms = telling.map { ($0, false) } + words.filter { !telling.contains($0) }.map { ($0, true) } + query.phrases.map { ($0, false) }
+        return terms.flatMap { term, isWhole in
+            var found: [Range<String.Index>] = [], start = text.startIndex
+            while start < text.endIndex, let range = text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive], range: start..<text.endIndex) {
+                if Self.startsWord(range.lowerBound, in: text, isWhole: isWhole), !isWhole || Self.endsWord(range.upperBound, in: text) { found.append(range) }
+                start = range.upperBound
+            }
+            return found
+        }
+    }
+
+    /// Where the words stand closest together: the line that has the most of them with the one after it. A sentence often runs over two.
+    func best(of hits: [LibrarySearchHit]) -> LibrarySearchHit? {
+        let folded = (telling + query.phrases).map(Self.fold)
+        let held = hits.map { hit -> Set<Int> in
+            let letters = Array(hit.snippet)
+            let marked = hit.highlights.map { Self.fold(String(letters[min($0.start, letters.count)..<min($0.start + $0.length, letters.count)])) }
+            return Set(folded.indices.filter { word in marked.contains { $0.hasPrefix(folded[word]) } })
+        }
+        /// The words, those of them in the line itself, and how close the others are.
+        func score(_ index: Int) -> (Int, Int, Int) {
+            let own = held[index], next = index + 1
+            guard hits.indices.contains(next), hits[next].segmentIndex == hits[index].segmentIndex + 1, !held[next].isSubset(of: own) else { return (own.count, own.count, 0) }
+            return (own.union(held[next]).count, own.count, hits[index].textOffset - hits[next].textOffset)
+        }
+        // The first of the best ones.
+        return hits.indices.max { score($0) < score($1) || score($0) == score($1) && $0 > $1 }.map { hits[$0] }
+    }
+
+    private static func fold(_ word: String) -> String { word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+
+    /// Not a number or an abbreviation, and not Chinese or Japanese, where two characters are a word.
+    private static func isShort(_ word: String) -> Bool {
+        word.count <= 3 && !word.contains(where: \.isNumber) && !word.contains(where: hasNoSpaces) && (word.count == 1 || word != word.uppercased())
+    }
+
+    private static func hasNoSpaces(_ character: Character) -> Bool { character.unicodeScalars.contains { $0.value >= 0x2E80 && $0.properties.isAlphabetic } }
+
+    /// "altro" starts one in "l'altro", but the "s" of "let's" is none.
+    private static func startsWord(_ index: String.Index, in text: String, isWhole: Bool) -> Bool {
+        guard index > text.startIndex else { return true }
+        let before = text[text.index(before: index)]
+        if isWhole, "'\u{2019}".contains(before) { return false }
+        return !(before.isLetter || before.isNumber) || hasNoSpaces(before) || hasNoSpaces(text[index])
+    }
+
+    private static func endsWord(_ index: String.Index, in text: String) -> Bool {
+        index == text.endIndex || !(text[index].isLetter || text[index].isNumber)
+    }
+}
+
 /// Where the library's search found its words, for a recording opened from the results to open there.
 @MainActor
 @Observable
@@ -31,13 +105,42 @@ final class SearchHits {
         }
     }
 
+    /// No recording has all the words, and these have some.
+    private(set) var isPartial = false
     /// Set from the tap on a result until its page has opened there.
     private(set) var opened: Hit?
     @ObservationIgnored private var query = ""
     @ObservationIgnored private var places: [LibraryEntry.ID: LibrarySearchIndex.Match.FirstHit] = [:]
 
+    /// How many are worth looking at when none has all the words.
+    static let mostPartial = 10
+
+    /// Best first, each with the line that has most of the words. Only the first `detailed` say where that is.
+    static func matches(for query: String, in library: LibraryStore, detailed: Int) async -> [LibrarySearchIndex.Match] {
+        var matches = await library.search(query, snippetLimit: detailed)
+        let words = SearchWords(query)
+        guard !matches.isEmpty, !words.isSingle else { return matches }
+        if matches[0].isPartial {
+            let told = Set(await library.search(words.tellingQuery, snippetLimit: 0).map(\.entryID))
+            // Nobody looks for the recordings that have only a "the" in common with what was typed.
+            if told.isEmpty, matches.count > mostPartial { return [] }
+            if !told.isEmpty { matches.removeAll { !told.contains($0.entryID) } }
+            matches = Array(matches.prefix(mostPartial))
+        }
+        let places = await library.hits(for: matches.prefix(detailed).map(\.entryID), query: words.tellingQuery, limit: nil)
+        return matches.map { match in
+            guard let place = places[match.entryID].flatMap({ words.best(of: $0.hits) }) else { return match }
+            return LibrarySearchIndex.Match(
+                entryID: match.entryID, score: match.score, matchCount: match.matchCount, snippet: place.snippet, highlights: place.highlights,
+                firstHit: .init(seconds: place.seconds, segmentIndex: place.segmentIndex, textOffset: place.textOffset),
+                titleMatch: match.titleMatch, titleHighlights: match.titleHighlights, isPartial: match.isPartial
+            )
+        }
+    }
+
     func found(_ matches: [LibrarySearchIndex.Match], for query: String) {
         self.query = query
+        isPartial = matches.first?.isPartial == true
         places = Dictionary(matches.compactMap { match in match.firstHit.map { (match.entryID, $0) } }, uniquingKeysWith: { first, _ in first })
     }
 

@@ -320,7 +320,7 @@ struct LibraryListView: View {
         if let title = group.title {
             Text(title).modifier(ListHeading())
         } else if isSearching {
-            Text("\(resultCount) results").modifier(ListHeading())
+            (model.searchHits.isPartial ? Text("Some of your words") : Text("\(resultCount) results")).modifier(ListHeading())
         }
     }
 
@@ -398,7 +398,7 @@ struct LibraryListView: View {
             }
             if !display.labels.isEmpty { LabelNames(names: display.labels) }
             if isSearching, let snippet = display.excerpt {
-                Text(FindHighlight.attributed(snippet, query: model.currentQuery, current: true))
+                Text(FindHighlight.attributed(snippet, query: model.currentQuery))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
