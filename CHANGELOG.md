@@ -131,6 +131,7 @@
 - Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
 - An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
+- The Near field indicator of dictation finds the text cursor in Terminal, Chrome, Visual Studio Code and apps built like them. In TextEdit and other Mac apps it no longer covers part of the line you're writing.
 
 ## 1.2.1 — 2026-12-29
 

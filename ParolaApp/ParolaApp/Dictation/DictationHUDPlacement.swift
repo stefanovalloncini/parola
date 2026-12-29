@@ -3,6 +3,8 @@ import AppKit
 struct FieldAnchor: Equatable {
     enum Source: Equatable {
         case caret
+        /// The caret's line, its place in it guessed.
+        case line
         case field
     }
 

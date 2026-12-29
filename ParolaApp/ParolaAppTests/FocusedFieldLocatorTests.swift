@@ -13,6 +13,10 @@ struct FocusedFieldLocatorTests {
         NSRect(x: 1512, y: 0, width: 1920, height: 1055)
     )
 
+    private func geometry(_ screens: [(frame: NSRect, visible: NSRect)]) -> ScreenGeometry {
+        ScreenGeometry(primaryHeight: 982, screens: screens)
+    }
+
     @Test("AX top-left rects flip into AppKit coordinates")
     func coordinateFlip() {
         let flipped = FocusedFieldLocator.appKitRect(
@@ -25,10 +29,9 @@ struct FocusedFieldLocatorTests {
     @Test("caret wins over the element frame")
     func caretPreferred() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: CGRect(x: 400, y: 300, width: 2, height: 18),
-            elementTopLeft: CGRect(x: 380, y: 280, width: 400, height: 120),
-            primaryScreenHeight: 982,
-            screens: [primary]
+            caret: FoundCaret(rect: CGRect(x: 400, y: 300, width: 2, height: 18)),
+            field: CGRect(x: 380, y: 280, width: 400, height: 120),
+            on: geometry([primary])
         )
         #expect(anchor?.source == .caret)
         #expect(anchor?.rect == NSRect(x: 400, y: 982 - 300 - 18, width: 2, height: 18))
@@ -38,10 +41,8 @@ struct FocusedFieldLocatorTests {
     @Test("element frame anchors when there is no caret")
     func elementFallback() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: nil,
-            elementTopLeft: CGRect(x: 380, y: 280, width: 400, height: 120),
-            primaryScreenHeight: 982,
-            screens: [primary]
+            field: CGRect(x: 380, y: 280, width: 400, height: 120),
+            on: geometry([primary])
         )
         #expect(anchor?.source == .field)
     }
@@ -49,10 +50,8 @@ struct FocusedFieldLocatorTests {
     @Test("giant elements are not fields")
     func giantElementRejected() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: nil,
-            elementTopLeft: CGRect(x: 0, y: 0, width: 1500, height: 900),
-            primaryScreenHeight: 982,
-            screens: [primary]
+            field: CGRect(x: 0, y: 0, width: 1500, height: 900),
+            on: geometry([primary])
         )
         #expect(anchor == nil)
     }
@@ -60,10 +59,8 @@ struct FocusedFieldLocatorTests {
     @Test("anchor on the second display carries that screen's frames")
     func secondDisplay() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: CGRect(x: 2000, y: 300, width: 2, height: 18),
-            elementTopLeft: nil,
-            primaryScreenHeight: 982,
-            screens: [primary, secondary]
+            caret: FoundCaret(rect: CGRect(x: 2000, y: 300, width: 2, height: 18)),
+            on: geometry([primary, secondary])
         )
         #expect(anchor?.screenVisibleFrame == secondary.visible)
     }
@@ -71,10 +68,8 @@ struct FocusedFieldLocatorTests {
     @Test("no screens means no anchor")
     func noScreens() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: CGRect(x: 10, y: 10, width: 2, height: 18),
-            elementTopLeft: nil,
-            primaryScreenHeight: 982,
-            screens: []
+            caret: FoundCaret(rect: CGRect(x: 10, y: 10, width: 2, height: 18)),
+            on: geometry([])
         )
         #expect(anchor == nil)
     }
@@ -82,10 +77,8 @@ struct FocusedFieldLocatorTests {
     @Test("zero element frames are not anchors")
     func zeroElementRejected() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: nil,
-            elementTopLeft: .zero,
-            primaryScreenHeight: 900,
-            screens: [primary]
+            field: .zero,
+            on: geometry([primary])
         )
         #expect(anchor == nil)
     }
@@ -93,11 +86,16 @@ struct FocusedFieldLocatorTests {
     @Test("a degenerate caret falls through to the element frame")
     func degenerateCaretFallsThrough() {
         let anchor = FocusedFieldLocator.anchor(
-            caretTopLeft: CGRect(x: CGFloat.nan, y: 10, width: 2, height: 18),
-            elementTopLeft: CGRect(x: 380, y: 280, width: 400, height: 120),
-            primaryScreenHeight: 982,
-            screens: [primary]
+            caret: FoundCaret(rect: CGRect(x: CGFloat.nan, y: 10, width: 2, height: 18)),
+            field: CGRect(x: 380, y: 280, width: 400, height: 120),
+            on: geometry([primary])
         )
         #expect(anchor?.source == .field)
+    }
+
+    @Test("a guessed place in the line says so")
+    func guessedLine() {
+        let caret = FoundCaret(rect: CGRect(x: 400, y: 300, width: 0, height: 18), isGuess: true)
+        #expect(FocusedFieldLocator.anchor(caret: caret, on: geometry([primary]))?.source == .line)
     }
 }

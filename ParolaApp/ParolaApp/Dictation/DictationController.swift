@@ -120,7 +120,8 @@ final class DictationController {
     @ObservationIgnored private var anchorProbeTask: Task<Bool, Never>?
     @ObservationIgnored private var anchorReprobe = false
     @ObservationIgnored private var hudRevealTask: Task<Void, Never>?
-    private static let firstAnchorWait: Duration = .milliseconds(120)
+    /// Long enough for a browser to describe its page, which it does only when asked, so the HUD comes up in its place instead of moving there.
+    private static let firstAnchorWait: Duration = .milliseconds(350)
     @ObservationIgnored private var anchorEpoch = 0
     @ObservationIgnored var hotkeyFactory: ((Int, NSEvent.ModifierFlags) -> any HotkeyMonitor)?
     /// What the press being started is, as its trigger marked it.
@@ -708,6 +709,7 @@ final class DictationController {
             heldText = nil
             retrying = false
             if previous != .listening {
+                anchorProvider.takeBegan()
                 playSound(.start)
                 noteStyleInForce()
                 startSilenceWatch()
