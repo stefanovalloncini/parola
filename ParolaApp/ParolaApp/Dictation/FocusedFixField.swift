@@ -34,11 +34,7 @@ final class FocusedFixField: FixWatchField, @unchecked Sendable {
             guard AXUIElementGetPid(focused, &owner) == .success, owner == processID else { return .left }
             element = focused
         }
-        var subrole: CFTypeRef?
-        if AXUIElementCopyAttributeValue(focused, kAXSubroleAttribute as CFString, &subrole) == .success,
-           (subrole as? String) == kAXSecureTextFieldSubrole as String {
-            return .secure
-        }
+        if FocusedFieldLocator.mayBeSecure(focused) { return .secure }
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(focused, kAXValueAttribute as CFString, &value) == .success,
               let text = value as? String, text.utf16.count <= Self.lengthLimit else { return .left }

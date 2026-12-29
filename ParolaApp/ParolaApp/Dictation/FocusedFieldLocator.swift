@@ -231,6 +231,17 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         return attributes.contains("ChromeAXNodeId") || parameterized.contains { $0.hasPrefix("AXMoz") }
     }
 
+    /// A password field, or an element that didn't say in time whether it is one: nothing may be read from either.
+    static func mayBeSecure(_ element: AXUIElement) -> Bool {
+        var subrole: CFTypeRef?
+        let error = AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole)
+        return mayBeSecure(error, subrole: subrole as? String)
+    }
+
+    static func mayBeSecure(_ error: AXError, subrole: String?) -> Bool {
+        error == .cannotComplete || (error == .success && subrole == kAXSecureTextFieldSubrole as String)
+    }
+
     /// The default AX messaging timeout is 6 s per call; a beachballing frontmost app would hold the probe queue that long.
     static let messagingTimeout: Float = 0.25
 

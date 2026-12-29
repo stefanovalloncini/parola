@@ -14,4 +14,13 @@ struct FocusedElementRulesTests {
         #expect(FocusedFieldLocator.mayBeInWokenPage(attributes: nil, parameterized: []))
         #expect(FocusedFieldLocator.mayBeInWokenPage(attributes: ["AXRole"], parameterized: nil))
     }
+
+    @Test("a password field may not be read, nor one that didn't say in time what it is")
+    func passwords() {
+        #expect(FocusedFieldLocator.mayBeSecure(.success, subrole: kAXSecureTextFieldSubrole))
+        #expect(FocusedFieldLocator.mayBeSecure(.cannotComplete, subrole: nil))
+        #expect(!FocusedFieldLocator.mayBeSecure(.success, subrole: kAXSearchFieldSubrole))
+        #expect(!FocusedFieldLocator.mayBeSecure(.noValue, subrole: nil))
+        #expect(!FocusedFieldLocator.mayBeSecure(.attributeUnsupported, subrole: nil))
+    }
 }

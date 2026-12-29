@@ -66,11 +66,7 @@ struct MacContextSource: DictationContextSource {
     private func readEditSelectionViaAccessibility() -> AXSelection {
         if IsSecureEventInputEnabled() { return .secure }
         guard AXIsProcessTrusted(), let element = focusedElementOfTarget() else { return .unknown }
-        var subrole: CFTypeRef?
-        if AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) == .success,
-           (subrole as? String) == kAXSecureTextFieldSubrole as String {
-            return .secure
-        }
+        if FocusedFieldLocator.mayBeSecure(element) { return .secure }
         // They join paragraphs, and Visual Studio Code says nothing is selected whatever is: ⌘C has it right.
         if FocusedFieldLocator.mayBeInWokenPage(element) { return .unknown }
         var selectedText: CFTypeRef?
@@ -91,7 +87,7 @@ struct MacContextSource: DictationContextSource {
     }
 
     private func readSelectionViaAccessibility() -> String? {
-        guard let axElement = focusedElementOfTarget() else { return nil }
+        guard !IsSecureEventInputEnabled(), let axElement = focusedElementOfTarget(), !FocusedFieldLocator.mayBeSecure(axElement) else { return nil }
         var selectedText: CFTypeRef?
         let textResult = AXUIElementCopyAttributeValue(
             axElement,
@@ -103,11 +99,8 @@ struct MacContextSource: DictationContextSource {
     }
 
     private func readFieldViaAccessibility() -> DictationFieldText? {
-        guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(), let element = focusedElementOfTarget() else { return nil }
-        var subrole: CFTypeRef?
-        let isSecure = AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) == .success
-            && (subrole as? String) == kAXSecureTextFieldSubrole as String
-        guard !isSecure else { return nil }
+        guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(), let element = focusedElementOfTarget(),
+              !FocusedFieldLocator.mayBeSecure(element) else { return nil }
         var value: CFTypeRef?
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
