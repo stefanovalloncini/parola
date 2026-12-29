@@ -213,6 +213,11 @@ final class TranscriptPlayback {
         self.entryID = entryID
     }
 
+    /// Before the entry's sound or its kept place changes: a player says where it stood as it goes, and would put that back.
+    func letGo(of entryID: LibraryEntry.ID) {
+        if self.entryID == entryID { tearDown() }
+    }
+
     /// Every ten seconds while it plays too, as a crash or a forced quit tells nobody.
     private static let keepsPlaceEvery: Double = 10
 

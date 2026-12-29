@@ -129,6 +129,33 @@ struct PlaybackPlacesTests {
         #expect(playback.currentTime == 20 && playback.standsWhereLeft)
     }
 
+    @Test("a trim of the open recording, and its undo, leave no place from the other length")
+    func trimWhileOpen() async throws {
+        let audio = try TrimEntryTests.wav(seconds: 60)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("places-trim-open"))
+        let words = Transcript(segments: Self.lines, language: "en", modelName: "stub", durationSeconds: 60)
+        let entry = try await model.library.add(transcript: words, audioSource: audio, title: "Lamp room")
+        await model.refreshLibraryAndWait()
+        let places = try #require(model.playback.places)
+        places.keep(25, of: entry.id, duration: 60)
+        _ = try await model.openEntry(entry.id)
+        await waitUntil { model.player?.currentItem?.status == .readyToPlay }
+
+        _ = try await model.trimAudio(of: entry.id, removing: [6..<18])
+        #expect(places[entry.id] == 13 && model.currentTimeSeconds == 13)
+        // Nobody went there yet, so it still waits.
+        #expect(model.playback.standsWhereLeft && model.currentSegmentID == nil)
+
+        await waitUntil { model.player?.currentItem?.status == .readyToPlay }
+        model.player?.isMuted = true
+        model.playback.play()
+        #expect(await model.restoreOriginal(of: entry.id))
+        #expect(places[entry.id] == nil && model.currentTimeSeconds == 0 && !model.playback.hasPlace)
+        model.clearLoadedEntry()
+        #expect(places[entry.id] == nil)
+    }
+
     @Test("a recording trimmed in the library goes on at the same words, and its original starts from the top")
     func trimInTheLibrary() async throws {
         let audio = try TrimEntryTests.wav(seconds: 60)

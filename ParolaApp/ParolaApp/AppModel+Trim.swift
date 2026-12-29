@@ -84,7 +84,8 @@ extension AppModel {
             throw TrimNotDone(reason: String(localized: "Parola couldn't save your last change, so the recording wasn't trimmed."))
         }
         if let reason = trimBlocker(for: id, holdingSwap: true) { throw TrimNotDone(reason: reason) }
-        let position = selectedEntryID == id ? currentTimeSeconds : nil
+        // A player that waits where the recording was left does so again on its own.
+        let position = selectedEntryID == id && !playback.standsWhereLeft ? currentTimeSeconds : nil
         stopShowing(id)
         let stop = AudioTrim.Stop()
         entryTrims.running[id] = EntryTrims.Running(stop: stop, progress: 0)
@@ -104,6 +105,7 @@ extension AppModel {
             throw TrimNotDone(reason: Self.trimFailure(error))
         }
         audioRemoval.keepAudio(of: id)
+        letGoOfPlayers(of: id)
         playback.places?.trimmed(id, by: outcome.plan)
         await adoptSwappedContent(outcome.entry, transcript: outcome.transcript, position: position.map(outcome.plan.time(of:)))
         if selectedEntryID == id { registerSwapUndo(of: id, to: .beforeTrim, actionName: Self.trimActionName()) }
@@ -139,6 +141,11 @@ extension AppModel {
             entryWindows.existingSession(for: id)?.playback.pauseIfPlaying()
         }
         readAloud.entryRemoved(id)
+    }
+
+    private func letGoOfPlayers(of id: LibraryEntry.ID) {
+        playback.letGo(of: id)
+        entryWindows.existingSession(for: id)?.playback.letGo(of: id)
     }
 
     /// The row and the open transcript take the new content in one step, then the player (at `position`) and entry window.
@@ -249,6 +256,7 @@ extension AppModel {
         stopShowing(entryID)
         let outcome = try await library.restoreReplacedContent(of: entryID, from: copy.id)
         audioRemoval.keepAudio(of: entryID)
+        letGoOfPlayers(of: entryID)
         playback.places?.forget(entryID)
         await adoptSwappedContent(outcome.entry, transcript: nil, position: nil)
     }
