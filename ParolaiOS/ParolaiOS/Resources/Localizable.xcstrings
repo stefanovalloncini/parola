@@ -1620,6 +1620,34 @@
         }
       }
     },
+    "Fast and accurate, in 25 languages": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnell und genau, in 25 Sprachen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rápido y preciso, en 25 idiomas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapide et précis, en 25 langues"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veloce e preciso, in 25 lingue"
+          }
+        }
+      }
+    },
     "Files to Write": {
       "localizations": {
         "de": {
@@ -1812,6 +1840,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Al posto di"
+          }
+        }
+      }
+    },
+    "It writes down what it hears, on this device. You can change it later.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es schreibt auf, was es hört, auf diesem Gerät. Du kannst es später ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe lo que oye, en este dispositivo. Puedes cambiarlo después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il écrit ce qu'il entend, sur cet appareil. Vous pourrez le changer plus tard."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrive quello che sente, su questo dispositivo. Puoi cambiarlo dopo."
           }
         }
       }
@@ -2460,6 +2516,34 @@
         }
       }
     },
+    "On this device": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Gerät"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En este dispositivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur cet appareil"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su questo dispositivo"
+          }
+        }
+      }
+    },
     "Once the text is saved, Parola splits it by who is speaking, so you can name each one. A recording with one voice stays as it is, and so does one longer than %@.": {
       "localizations": {
         "de": {
@@ -2624,6 +2708,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola non riesce a leggere l'audio di questa registrazione fino in fondo, quindi non si può tagliare."
+          }
+        }
+      }
+    },
+    "Parola can't record without it. You can still transcribe files.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Mikrofon kann Parola nicht aufnehmen. Dateien kannst du trotzdem transkribieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin él, Parola no puede grabar. Aun así puedes transcribir archivos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans microphone, Parola ne peut pas enregistrer. Vous pouvez quand même transcrire des fichiers."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza, Parola non può registrare. Puoi comunque trascrivere file."
+          }
+        }
+      }
+    },
+    "Parola can't record without the microphone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Mikrofon kann Parola nicht aufnehmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no puede grabar sin el micrófono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne peut pas enregistrer sans le microphone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza il microfono Parola non può registrare."
           }
         }
       }
@@ -2937,6 +3077,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "A Parola serve un modello per scrivere il testo"
+          }
+        }
+      }
+    },
+    "Parola needs a speech model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola braucht ein Sprachmodell."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola necesita un modelo de voz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola a besoin d'un modèle vocal."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Parola serve un modello vocale."
           }
         }
       }
@@ -4006,6 +4174,34 @@
         }
       }
     },
+    "Small and quick, with more mistakes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klein und schnell, mit mehr Fehlern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pequeño y rápido, con más errores"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petit et rapide, avec plus d'erreurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piccolo e veloce, con più errori"
+          }
+        }
+      }
+    },
     "Sources": {
       "localizations": {
         "de": {
@@ -4787,6 +4983,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola giusta"
+          }
+        }
+      }
+    },
+    "The smallest and quickest, with the most mistakes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kleinste und schnellste, mit den meisten Fehlern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El más pequeño y rápido, y el que más errores comete"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le plus petit et le plus rapide, avec le plus d'erreurs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il più piccolo e veloce, con più errori di tutti"
           }
         }
       }
@@ -10901,41 +11125,6 @@
         }
       }
     },
-    "onboarding.done.body": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Aufnehmen auf das Mikrofon tippen, zum Importieren einer Datei auf +."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap the microphone to record, or + to import a file."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca el micrófono para grabar o + para importar un archivo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touchez le microphone pour enregistrer ou + pour importer un fichier."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tocca il microfono per registrare o + per importare un file."
-          }
-        }
-      }
-    },
     "onboarding.done.cta": {
       "extractionState": "manual",
       "localizations": {
@@ -11111,41 +11300,6 @@
         }
       }
     },
-    "onboarding.mic.denied": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das lässt sich später in den Einstellungen aktivieren."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can enable it later in Settings."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puedes activarlo más tarde en Ajustes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous pourrez l'activer plus tard dans Réglages."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puoi attivarlo in seguito dalle Impostazioni."
-          }
-        }
-      }
-    },
     "onboarding.mic.headline": {
       "extractionState": "manual",
       "localizations": {
@@ -11247,76 +11401,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Il download parte quando tocchi Avanti."
-          }
-        }
-      }
-    },
-    "onboarding.model.headline": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wählen, wie Parola zuhört."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pick how Parola listens."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige cómo escucha Parola."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez comment Parola écoute."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli come ascolta Parola."
-          }
-        }
-      }
-    },
-    "onboarding.model.subhead": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mehr Genauigkeit bedeutet einen größeren Download. Das lässt sich später ändern."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More accuracy means a bigger download. You can change this later."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más precisión significa una descarga más grande. Puedes cambiarlo después."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus de précision, c'est un téléchargement plus volumineux. Vous pourrez le modifier plus tard."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Più precisione significa download più grande. Puoi cambiarlo dopo."
           }
         }
       }
@@ -27652,76 +27736,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Altri modelli"
-          }
-        }
-      }
-    },
-    "onboarding.model.card.size %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einmaliger Download von %@."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloads %@ once."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Descarga única de %@."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Téléchargement unique de %@."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download unico di %@."
-          }
-        }
-      }
-    },
-    "onboarding.model.card.installed": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bereits installiert."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Already installed."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ya instalado."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Déjà installé."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Già installato."
           }
         }
       }

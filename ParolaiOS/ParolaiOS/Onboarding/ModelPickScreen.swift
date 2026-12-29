@@ -22,8 +22,8 @@ struct ModelPickScreen: View {
     var body: some View {
         OnboardingScreen(primaryTitle: "onboarding.cta.continue", primaryAction: confirm) {
             OnboardingHeader(
-                headline: "onboarding.model.headline",
-                lines: ["onboarding.model.subhead"],
+                headline: "Parola needs a speech model.",
+                lines: ["It writes down what it hears, on this device. You can change it later."],
                 isActive: isActive
             )
             cards
@@ -158,40 +158,32 @@ private struct ModelChoiceCard: View {
 
     var body: some View {
         Button(action: choose) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
-                    OnboardingIconChip(symbol: "waveform")
-                    Spacer(minLength: 8)
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(DS.Color.onAccent, DS.Color.accentFill)
-                            .transition(reduceMotion ? .opacity : .scale(scale: 0.85).combined(with: .opacity))
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    if isRecommended {
+                        Text(ModelCategory.recommended.title)
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(DS.Color.accentInk)
                             .accessibilityHidden(true)
                     }
-                    if isRecommended {
-                        Text(ModelCategory.recommended.title).onboardingPill()
-                    }
-                }
-                .accessibilityHidden(true)
-                Text(variant.displayName)
-                    .font(.headline)
-                    .padding(.top, 10)
-                if ModelCatalog.canStream(id: variant.id, for: .take) {
-                    Text(String(localized: String.LocalizationValue(variant.tagline)))
+                    Text(verbatim: OnboardingModelChoices.purpose(of: variant))
+                        .font(.headline)
+                    Text(verbatim: facts)
                         .font(.subheadline)
-                        .foregroundStyle(lineColor)
-                        .padding(.top, 2)
+                        .foregroundStyle(isSelected ? .primary : .secondary)
                 }
-                sizeLine
-                    .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 22))
+                    .foregroundStyle(isSelected ? DS.Color.onAccent : Color(.tertiaryLabel), DS.Color.accentFill)
+                    .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(.primary)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.vertical, 14)
-            .padding(.horizontal, 16)
+            .padding(16)
             .onboardingCard(selected: isSelected)
         }
         .buttonStyle(.plain)
@@ -200,16 +192,10 @@ private struct ModelChoiceCard: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// Grey under 4.5:1 on the accent wash, so the chosen card reads its lines in the primary colour.
-    private var lineColor: Color { isSelected ? .primary : .secondary }
-
-    @ViewBuilder
-    private var sizeLine: some View {
-        if isInstalled {
-            Text("onboarding.model.card.installed").foregroundStyle(lineColor)
-        } else if variant.sizeBytes > 0 {
-            Text("onboarding.model.card.size \(AppFormat.byteSize(Int64(variant.sizeBytes)))").foregroundStyle(lineColor)
-        }
+    /// The name comes last and small: it says nothing to somebody who opens Parola for the first time.
+    private var facts: String {
+        let size = isInstalled ? String(localized: "On this device") : variant.sizeBytes > 0 ? AppFormat.byteSize(Int64(variant.sizeBytes)) : nil
+        return [variant.displayName, size].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

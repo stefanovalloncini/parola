@@ -31,6 +31,13 @@ enum OnboardingStep: Int, CaseIterable, Hashable, Identifiable {
         #endif
         return .welcome
     }
+
+    static let resumeKey = "onboardingResumesAt"
+
+    /// The first page, or the one that led to Settings: iOS closes the app when its microphone switch is turned there.
+    static func opening(from defaults: UserDefaults = .standard) -> OnboardingStep {
+        (defaults.object(forKey: resumeKey) as? Int).flatMap(OnboardingStep.init) ?? initialStep
+    }
 }
 
 /// Debug builds only: opens a sheet or sets a state at launch that otherwise needs a tap, a download or a scroll, for captures. Values combine with commas.

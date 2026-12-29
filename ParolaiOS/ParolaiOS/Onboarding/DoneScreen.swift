@@ -8,13 +8,17 @@ struct DoneScreen: View {
     let onTryIt: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var openPlace: RecordAnywherePlace?
+    @State private var microphoneIsOff = MicrophoneAccess.isOff
 
     var body: some View {
         OnboardingScreen(primaryTitle: "onboarding.done.cta", primaryAction: onFinish) {
-            OnboardingHeader(headline: "onboarding.done.headline", lines: ["onboarding.done.body"], isActive: isActive)
+            OnboardingHeader(headline: "onboarding.done.headline", lines: [], isActive: isActive)
             VStack(spacing: 12) {
-                FirstNoteCard(action: onTryIt)
+                FirstNoteCard(microphoneIsOff: microphoneIsOff) {
+                    if microphoneIsOff { MicrophoneAccess.openSettings(comingBackTo: .done) } else { onTryIt() }
+                }
                 if let state = firstRun.card(for: model.settings.modelName, in: model.downloadLane) {
                     let variant = ModelCatalog.variant(id: model.settings.modelName)
                     DownloadCard(
@@ -31,6 +35,8 @@ struct DoneScreen: View {
             .onboardingEntrance(order: 2, isActive: isActive)
         }
         .sheet(item: $openPlace) { RecordAnywhereSheet(place: $0) }
+        .onChange(of: isActive) { _, active in if active { microphoneIsOff = MicrophoneAccess.isOff } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { microphoneIsOff = MicrophoneAccess.isOff } }
         .onAppear {
             #if DEBUG
             if isActive { openPlace = OnboardingPreview.all.lazy.compactMap(RecordAnywherePlace.init(preview:)).first }
@@ -49,6 +55,7 @@ struct DoneScreen: View {
 }
 
 private struct FirstNoteCard: View {
+    let microphoneIsOff: Bool
     let action: () -> Void
 
     var body: some View {
@@ -58,17 +65,29 @@ private struct FirstNoteCard: View {
                     .fill(Color(.secondarySystemFill))
                     .frame(width: 56, height: 56)
                     .overlay {
-                        Circle()
-                            .fill(DS.Color.recordingFill)
-                            .frame(width: 20, height: 20)
+                        if microphoneIsOff {
+                            Image(systemName: "mic.slash.fill")
+                                .font(.system(size: 22, weight: .medium))
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Circle()
+                                .fill(DS.Color.recordingFill)
+                                .frame(width: 20, height: 20)
+                        }
                     }
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("onboarding.done.first.title")
                         .font(.headline)
-                    Text("onboarding.done.first.body")
+                    Text(microphoneIsOff ? "Parola can't record without the microphone." : "onboarding.done.first.body")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+                    if microphoneIsOff {
+                        Text("Open Settings")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(DS.Color.accentInk)
+                            .padding(.top, 4)
+                    }
                 }
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)

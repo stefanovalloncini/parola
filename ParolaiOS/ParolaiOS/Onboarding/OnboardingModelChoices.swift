@@ -1,7 +1,7 @@
 import Foundation
 import ParolaCore
 
-/// The two models the model page shows as cards: the person's own pick, then the recommended one.
+/// The two models the model page shows as cards: the recommended one, then the person's own pick.
 enum OnboardingModelChoices {
     /// Parakeet Ultra for someone whose languages it speaks, else the catalog's recommended Whisper, or Whisper Small on a phone that can't run it.
     static func recommended(
@@ -23,7 +23,7 @@ enum OnboardingModelChoices {
         Locale.preferredLanguages.compactMap { Locale(identifier: $0).language.languageCode?.identifier }
     }
 
-    /// Card one is the selection whatever its engine, so the page shows what Continue keeps and opening it changes nothing; with the recommended one selected, the earlier pick, Whisper Small or the smallest one.
+    /// Beside the recommended one stands the selection whatever its engine, so the page shows what Continue keeps and opening it changes nothing; with the recommended one selected, the earlier pick, Whisper Small or the smallest one.
     static func cards(
         selected: String, firstRunPick: String, catalog: [ModelVariant], memory: UInt64? = ModelCatalog.deviceMemory,
         languages: [String] = phoneLanguages
@@ -37,6 +37,16 @@ enum OnboardingModelChoices {
             .filter { $0 != recommended?.id }
             .compactMap { id in catalog.first { $0.id == id } }
             .first
-        return [light, recommended].compactMap { $0 }
+        return [recommended, light].compactMap { $0 }
+    }
+
+    /// What the model is for, in words that mean something beside the other card.
+    static func purpose(of variant: ModelVariant) -> String {
+        switch variant.id {
+        case ModelCatalog.ultraID: String(localized: "Fast and accurate, in 25 languages")
+        case "openai_whisper-base": String(localized: "Small and quick, with more mistakes")
+        case ModelCatalog.fallbackModelID: String(localized: "The smallest and quickest, with the most mistakes")
+        default: variant.localizedTagline
+        }
     }
 }

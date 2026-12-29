@@ -2,31 +2,35 @@ import SwiftUI
 
 struct MicRippleView: View {
     var isActive: Bool = true
+    /// Refused: nothing is heard, so nothing moves.
+    var isOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isActive || reduceMotion)) { context in
-            let t = reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isActive || isStill)) { context in
+            let t = isStill ? 0 : context.date.timeIntervalSinceReferenceDate
             ZStack {
-                if !reduceMotion {
+                if !isStill {
                     Canvas { canvas, size in
                         drawRipples(canvas: canvas, size: size, time: t)
                     }
                 }
 
                 Circle()
-                    .fill(DS.Color.brand.opacity(0.22))
+                    .fill(isOff ? Color(.secondarySystemFill) : DS.Color.brand.opacity(0.22))
                     .frame(width: 112, height: 112)
 
-                Image(systemName: "mic.fill")
+                Image(systemName: isOff ? "mic.slash.fill" : "mic.fill")
                     .font(.system(size: 52, weight: .medium))
-                    .foregroundStyle(DS.Color.brand)
-                    .symbolEffect(.breathe, isActive: isActive && !reduceMotion)
+                    .foregroundStyle(isOff ? Color.secondary : DS.Color.brand)
+                    .symbolEffect(.breathe, isActive: isActive && !isStill)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .accessibilityHidden(true)
     }
+
+    private var isStill: Bool { reduceMotion || isOff }
 
     private func drawRipples(canvas: GraphicsContext, size: CGSize, time: TimeInterval) {
         let center = CGPoint(x: size.width / 2, y: size.height / 2)

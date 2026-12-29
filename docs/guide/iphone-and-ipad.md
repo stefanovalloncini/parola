@@ -14,7 +14,7 @@ To record without any text, choose **Only when I ask** there. Parola then saves 
 
 **Notes** opens a page to write on while it records. On an iPad the notes are open beside the recording from the start. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
-You can start without opening the app first, from the Action Button, Control Center or the Lock Screen. Choose **Parola Record** there.
+You can start without opening the app first, from Control Center, the Lock Screen or the Action Button, which iPhones have since the 15 Pro. Choose **Parola Record** there.
 
 ![The recording page on an iPhone, with the time and the text as it is spoken](../../site/src/assets/shots/iphone-record-light.png)
 
