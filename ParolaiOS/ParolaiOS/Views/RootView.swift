@@ -156,8 +156,8 @@ struct RootView: View {
                 importFile: { showingImporter = true }
             )
         )
-        // Beside the list rather than above it: the title shrinks only for a list it can see scroll.
-        .safeAreaBar(edge: .top, spacing: 0) {
+        // Beside the list rather than above it: the title shrinks only for a list it can see scroll. Not a bar: its fade would reach up over the large title.
+        .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 #if PAROLA_KEYBOARD
                 DictationSessionBanner(dictation: model.dictation)
