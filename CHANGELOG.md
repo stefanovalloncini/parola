@@ -135,6 +135,7 @@
 - Where an app doesn't say where its text cursor is, the Near field indicator stands at the field, or low in the window you're typing in. It used to go to the foot of the screen.
 - What you dictate into a password field goes to no AI any more, on this Mac or online. It's typed as you said it, without cleanup, translation, snippets or your word list, and no copy stays on the clipboard. The words don't show while you speak either. When an app doesn't say in time whether a field is a password field, no online service gets the words.
 - Dictation's Near field indicator is now a small green sign under the text cursor, with your voice in it. Point at it for Stop, Cancel and the menu. It opens by itself for words, errors and downloads. The other styles stay as they are.
+- The field in Chat and Ask Library shines softly while the cursor is in it, in the colours of the voices. After you send a question a light runs round it until the first word of the answer. With Reduce Motion it stands still.
 
 ## 1.2.1 — 2026-12-29
 

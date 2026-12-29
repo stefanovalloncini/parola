@@ -5,6 +5,12 @@ import ParolaCore
 struct ChatComposer<Leading: View>: View {
     @Binding var input: String
     let isReplying: Bool
+    /// The reply has no word yet.
+    let isWaiting: Bool
+    /// The last question got no answer.
+    let hasFailed: Bool
+    /// Off where no model could take a question.
+    var canAnswer = true
     let isSendDisabled: Bool
     let focused: FocusState<Bool>.Binding
     let onSend: () -> Void
@@ -14,8 +20,11 @@ struct ChatComposer<Leading: View>: View {
     @ViewBuilder let leading: Leading
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.controlActiveState) private var controlActiveState
     @Environment(\.displayScale) private var displayScale
     @Environment(\.transcriptTextStep) private var textStep
+    /// The words the field held when a question failed: the light stays out until they change or the cursor comes back.
+    @State private var failedInput: String?
 
     var body: some View {
         HStack(alignment: .bottom, spacing: DS.Spacing.small) {
@@ -42,10 +51,19 @@ struct ChatComposer<Leading: View>: View {
                 .strokeBorder(DS.Palette.divider, lineWidth: 1 / displayScale)
         )
         .shadow(color: colorScheme == .light ? .black.opacity(0.06) : .clear, radius: 8, y: 2)
+        .overlay { VoiceGlow(light: light, cornerRadius: DS.Radius.bubble, accent: DS.Color.accentInk) }
+        .onChange(of: hasFailed) { _, failed in failedInput = failed ? input : nil }
+        .onChange(of: focused.wrappedValue) { _, _ in failedInput = nil }
         .modifier(ComposerDrop(onDrop: onDrop))
         .readingColumnFrame(textStep)
         .padding(.top, DS.Spacing.small)
         .padding(.bottom, DS.Spacing.medium)
+    }
+
+    private var light: VoiceGlow.Light {
+        if isReplying { return isWaiting ? .thinking : .answering }
+        if let failedInput, failedInput == input { return .failed }
+        return canAnswer && focused.wrappedValue && controlActiveState == .key ? .listening : .out
     }
 
     @ViewBuilder

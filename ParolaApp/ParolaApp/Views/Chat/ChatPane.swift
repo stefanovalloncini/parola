@@ -298,6 +298,8 @@ struct ChatPane: View {
         ChatComposer(
             input: draft(of: model.selectedEntryID),
             isReplying: isReplying,
+            isWaiting: isSending,
+            hasFailed: turnFailure != nil,
             isSendDisabled: isSendDisabled,
             focused: $composerFocused,
             onSend: send,
