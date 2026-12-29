@@ -23,7 +23,7 @@ extension MeetingSummary {
         private var tagger: WordTagger?
 
         init(_ transcript: Transcript, notesIn language: String?) {
-            let spoken = TextLanguageGuess.dominantLanguage(of: transcript.segments)
+            let spoken = WrittenLanguage.of(transcript)
             let firstPerson = Self.firstPerson[spoken ?? ""] ?? []
             var speakers: [String: String] = [:]
             var sentences: [Sentence] = []
@@ -49,7 +49,8 @@ extension MeetingSummary {
             self.sentences = sentences
             text = Self.folded(transcript.segments.map(\.text).joined(separator: " "))
             words = Set(Self.words(in: text))
-            sharesLanguage = language != nil && language == spoken
+            // "zh" picked by hand is the same language in either way of writing it.
+            sharesLanguage = language != nil && language?.prefix(2) == spoken?.prefix(2)
             days = DayNames(languages: [language, spoken, "en"].compactMap { $0 })
             daysSaid = days.mentioned(in: words)
         }

@@ -302,4 +302,19 @@ struct MeetingSummaryTests {
         #expect(automatic.settled(for: alone, recordedAs: .meeting).style == .standard)
         #expect(SummaryOptions(style: .meeting).settled(for: alone, recordedAs: nil).style == .meeting)
     }
+
+    @Test("an owner nobody named comes off a Chinese meeting's tasks in either way of writing, and with Chinese picked by hand")
+    func madeUpOwnerInChinese() {
+        let lines = [("王芳", "大家好，我们今天讨论下个月的预算，报告需要在星期五之前发给客户。"), ("李雷", "好的，我来写报告，然后把数字再核对一遍，没有问题。")]
+        let meeting = Transcript(segments: lines.enumerated().map { index, line in
+            TranscriptSegment(id: index, start: Double(index) * 10, end: Double(index) * 10 + 9, text: line.1, speaker: line.0)
+        }, language: "zh", modelName: "test")
+        let named = SummaryService.namingLanguage(SummaryOptions(style: .meeting), of: meeting).outputLanguage
+        #expect(named == "zh-Hans")
+        for language in [named, "zh"] {
+            let heard = MeetingSummary.Heard(meeting, notesIn: language)
+            #expect(heard.owner("张伟", of: "把报告发给客户") == nil, "\(language ?? "nil")")
+            #expect(heard.owner("李雷", of: "写报告") == "李雷")
+        }
+    }
 }
