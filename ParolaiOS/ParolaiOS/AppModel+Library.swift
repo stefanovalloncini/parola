@@ -287,6 +287,10 @@ extension AppModel {
             }
             guard outcome.recovered > 0 else { return }
             ParolaLog.notice(.appRecovery, "orphaned takes brought back", [.count: .int(outcome.recovered)])
+            // After a crash iOS starts the app again unseen, to end its Live Activity, while the person believes it still records.
+            if UIApplication.shared.applicationState == .background {
+                coordinator.postTakeNotice?(String(localized: "The recording stopped because Parola closed. What was recorded is in your library."))
+            }
             self?.refreshLibrary()
         }
     }
