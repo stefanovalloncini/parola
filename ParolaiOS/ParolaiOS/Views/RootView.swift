@@ -5,6 +5,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedEntry: LibraryEntry.ID?
     /// What a narrow iPad window shows of the two columns.
     @State private var narrowColumn = NavigationSplitViewColumn.sidebar
@@ -157,7 +158,7 @@ struct RootView: View {
     /// Whether a text beside the list still has the width it is best read at.
     private var isRoomy: Bool { width - Self.listWidth >= DS.Layout.readingMeasure(.large) }
 
-    private static let listWidth: CGFloat = 380
+    private static let listWidth: CGFloat = 400
 
     private func arrangeColumns() {
         guard isBesideList, width > 0 else { return }
@@ -262,6 +263,12 @@ struct RootView: View {
 
     private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
+    /// Beside the text, larger letters leave four buttons and a title no room: it would read "Li…".
+    private func libraryTitle(isSidebar: Bool) -> Text {
+        if isSidebar, picking.isOn || typeSize > .large { return Text(verbatim: "") }
+        return picking.isOn ? picking.title : Text("Library")
+    }
+
     private var libraryColumn: some View {
         let isSidebar = isBesideList
         return LibraryListView(
@@ -296,7 +303,7 @@ struct RootView: View {
             // Not up into the bar, where it would cover the large title.
             .background(isSidebar ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
         }
-        .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
+        .navigationTitle(libraryTitle(isSidebar: isSidebar))
         .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
         .searchable(
             when: !model.libraryEntries.isEmpty,
@@ -427,7 +434,7 @@ struct RootView: View {
         NavigationSplitView(columnVisibility: chosenColumns, preferredCompactColumn: $narrowColumn) {
             libraryColumn
                 // At the system's own width the title is cut in German and French.
-                .navigationSplitViewColumnWidth(min: 360, ideal: Self.listWidth, max: 420)
+                .navigationSplitViewColumnWidth(min: Self.listWidth, ideal: Self.listWidth, max: 440)
         } detail: {
             Group { detail }
                 .modifier(BesidePanel(isShown: showingAskLibrary && askFitsBeside, tellsFit: { askFitsBeside = $0 }) { askLibraryPage })
@@ -472,12 +479,6 @@ struct RootView: View {
                 .accessibilityLabel(Text("Live Captions"))
             if !model.libraryEntries.isEmpty || !model.deletedEntries.isEmpty {
                 moreMenu
-            }
-        }
-        if isSidebar {
-            // The bar cuts its own title where four buttons leave it little room, as in "Bibliothèque".
-            ToolbarItem(placement: .principal) {
-                Text("Library").font(.headline).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
             }
         }
         // An iPhone's empty library has both buttons on its page.
