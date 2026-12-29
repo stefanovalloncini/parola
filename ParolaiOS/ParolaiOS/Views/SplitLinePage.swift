@@ -36,6 +36,8 @@ struct SplitLinePage: View {
     let done: () -> Void
     @Environment(AppModel.self) private var model
     @State private var name: String
+    /// A speaker of the transcript that was tapped.
+    @State private var tapped: String?
     @State private var recent: [String] = []
     @State private var isSaving = false
     @FocusState private var nameFocused: Bool
@@ -46,7 +48,7 @@ struct SplitLinePage: View {
         self.speakers = speakers
         self.split = split
         self.done = done
-        _name = State(initialValue: line.speaker ?? "")
+        _name = State(initialValue: line.speaker.map(SpeakerWords.field) ?? "")
     }
 
     var body: some View {
@@ -63,8 +65,8 @@ struct SplitLinePage: View {
                 Section {
                     Text(verbatim: second.text)
                     HStack(spacing: DS.Spacing.regular) {
-                        SpeakerBadge(name: typed, color: color(of: typed))
-                        TextField("Name", text: $name)
+                        SpeakerBadge(name: SpeakerWords.app.drawn(secondSpeaker), color: color(of: secondSpeaker))
+                        TextField("Name", text: $name, prompt: Text(verbatim: line.speaker.map(SpeakerWords.app.placeholder) ?? String(localized: "Name")))
                             .focused($nameFocused)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.words)
@@ -74,7 +76,7 @@ struct SplitLinePage: View {
                     LineHeader(line: second, speaker: nil, color: .primary)
                 }
             }
-            let others = speakers.filter { $0 != typed }
+            let others = speakers.filter { $0 != secondSpeaker }
             if !others.isEmpty {
                 Section("Speakers in this transcript") { NameChips(names: others, pick: pick) }
             }
@@ -96,21 +98,29 @@ struct SplitLinePage: View {
         }
     }
 
-    private var typed: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// Who says the second line: the speaker that was tapped while the field still says so, the one a typed name reads like, or a new name.
+    /// Of a voice nobody named, an empty field means the line stays theirs.
+    private var secondSpeaker: String {
+        if let tapped, SpeakerWords.app.drawn(tapped) == name { return tapped }
+        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard typed.isEmpty else { return SpeakerWords.app.label(typed: typed, among: speakers) }
+        return line.speaker.flatMap { SpeakerWords.isDetected($0) ? $0 : nil } ?? ""
+    }
 
     private func color(of name: String) -> Color {
         DS.speakerColor(for: name, slots: DS.speakerSlots(labels: speakers))
     }
 
     private func pick(_ name: String) {
-        self.name = name
+        self.name = SpeakerWords.app.drawn(name)
+        tapped = name
         nameFocused = false
     }
 
     private func save() {
         guard !isSaving else { return }
         isSaving = true
-        let name = typed.isEmpty || typed == line.speaker ? nil : typed
+        let name = secondSpeaker.isEmpty || secondSpeaker == line.speaker ? nil : secondSpeaker
         Task {
             if await split(name) { done() }
             isSaving = false
@@ -139,7 +149,7 @@ struct LineHeader: View {
     private func row(namesPlay: Bool) -> some View {
         HStack(spacing: DS.Spacing.small) {
             if let speaker {
-                Text(verbatim: speaker)
+                Text(verbatim: SpeakerWords.app.drawn(speaker))
                     .fontWeight(.semibold)
                     .foregroundStyle(color)
                     .lineLimit(1)

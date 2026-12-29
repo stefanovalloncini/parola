@@ -115,7 +115,7 @@ struct ShareLinesSheet: View {
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
             HStack(spacing: DS.Spacing.small) {
                 if showsSpeakers, opensTurn, let speaker = TranscriptDetailView.speakerLabel(for: line.speaker) {
-                    Text(verbatim: speaker)
+                    Text(verbatim: SpeakerWords.app.drawn(speaker))
                         .fontWeight(.semibold)
                         .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
                         .lineLimit(1)

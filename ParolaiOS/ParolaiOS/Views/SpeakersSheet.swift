@@ -101,7 +101,7 @@ struct SpeakersSheet: View {
     /// Beside the page a tap leaves only this person's lines on it, to hear who it is.
     @ViewBuilder
     private func badge(of speaker: String, _ outcome: (name: String, speaker: String)) -> some View {
-        let badge = SpeakerBadge(name: outcome.name, color: DS.speakerColor(for: outcome.speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
+        let badge = SpeakerBadge(name: SpeakerWords.app.drawn(outcome.name), color: DS.speakerColor(for: outcome.speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
         if let heard {
             let isHeard = heard.wrappedValue == speaker
             Button { heard.wrappedValue = isHeard ? nil : speaker } label: {
@@ -113,7 +113,7 @@ struct SpeakersSheet: View {
             .buttonStyle(.plain)
             .hoverEffect()
             .padding(.horizontal, -DS.Spacing.small)
-            .accessibilityLabel(Text("Only \(outcome.name)"))
+            .accessibilityLabel(Text("Only \(SpeakerWords.app.drawn(outcome.name))"))
             .accessibilityAddTraits(isHeard ? .isSelected : [])
         } else {
             badge
@@ -130,19 +130,22 @@ struct SpeakersSheet: View {
             sides {
                 VStack(alignment: .leading, spacing: DS.Spacing.hair) {
                     if isMerged {
-                        Text(speaker)
-                        Text("Will merge into \(outcome.name)")
+                        Text(verbatim: SpeakerWords.app.drawn(speaker))
+                        Text("Will merge into \(SpeakerWords.app.drawn(outcome.name))")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     } else {
-                        TextField("Name", text: Binding(get: { drafts.name(of: speaker) }, set: { drafts.rename(speaker, to: $0) }))
+                        TextField(
+                            "Name", text: Binding(get: { drafts.field(of: speaker) }, set: { drafts.rename(speaker, to: $0) }),
+                            prompt: Text(verbatim: SpeakerWords.app.placeholder(for: speaker)).foregroundStyle(.secondary)
+                        )
                             .font(.body)
                             .focused($focused, equals: speaker)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.words)
                         details(of: speaker)
                         if let other = drafts.other(whoIs: speaker, among: transcript.uniqueSpeakers) {
-                            Text("Will merge into \(other)")
+                            Text("Will merge into \(SpeakerWords.app.drawn(other))")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -155,7 +158,7 @@ struct SpeakersSheet: View {
                         Button("Keep Separate") { drafts.keepSeparate(speaker) }
                             .font(.subheadline)
                             .buttonStyle(.borderless)
-                            .accessibilityLabel(Text("Keep \(speaker) separate"))
+                            .accessibilityLabel(Text("Keep \(SpeakerWords.app.drawn(speaker)) separate"))
                     } else {
                         mergeMenu(speaker)
                     }
@@ -182,13 +185,13 @@ struct SpeakersSheet: View {
         .buttonStyle(.borderless)
         .hoverEffect(.highlight)
         .padding(.trailing, -DS.Spacing.small)
-        .accessibilityLabel(isPlaying ? Text("Stop") : Text("Hear \(drafts.name(of: speaker))"))
+        .accessibilityLabel(isPlaying ? Text("Stop") : Text("Hear \(SpeakerWords.app.drawn(drafts.name(of: speaker)))"))
     }
 
     /// The label a new name replaces, and how long the speaker talks.
     private func details(of speaker: String) -> some View {
         HStack(spacing: DS.Spacing.small) {
-            if drafts.name(of: speaker) != speaker { Text(speaker) }
+            if drafts.name(of: speaker) != speaker { Text(verbatim: SpeakerWords.app.drawn(speaker)) }
             if let seconds = spokenSeconds[speaker] {
                 Text(verbatim: ClockTime.string(seconds.rounded()))
                     .monospacedDigit()
@@ -207,7 +210,7 @@ struct SpeakersSheet: View {
             Menu {
                 Section("Merge Into…") {
                     ForEach(others, id: \.self) { other in
-                        Button(drafts.outcome(of: other).name) {
+                        Button(SpeakerWords.app.drawn(drafts.outcome(of: other).name)) {
                             if focused == speaker { focused = nil }
                             drafts.merge(speaker, into: other)
                         }
@@ -220,7 +223,7 @@ struct SpeakersSheet: View {
             }
             .buttonStyle(.borderless)
             .hoverEffect(.highlight)
-            .accessibilityLabel(Text("Merge \(speaker) into…"))
+            .accessibilityLabel(Text("Merge \(SpeakerWords.app.drawn(speaker)) into…"))
         }
     }
 
@@ -242,11 +245,11 @@ struct SpeakersSheet: View {
 
 extension SpeakerNameDrafts {
     /// The name of somebody else who becomes one with `speaker` through the name typed for them.
-    func other(whoIs speaker: String, among speakers: [String]) -> String? {
+    func other(whoIs speaker: String, among speakers: [String], words: SpeakerWords = .app) -> String? {
         guard renames[speaker] != nil else { return nil }
         let own = outcome(of: speaker)
         return speakers.lazy.map { outcome(of: $0) }.first {
-            $0.speaker != own.speaker && Person.normalizedName($0.name) == Person.normalizedName(own.name)
+            $0.speaker != own.speaker && Person.normalizedName(words.drawn($0.name)) == Person.normalizedName(words.drawn(own.name))
         }?.name
     }
 }
@@ -275,6 +278,7 @@ struct SpeakerBadge: View {
 }
 
 /// Names to tap instead of typing one, as a form's section shows them.
+/// A voice nobody named reads in the app's words, and is picked by its label.
 struct NameChips: View {
     let names: [String]
     let pick: (String) -> Void
@@ -282,7 +286,7 @@ struct NameChips: View {
     var body: some View {
         FlowLayout(spacing: DS.Spacing.small, lineSpacing: DS.Layout.chipLineSpacing) {
             ForEach(names, id: \.self) { name in
-                FilterChip(title: name, isSelected: false) { pick(name) }
+                FilterChip(title: SpeakerWords.app.drawn(name), isSelected: false) { pick(name) }
             }
         }
         .listRowBackground(Color.clear)

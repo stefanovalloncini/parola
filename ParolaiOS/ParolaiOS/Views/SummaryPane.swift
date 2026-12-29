@@ -103,7 +103,7 @@ struct SummaryPane<Header: View>: View {
                 .padding(.top, DS.Spacing.medium)
             if !summary.actionItems.isEmpty {
                 section("Action Items") {
-                    ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString($0)) })])
+                    ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString(SpeakerWords.app.drawnOwner(of: $0))) })])
                 }
             }
             if !summary.chapters.isEmpty {
@@ -120,7 +120,7 @@ struct SummaryPane<Header: View>: View {
 
     private func byline(_ summary: Summary) -> some View {
         let writer = summary.provider.isEmpty ? String(localized: "AI") : summary.provider
-        let text = summary.page(actionItemsHeading: String(localized: "Action Items"))
+        let text = summary.page(actionItemsHeading: String(localized: "Action Items"), speakerWords: .app)
         return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.regular) {
             Text("Written by \(writer). Check names and numbers.")
                 .font(.footnote)

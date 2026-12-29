@@ -131,7 +131,7 @@ extension AppModel {
             do {
                 // The add cached what it saved, so this load decodes nothing.
                 let transcript = try await library.load(entry.id).document.transcript
-                let results = await ExportRunner.run(jobs, transcript: transcript)
+                let results = await ExportRunner.run(jobs, transcript: transcript, speakerWords: .app)
                 if let failure = results.compactMap(\.error).first { throw failure }
             } catch {
                 ParolaLog.error(.export, "auto-export failed", [.error: .error(error)])

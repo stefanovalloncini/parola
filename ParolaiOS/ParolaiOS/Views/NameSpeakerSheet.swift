@@ -36,7 +36,7 @@ struct NameSpeakerSheet: View {
         self.edits = edits
         self.onApply = onApply
         _opened = State(initialValue: transcript)
-        _name = State(initialValue: speaker)
+        _name = State(initialValue: SpeakerWords.field(for: speaker))
         hasOtherTurns = !everyTurn && SpeakerTurns(of: speaker, in: transcript.segments, chapters: []).count > 1
         others = transcript.uniqueSpeakers.filter { $0 != speaker }
     }
@@ -46,8 +46,8 @@ struct NameSpeakerSheet: View {
             Form {
                 Section {
                     HStack(spacing: DS.Spacing.regular) {
-                        SpeakerBadge(name: name, color: DS.speakerColor(for: speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
-                        TextField("Name", text: $name)
+                        SpeakerBadge(name: name.isEmpty ? SpeakerWords.app.drawn(speaker) : name, color: DS.speakerColor(for: speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
+                        TextField("Name", text: $name, prompt: Text(verbatim: SpeakerWords.app.placeholder(for: speaker)))
                             .focused($nameFocused)
                             .autocorrectionDisabled()
                             .textInputAutocapitalization(.words)
@@ -65,13 +65,13 @@ struct NameSpeakerSheet: View {
                     if let blocker {
                         Text(verbatim: blocker)
                     } else if let merged {
-                        Text("\(speaker) and \(merged) become one person.")
+                        Text("\(SpeakerWords.app.drawn(speaker)) and \(SpeakerWords.app.drawn(merged)) become one person.")
                     }
                 }
                 if !others.isEmpty {
                     Section("Speakers in this transcript") {
                         NameChips(names: others) {
-                            name = $0
+                            name = SpeakerWords.app.drawn($0)
                             tapped = $0
                         }
                     }
@@ -101,15 +101,21 @@ struct NameSpeakerSheet: View {
         }
     }
 
+    /// The speaker of the recording that was tapped, while the field still says so.
+    private var picked: String? { tapped.flatMap { SpeakerWords.app.drawn($0) == name ? $0 : nil } }
+
+    /// The name to give: a tapped speaker by their label, since a voice can read like somebody's name.
+    private var given: String { picked ?? name }
+
     /// Who is in the recording already said this line, most likely, and not all the others.
-    private var onlyThisTurn: Bool { hasOtherTurns && (turnOnly ?? (tapped == name)) }
+    private var onlyThisTurn: Bool { hasOtherTurns && (turnOnly ?? (picked != nil)) }
 
     /// Who the speaker becomes one with.
-    private var merged: String? { onlyThisTurn ? nil : others.speaker(named: name) }
+    private var merged: String? { onlyThisTurn ? nil : others.speaker(named: given) }
 
     private var canApply: Bool {
-        let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !isApplying && !typed.isEmpty && typed != speaker && blocker == nil
+        let isBlank = name.allSatisfy(\.isWhitespace)
+        return !isApplying && !isBlank && SpeakerWords.app.label(typed: given, among: [speaker]) != speaker && blocker == nil
     }
 
     private var blocker: String? { model.namingBlocker(for: entryID) }
@@ -117,11 +123,11 @@ struct NameSpeakerSheet: View {
     private func apply() {
         guard canApply else { return }
         isApplying = true
-        let turnOnly = onlyThisTurn
+        let turnOnly = onlyThisTurn, given = given
         Task {
             let updated = turnOnly
-                ? await model.nameTurn(at: line, name, on: opened, entryID: entryID, by: edits)
-                : await model.applySpeakerRenames([speaker: name], on: opened, entryID: entryID, by: edits)
+                ? await model.nameTurn(at: line, given, on: opened, entryID: entryID, by: edits)
+                : await model.applySpeakerRenames([speaker: given], on: opened, entryID: entryID, by: edits)
             if updated != opened { onApply(updated) }
             dismiss()
         }

@@ -111,7 +111,7 @@ extension TranscriptSharing {
                 Task {
                     do {
                         let transcript = try await library.load(id).document.transcript
-                        hand(Data(TranscriptParagraphRule.plainText(of: transcript).utf8), nil)
+                        hand(Data(TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app).utf8), nil)
                     } catch {
                         hand(nil, error)
                     }

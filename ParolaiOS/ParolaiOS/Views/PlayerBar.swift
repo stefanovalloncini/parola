@@ -289,7 +289,7 @@ private struct LineUnderFinger: View {
             HStack(spacing: DS.Spacing.small) {
                 Text(ClockTime.string(time)).monospacedDigit()
                 if slots.count > 1, let speaker = TranscriptDetailView.speakerLabel(for: line?.speaker) {
-                    Text(verbatim: speaker)
+                    Text(verbatim: SpeakerWords.app.drawn(speaker))
                         .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
                         .lineLimit(1)
                 }

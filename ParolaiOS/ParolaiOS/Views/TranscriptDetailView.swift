@@ -340,7 +340,7 @@ struct TranscriptDetailView: View {
         case .speakers: nameSpeakers()
         case .trim: startTrimming()
         case .copy: if !shareText.isEmpty { UIPasteboard.general.string = shareText }
-        case .copyStamped: UIPasteboard.general.string = TranscriptTimestampedText.render(loaded.document.transcript)
+        case .copyStamped: UIPasteboard.general.string = TranscriptTimestampedText.render(loaded.document.transcript, speakerWords: .app)
         case .delete: confirmingDelete = true
         case .importFiles, .settings, .recentlyDeleted, .searchLibrary, .askLibrary: break
         }
@@ -1391,7 +1391,7 @@ struct TranscriptDetailView: View {
         silences = SilenceSkip.gaps(in: transcript.segments, duration: transcript.durationSeconds ?? 0)
         shareTextTask?.cancel()
         shareTextTask = Task {
-            let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
+            let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app) }.value
             guard !Task.isCancelled else { return }
             shareText = text
         }
@@ -1657,7 +1657,7 @@ private struct SpeakerChipRow: View {
 
     var body: some View {
         FilterChipRow(
-            items: speakers.map { .init(value: $0, title: $0, tint: DS.speakerColor(for: $0, slots: slots)) },
+            items: speakers.map { .init(value: $0, title: SpeakerWords.app.drawn($0), tint: DS.speakerColor(for: $0, slots: slots)) },
             menuTitle: "Speaker",
             clearHint: "Shows what everyone says",
             margin: DS.Layout.screenMargin,
@@ -1985,7 +1985,7 @@ private struct SegmentView: View {
     private var stampedText: String {
         var line = segment
         if !showSpeaker { line.speaker = nil }
-        return TranscriptTimestampedText.render(Transcript(segments: [line], language: "", modelName: ""))
+        return TranscriptTimestampedText.render(Transcript(segments: [line], language: "", modelName: ""), speakerWords: .app)
     }
 
     private var spokenLabel: String {
@@ -1994,14 +1994,14 @@ private struct SegmentView: View {
         let spoken = note.map { $0.isEmpty ? body : "\(body) \(String(localized: "Note: \($0)"))" } ?? body
         let time = TranscriptDetailView.segmentTimecode(segment.start)
         guard showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) else { return showsHeader ? "\(time). \(spoken)" : spoken }
-        return "\(speaker), \(time). \(spoken)"
+        return "\(SpeakerWords.app.drawn(speaker)), \(time). \(spoken)"
     }
 
     /// The line on a card of its own: lifted as it is, the system's rounded corners cut its first letters.
     private var lifted: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
             if showSpeaker, let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) {
-                Text(speaker)
+                Text(verbatim: SpeakerWords.app.drawn(speaker))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
             }
@@ -2022,7 +2022,7 @@ private struct SegmentView: View {
         if showsHeader {
             HStack(spacing: 0) {
                 if let speaker {
-                    Text(speaker)
+                    Text(verbatim: SpeakerWords.app.drawn(speaker))
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
                         .lineLimit(1)

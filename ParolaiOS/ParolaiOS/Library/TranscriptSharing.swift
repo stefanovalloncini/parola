@@ -177,11 +177,12 @@ final class TranscriptSharing {
             return .file(copy)
         }
         guard let export = format.export else {
-            let text = await Task.detached(priority: .userInitiated) { [transcript] in TranscriptParagraphRule.plainText(of: transcript) }.value
+            let text = await Task.detached(priority: .userInitiated) { [transcript] in TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app) }.value
             return .text(text, title: title)
         }
         var spec = ExportPreset.formatPreset(for: export).spec
         spec.options.documentTitle = title
+        spec.options.speakerWords = .app
         if lines == nil { spec.options.takeNotes = loaded.entry.takeNotes }
         return .file(try await Task.detached(priority: .userInitiated) { [spec, transcript] in
             let data = try Exporters.exporter(for: spec).render(transcript)

@@ -7,7 +7,7 @@ extension AppModel {
     /// Renames in what the library holds, not in the page's copy, which can lack a summary or a chat saved since; returns the result.
     /// Labels that end up under one name are one speaker from then on.
     func applySpeakerRenames(
-        _ renames: [String: String], on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil
+        _ renames: [String: String], on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil, words: SpeakerWords = .app
     ) async -> Transcript {
         if let reason = namingBlocker(for: entryID) {
             lastError = reason
@@ -15,8 +15,8 @@ extension AppModel {
         }
         let labels = transcript.uniqueSpeakers
         var names: [String: String] = [:], spelled: [String: String] = [:]
-        for (label, typed) in renames where !typed.allSatisfy(\.isWhitespace) && typed.trimmingCharacters(in: .whitespacesAndNewlines) != label {
-            let other = labels.filter { $0 != label }.speaker(named: typed)
+        for (label, typed) in renames where !typed.allSatisfy(\.isWhitespace) && words.label(typed: typed, among: [label]) != label {
+            let other = labels.filter { $0 != label }.speaker(named: typed, words: words)
             if other == nil, spelled[typed] == nil { spelled[typed] = await spelling(of: typed, among: []) }
             names[label] = other ?? spelled[typed]
         }
@@ -35,7 +35,8 @@ extension AppModel {
 
     /// Names the one turn a line is part of and leaves the speaker their other turns. A line the library holds differently by now is left alone.
     func nameTurn(
-        at line: TranscriptSegment, _ typed: String, on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil
+        at line: TranscriptSegment, _ typed: String, on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil,
+        words: SpeakerWords = .app
     ) async -> Transcript {
         guard let label = line.speaker, !typed.allSatisfy(\.isWhitespace), typed.trimmingCharacters(in: .whitespacesAndNewlines) != label else { return transcript }
         if let reason = namingBlocker(for: entryID) {
@@ -44,8 +45,8 @@ extension AppModel {
         }
         let others = transcript.uniqueSpeakers.filter { $0 != label }
         // Their own name in other letters would make a second person of one turn.
-        guard others.speaker(named: typed) != nil || [label].speaker(named: typed) == nil else { return transcript }
-        let name = await spelling(of: typed, among: others)
+        guard others.speaker(named: typed, words: words) != nil || [label].speaker(named: typed, words: words) == nil else { return transcript }
+        let name = await spelling(of: typed, among: others, words: words)
         do {
             let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).nameTurn(at: line, name, seen: transcript)
             refreshLibrary()
@@ -57,17 +58,17 @@ extension AppModel {
     }
 
     /// The name as the transcript or the people list spells it, there counted as a use. Another speaker of the transcript is no new person.
-    func spelling(of typed: String, among labels: [String]) async -> String {
-        if let label = labels.speaker(named: typed) { return label }
+    func spelling(of typed: String, among labels: [String], words: SpeakerWords = .app) async -> String {
+        if let label = labels.speaker(named: typed, words: words) { return label }
         return await peopleStore.recordUsage(name: typed).name
     }
 }
 
 extension [String] {
-    /// The one of these speakers a typed name is another spelling of.
-    func speaker(named typed: String) -> String? {
-        let name = Person.normalizedName(typed)
-        return first { $0 == typed.trimmingCharacters(in: .whitespacesAndNewlines) } ?? first { Person.normalizedName($0) == name }
+    /// The one of these speakers a typed name is another spelling of, a voice nobody named by the `words` it is drawn in too.
+    func speaker(named typed: String, words: SpeakerWords = .app) -> String? {
+        let name = Person.normalizedName(typed), voice = words.label(typed: typed, among: self)
+        return first { $0 == typed.trimmingCharacters(in: .whitespacesAndNewlines) } ?? first { Person.normalizedName($0) == name } ?? first { $0 == voice }
     }
 }
 

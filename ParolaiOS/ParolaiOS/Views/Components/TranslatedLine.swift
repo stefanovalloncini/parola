@@ -155,7 +155,7 @@ struct TranslationMenu: View {
             segment.words = nil
             return segment
         }
-        return TranscriptParagraphRule.plainText(of: translated)
+        return TranscriptParagraphRule.plainText(of: translated, speakerWords: .app)
     }
 }
 
