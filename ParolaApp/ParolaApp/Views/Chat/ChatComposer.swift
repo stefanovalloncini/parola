@@ -34,6 +34,7 @@ struct ChatComposer<Leading: View>: View {
                 .textFieldStyle(.plain)
                 .focused(focused)
                 .axLeaf("Composer.TextField.Input")
+                .takesTextSetFromOutside($input)
                 .padding(.vertical, 6)
                 .onSubmit(onSend)
             sendButton
