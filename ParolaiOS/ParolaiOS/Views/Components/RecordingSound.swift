@@ -8,7 +8,7 @@ struct RowSound: View {
     let key: SoundPictures.Key
     let kind: EntrySourceKind
     /// What is happening to its text; the sound takes its colour as that is written.
-    var work: TextWork?
+    var work: TextStage?
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

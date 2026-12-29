@@ -439,7 +439,7 @@ struct LibraryListView: View {
 
     /// The sound stands at the end of the line where the facts leave it the room.
     @ViewBuilder
-    private func metaLine(_ meta: String, of display: LibraryRowDisplay, work: TextWork?) -> some View {
+    private func metaLine(_ meta: String, of display: LibraryRowDisplay, work: TextStage?) -> some View {
         if let sound = SoundPictures.Key(display.entry), !typeSize.isAccessibilitySize {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {

@@ -3,7 +3,7 @@ import SwiftUI
 import ParolaCore
 
 /// What is happening to the text of a recording, without anyone doing more for it.
-enum TextWork {
+enum TextStage {
     case writing, waiting
 }
 
@@ -135,7 +135,7 @@ extension AppModel {
         }
     }
 
-    func textWork(on id: LibraryEntry.ID) -> TextWork? {
+    func textWork(on id: LibraryEntry.ID) -> TextStage? {
         if writingEntryID == id {
             if case .downloadingModel = coordinator.filePhase { return .waiting }
             return .writing

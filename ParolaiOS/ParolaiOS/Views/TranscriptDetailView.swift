@@ -276,7 +276,7 @@ struct TranscriptDetailView: View {
             lineEdits?.close()
             lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
             install(result)
-            takesName = Openings.plainTitle(for: result.entry) != nil && (Self.isUntranscribed(result.document) || model.coordinator.landed == entryID)
+            takesName = Openings.ownName(of: result.entry) == nil && (Self.isUntranscribed(result.document) || model.coordinator.landed == entryID)
             recomputeFiltered()
             playback.load(
                 audioURL: result.document.audioURL,
@@ -527,8 +527,8 @@ struct TranscriptDetailView: View {
     }
 
     private func nameField(for entry: LibraryEntry) -> NameField {
-        let isUnnamed = Openings.plainTitle(for: entry) != nil
-        return NameField(goesBy: model.openings.title(for: entry) ?? title, name: isUnnamed ? nil : title) { rename(to: $0) }
+        let isUnnamed = Openings.ownName(of: entry) == nil
+        return NameField(goesBy: model.openings.name(of: entry), name: isUnnamed ? nil : title) { rename(to: $0) }
     }
 
     @ToolbarContentBuilder
