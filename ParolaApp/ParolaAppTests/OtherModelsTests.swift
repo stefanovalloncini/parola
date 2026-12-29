@@ -80,13 +80,15 @@ struct OtherModelsTests {
             let model = makeModel()
             model.setAIServices([ollama])
             model.runPrompt(try #require(Prompt.builtIns.first))
-            #expect(await waitUntil(timeoutMs: 5000) { model.promptOutput?.failure != nil })
+            let refused = await waitUntil(timeoutMs: 5000) { model.promptOutput?.failure != nil }
+            #expect(refused)
             let failed = try #require(model.promptOutput)
             #expect(failed.failure?.asked == .onDevice)
             #expect(failed.failure?.message.contains("Prompt failed") == false)
 
             model.run(try #require(failed.job), with: ollama.choice)
-            #expect(await waitUntil(timeoutMs: 5000) { model.promptOutput?.text == "- from ollama" })
+            let answered = await waitUntil(timeoutMs: 5000) { model.promptOutput?.text == "- from ollama" }
+            #expect(answered)
             #expect(model.languageModelSelection == .onDevice)
         }
     }
@@ -97,22 +99,28 @@ struct OtherModelsTests {
             let model = makeModel()
             model.setAIServices([ollama])
             model.summariseTranscript()
-            #expect(await waitUntil(timeoutMs: 5000) { model.summaryError != nil })
+            let summaryFailed = await waitUntil(timeoutMs: 5000) { model.summaryError != nil }
+            #expect(summaryFailed)
             #expect(model.summaryError?.asked == .onDevice)
             model.summariseTranscript(with: ollama.choice)
-            #expect(await waitUntil(timeoutMs: 5000) { model.transcript?.summary != nil })
+            let summarised = await waitUntil(timeoutMs: 5000) { model.transcript?.summary != nil }
+            #expect(summarised)
             #expect(model.transcript?.summary?.provider == "Ollama · llama3.2:3b")
             #expect(model.summaryError == nil)
 
             model.extractActionItems()
-            #expect(await waitUntil(timeoutMs: 5000) { model.actionItemsError?.asked == .onDevice })
+            let tasksFailed = await waitUntil(timeoutMs: 5000) { model.actionItemsError?.asked == .onDevice }
+            #expect(tasksFailed)
             model.extractActionItems(with: ollama.choice)
-            #expect(await waitUntil(timeoutMs: 5000) { model.actionItems.map(\.task) == ["from ollama"] })
+            let tasksFound = await waitUntil(timeoutMs: 5000) { model.actionItems.map(\.task) == ["from ollama"] }
+            #expect(tasksFound)
 
             model.extractSmartChapters()
-            #expect(await waitUntil(timeoutMs: 5000) { model.chaptersError?.asked == .onDevice })
+            let chaptersFailed = await waitUntil(timeoutMs: 5000) { model.chaptersError?.asked == .onDevice }
+            #expect(chaptersFailed)
             model.extractSmartChapters(with: ollama.choice)
-            #expect(await waitUntil(timeoutMs: 5000) { model.chaptersError == nil && !model.isExtractingChapters })
+            let chaptersRead = await waitUntil(timeoutMs: 5000) { model.chaptersError == nil && !model.isExtractingChapters }
+            #expect(chaptersRead)
             #expect(model.languageModelSelection == .onDevice)
         }
     }
