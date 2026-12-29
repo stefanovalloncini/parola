@@ -92,7 +92,7 @@ struct TranscriptDetailView: View {
                     .toolbar { toolbarContent(loaded) }
                     .background {
                         KeyFocus(
-                            isActive: !hasFieldOpen && (lineEdits?.hasHistory == true || PadLayout.isPad && !model.menu.isTyping && model.menuPage != nil),
+                            isActive: !hasFieldOpen && (lineEdits?.hasHistory == true || PadLayout.isPad && !model.menu.isTyping && !model.menu.isPicking && model.menuPage != nil),
                             undoManager: lineEdits?.undoManager, keys: model.pageKeys + model.appKeys
                         )
                     }

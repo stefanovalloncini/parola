@@ -25,6 +25,10 @@ struct LibrarySelecting: ViewModifier {
     func body(content: Content) -> some View {
         content
             .toolbar { if selection.isOn { head } }
+            .onChange(of: selection.isOn, initial: true) { _, isOn in model.menu.isPicking = isOn }
+            .background {
+                if PadLayout.isPad, selection.isOn { KeyFocus(isActive: !model.menu.isTyping && model.isPageInFront, keys: keys) }
+            }
             .safeAreaBar(edge: .bottom) {
                 if selection.isOn { foot.transition(.move(edge: .bottom).combined(with: .opacity)) }
             }
@@ -37,6 +41,19 @@ struct LibrarySelecting: ViewModifier {
                 ActivityView(items: shared.files)
                     .presentationDetents([.medium, .large])
             }
+    }
+
+    private var keys: [KeyFocus.Key] {
+        [
+            .init(input: "a", modifiers: .command) { selection.chooseAll(true) },
+            .init(input: UIKeyCommand.inputDelete) { if UIApplication.shared.sheetsOpen == 0 { delete() } },
+        ]
+    }
+
+    private func delete() {
+        guard !selection.ids.isEmpty else { return }
+        model.deleteEntries(selection.ids)
+        close()
     }
 
     @ToolbarContentBuilder
@@ -84,10 +101,7 @@ struct LibrarySelecting: ViewModifier {
                 close()
             }
             .disabled(picked.isEmpty)
-            FootAction(title: "Delete", symbol: "trash", role: .destructive) {
-                model.deleteEntries(selection.ids)
-                close()
-            }
+            FootAction(title: "Delete", symbol: "trash", role: .destructive, run: delete)
             .disabled(picked.isEmpty)
         }
     }

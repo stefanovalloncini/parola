@@ -46,6 +46,8 @@ final class MenuTargets {
 
     /// Nil while no recording is open.
     var page: Page?
+    /// While recordings are picked in the list, Select All and Delete mean those.
+    var isPicking = false
     /// The last thing a menu asked for. Whoever knows it does it.
     private(set) var request: Request?
     /// Whether what is typed goes into a field: then Space is a space.

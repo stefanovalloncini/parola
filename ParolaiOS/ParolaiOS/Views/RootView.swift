@@ -418,6 +418,8 @@ struct RootView: View {
                 .id(id)
                 .toolbarVisibility(.hidden, for: .bottomBar)
                 .environment(\.isBesideList, isBesideList && columns != .detailOnly)
+        } else if picking.isOn, isBesideList {
+            PickedPage(selection: picking)
         } else {
             StartPage(
                 canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording, last: lastRead,
