@@ -19,6 +19,7 @@ struct DictationView: View {
         DictationHUDFace(
             style: model.settings.dictationIndicatorStyle.drawn,
             phase: phase,
+            isSign: controller.signIsClosed,
             words: phase == .editing ? controller.editInstruction ?? "" : controller.recentDictation,
             note: controller.hudNote,
             modeName: controller.takeAsks ? nil : controller.styleName ?? model.dictationStyleName(id: model.dictationStyleID(for: nil)),
@@ -42,7 +43,10 @@ struct DictationView: View {
         )
         .padding(DS.Spacing.tight)
         .floatingFace(anchor: growthEdge)
-        .onHover { controller.question.pointer(isOver: $0) }
+        .onHover {
+            controller.question.pointer(isOver: $0)
+            controller.sign.pointer(isOver: $0)
+        }
         .onChange(of: state) { _, newValue in
             if case .listening = newValue { startedAt = Date() }
         }

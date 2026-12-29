@@ -39,6 +39,8 @@ enum DictationHUDClock {
 struct DictationHUDFace: View {
     let style: DictationIndicatorStyle
     let phase: DictationHUDPhase
+    /// Near field's sign alone; the pill's other parts are there, unseen, for it to open into.
+    var isSign = false
     var words = ""
     /// Shown in the words' place while a take listens and has no words yet.
     var note: String?
@@ -99,6 +101,8 @@ struct DictationHUDFace: View {
     private var shownNote: String? { words.isEmpty && phase == .listening ? note : nil }
     private var hasWords: Bool { (!words.isEmpty || shownNote != nil) && layout != .dot && !isOutcome }
     private var isOverlay: Bool { layout == .overlay }
+    /// Near field's pill has the sign at its head.
+    private var hasSign: Bool { style == .nearField }
     private var controlSide: CGFloat { isOverlay ? DS.Floating.controlLarge : DS.Floating.control }
     private var rowHeight: CGFloat { isOverlay ? DS.Floating.overlayHeight : DS.Floating.capsuleHeight }
     private var cardWidth: CGFloat { DictationHUDPlacement.cardWidth(for: style) - 2 * DS.Spacing.tight }
@@ -117,10 +121,10 @@ struct DictationHUDFace: View {
             .background {
                 shape.fill(DS.Floating.pressFloor)
                     .glassEffect(.regular, in: shape)
-                    .opacity(max(0.4, min(1, opacity)))
+                    .animation(fade) { $0.opacity(isSign ? 0 : max(0.4, min(1, opacity))) }
             }
             .overlay {
-                if contrast == .increased { shape.stroke(.primary.opacity(0.5), lineWidth: 1) }
+                if contrast == .increased, !isSign { shape.stroke(.primary.opacity(0.5), lineWidth: 1) }
             }
     }
 
@@ -149,8 +153,9 @@ struct DictationHUDFace: View {
     private var take: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
-                .padding(.leading, leadingInset)
+                .padding(.leading, hasSign ? (rowHeight - DictationSignMark.side) / 2 : leadingInset)
                 .padding(.trailing, isOverlay ? 14 : DS.Spacing.snug)
+                .frame(minWidth: hasSign ? pillWidth : nil, maxWidth: .infinity)
                 .frame(height: rowHeight)
             ZStack(alignment: .topLeading) {
                 if hasWords {
@@ -167,22 +172,70 @@ struct DictationHUDFace: View {
 
     private var leadingInset: CGFloat { isOverlay ? 18 : 14 }
 
+    /// The row keeps the pill's width while the panel opens around it.
+    private var pillWidth: CGFloat {
+        let isLong = switch phase {
+        case .downloading, .preparing: true
+        default: false
+        }
+        return (isLong ? DictationHUDPlacement.longPillWidth : DictationHUDPlacement.pillWidth) - 2 * DS.Spacing.tight
+    }
+
     private var header: some View {
         HStack(spacing: 0) {
-            indicator
-            Text(verbatim: label)
-                .font(DS.Font.bodyStrong)
-                .foregroundStyle(hasWords || phase == .nothingHeard ? .secondary : .primary)
-                .lineLimit(1)
-                .accessibilityLabel(spokenLabel)
-                .padding(.leading, DS.Spacing.small)
-            if isOverlay, let modeName {
-                styleLabel(modeName)
+            if hasSign { sign } else { indicator }
+            HStack(spacing: 0) {
+                Text(verbatim: label)
+                    .font(DS.Font.bodyStrong)
+                    .foregroundStyle(hasWords || phase == .nothingHeard ? .secondary : .primary)
+                    .lineLimit(1)
+                    .accessibilityLabel(spokenLabel)
                     .padding(.leading, DS.Spacing.small)
+                if isOverlay, let modeName {
+                    styleLabel(modeName)
+                        .padding(.leading, DS.Spacing.small)
+                }
+                Spacer(minLength: DS.Spacing.small)
+                if isOverlay, showsClock { clockText.padding(.trailing, 10) }
+                control
             }
-            Spacer(minLength: DS.Spacing.small)
-            if isOverlay, showsClock { clockText.padding(.trailing, 10) }
-            control
+            .animation(fade) { $0.opacity(isSign ? 0 : 1) }
+            .allowsHitTesting(!isSign)
+            .accessibilityHidden(isSign)
+        }
+    }
+
+    /// Stops the take on a click, like the dot. VoiceOver finds in the sign alone what the pill says and offers.
+    @ViewBuilder
+    private var sign: some View {
+        let mark = DictationSignMark(
+            content: signContent, meter: phase == .listening ? meter : nil, samples: samples, opacity: opacity, isAlone: isSign
+        )
+        Group {
+            if phase == .listening, let onStop {
+                Button(action: onStop) { mark.contentShape(Circle()) }
+                    .buttonStyle(.plain)
+            } else {
+                mark
+            }
+        }
+        .accessibilityRepresentation {
+            HStack {
+                Text(verbatim: label).accessibilityLabel(spokenLabel)
+                control
+            }
+        }
+        .accessibilityHidden(!isSign)
+    }
+
+    private var signContent: DictationSignMark.Content {
+        switch phase {
+        case .transcribing, .preparing, .editing: .working
+        case .downloading(let fraction): .progress(fraction)
+        case .inserted: .done
+        case .listening where asks: .voiceAround("questionmark")
+        case .listening where translatesInto != nil: .voiceAround(DS.Symbol.translation)
+        default: .voice
         }
     }
 

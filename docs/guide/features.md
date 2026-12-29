@@ -47,6 +47,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 ## Dictation
 
 - **Type by voice in any app.** Hold a key, speak, let go. [Dictate into any app](dictate.md)
+- **A sign at the text cursor** shows that Parola listens. You can have a pill, a dot or nothing instead.
 - **Your own key**, or a mouse button. Hold it, or press once to start and once to stop.
 - **Cleanup.** Leave your words as spoken, or have an AI rewrite them, as an email or a message for example.
 - **Rules for each app and website**, so a chat and an email come out differently.

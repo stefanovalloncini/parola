@@ -202,6 +202,34 @@
         }
       }
     },
+    "A small sign at the text cursor. Point at it to stop or cancel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kleines Zeichen am Textcursor. Zeig mit der Maus darauf, um zu stoppen oder abzubrechen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una pequeña señal junto al cursor de texto. Pasa el puntero por encima para detener o cancelar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un petit signe près du curseur de texte. Placez le pointeur dessus pour arrêter ou annuler."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un piccolo segno accanto al cursore. Passaci sopra con il puntatore per fermare o annullare."
+          }
+        }
+      }
+    },
     "Add flag shortcut": {
       "localizations": {
         "de": {
@@ -31960,35 +31988,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Testo compatto"
-          }
-        }
-      }
-    },
-    "Compact pill next to the field you're dictating into.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kompakte Pille neben dem Feld, in das diktiert wird."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Píldora compacta junto al campo en el que dictas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pastille compacte à côté du champ dans lequel vous dictez."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pillola compatta accanto al campo in cui detti."
           }
         }
       }

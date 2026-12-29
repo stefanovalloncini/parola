@@ -16,6 +16,14 @@ Dictation types what you say wherever the cursor is: a mail, a chat, a search fi
 
 Press Escape to drop what you said.
 
+## The sign at the text cursor
+
+While Parola listens, a small green circle stands under the text cursor and moves with your voice. It stays while the text is being written, then shows a check mark and goes.
+
+- Point at it to open it. There you see what Parola is doing, and can stop or cancel. A right-click opens the menu.
+- It opens by itself when there is something to read, such as an error.
+- If you'd rather see something else, or nothing, choose another **Indicator style** in Settings ▸ Dictation.
+
 If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Keyboard Shortcuts.
 
 ## Commas and new lines
@@ -45,4 +53,5 @@ Parola never keeps what you dictate into a password field.
 - **Nothing happens when you press the key.** Another app may have locked the keyboard for itself, as password fields and some terminals do. Parola tells you when that's the reason. Leave that field and try again.
 - **The first dictation is slow.** The model has to load. After ten minutes without use it leaves the memory again. **Keep models loaded**, in Settings ▸ Local Models, makes that longer.
 - **The start of the text is missing.** Some apps are slow to take a paste. Raise **Wait before pasting**, under **More** at the end of Settings ▸ Dictation.
+- **The green sign isn't at the text cursor.** Not every app says where its cursor is. The sign then stands at the field, or low in the window you're typing in. The text still goes where the cursor is.
 - **It types in the wrong language.** Set the language, or turn on **Use the keyboard's language** if you switch keyboards when you switch language.

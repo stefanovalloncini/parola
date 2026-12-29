@@ -147,7 +147,13 @@ final class DictationController {
     /// Kept past the menu's close: a menu item's target is weak, and the pick can be sent as tracking ends.
     @ObservationIgnored private var menuActions: DictationMenuActions?
     @ObservationIgnored private(set) var fallbackSession = TranscriptionSession()
+    /// Where the HUD stands; the caret itself can be a few letters on.
     private(set) var currentAnchor: FieldAnchor?
+    @ObservationIgnored private var foundAnchor: FieldAnchor?
+    @ObservationIgnored private var caretIsMoving = false
+    let sign = DictationSign()
+    /// The near-field sign stands alone, with no pill around it.
+    private(set) var signIsClosed = false
 
     var configuration: Configuration?
     weak var appModel: AppModel?
@@ -1192,6 +1198,18 @@ final class DictationController {
 
     private var showsAnswer: Bool { question.isUp && state == .idle }
 
+    private var hasWords: Bool { !(editInstruction ?? partialText).isEmpty || (hudNote != nil && state == .listening) }
+
+    /// Near field shows its pill only for something to read, or to press.
+    private var signIsEnough: Bool {
+        guard indicatorStyle == .nearField, !sign.isPointedAt, !hasWords, modelDownloadProgress == nil, !preparingModel else { return false }
+        switch state {
+        case .listening, .transcribing: return true
+        case .failed: return retrying
+        case .idle: return beat == .inserted || (beat == nil && !question.isUp)
+        }
+    }
+
     /// What Hidden still shows: a failure, a take that heard nothing or went in without its clean-up, a refused press, a model download, an answer.
     private var showsWhileHidden: Bool {
         if modelDownloadProgress != nil || showsAnswer { return true }
@@ -1213,6 +1231,8 @@ final class DictationController {
             hudPositioner = DictationHUDPositioner(defaults: model.defaults)
             let panel = FloatingPanel(kind: .hud, contentRect: NSRect(x: 0, y: 0, width: 200, height: 44))
             panel.onSecondaryClick = { [weak self] in self?.showMenu(at: $0) }
+            sign.changed = { [weak self] in self?.placeHUD(animate: true) }
+            sign.isHeldOpen = { [weak self] in self?.openMenu != nil }
             panel.host(
                 DictationView(
                     model: model,
@@ -1278,7 +1298,20 @@ final class DictationController {
     }
 
     private func setAnchor(_ anchor: FieldAnchor?) -> Bool {
+        let before = foundAnchor
+        foundAnchor = anchor
+        caretIsMoving = false
         guard anchor != currentAnchor else { return false }
+        if indicatorStyle.drawn == .nearField, let panel = hud, panel.isVisible {
+            // The text just went in, and moved the caret; the sign says so where it stands and leaves.
+            guard beat != .inserted else { return false }
+            let step = DictationSign.step(
+                from: currentAnchor, to: anchor, before: before, signFrame: panel.frame,
+                isReachedFor: sign.isPointedAt || DictationSign.isReachedFor(panel.frame)
+            )
+            caretIsMoving = step == .wait
+            guard step == .go else { return false }
+        }
         currentAnchor = anchor
         return true
     }
@@ -1287,7 +1320,7 @@ final class DictationController {
         repositionTask?.cancel()
         repositionTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: self?.caretIsMoving == true ? .milliseconds(400) : .seconds(1))
                 if Task.isCancelled { return }
                 guard let self else { return }
                 guard let panel = self.hud, panel.isVisible else { continue }
@@ -1296,6 +1329,7 @@ final class DictationController {
                     self.placeHUD(animate: true)
                     continue
                 }
+                if self.sign.isPointedAt { continue }
                 let anchorMoved = await self.refreshAnchor()
                 guard anchorMoved || self.hudPositioner?.follows(FrontWindowScreen.current()?.frame ?? .zero) == false else { continue }
                 self.placeHUD(animate: true)
@@ -1316,7 +1350,9 @@ final class DictationController {
 
     private func placeHUD(animate: Bool = false) {
         guard let panel = hud else { return }
+        if signIsClosed != signIsEnough { signIsClosed = signIsEnough }
         hudPositioner?.place(panel, hudContext(), animate: animate)
+        sign.placed()
     }
 
     private func hudContext() -> DictationHUDPlacement.Context {
@@ -1333,7 +1369,8 @@ final class DictationController {
         let frame = screen?.frame ?? .zero
         return DictationHUDPlacement.Context(
             style: indicatorStyle.drawn,
-            hasPartial: !(editInstruction ?? partialText).isEmpty || (hudNote != nil && state == .listening),
+            isSign: signIsClosed,
+            hasPartial: hasWords,
             failedMessageVisible: failedMessageVisible,
             listeningCompact: listeningCompact,
             anchor: currentAnchor,
@@ -1366,6 +1403,7 @@ final class DictationController {
         hudRevealTask = nil
         repositionTask?.cancel()
         repositionTask = nil
+        sign.wentDown()
         hud?.hide()
     }
 
@@ -1384,6 +1422,8 @@ final class DictationController {
         repositionTask?.cancel()
         repositionTask = nil
         currentAnchor = nil
+        foundAnchor = nil
+        sign.wentDown()
         hud?.hide()
     }
 

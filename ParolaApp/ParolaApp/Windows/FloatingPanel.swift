@@ -19,6 +19,8 @@ final class FloatingPanel: NSPanel {
 
     let kind: Kind
     private let presence = FloatingPresence()
+    /// Bumped by each move, so that one overtaken while it fades doesn't land.
+    private var travel = 0
     /// A right-click or Control-click anywhere on the panel, with where it landed on screen. The panel stays non-key.
     var onSecondaryClick: ((NSPoint) -> Void)?
 
@@ -119,8 +121,42 @@ final class FloatingPanel: NSPanel {
         }
     }
 
+    /// Fades out, moves and fades in again, for a way too long to glide. `completion` runs once it has moved.
+    func reappear(at frame: NSRect, completion: (@MainActor () -> Void)? = nil) {
+        guard isVisible, presence.isShown else {
+            setFrame(frame, animated: false, completion: completion)
+            return
+        }
+        travel += 1
+        let mine = travel
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.12
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                defer { completion?() }
+                guard let self, self.travel == mine else { return }
+                self.setFrame(frame, display: true)
+                self.invalidateShadow()
+                self.comeBack()
+            }
+        }
+    }
+
+    private func comeBack() {
+        guard presence.isShown else { return }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            animator().alphaValue = Self.shownAlpha
+        }
+    }
+
     /// `completion` runs once the frame has settled, at once when nothing animates.
     func setFrame(_ frame: NSRect, animated: Bool, completion: (@MainActor () -> Void)? = nil) {
+        travel += 1
+        if isVisible, alphaValue < Self.shownAlpha { comeBack() }
         guard animated, isVisible, !Self.reducesMotion else {
             setFrame(frame, display: true)
             completion?()

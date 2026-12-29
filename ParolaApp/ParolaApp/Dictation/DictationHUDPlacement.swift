@@ -14,11 +14,16 @@ struct FieldAnchor: Equatable {
     var source: Source
     var screenFrame: NSRect
     var screenVisibleFrame: NSRect
+
+    /// The caret or its line, not a whole field or window.
+    var isCaret: Bool { source == .caret || source == .line }
 }
 
 enum DictationHUDPlacement {
     struct Context {
         var style: DictationIndicatorStyle
+        /// The near-field sign alone, with no pill around it.
+        var isSign = false
         var hasPartial: Bool
         var failedMessageVisible: Bool
         var listeningCompact: Bool
@@ -58,18 +63,9 @@ enum DictationHUDPlacement {
                 origin = overlayOrigin(for: size, in: visible)
                 break
             }
-            let anchorVisible = anchor.screenVisibleFrame
-            if anchor.source == .window {
-                origin = lowerMiddle(of: anchor.rect, for: size, in: anchorVisible)
-                break
-            }
-            var y = anchor.rect.minY - 8 - size.height
-            if y < anchorVisible.minY {
-                y = anchor.rect.maxY + 8
-            }
-            y = min(y, anchorVisible.maxY - size.height - 8)
-            let x = min(max(anchor.rect.minX, anchorVisible.minX + 8), anchorVisible.maxX - size.width - 8)
-            origin = NSPoint(x: x, y: y)
+            origin = anchor.source == .window
+                ? lowerMiddle(of: anchor.rect, for: size, in: anchor.screenVisibleFrame)
+                : nearOrigin(for: size, at: anchor)
         case .overlay:
             origin = overlayOrigin(for: size, in: visible)
         case .notch:
@@ -82,6 +78,21 @@ enum DictationHUDPlacement {
             origin = NSPoint(x: visible.maxX - size.width - 24, y: visible.minY + 24)
         }
         return NSRect(origin: origin, size: size)
+    }
+
+    /// The sign's panel is as high as the pill's, so its circle stays where it is when the pill opens around it.
+    static let signSide: CGFloat = 44
+    /// Words or a failure take this much.
+    private static let nearCardHeight: CGFloat = 96
+
+    /// Under the line, whose foot the panel's clear margin touches; over it where a card wouldn't fit under, so words that arrive don't carry the sign across the line.
+    private static func nearOrigin(for size: NSSize, at anchor: FieldAnchor) -> NSPoint {
+        let visible = anchor.screenVisibleFrame
+        var y = anchor.rect.minY - size.height
+        if anchor.rect.minY - max(size.height, nearCardHeight) < visible.minY { y = anchor.rect.maxY }
+        y = min(y, visible.maxY - size.height - 8)
+        let left = anchor.isCaret ? anchor.rect.midX - signSide / 2 : anchor.rect.minX
+        return NSPoint(x: min(max(left, visible.minX + 8), visible.maxX - size.width - 8), y: y)
     }
 
     /// The panel sits this far under the camera housing, which puts the face 6 pt under it.
@@ -143,6 +154,10 @@ enum DictationHUDPlacement {
         return NSPoint(x: overlay.x, y: overlay.y + overlayTallestHeight + 12)
     }
 
+    static let pillWidth: CGFloat = 200
+    /// For a model's download or loading, whose line is longer.
+    static let longPillWidth: CGFloat = 308
+
     /// The panel's width with words, a note or an outcome in it.
     static func cardWidth(for style: DictationIndicatorStyle) -> CGFloat { style == .overlay ? 380 : 360 }
 
@@ -187,11 +202,11 @@ enum DictationHUDPlacement {
     private static func sides(of anchor: FieldAnchor, for placed: NSRect) -> [AnswerRoom] {
         let visible = anchor.screenVisibleFrame
         let under = AnswerRoom(
-            frame: NSRect(x: placed.minX, y: anchor.rect.minY - answerGap - placed.height, width: placed.width, height: placed.height),
+            frame: NSRect(x: placed.minX, y: anchor.rect.minY - placed.height, width: placed.width, height: placed.height),
             growsDown: true
         )
         let over = AnswerRoom(
-            frame: NSRect(x: placed.minX, y: anchor.rect.maxY + answerGap, width: placed.width, height: placed.height), growsDown: false
+            frame: NSRect(x: placed.minX, y: anchor.rect.maxY, width: placed.width, height: placed.height), growsDown: false
         )
         let fitting = [under, over].filter { visible.contains($0.frame) }
         if !fitting.isEmpty { return fitting }
@@ -225,8 +240,9 @@ enum DictationHUDPlacement {
         }
         switch context.style {
         case .nearField, .notch, .hidden:
-            if context.hasPartial { return NSSize(width: cardWidth, height: 96) }
-            return NSSize(width: context.downloading ? 308 : 200, height: 44)
+            if context.isSign { return NSSize(width: signSide, height: signSide) }
+            if context.hasPartial { return NSSize(width: cardWidth, height: nearCardHeight) }
+            return NSSize(width: context.downloading ? longPillWidth : pillWidth, height: 44)
         case .overlay:
             let compactWidth: CGFloat = context.listeningCompact ? 336 : 268
             return NSSize(width: context.hasPartial ? cardWidth : compactWidth, height: context.hasPartial ? overlayTallestHeight : 64)
