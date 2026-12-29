@@ -567,7 +567,7 @@ struct TranscriptDetailView: View {
                 if finds, !listensWhileFinding {
                     EmptyView()
                 } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
-                    TakeBar(replacesPlayer: hasPlayer, isBesideAnother: isBesideList).barBackdrop()
+                    TakeBar(replacesPlayer: hasPlayer, isBesideAnother: isBesideList, takesNotes: PadLayout.isPad && hSize == .regular).barBackdrop()
                 } else if hasPlayer, !writingNeedsTheRoom {
                     PlayerBar(
                         audioURL: loaded.document.audioURL,

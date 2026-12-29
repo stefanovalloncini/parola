@@ -7,6 +7,8 @@ struct TakeBar: View {
     var replacesPlayer = false
     /// Beside the library, whose own bar has the time and Stop: two clocks would not tick as one.
     var isBesideAnother = false
+    /// Under a recording that is read meanwhile, where there is room to write.
+    var takesNotes = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -18,16 +20,25 @@ struct TakeBar: View {
     }
 
     private var reference: some View {
-        HStack(spacing: DS.Spacing.regular) {
-            sign
-            if replacesPlayer {
-                note(Text("Playing waits until the recording is over."), alignment: .leading)
+        VStack(alignment: .leading, spacing: DS.Spacing.tight) {
+            HStack(spacing: DS.Spacing.regular) {
+                sign
+                if takesNotes, !isFinishing {
+                    TakeNoteField(coordinator: coordinator)
+                } else if replacesPlayer {
+                    note(Text("Playing waits until the recording is over."), alignment: .leading)
+                }
+                Spacer(minLength: 0)
+                Button("Show the Recording") { model.recordingPage.isOpen = true }
+                    .quietButton()
             }
-            Spacer(minLength: 0)
-            Button("Show the Recording") { model.recordingPage.isOpen = true }
-                .quietButton()
+            .frame(minHeight: 56)
+            if replacesPlayer, takesNotes, !isFinishing {
+                note(Text("Playing waits until the recording is over."), alignment: .leading)
+                    // Under the words in the field.
+                    .padding(.leading, 16 + 2 * DS.Spacing.regular)
+            }
         }
-        .frame(minHeight: 56)
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.vertical, DS.Spacing.small)
     }
@@ -35,6 +46,7 @@ struct TakeBar: View {
     private var bar: some View {
         VStack(spacing: DS.Spacing.small) {
             if replacesPlayer { note(Text("Playing waits until the recording is over.")) }
+            if takesNotes, !isFinishing { TakeNoteField(coordinator: coordinator) }
             HStack(spacing: DS.Spacing.small) {
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Button { model.recordingPage.isOpen = true } label: {
@@ -134,5 +146,49 @@ struct TakeBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Stop and transcribe"))
+    }
+}
+
+/// A note for the recording that runs, written without opening its page, and a mark at this moment.
+private struct TakeNoteField: View {
+    let coordinator: TranscriptionCoordinator
+    /// The note being written: it is in the recording from its first letter.
+    @State private var line = UUID()
+    @FocusState private var isWriting: Bool
+
+    var body: some View {
+        let notes = coordinator.notes
+        HStack(spacing: DS.Spacing.small) {
+            TextField("Type a note…", text: Binding(get: { notes.pad.text(of: line) ?? "" }, set: { notes.write(line, text: $0) }))
+                .focused($isWriting)
+                .submitLabel(.next)
+                .onSubmit {
+                    notes.leave()
+                    line = UUID()
+                    isWriting = true
+                }
+                .padding(.horizontal, DS.Spacing.regular)
+                .frame(height: 40)
+                .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
+                .accessibilityLabel(Text("New note"))
+            Button { coordinator.markMoment() } label: {
+                Image(systemName: "star.fill")
+                    .font(.system(size: 17))
+                    .symbolEffect(.bounce, value: coordinator.takeMarkers.count)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .hoverEffect()
+            .accessibilityLabel(Text("Mark this moment"))
+        }
+        .sensoryFeedback(.selection, trigger: coordinator.takeMarkers.count) { _, count in count > 0 }
+        .onChange(of: isWriting) { _, writes in
+            guard !writes else { return }
+            notes.leave()
+            // A line left empty is gone for good, and would take no more words.
+            if notes.pad.text(of: line) == nil { line = UUID() }
+        }
+        .onDisappear { notes.leave() }
     }
 }
