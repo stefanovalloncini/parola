@@ -1492,7 +1492,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Laissé de côté, car le modèle n'a pas donné de réponse : %@."
+            "value": "Laissé de côté, car le modèle n'a pas donné de réponse : %@."
           }
         },
         "it": {
@@ -1548,7 +1548,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En ligne : le texte quitte ce Mac"
+            "value": "En ligne : le texte quitte ce Mac"
           }
         },
         "it": {
@@ -2543,7 +2543,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le modèle a buté sur %@ de cet enregistrement, à %lld endroits : des mots prononcés là peuvent manquer. Le son est complet."
+            "value": "Le modèle a buté sur %@ de cet enregistrement, à %lld endroits : des mots prononcés là peuvent manquer. Le son est complet."
           }
         },
         "it": {
@@ -2571,7 +2571,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le modèle a buté sur %@ de cet enregistrement : des mots prononcés là peuvent manquer. Le son est complet."
+            "value": "Le modèle a buté sur %@ de cet enregistrement : des mots prononcés là peuvent manquer. Le son est complet."
           }
         },
         "it": {
