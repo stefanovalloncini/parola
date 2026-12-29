@@ -87,7 +87,8 @@ struct PillPopoverList<Content: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .frame(height: contentHeight > 0 ? min(contentHeight, maxHeight) : nil)
-        .frame(maxHeight: maxHeight)
+        // Only until the list is measured: kept on, it takes the height of a popover opened on a longer list and centres the short one in it.
+        .frame(maxHeight: contentHeight > 0 ? nil : maxHeight)
     }
 }
 
