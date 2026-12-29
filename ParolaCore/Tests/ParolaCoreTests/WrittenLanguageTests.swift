@@ -113,6 +113,33 @@ struct WrittenLanguageTests {
         #expect(try await card([Self.chineseCard], prompts: .init(title: "a title in Chinese")).0.title == "温泉旅行与礼物", "a prompt of one's own decides")
     }
 
+    /// Answers with the end of what it was asked about, and only `most` times.
+    private final class Echo: LanguageModel {
+        private let calls = OSAllocatedUnfairLock(initialState: 0)
+        private let most: Int
+        private let reply: String?
+        init(_ reply: String? = nil, most: Int = .max) {
+            self.reply = reply
+            self.most = most
+        }
+        var count: Int { calls.withLock { $0 } }
+        func respond(history: [ChatTurn]) async throws -> String {
+            let call = calls.withLock { calls in
+                calls += 1
+                return calls
+            }
+            guard call <= most else { throw CloudLLMError.disabledByPolicy }
+            return reply ?? String((history.last?.text ?? "").suffix(200))
+        }
+    }
+
+    @Test("chapters in another language stay when the second try fails")
+    func chaptersStay() async throws {
+        let long = transcript(String(repeating: Self.japanese, count: 3), "ja"), model = Echo("00:00 温泉旅行回忆\n00:30 我们带回来的礼物", most: 1)
+        #expect(try await SmartChapters.generate(for: long, model: model, budget: TokenBudget(tokens: 8_000)).first?.title == "温泉旅行回忆")
+        #expect(model.count == 2)
+    }
+
     @Test("tasks are asked for in the transcript's language, and an answer in English is asked for again")
     func tasksAreAskedAgain() async throws {
         let prompt = try #require(Prompt.builtIns.first { $0.name == "Action items" })

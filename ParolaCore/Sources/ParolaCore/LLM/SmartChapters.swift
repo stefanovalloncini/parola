@@ -32,8 +32,11 @@ public enum SmartChapters {
         let chapters = try await ask("")
         guard let language, isOther(chapters, than: language) else { return chapters }
         ParolaLog.notice(.ai, "chapter titles came back in another language, asking again", [.language: .safe(LanguageToken(language))])
-        let again = try await ask(" " + WrittenLanguage.reminder(language))
-        return again.isEmpty || isOther(again, than: language) ? chapters : again
+        guard let again = try? await ask(" " + WrittenLanguage.reminder(language)), !again.isEmpty, !isOther(again, than: language) else {
+            try Task.checkCancellation()
+            return chapters
+        }
+        return again
     }
 
     private static func isOther(_ chapters: [Chapter], than language: String) -> Bool {
