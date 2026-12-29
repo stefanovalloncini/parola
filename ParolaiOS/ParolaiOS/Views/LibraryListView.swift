@@ -223,7 +223,7 @@ struct LibraryListView: View {
             } description: {
                 Text("“\(model.currentQuery)” is in other recordings.")
             } actions: {
-                Button("Search Everywhere", action: showAll).quietButton().buttonBorderShape(.capsule)
+                Button("Search Everywhere", action: showAll).quietButton()
             }
         } else if isNarrowed {
             ContentUnavailableView {
@@ -231,7 +231,7 @@ struct LibraryListView: View {
             } description: {
                 Text("No recording matches everything chosen here.")
             } actions: {
-                Button("Show All", action: showAll).quietButton().buttonBorderShape(.capsule)
+                Button("Show All", action: showAll).quietButton()
             }
         } else if isSearching {
             ContentUnavailableView.search

@@ -110,9 +110,7 @@ struct FindBar: View {
                         .accessibilityLabel(Text("Replace All"))
                 }
             }
-            .font(.subheadline.weight(.medium))
             .lineLimit(1)
-            .buttonBorderShape(.capsule)
             .quietButton()
             .disabled(find.matches.isEmpty)
         }
@@ -123,11 +121,7 @@ struct FindBar: View {
             Text(Self.outcome(count))
                 .foregroundStyle(.secondary)
             if count > 0 {
-                Button("Undo", action: undo)
-                    .fontWeight(.medium)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-                    .padding(.vertical, -DS.Spacing.snug)
+                Button("Undo", action: undo).quietButton()
             }
             Spacer(minLength: 0)
         }

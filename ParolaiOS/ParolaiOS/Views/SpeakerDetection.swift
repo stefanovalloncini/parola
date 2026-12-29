@@ -30,7 +30,7 @@ struct SpeakerStepWords: View {
         case .downloading(let download):
             Text(verbatim: StatusBannerCopy.waiting(for: download))
             if download.state == .metered {
-                Button("Download Anyway") { model.downloadAnyway(download.id) }
+                Button("Download Anyway") { model.downloadAnyway(download.id) }.quietButton()
             }
         }
     }

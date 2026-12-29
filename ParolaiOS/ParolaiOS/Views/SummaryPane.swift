@@ -76,7 +76,6 @@ struct SummaryPane<Header: View>: View {
                 .foregroundStyle(.secondary)
             Button("Stop", action: stop)
                 .quietButton()
-                .buttonBorderShape(.capsule)
         }
     }
 
@@ -88,7 +87,7 @@ struct SummaryPane<Header: View>: View {
         } actions: {
             if let write {
                 if failure == nil {
-                    Button("Summarize", action: write).quietButton().buttonBorderShape(.capsule)
+                    Button("Summarize", action: write).quietButton()
                 } else {
                     TryAgainButton(action: write)
                 }

@@ -311,31 +311,19 @@ private struct LiveCaptionsErrorCard: View {
     let onRetry: () -> Void
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
-            page
-            ScrollView { page }
-        }
-    }
-
-    private var page: some View {
-        ContentUnavailableView {
-            Image(systemName: humanError.symbol)
-                .font(.system(size: 40))
-                .foregroundStyle(.orange)
-            Text(humanError.title)
-        } description: {
-            if let subtitle = humanError.subtitle { Text(subtitle) } else { Text(FailureText.reason(rawMessage)) }
-        } actions: {
+        PageFailure(
+            symbol: humanError.symbol, title: Text(humanError.title),
+            reason: humanError.subtitle.map { Text($0) } ?? Text(FailureText.reason(rawMessage))
+        ) {
             if humanError.symbol == "mic.slash" {
                 Button("Open Settings") {
-                    if let url = URL(string: UIApplication.openSettingsURLString) {
-                        UIApplication.shared.open(url)
-                    }
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
-                .buttonStyle(.borderedProminent)
+                .pageButton()
+                Button("Try Again", action: onRetry).pageButton(.second)
+            } else {
+                Button("Try Again", action: onRetry).pageButton()
             }
-            Button("Try Again", action: onRetry)
-                .quietButton()
         }
     }
 

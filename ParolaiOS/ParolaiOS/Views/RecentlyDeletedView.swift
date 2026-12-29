@@ -95,7 +95,7 @@ struct RecentlyDeletedView: View {
                     .disabled(picking.choosable.isEmpty)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Done", role: .confirm) { stopPicking() }
+                ConfirmButton("Done") { stopPicking() }
             }
         } else {
             if !model.deletedEntries.isEmpty {

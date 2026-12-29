@@ -87,7 +87,7 @@ struct SplitLinePage: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Split", role: .confirm, action: save)
+                ConfirmButton("Split", action: save)
                     .disabled(isSaving)
             }
         }
@@ -166,10 +166,8 @@ struct LineHeader: View {
                 playFace("Play", symbol: "play.fill", isNamed: isNamed).opacity(isPlaying ? 0 : 1)
                 playFace("Pause", symbol: "pause.fill", isNamed: isNamed).opacity(isPlaying ? 1 : 0)
             }
-            .font(.subheadline.weight(.medium))
             .fixedSize()
         }
-        .buttonBorderShape(.capsule)
         .quietButton()
         .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play"))
     }
@@ -177,7 +175,11 @@ struct LineHeader: View {
     @ViewBuilder
     private func playFace(_ title: LocalizedStringKey, symbol: String, isNamed: Bool) -> some View {
         if isNamed {
-            Label(title, systemImage: symbol)
+            // A form gives a label's sign a column of its own.
+            HStack(spacing: DS.Spacing.snug) {
+                Image(systemName: symbol)
+                Text(title)
+            }
         } else {
             Image(systemName: symbol)
         }

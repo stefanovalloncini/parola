@@ -52,7 +52,7 @@ struct TrimSheet: View {
                 }
                 if refusal == nil {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Trim", role: .confirm, action: trim)
+                        ConfirmButton("Trim", action: trim)
                             .disabled(loaded == nil || !draft.removesSomething || isRunning)
                     }
                 }
@@ -142,8 +142,7 @@ struct TrimSheet: View {
             Image(systemName: symbol).frame(width: 20, height: 20)
         }
         .buttonRepeatBehavior(.enabled)
-        .buttonBorderShape(.circle)
-        .quietButton()
+        .quietButton(.circle)
         .accessibilityLabel(Text(label))
     }
 
@@ -184,18 +183,22 @@ struct TrimSheet: View {
         } label: {
             // Both stand in it, so the button keeps its width.
             ZStack {
-                Label(title, systemImage: "play.fill").opacity(stops ? 0 : 1)
-                Label("Stop", systemImage: "stop.fill").opacity(stops ? 1 : 0)
+                playFace(title, symbol: "play.fill").opacity(stops ? 0 : 1)
+                playFace("Stop", symbol: "stop.fill").opacity(stops ? 1 : 0)
             }
-            // A form gives its labels a column of icons.
-            .labelStyle(.titleAndIcon)
-            .font(.subheadline.weight(.medium))
             .fixedSize()
-            .frame(maxWidth: .infinity, minHeight: 24)
+            .frame(maxWidth: .infinity)
         }
-        .buttonBorderShape(.capsule)
         .quietButton()
         .accessibilityLabel(stops ? Text("Stop") : Text(title))
+    }
+
+    /// A form gives a label's sign a column of its own.
+    private func playFace(_ title: LocalizedStringKey, symbol: String) -> some View {
+        HStack(spacing: DS.Spacing.snug) {
+            Image(systemName: symbol)
+            Text(title)
+        }
     }
 
     @ViewBuilder

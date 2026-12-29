@@ -78,12 +78,8 @@ struct RecordingWithoutText: View {
     }
 
     private func button(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title).font(.headline).frame(maxWidth: .infinity)
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .frame(maxWidth: 440)
+        Button(title, action: action)
+            .pageButton()
+            .frame(maxWidth: 440)
     }
 }

@@ -34,6 +34,5 @@ struct TryAgainButton: View {
     var body: some View {
         Button("Try Again", action: action)
             .quietButton()
-            .buttonBorderShape(.capsule)
     }
 }

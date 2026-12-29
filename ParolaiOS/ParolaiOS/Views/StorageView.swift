@@ -171,15 +171,9 @@ struct StorageView: View {
 
     private var foot: some View {
         Button { asking = chosen } label: {
-            Text("Delete Audio · \(AppFormat.byteSize(freed(chosen)))")
-                .font(.headline)
-                .monospacedDigit()
-                .frame(maxWidth: .infinity)
+            Text("Delete Audio · \(AppFormat.byteSize(freed(chosen)))").monospacedDigit()
         }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-        .tint(.red)
+        .pageButton(.destructive)
         .disabled(storage.isDeleting)
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.vertical, DS.Spacing.regular)

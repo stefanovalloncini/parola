@@ -1228,13 +1228,12 @@ private struct WorkCapsule<Words: View>: View {
         HStack(spacing: DS.Spacing.regular) {
             ProgressView().controlSize(.small)
             words.font(.subheadline).monospacedDigit()
-            Button("Stop", action: stop)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(DS.Color.accentInk)
+            Button("Stop", action: stop).quietButton()
         }
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .padding(.horizontal, DS.Spacing.medium)
-        .padding(.vertical, DS.Spacing.regular)
+        .padding(.leading, DS.Spacing.medium)
+        .padding(.trailing, DS.Spacing.snug)
+        .padding(.vertical, DS.Spacing.snug)
         .glassEffect(.regular, in: .capsule)
     }
 }

@@ -60,15 +60,10 @@ struct EmptyLibraryView: View {
             .fixedSize(horizontal: false, vertical: true)
             .padding(.top, DS.Spacing.medium)
             Spacer(minLength: DS.Spacing.large)
-            Button(action: actions.importFile) {
-                Text("Import a File…")
-                    .font(.body.weight(.medium))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            }
-            .quietButton()
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            Button("Import a File…", action: actions.importFile)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+                .quietButton()
         }
     }
 }

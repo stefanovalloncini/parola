@@ -26,7 +26,6 @@ struct RunningText: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Stop", action: stop)
                     .quietButton()
-                    .buttonBorderShape(.capsule)
             }
             LazyVStack(alignment: .leading, spacing: DS.Spacing.medium) {
                 ForEach(Array(progress.lines.enumerated()), id: \.offset) { _, line in

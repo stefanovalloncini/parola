@@ -143,12 +143,12 @@ struct StatusBanner: View {
     }
 }
 
+@MainActor
 private func bannerButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
     Button(title, action: action)
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(DS.Color.accentInk)
-        .frame(minHeight: 44)
-        .padding(.vertical, -DS.Spacing.small)
+        .quietButton()
+        .fixedSize()
+        .padding(.vertical, -DS.Spacing.tight)
 }
 
 /// The step a run is at. Alone in reading the run's percent, so nothing around it redraws.
@@ -161,7 +161,7 @@ struct RunWords: View {
         if let speakers = model.speakerModels.awaited(by: progress) {
             Text(verbatim: StatusBannerCopy.waiting(for: speakers)).monospacedDigit()
             if speakers.state == .metered {
-                Button("Download Anyway") { model.downloadAnyway(speakers.id) }
+                Button("Download Anyway") { model.downloadAnyway(speakers.id) }.quietButton()
             }
         } else {
             step
