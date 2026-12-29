@@ -214,7 +214,14 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         var settable: DarwinBoolean = false
         let editable = AXUIElementIsAttributeSettable(element, kAXSelectedTextRangeAttribute as CFString, &settable) == .success
             && settable.boolValue
-        return refusesText(role: role, editable: editable, bundleID: bundleID)
+        return refusesText(role: role, editable: editable, bundleID: bundleID) && !isInChromium(element)
+    }
+
+    /// Chrome and Electron name what has focus only once `readingOnceAwake` has woken them, and their pages can take keys where no field is.
+    private static func isInChromium(_ element: AXUIElement) -> Bool {
+        var names: CFArray?
+        guard AXUIElementCopyAttributeNames(element, &names) == .success else { return false }
+        return (names as? [String])?.contains("ChromeAXNodeId") == true
     }
 
     /// The default AX messaging timeout is 6 s per call; a beachballing frontmost app would hold the probe queue that long.
