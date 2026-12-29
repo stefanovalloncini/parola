@@ -30,6 +30,7 @@ struct SettingsSheet: View {
             aboutSection
         }
         .formColors()
+        .task { await model.storage.measure().value }
     }
 
     private var recordingsSection: some View {
@@ -150,6 +151,20 @@ struct SettingsSheet: View {
                 }
             } label: {
                 SettingsRowLabel(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.plain)
+            }
+            NavigationLink {
+                StorageView()
+                    .environment(model)
+                    .navigationTitle("Storage")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                LabeledContent {
+                    if let used = model.storage.totals.map({ $0.recordings + $0.recentlyDeleted + $0.models }) {
+                        Text(verbatim: AppFormat.byteSize(used))
+                    }
+                } label: {
+                    SettingsRowLabel(title: "Storage", symbol: "internaldrive", tint: Self.plain)
+                }
             }
             Toggle(isOn: $settings.offerCrashReports) {
                 SettingsRowLabel(title: "Offer crash reports", symbol: "ladybug", tint: Self.plain)

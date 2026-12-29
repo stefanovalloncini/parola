@@ -1,25 +1,27 @@
 import Foundation
+import Observation
 import ParolaCore
 
 /// Stores finished takes as AAC, a tenth of their size. A take waits here until its words are done and nobody has it open.
-/// Only takes recorded since the app does this are here: the older ones keep the audio they have.
+/// Only takes recorded since the app does this come here by themselves: an older one comes when the person asks for it on the Storage page.
 @MainActor
+@Observable
 final class TakeCompression {
     /// For each take, when its smaller file was made, or 0 until then. The samples go later, for whoever still reads them.
     private(set) var waiting: [LibraryEntry.ID: TimeInterval] {
         didSet { defaults.set(waiting, forKey: Self.key) }
     }
 
-    var isBusy: () -> Bool = { false }
-    var isOpen: (LibraryEntry.ID) -> Bool = { _ in false }
-    var compressed: () -> Void = {}
-    var pause = Duration.seconds(10)
-    var keepsSamples: TimeInterval = 10 * 60
+    @ObservationIgnored var isBusy: () -> Bool = { false }
+    @ObservationIgnored var isOpen: (LibraryEntry.ID) -> Bool = { _ in false }
+    @ObservationIgnored var compressed: () -> Void = {}
+    @ObservationIgnored var pause = Duration.seconds(10)
+    @ObservationIgnored var keepsSamples: TimeInterval = 10 * 60
 
     private static let key = "takesToCompress"
-    private let library: LibraryStore
-    private let defaults: UserDefaults
-    private var task: Task<Void, Never>?
+    @ObservationIgnored private let library: LibraryStore
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var task: Task<Void, Never>?
 
     init(library: LibraryStore, defaults: UserDefaults) {
         self.library = library

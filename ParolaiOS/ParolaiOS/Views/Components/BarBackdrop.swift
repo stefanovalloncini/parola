@@ -2,9 +2,9 @@ import SwiftUI
 
 extension View {
     /// A bar at the foot of a page, on the page's own colour: with only the system's fade, the lines scrolling under it show between its controls.
-    func barBackdrop() -> some View {
+    func barBackdrop(_ ground: UIColor = .systemBackground) -> some View {
         background {
-            Color(.systemBackground)
+            Color(ground)
                 .overlay(alignment: .top) { Divider() }
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         }

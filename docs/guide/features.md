@@ -159,3 +159,4 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
 - **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.
 - **Pocket Mode** keeps the screen dark and ignores touches.
+- **Storage** shows what takes space, and deletes the audio of the recordings you tick while their text stays.

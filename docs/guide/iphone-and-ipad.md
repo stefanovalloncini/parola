@@ -109,4 +109,6 @@ Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared s
 
 An hour of recording takes about 20 MB. While you record it takes ten times that, and Parola makes it smaller soon after the text is done.
 
+**Storage** in Settings shows how much the recordings and the models take and how much is free. Tick recordings in the list, the largest first, to delete their audio and keep the text. You can't play them or transcribe them again after that. A recording without text, or one that is in use, keeps its audio. Recordings made with the first versions of the app are still at full size: **Make Old Recordings Smaller** stores them like new ones.
+
 Your recordings are on the device and in its backups, nowhere else. If you delete the app, you delete them too.

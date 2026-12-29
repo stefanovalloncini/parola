@@ -48,6 +48,23 @@ extension AppModel {
         return nil
     }
 
+    /// Why this recording's sound can't be deleted or made smaller from the Storage page now. Stricter than Delete Audio on its own page,
+    /// where the person sees what plays and what is being written.
+    func storageHold(on entry: LibraryEntry) -> RecordingStorage.Hold? {
+        let id = entry.id
+        if coordinator.transcribingEntryID == id || playback.entryID == id || trims.isBusy(id) { return .inUse }
+        // One that has words waits to be read again as a whole.
+        if settings.takesWaitingForText[id] != nil { return .waitsForText }
+        if Self.hasNoWords(entry) { return .noWords }
+        return canDeleteAudio(of: entry) ? nil : .inUse
+    }
+
+    func connectStorage() {
+        storage.entries = { [weak self] in (self?.libraryEntries ?? [], self?.deletedEntries ?? []) }
+        storage.hold = { [weak self] in self?.storageHold(on: $0) ?? (self == nil ? .inUse : nil) }
+        storage.deleteAudio = { [weak self] in await self?.deleteAudio(of: $0) != nil }
+    }
+
     func connectTrims() {
         trims.blocker = { [weak self] in self?.trimBlocker(for: $0) }
         coordinator.speakers.isBeingTrimmed = { [weak self] in self?.trims.isBusy($0) ?? false }

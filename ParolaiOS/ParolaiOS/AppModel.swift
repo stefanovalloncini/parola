@@ -15,6 +15,7 @@ final class AppModel {
     let deletions = LibraryDeletions()
     let openings: Openings
     let takeCompression: TakeCompression
+    let storage: RecordingStorage
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
     let searchHits = SearchHits()
@@ -153,7 +154,9 @@ final class AppModel {
         labels = LibraryLabels(library: store)
         people = LibraryPeople(libraryURL: libraryURL)
         openings = Openings(library: store)
-        takeCompression = TakeCompression(library: store, defaults: defaults)
+        let takeCompression = TakeCompression(library: store, defaults: defaults)
+        self.takeCompression = takeCompression
+        storage = RecordingStorage(library: store, compression: takeCompression)
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
@@ -188,7 +191,7 @@ final class AppModel {
         backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
         takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
-        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.running?.entryID == id }
+        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.isBusy(id) == true }
         takeCompression.compressed = { [weak self] in self?.refreshLibrary() }
         modelPreparation.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
@@ -218,6 +221,7 @@ final class AppModel {
         }
         connectPlayback()
         connectTrims()
+        connectStorage()
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }
         configureDictation()
         loadAutoExportRules()

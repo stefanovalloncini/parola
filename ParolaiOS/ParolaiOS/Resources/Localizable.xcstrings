@@ -556,6 +556,62 @@
         }
       }
     },
+    "A recording in use keeps its audio. Try again when Parola is done with it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Aufnahme in Gebrauch behält ihr Audio. Versuch es noch einmal, wenn Parola damit fertig ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una grabación en uso conserva su audio. Vuelve a intentarlo cuando Parola haya terminado con ella."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un enregistrement en cours d'utilisation garde son audio. Réessayez quand Parola aura terminé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una registrazione in uso tiene il suo audio. Riprova quando Parola ha finito."
+          }
+        }
+      }
+    },
+    "A recording without text keeps its audio: there is nothing else in it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Aufnahme ohne Text behält ihr Audio: Sonst ist nichts darin."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una grabación sin texto conserva su audio: no contiene nada más."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un enregistrement sans texte garde son audio : il ne contient rien d'autre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una registrazione senza testo tiene il suo audio: non contiene altro."
+          }
+        }
+      }
+    },
     "A tenth of a second earlier": {
       "localizations": {
         "de": {
@@ -1144,6 +1200,62 @@
         }
       }
     },
+    "Delete Audio · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio löschen · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar audio · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l'audio · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina audio · %@"
+          }
+        }
+      }
+    },
+    "Delete Audio, Keep the Text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio löschen, Text behalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar el audio, conservar el texto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l'audio, garder le texte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina l'audio, tieni il testo"
+          }
+        }
+      }
+    },
     "Delete Line": {
       "localizations": {
         "de": {
@@ -1168,6 +1280,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elimina riga"
+          }
+        }
+      }
+    },
+    "Delete the audio of %lld recordings?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio von %lld Aufnahmen löschen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Eliminar el audio de %lld grabaciones?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l'audio de %lld enregistrements ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminare l'audio di %lld registrazioni?"
           }
         }
       }
@@ -1508,6 +1648,62 @@
         }
       }
     },
+    "Each sound is stored again the way new recordings are, and compared with the old file. Then the old file is deleted. Texts, notes and labels stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ton wird neu gespeichert, so wie bei neuen Aufnahmen, und mit der alten Datei verglichen. Danach wird die alte Datei gelöscht. Texte, Notizen und Etiketten bleiben, wie sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada audio se guarda de nuevo como en las grabaciones nuevas y se compara con el archivo antiguo. Después se elimina el archivo antiguo. Los textos, las notas y las etiquetas se quedan como están."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque son est enregistré à nouveau comme les enregistrements récents, puis comparé à l'ancien fichier. L'ancien fichier est ensuite supprimé. Les textes, les notes et les étiquettes restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni audio viene salvato di nuovo come nelle registrazioni nuove e confrontato con il vecchio file. Poi il vecchio file viene eliminato. Testi, note ed etichette restano come sono."
+          }
+        }
+      }
+    },
+    "Earlier versions of Parola stored recordings at about ten times the size.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Versionen von Parola haben Aufnahmen etwa zehnmal so groß gespeichert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las versiones anteriores de Parola guardaban las grabaciones con unas diez veces más tamaño."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les versions précédentes de Parola enregistraient des fichiers environ dix fois plus gros."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le versioni precedenti di Parola salvavano le registrazioni in file circa dieci volte più grandi."
+          }
+        }
+      }
+    },
     "Edit Text": {
       "localizations": {
         "de": {
@@ -1732,6 +1928,34 @@
         }
       }
     },
+    "Free": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frei"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libero"
+          }
+        }
+      }
+    },
     "Go on at %@": {
       "localizations": {
         "de": {
@@ -1812,6 +2036,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importa un file"
+          }
+        }
+      }
+    },
+    "In use": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gerade verwendet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En uso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours d'utilisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In uso"
           }
         }
       }
@@ -2152,6 +2404,118 @@
         }
       }
     },
+    "Make Old Recordings Smaller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Aufnahmen verkleinern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir las grabaciones antiguas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire les anciens enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimpicciolisci le vecchie registrazioni"
+          }
+        }
+      }
+    },
+    "Make old recordings smaller?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alte Aufnahmen verkleinern?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Reducir las grabaciones antiguas?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire les anciens enregistrements ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimpicciolire le vecchie registrazioni?"
+          }
+        }
+      }
+    },
+    "Make Smaller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkleinern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reducir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimpicciolisci"
+          }
+        }
+      }
+    },
+    "Making recordings smaller": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahmen werden verkleinert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduciendo las grabaciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduction des enregistrements"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le registrazioni si rimpiccioliscono"
+          }
+        }
+      }
+    },
     "Mark each word in playback": {
       "localizations": {
         "de": {
@@ -2204,6 +2568,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Segnato a %@"
+          }
+        }
+      }
+    },
+    "Models": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèles"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelli"
           }
         }
       }
@@ -4258,6 +4650,34 @@
         }
       }
     },
+    "Some audio was kept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manche Aufnahmen behalten ihr Audio"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algunos audios se han conservado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certains sons ont été conservés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualche audio è rimasto"
+          }
+        }
+      }
+    },
     "Sources": {
       "localizations": {
         "de": {
@@ -4482,6 +4902,34 @@
         }
       }
     },
+    "Storage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almacenamiento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stockage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spazio"
+          }
+        }
+      }
+    },
     "summary": {
       "localizations": {
         "de": {
@@ -4534,6 +4982,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tocca un nome per cambiarlo. Se una persona compare due volte, le frecce la riuniscono in una."
+          }
+        }
+      }
+    },
+    "Texts, notes and labels stay, but nothing can be played or transcribed again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Texte, Notizen und Etiketten bleiben, aber abspielen oder neu transkribieren geht dann nicht mehr."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los textos, las notas y las etiquetas se quedan, pero ya no se podrá escuchar ni volver a transcribir."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les textes, les notes et les étiquettes restent, mais il ne sera plus possible d'écouter ni de transcrire à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Testi, note ed etichette restano, ma non si può più riascoltare né trascrivere di nuovo."
           }
         }
       }
@@ -5375,6 +5851,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa chat è iniziata prima che la registrazione fosse tagliata."
+          }
+        }
+      }
+    },
+    "This frees %@ and can't be undone.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das macht %@ frei und lässt sich nicht rückgängig machen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera %@ y no se puede deshacer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela libère %@ et ne peut pas être annulé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Libera %@ e non si può annullare."
+          }
+        }
+      }
+    },
+    "This goes on while Parola is open. The old files are deleted some minutes after.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das läuft, solange Parola geöffnet ist. Die alten Dateien werden einige Minuten danach gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continúa mientras Parola está abierta. Los archivos antiguos se eliminan unos minutos después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cela continue tant que Parola est ouverte. Les anciens fichiers sont supprimés quelques minutes après."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua finché Parola è aperta. I vecchi file vengono eliminati qualche minuto dopo."
           }
         }
       }
@@ -7186,6 +7718,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Versione %@"
+          }
+        }
+      }
+    },
+    "Versions kept from a trim, in Recently Deleted, lose their audio too.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch die Versionen aus einem Kürzen, in „Zuletzt gelöscht“, verlieren ihr Audio."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las versiones de un recorte, en Eliminado recientemente, también pierden su audio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les versions d'une coupe, dans Suppressions récentes, perdent aussi leur audio."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anche le versioni di un taglio, in Eliminati di recente, perdono l'audio."
           }
         }
       }
