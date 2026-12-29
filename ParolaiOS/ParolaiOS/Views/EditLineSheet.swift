@@ -123,16 +123,12 @@ struct EditLineSheet: View {
 
     private var hasChanges: Bool { typed != TranscriptDetailView.displayText(line.text) }
 
-    /// Return saves, as on the Mac; pasted text loses its line breaks, which would end a subtitle early.
+    /// Return saves, as on the Mac.
     private func keepOnOneLine(_ old: String, _ new: String) {
-        guard new.contains(where: \.isNewline) else { return }
-        if new.count == old.count + 1 {
-            text = old
-            finish()
-        } else {
-            selection = nil
-            text = new.split(whereSeparator: \.isNewline).joined(separator: " ")
-        }
+        guard let input = LineInput(new, after: old) else { return }
+        selection = nil
+        text = input.text
+        if input.isReturn { finish() }
     }
 
     private func finish() {

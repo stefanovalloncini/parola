@@ -16,6 +16,22 @@ struct LineDraftTests {
         #expect(!draft.hasChanges)
     }
 
+    @Test("Return saves as well when it comes in one with a letter or a correction", arguments: [
+        ("I dont", "I don't\n", "I don't"), ("Hello ther", "Hello there\n", "Hello there"), ("Hello there", "Hello\n there", "Hello there"),
+    ])
+    func fastReturn(old: String, new: String, words: String) throws {
+        let input = try #require(LineInput(new, after: old))
+        #expect(input.isReturn)
+        #expect(input.text == words)
+    }
+
+    @Test("a letter typed into words that were stored on two lines stays")
+    func storedOnTwoLines() throws {
+        let input = try #require(LineInput("Hello\nthere!", after: "Hello\nthere"))
+        #expect(!input.isReturn)
+        #expect(input.text == "Hello there!")
+    }
+
     @Test("a letter typed after several pasted lines is a letter")
     func pastedLines() {
         let draft = draft()

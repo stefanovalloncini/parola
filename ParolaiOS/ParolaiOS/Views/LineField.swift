@@ -22,15 +22,27 @@ final class LineDraft {
 
     var hasChanges: Bool { words != TranscriptDetailView.displayText(line.text) }
 
-    /// True for Return, which saves, as on the Mac. Pasted text only loses its line breaks: one that stayed would make a Return of the next letter.
+    /// True for Return, which saves, as on the Mac.
     func isEnded(after old: String) -> Bool {
-        guard text.contains(where: \.isNewline) else { return false }
-        guard text.count != old.count + 1 else {
-            text = old
-            return true
-        }
-        text = text.split(whereSeparator: \.isNewline).joined(separator: " ")
-        return false
+        guard let input = LineInput(text, after: old) else { return false }
+        text = input.text
+        return input.isReturn
+    }
+}
+
+/// What came into the field of a line with a line break in it. At its end that is Return, also where the letter before it or its correction came in the same moment. Pasted text loses its breaks, which would end a subtitle early.
+struct LineInput {
+    let text: String
+    let isReturn: Bool
+
+    /// Nil without a line break.
+    init?(_ new: String, after old: String) {
+        guard new.contains(where: \.isNewline) else { return nil }
+        let before = zip(old, new).prefix { $0 == $1 }.count
+        let rest = new.dropFirst(before), after = zip(old.dropFirst(before).reversed(), rest.reversed()).prefix { $0 == $1 }.count
+        let input = rest.dropLast(after)
+        isReturn = input.last?.isNewline == true && !input.dropLast().contains(where: \.isNewline)
+        text = isReturn ? String(new.prefix(before)) + String(input.dropLast()) + String(rest.suffix(after)) : new.split(whereSeparator: \.isNewline).joined(separator: " ")
     }
 }
 
