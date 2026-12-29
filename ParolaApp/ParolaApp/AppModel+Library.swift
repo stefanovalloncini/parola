@@ -476,12 +476,16 @@ extension AppModel {
 
     /// The highlighted segment, the one playing or last clicked; never one the user can't see chosen.
     var focusedSegmentIDForCommands: Int? {
-        transcript == nil ? nil : currentSegmentID
+        guard let transcript, let id = currentSegmentID else { return nil }
+        let host = TranscriptHost.main(self)
+        guard host.filtersLines else { return id }
+        guard let segment = transcript.segments.first(where: { $0.id == id }), host.shows(segment, favorites: favoriteSegmentIDs) else { return nil }
+        return id
     }
 
     /// What Favorite Segment acts on: the row the arrow keys moved to, else the highlighted one.
     var favoriteTargetSegmentID: Int? {
-        transcript == nil ? nil : playback.keyFocusedSegmentID ?? currentSegmentID
+        transcript == nil ? nil : playback.keyFocusedSegmentID ?? focusedSegmentIDForCommands
     }
 
     func deleteEntry(_ id: LibraryEntry.ID) {
