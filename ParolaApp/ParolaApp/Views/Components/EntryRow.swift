@@ -432,7 +432,7 @@ struct EntryRow<Accessory: View, Actions: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             accessory
-            if showsSound, !typeSize.isAccessibilitySize, SoundPicture.media(of: display.entry) != nil {
+            if showsSound, !typeSize.isAccessibilitySize, AppModel.hasStoredAudio(display.entry), display.entry.audioDeletedAt == nil {
                 Spacer(minLength: 0)
                 SoundPictureView(
                     entry: display.entry, updated: display.entry.updatedAt, kind: display.sourceKind, size: .row, onAccent: onAccent

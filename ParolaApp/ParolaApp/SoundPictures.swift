@@ -19,7 +19,7 @@ struct SoundPicture: Equatable, Sendable {
     /// The file an entry's picture is drawn from; nil for one without sound, or whose audio was deleted.
     nonisolated static func media(of entry: LibraryEntry) -> URL? {
         guard entry.audioDeletedAt == nil, let name = entry.manifest.audioFilename, !name.isEmpty else { return nil }
-        return entry.bundleURL.appendingPathComponent(name)
+        return entry.bundleURL.appendingPathComponent(name, isDirectory: false)
     }
 
     nonisolated static func make(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double, size: Size = .card) -> SoundPicture {
