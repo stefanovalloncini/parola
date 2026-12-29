@@ -185,6 +185,18 @@ struct DictationHUDPlacementTests {
         #expect(frame == NSRect(x: 756 - 100, y: 100, width: 200, height: 44))
     }
 
+    @Test("with only a window known, near field takes its lower middle and stays on the screen")
+    func nearFieldInAWindow() {
+        var anchor = fieldAnchor
+        anchor.source = .window
+        anchor.rect = NSRect(x: 200, y: 100, width: 900, height: 750)
+        let frame = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))
+        #expect(frame.midX == 650)
+        #expect(frame.minY == 200)
+        anchor.rect = NSRect(x: 1400, y: -200, width: 600, height: 300)
+        #expect(visibleFrame.contains(DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))))
+    }
+
     @Test("near field on a second display clamps to that display")
     func nearFieldSecondDisplay() {
         var anchor = fieldAnchor

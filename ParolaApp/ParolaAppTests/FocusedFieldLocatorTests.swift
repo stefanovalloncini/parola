@@ -98,4 +98,14 @@ struct FocusedFieldLocatorTests {
         let caret = FoundCaret(rect: CGRect(x: 400, y: 300, width: 0, height: 18), isGuess: true)
         #expect(FocusedFieldLocator.anchor(caret: caret, on: geometry([primary]))?.source == .line)
     }
+
+    @Test("the window stands in for a field that fills the screen, and for none")
+    func windowFallback() {
+        let window = CGRect(x: 100, y: 60, width: 1300, height: 860)
+        let huge = FocusedFieldLocator.anchor(field: CGRect(x: 0, y: 40, width: 1500, height: 900), window: window, on: geometry([primary]))
+        #expect(huge?.source == .window)
+        #expect(huge?.rect == NSRect(x: 100, y: 982 - 60 - 860, width: 1300, height: 860))
+        #expect(FocusedFieldLocator.anchor(window: window, on: geometry([primary]))?.source == .window)
+        #expect(FocusedFieldLocator.anchor(on: geometry([primary])) == nil)
+    }
 }

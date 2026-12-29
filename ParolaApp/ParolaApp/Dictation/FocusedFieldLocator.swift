@@ -6,7 +6,7 @@ import os
 struct ScreenGeometry: Sendable {
     var primaryHeight: CGFloat
     var screens: [(frame: NSRect, visible: NSRect)]
-    /// The app in front.
+    /// The app in front, whose window stands in for a field nobody can find.
     var frontProcess: pid_t?
 
     @MainActor
@@ -53,12 +53,12 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     }
 
     func currentAnchor(on geometry: ScreenGeometry) -> FieldAnchor? {
-        guard AXIsProcessTrusted() else { return nil }
+        guard AXIsProcessTrusted() else { return Self.anchor(window: window(on: geometry), on: geometry) }
         let front = geometry.frontProcess ?? 0
         let (rests, last) = memory.withLock { memory in
             (memory.slow[front].map { $0.until > .now } ?? false, memory.last?.process == front ? memory.last?.anchor : nil)
         }
-        if rests { return last }
+        if rests { return last ?? Self.anchor(window: window(on: geometry), on: geometry) }
 
         let started = ContinuousClock.now
         let ask = AccessibilityQuestions()
@@ -66,7 +66,7 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         let wasCutShort = ask.wentUnanswered
         let isSlow = wasCutShort || started.duration(to: .now) > Self.slowRound
         if reading == nil, !isSlow { reading = readingOnceAwake(front) }
-        let anchor = Self.anchor(caret: reading?.caret, field: reading?.field, on: geometry)
+        let anchor = Self.anchor(caret: reading?.caret, field: reading?.field, window: reading?.caret == nil ? window(on: geometry) : nil, on: geometry)
         return memory.withLock { memory in
             memory.slow[front] = isSlow ? Self.slowed(memory.slow[front]?.rounds ?? 0) : nil
             // A round cut short says nothing new.
@@ -108,6 +108,12 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         return Reading(field: field)
     }
 
+    private func window(on geometry: ScreenGeometry) -> CGRect? {
+        guard let front = geometry.frontProcess else { return nil }
+        let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return FrontWindowScreen.frontWindow(of: front, in: windows)
+    }
+
     static func appKitRect(fromTopLeft rect: CGRect, primaryScreenHeight: CGFloat) -> NSRect {
         NSRect(
             x: rect.minX,
@@ -117,16 +123,16 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         )
     }
 
-    /// The caret, else the field when it is no larger than half the screen; both given from the top left.
+    /// The caret, else the field when it is no larger than half the screen, else the window; all given from the top left.
     static func anchor(
-        caret: FoundCaret? = nil, field: CGRect? = nil, on geometry: ScreenGeometry
+        caret: FoundCaret? = nil, field: CGRect? = nil, window: CGRect? = nil, on geometry: ScreenGeometry
     ) -> FieldAnchor? {
         if let caret, let anchor = anchor(caret.rect, as: caret.isGuess ? .line : .caret, on: geometry) { return anchor }
         if let field, field.width > 0, field.height > 0, let anchor = anchor(field, as: .field, on: geometry) {
             let screenArea = anchor.screenFrame.width * anchor.screenFrame.height
             if field.width * field.height <= screenArea * 0.5 { return anchor }
         }
-        return nil
+        return window.flatMap { anchor($0, as: .window, on: geometry) }
     }
 
     private static func anchor(_ topLeft: CGRect, as source: FieldAnchor.Source, on geometry: ScreenGeometry) -> FieldAnchor? {

@@ -6,6 +6,8 @@ struct FieldAnchor: Equatable {
         /// The caret's line, its place in it guessed.
         case line
         case field
+        /// The window that takes the text, when no field in it can be found.
+        case window
     }
 
     var rect: NSRect
@@ -57,6 +59,10 @@ enum DictationHUDPlacement {
                 break
             }
             let anchorVisible = anchor.screenVisibleFrame
+            if anchor.source == .window {
+                origin = lowerMiddle(of: anchor.rect, for: size, in: anchorVisible)
+                break
+            }
             var y = anchor.rect.minY - 8 - size.height
             if y < anchorVisible.minY {
                 y = anchor.rect.maxY + 8
@@ -118,6 +124,14 @@ enum DictationHUDPlacement {
     /// Bottom centre of the visible screen, 100 pt up: the overlay's spot.
     static func overlayOrigin(for size: NSSize, in visible: NSRect) -> NSPoint {
         NSPoint(x: visible.midX - size.width / 2, y: visible.minY + 100)
+    }
+
+    /// Where the text goes when only its window is known: as high over its foot as the overlay stands over the screen's, less in a low window.
+    private static func lowerMiddle(of window: NSRect, for size: NSSize, in visible: NSRect) -> NSPoint {
+        let shown = window.intersection(visible)
+        let place = shown.isNull ? visible : shown
+        let x = min(max(place.midX - size.width / 2, visible.minX + 8), visible.maxX - size.width - 8)
+        return NSPoint(x: x, y: min(place.minY + min(100, place.height / 6), visible.maxY - size.height - 8))
     }
 
     /// The overlay's height with words in it, the most it grows to.

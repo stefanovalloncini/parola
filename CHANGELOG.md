@@ -132,6 +132,7 @@
 - An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
 - The Near field indicator of dictation finds the text cursor in Terminal, Chrome, Visual Studio Code and apps built like them. In TextEdit and other Mac apps it no longer covers part of the line you're writing.
+- Where an app doesn't say where its text cursor is, the Near field indicator stands at the field, or low in the window you're typing in. It used to go to the foot of the screen.
 
 ## 1.2.1 — 2026-12-29
 
