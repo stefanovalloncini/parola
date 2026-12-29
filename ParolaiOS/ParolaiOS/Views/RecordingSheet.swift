@@ -221,6 +221,7 @@ struct RecordingSheet: View {
     private var recording: some View {
         HStack(spacing: 0) {
             recordingColumn
+                .frame(width: isWide ? soundWidth : nil)
             if isWide {
                 Divider()
                 notesColumn
@@ -238,8 +239,12 @@ struct RecordingSheet: View {
             notepad(takesKeyboard: false)
                 .padding(.top, DS.Spacing.small)
         }
-        .frame(width: max(280, width * 0.42), alignment: .leading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The clock and the buttons need no more, and one writes in the rest. Words on their way are text as well, and get half.
+    private var soundWidth: CGFloat {
+        coordinator.modelIsMissing && !hasWords ? min(340, max(300, width * 0.36)) : (width / 2).rounded()
     }
 
     private var recordingColumn: some View {
