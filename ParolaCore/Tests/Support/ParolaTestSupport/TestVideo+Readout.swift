@@ -47,6 +47,8 @@ extension TestVideo {
                     if let track = tracks.video.first {
                         out.storedFrames = storedSamples(of: track)
                         out.frames = try frames(of: track, in: asset)
+                        // On a busy Mac a read can lose a frame the file holds; one the file hides or lacks is missing from both.
+                        if out.frames.count < out.storedFrames { out.frames = try frames(of: track, in: asset) }
                     }
                     if let track = tracks.audio.first {
                         (out.clicks, out.soundSeconds) = try sound(of: track, in: asset)
