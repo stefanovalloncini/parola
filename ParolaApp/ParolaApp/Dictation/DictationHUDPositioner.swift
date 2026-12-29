@@ -37,11 +37,15 @@ final class DictationHUDPositioner {
         }
         // Near-field follows the field it types into, so a drag would only snap back.
         panel.isMovableByWindowBackground = context.style != .nearField
-        // The window's own shadow is a haze over the line above so small a sign.
-        panel.hasShadow = !context.isSign
         let frame = context.answers
             ? answerRoom(context).frame(height: DictationHUDPlacement.size(for: context).height)
             : DictationHUDPlacement.frame(context, spot: spot(for: context.style), screens: screens(), staysOnSpot: staysOnSpot)
+        if context.style == .nearField, let floating = panel as? FloatingPanel {
+            let old = floating.stand?.frame ?? frame
+            floating.take(to: SignStage.Stand(frame: frame, hasPill: !context.isSign), animated: animate, glides: Self.animates(from: old, to: frame))
+            return
+        }
+        (panel as? FloatingPanel)?.leaveStage()
         guard panel.frame != frame else { return }
         guard animate, let floating = panel as? FloatingPanel else {
             placing += 1
@@ -50,11 +54,8 @@ final class DictationHUDPositioner {
             return
         }
         placing += 1
-        let landed: @MainActor () -> Void = { [weak self] in self?.placing -= 1 }
-        if context.style == .nearField, !Self.animates(from: panel.frame, to: frame) {
-            floating.reappear(at: frame, completion: landed)
-        } else {
-            floating.setFrame(frame, animated: Self.animates(from: panel.frame, to: frame), completion: landed)
+        floating.setFrame(frame, animated: Self.animates(from: panel.frame, to: frame)) { [weak self] in
+            self?.placing -= 1
         }
     }
 

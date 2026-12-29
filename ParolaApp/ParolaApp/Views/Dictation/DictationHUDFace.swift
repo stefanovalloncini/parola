@@ -70,6 +70,7 @@ struct DictationHUDFace: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(FloatingPresence.self) private var presence: FloatingPresence?
     @State private var hoveringDot = false
     @State private var checkDrawn = false
 
@@ -85,6 +86,10 @@ struct DictationHUDFace: View {
         default: false
         }
     }
+
+    /// Its panel's stage clips the face to the pill, which grows and closes there.
+    private var isCarried: Bool { presence?.isStaged == true }
+    private var hasGlass: Bool { isCarried ? presence?.hasPill == true : !isSign }
 
     private var layout: Layout {
         switch style {
@@ -117,11 +122,13 @@ struct DictationHUDFace: View {
 
     var body: some View {
         content
-            .clipShape(shape)
+            .clipShape(isCarried ? AnyShape(Rectangle()) : shape)
             .background {
-                shape.fill(DS.Floating.pressFloor)
-                    .glassEffect(.regular, in: shape)
-                    .animation(fade) { $0.opacity(isSign ? 0 : max(0.4, min(1, opacity))) }
+                if hasGlass {
+                    shape.fill(DS.Floating.pressFloor)
+                        .glassEffect(.regular, in: shape)
+                        .opacity(max(0.4, min(1, opacity)))
+                }
             }
             .overlay {
                 if contrast == .increased, !isSign { shape.stroke(.primary.opacity(0.5), lineWidth: 1) }

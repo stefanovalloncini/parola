@@ -19,8 +19,11 @@ final class FloatingPanel: NSPanel {
 
     let kind: Kind
     private let presence = FloatingPresence()
-    /// Bumped by each move, so that one overtaken while it fades doesn't land.
-    private var travel = 0
+    /// Under the near-field sign, whose changes are layer animations.
+    private var stage: SignStage?
+    /// Bumped by each jump, so that one overtaken on its way doesn't land.
+    private var jumps = 0
+    private var isJumping = false
     /// A right-click or Control-click anywhere on the panel, with where it landed on screen. The panel stays non-key.
     var onSecondaryClick: ((NSPoint) -> Void)?
 
@@ -46,7 +49,7 @@ final class FloatingPanel: NSPanel {
     /// A unit-test host orders its panels in, since the controllers read `isVisible`, but keeps them clear and click-through so none reaches the screen.
     static let staysClear = TestHostSandbox.isTestHost(ProcessInfo.processInfo.environment)
 
-    private static let shownAlpha: CGFloat = staysClear ? 0 : 1
+    static let shownAlpha: CGFloat = staysClear ? 0 : 1
 
     /// A localized `title` names the panel in the Window menu and to VoiceOver; `autosaveName` remembers where the user left it.
     init(kind: Kind, contentRect: NSRect, title: String = "", autosaveName: String? = nil) {
@@ -94,69 +97,109 @@ final class FloatingPanel: NSPanel {
 
     /// A utility panel is made key unless `makingKey` is off; a HUD or overlay never is.
     func show(makingKey: Bool = true) {
-        let reduce = Self.reducesMotion
-        if !isVisible { alphaValue = 0 }
+        isJumping = false
+        if isSignAlone {
+            fade(to: Self.shownAlpha, over: 0)
+        } else if !isVisible {
+            alphaValue = 0
+        }
         if kind == .utility, makingKey { makeKeyAndOrderFront(nil) } else { orderFrontRegardless() }
         presence.isShown = true
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = reduce ? 0.12 : 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            animator().alphaValue = Self.shownAlpha
-        }
+        if !isSignAlone { fade(to: Self.shownAlpha, over: Self.reducesMotion ? 0.12 : 0.18) }
     }
 
     func hide() {
         guard isVisible else { return }
+        isJumping = false
         presence.isShown = false
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = Self.reducesMotion ? 0.12 : 0.16
-            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            animator().alphaValue = 0
-        } completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, !self.presence.isShown else { return }
-                self.orderOut(nil)
-                self.alphaValue = Self.shownAlpha
+        stage?.dropShade()
+        guard !isSignAlone else {
+            whenSignIsGone { [weak self] in
+                if self?.isJumping == false { self?.orderOut(nil) }
             }
-        }
-    }
-
-    /// Fades out, moves and fades in again, for a way too long to glide. `completion` runs once it has moved.
-    func reappear(at frame: NSRect, completion: (@MainActor () -> Void)? = nil) {
-        guard isVisible, presence.isShown else {
-            setFrame(frame, animated: false, completion: completion)
             return
         }
-        travel += 1
-        let mine = travel
+        fade(to: 0, over: Self.reducesMotion ? 0.12 : 0.16) { [weak self] in
+            guard let self, !self.presence.isShown else { return }
+            self.orderOut(nil)
+            self.alphaValue = Self.shownAlpha
+        }
+    }
+
+    private func fade(to alpha: CGFloat, over duration: TimeInterval, completion: (@MainActor () -> Void)? = nil) {
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.12
-            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-            animator().alphaValue = 0
-        } completionHandler: { [weak self] in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: alpha == 0 ? .easeIn : .easeOut)
+            animator().alphaValue = alpha
+        } completionHandler: {
+            MainActor.assumeIsolated { completion?() }
+        }
+    }
+
+    // MARK: - The near-field sign
+
+    /// It comes and goes by itself, layers in a panel that stays opaque.
+    private var isSignAlone: Bool { stage?.stand?.hasPill == false }
+
+    /// Where the near-field HUD stands, or is on its way to; the panel itself is larger while it moves.
+    var stand: SignStage.Stand? { stage?.stand }
+
+    /// Takes the near-field HUD to a place and a shape. A short way it glides; a long one it goes here and comes there.
+    func take(to next: SignStage.Stand, animated: Bool, glides: Bool) {
+        let stage = stage ?? makeStage()
+        guard next != stage.stand else { return }
+        jumps += 1
+        guard animated, isVisible, presence.isShown || isJumping, !glides else {
+            stage.go(to: next, animated: animated && glides && !isJumping)
+            if isJumping { land() }
+            return
+        }
+        let mine = jumps
+        isJumping = true
+        let arrive: @MainActor () -> Void = { [weak self] in
+            guard let self, self.jumps == mine, self.isJumping else { return }
+            stage.go(to: next, animated: false)
+            self.land()
+        }
+        if isSignAlone {
+            presence.isShown = false
+            whenSignIsGone(arrive)
+        } else {
+            fade(to: 0, over: 0.12, completion: arrive)
+        }
+    }
+
+    private func land() {
+        isJumping = false
+        presence.isShown = true
+        fade(to: Self.shownAlpha, over: isSignAlone ? 0 : 0.18)
+    }
+
+    private func whenSignIsGone(_ then: @escaping @MainActor () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + SignLayerView.leaving) { [weak self] in
             MainActor.assumeIsolated {
-                defer { completion?() }
-                guard let self, self.travel == mine else { return }
-                self.setFrame(frame, display: true)
-                self.invalidateShadow()
-                self.comeBack()
+                if self?.presence.isShown == false { then() }
             }
         }
     }
 
-    private func comeBack() {
-        guard presence.isShown else { return }
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.18
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            animator().alphaValue = Self.shownAlpha
-        }
+    /// For the other styles, which move by their window.
+    func leaveStage() {
+        guard stage?.stand != nil else { return }
+        stage?.fill()
+        hasShadow = true
+    }
+
+    private func makeStage() -> SignStage {
+        let content = contentView ?? NSView()
+        let stage = SignStage(carrying: content, presence: presence)
+        contentView = stage
+        self.stage = stage
+        return stage
     }
 
     /// `completion` runs once the frame has settled, at once when nothing animates.
     func setFrame(_ frame: NSRect, animated: Bool, completion: (@MainActor () -> Void)? = nil) {
-        travel += 1
-        if isVisible, alphaValue < Self.shownAlpha { comeBack() }
         guard animated, isVisible, !Self.reducesMotion else {
             setFrame(frame, display: true)
             completion?()
@@ -194,6 +237,10 @@ private final class AlwaysTracking: NSView {
 final class FloatingPresence {
     var isShown = false
     var isMovable = false
+    /// The near-field sign's stage carries the face, so nothing else moves it.
+    var isStaged = false
+    /// The stage shows a pill, one that still closes included.
+    var hasPill = false
 }
 
 extension View {
@@ -221,7 +268,7 @@ private struct FloatingFace: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        let shown = presence?.isShown ?? true
+        let shown = presence?.isShown != false || presence?.isStaged == true
         content
             .scaleEffect(reduceMotion || shown ? 1 : 0.94, anchor: anchor)
             .animation(reduceMotion ? nil : DS.Motion.floatIn, value: shown)
