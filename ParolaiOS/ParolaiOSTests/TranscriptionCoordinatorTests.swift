@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 import UIKit
+import os
 @testable import Parola
 import ParolaCore
 
@@ -354,6 +355,34 @@ struct TranscriptionCoordinatorTests {
         let left = try FileManager.default.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)
             .filter { $0.lastPathComponent.hasPrefix("parola-import-") && FileManager.default.fileExists(atPath: $0.appending(path: "\(name).wav").path) }
         #expect(left.isEmpty)
+    }
+
+    @Test("every dropped file is asked for before the drop is answered, and each arrives on its own", .timeLimit(.minutes(1)))
+    func droppedFilesAreAskedForAtOnce() async throws {
+        let source = try TestAudio.writeWav(samples: 16_000, named: "Dropped \(UUID().uuidString.prefix(8)).wav")
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        let drop = (0..<3).map { index in
+            let provider = NSItemProvider()
+            provider.registerFileRepresentation(for: .wav, visibility: .all) { hand in
+                asked.withLock { $0 += 1 }
+                if index == 1 { hand(nil, false, CocoaError(.fileReadNoSuchFile)) } else { hand(source, false, nil) }
+                return nil
+            }
+            return provider
+        }
+
+        let files = DroppedFiles.arriving(in: drop)
+        try await pollUntil { asked.withLock(\.self) == 3 }
+
+        let nowhere = URL(filePath: "/dev/null")
+        let first = try await files[0].bring(nowhere), last = try await files[2].bring(nowhere)
+        await #expect(throws: (any Error).self) { try await files[1].bring(nowhere) }
+        #expect(first != last)
+        for copy in [first, last] {
+            #expect(try Data(contentsOf: copy) == Data(contentsOf: source))
+            TranscriptionCoordinator.removeImportCopy(copy)
+            #expect(!FileManager.default.fileExists(atPath: copy.path))
+        }
     }
 
     @Test("a file opened during another's run waits for it, and both are saved", .timeLimit(.minutes(1)))

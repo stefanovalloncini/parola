@@ -12,25 +12,34 @@ enum DroppedFiles {
             guard let type = provider.registeredContentTypes.first(where: { type in types.contains { type.conforms(to: $0) } }) else { return nil }
             var name = provider.suggestedName ?? type.localizedDescription ?? type.identifier
             if URL(filePath: name).pathExtension.isEmpty, let ending = type.preferredFilenameExtension { name += "." + ending }
-            return .init(name: name) { place in try await fetch(provider, as: type, to: place) }
+            let arrival = ask(provider, for: type)
+            return .init(name: name) { _ in
+                for try await copy in arrival { return copy }
+                throw CancellationError()
+            }
         }
     }
 
-    /// The other app brings the file, down from iCloud if it has to.
-    private static func fetch(_ provider: NSItemProvider, as type: UTType, to place: URL) async throws -> URL {
-        try await withCheckedThrowingContinuation { arrival in
-            _ = provider.loadFileRepresentation(for: type) { file, _, error in
+    /// The other app brings the file, down from iCloud if it has to. Asked before the drop is answered: afterwards it hands nothing over any more.
+    private static func ask(_ provider: NSItemProvider, for type: UTType) -> AsyncThrowingStream<URL, any Error> {
+        let (arrival, hand) = AsyncThrowingStream.makeStream(of: URL.self)
+        _ = provider.loadFileRepresentation(for: type) { file, _, error in
+            do {
+                guard let file else { throw error ?? CocoaError(.fileReadUnknown) }
+                let copy = TranscriptionCoordinator.importCopyURL(for: file)
+                try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
                 // The file is gone once this returns.
-                arrival.resume(with: Result {
-                    guard let file else { throw error ?? CocoaError(.fileReadUnknown) }
-                    let folder = place.deletingLastPathComponent()
-                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let copy = folder.appending(path: file.lastPathComponent)
-                    try FileManager.default.moveItem(at: file, to: copy)
-                    return copy
-                })
+                do { try FileManager.default.moveItem(at: file, to: copy) } catch {
+                    TranscriptionCoordinator.removeImportCopy(copy)
+                    throw error
+                }
+                hand.yield(copy)
+                hand.finish()
+            } catch {
+                hand.finish(throwing: error)
             }
         }
+        return arrival
     }
 }
 

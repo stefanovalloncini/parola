@@ -408,21 +408,21 @@ final class TranscriptionCoordinator {
         }
     }
 
-    private static let importFolderPrefix = "parola-import-"
+    private nonisolated static let importFolderPrefix = "parola-import-"
 
     /// A folder of its own per import, so the copy keeps the file's name: the entry is titled with it.
-    static func importCopyURL(for source: URL) -> URL {
+    nonisolated static func importCopyURL(for source: URL) -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("\(importFolderPrefix)\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent(source.lastPathComponent)
     }
 
-    static func removeImportCopy(_ copy: URL) {
+    nonisolated static func removeImportCopy(_ copy: URL) {
         guard isImportCopy(copy) else { return }
         try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
     }
 
-    private static func isImportCopy(_ file: URL) -> Bool {
+    private nonisolated static func isImportCopy(_ file: URL) -> Bool {
         file.deletingLastPathComponent().lastPathComponent.hasPrefix(importFolderPrefix)
     }
 
