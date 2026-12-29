@@ -11,6 +11,8 @@ struct RecordingWithoutText: View {
     let media: URL
     let kind: EntrySourceKind
     let text: TextState
+    /// The language the last run was told to listen for.
+    let language: String?
     let failure: String?
     let canTranscribe: Bool
     let onTranscribe: () -> Void
@@ -29,7 +31,7 @@ struct RecordingWithoutText: View {
                 RunningText(phase: coordinator.filePhase, progress: coordinator.progress, showsStep: vSize == .compact) { coordinator.cancelFileTranscription() }
             case .waiting: waiting
             case .missing: missing
-            case .nothingHeard: sentence("Parola didn’t find any speech in this audio.")
+            case .nothingHeard: silent
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,6 +70,14 @@ struct RecordingWithoutText: View {
                 sentence("This recording hasn’t been transcribed yet.")
             }
             button("Transcribe", action: onTranscribe).disabled(!canTranscribe)
+        }
+    }
+
+    private var silent: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.medium) {
+            sentence("Parola didn’t find any speech in this audio.")
+            if let language, let name = LanguageDisplay.midSentenceName(for: language) { sentence("The language was set to \(name).") }
+            button("Transcribe Again", action: onTranscribe).disabled(!canTranscribe)
         }
     }
 

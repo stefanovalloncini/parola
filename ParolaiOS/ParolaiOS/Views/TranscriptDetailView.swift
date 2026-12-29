@@ -850,10 +850,15 @@ struct TranscriptDetailView: View {
             : model.writingEntryID == entryID || awaitsText ? .written
             : model.textIsComing(for: entryID) ? .waiting : .missing
         return RecordingWithoutText(
-            media: media, kind: EntrySourceKind(entry: loaded.entry), text: text, failure: coordinator.transcriptionFailure(of: entryID),
+            media: media, kind: EntrySourceKind(entry: loaded.entry), text: text, language: toldLanguage(of: loaded.document.transcript), failure: coordinator.transcriptionFailure(of: entryID),
             canTranscribe: !coordinator.isOccupied || coordinator.isModelInstalled(model.settings.modelName),
             onTranscribe: { transcribe(loaded) }
         )
+    }
+
+    /// Chosen by hand, where it may be the wrong one.
+    private func toldLanguage(of transcript: Transcript) -> String? {
+        transcript.isLanguageConfirmed != nil || model.settings.runLanguage == transcript.language ? transcript.language : nil
     }
 
     private func nameField(for entry: LibraryEntry) -> NameField {

@@ -495,8 +495,9 @@ struct LibraryListView: View {
         let manifest = display.entry.manifest
         let waitsForWords = manifest.modelName.isEmpty && !manifest.originalAudioName.isEmpty
             && manifest.audioDeletedAt == nil && (manifest.wordCount ?? 0) == 0
+        let isSilent = !manifest.modelName.isEmpty && manifest.wordCount == 0 && !manifest.originalAudioName.isEmpty && manifest.audioDeletedAt == nil
         let text = isRunning ? String(localized: "Transcribing…") : isDetecting ? String(localized: "Detecting speakers…")
-            : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
+            : !waitsForWords ? isSilent ? String(localized: "No speech") : nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
         return [display.when, display.duration, text].compactMap(\.self).filter { !$0.isEmpty }
     }
 

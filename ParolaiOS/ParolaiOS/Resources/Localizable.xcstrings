@@ -3742,6 +3742,34 @@
         }
       }
     },
+    "No speech": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Sprache"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune parole"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun parlato"
+          }
+        }
+      }
+    },
     "Not saved": {
       "localizations": {
         "de": {
@@ -6976,6 +7004,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La lingua non è ancora su questo dispositivo. Sceglila di nuovo per scaricarla."
+          }
+        }
+      }
+    },
+    "The language was set to %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Sprache war %@ eingestellt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El idioma elegido era: %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La langue choisie était : %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lingua impostata era: %@."
           }
         }
       }

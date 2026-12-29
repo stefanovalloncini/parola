@@ -126,9 +126,10 @@ struct LiveCaptionsSheet: View {
             .padding(DS.Layout.screenMargin)
     }
 
-    /// All that is still there of what was heard, since closing the page drops it.
+    /// All that was heard, and not only the lines on screen: closing the page drops it.
     private func copy() {
-        UIPasteboard.general.string = captionLines.joined(separator: "\n")
+        let earlier = state.history.count - state.confirmedLines.count
+        UIPasteboard.general.string = (state.history.prefix(max(0, earlier)) + captionLines).joined(separator: "\n")
         hasCopied = true
         Task {
             try? await Task.sleep(for: .seconds(1.5))
