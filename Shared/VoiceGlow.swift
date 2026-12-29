@@ -482,26 +482,12 @@ private struct Host: NSViewRepresentable {
     }
 }
 
-final class VoiceGlowView: NSView {
+final class VoiceGlowView: SeenView {
     let glow = VoiceGlowLayers()
-    private var observers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
-    private var displaysSleep = false
 
-    init() {
-        super.init(frame: .zero)
-        wantsLayer = true
+    override init() {
+        super.init()
         layer?.addSublayer(glow.root)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("not used") }
-
-    isolated deinit {
-        stopWatching()
-    }
-
-    override func hitTest(_ point: NSPoint) -> NSView? {
-        nil
     }
 
     override func setFrameSize(_ newSize: NSSize) {
@@ -509,35 +495,8 @@ final class VoiceGlowView: NSView {
         glow.lay(out: newSize)
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        stopWatching()
-        if let window {
-            let workspace = NSWorkspace.shared.notificationCenter
-            watch(NSWindow.didChangeOcclusionStateNotification, of: window, on: .default) { _ in }
-            watch(NSWorkspace.screensDidSleepNotification, on: workspace) { $0.displaysSleep = true }
-            watch(NSWorkspace.screensDidWakeNotification, on: workspace) { $0.displaysSleep = false }
-        }
-        lookAgain()
-    }
-
-    private func lookAgain() {
-        glow.isSeen = !displaysSleep && window?.occlusionState.contains(.visible) == true
-    }
-
-    private func watch(_ name: Notification.Name, of object: Any? = nil, on center: NotificationCenter, then: @escaping @MainActor (VoiceGlowView) -> Void) {
-        observers.append((center, center.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                then(self)
-                self.lookAgain()
-            }
-        }))
-    }
-
-    private func stopWatching() {
-        for observer in observers { observer.center.removeObserver(observer.token) }
-        observers = []
+    override func seenChanged() {
+        glow.isSeen = isSeen
     }
 }
 #else
