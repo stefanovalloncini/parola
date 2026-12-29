@@ -69,14 +69,6 @@ struct RecentShelfTests {
         #expect(shelf(edge) == ["e0", "e1"])
     }
 
-    @Test("the list keeps at least four rows under the shelf")
-    func listKeepsRows() {
-        let rows = (0..<8).map { entry($0) }
-        #expect(shelf(rows) == ["e0", "e1", "e2"], "five rows stay")
-        #expect(shelf(Array(rows.prefix(6)), pageCount: 8).isEmpty, "three would stay")
-        #expect(shelf(Array(rows.prefix(6)), pageCount: 8, tiles: 2).count == 2, "four stay with two tiles")
-    }
-
     @Test("only Newest First shows it")
     func onlyNewestFirst() {
         let rows = (0..<8).map { entry($0) }
@@ -173,23 +165,6 @@ struct RecentShelfTests {
         #expect(RecentShelfRules.selectionLook(isSelected: true, hasFocus: true, windowIsKey: false) == .inactive)
     }
 
-    @Test("a shelf entry is reached like a row by the selection, the File menu and a drag")
-    func shelfEntriesAreSelectable() {
-        let rows = (0..<5).map { entry($0) }
-        let shelved = rows.prefix(2).map { LibraryRowDisplay(entry: $0) }
-        let items = LibraryListItem.items(for: LibraryDateGroups.ungrouped(rows.dropFirst(2).map { LibraryRowDisplay(entry: $0) }))
-        let picked = LibraryRowsTarget.selectedEntries(["e1", "e3"], in: items, shelf: shelved)
-        #expect(picked.map(\.id) == ["e1", "e3"])
-        #expect(LibraryRowsTarget.selectedEntries(["e1"], in: items).isEmpty)
-    }
-
-    @Test("the list drops a tile from its selection when a row is chosen with Command")
-    func listSelectionDropsTiles() {
-        let rows = (2..<5).map { LibraryRowDisplay(entry: entry($0)) }
-        let items = LibraryListItem.items(for: LibraryDateGroups.ungrouped(rows))
-        #expect(LibraryListItem.entries(in: ["e0", "e3"], items: items) == ["e3"])
-    }
-
     @Test("date groups become sections, and entries before any title keep a section of their own")
     func sectionsFollowTheTitles() {
         let rows = (0..<4).map { LibraryRowDisplay(entry: entry($0)) }
@@ -201,14 +176,6 @@ struct RecentShelfTests {
         #expect(sections.map(\.title) == [nil, "Today", "May"])
         #expect(sections.map { $0.rows.map(\.id) } == [["e0"], ["e1", "e2"], ["e3"]])
         #expect(LibraryListSection.sections(for: []).isEmpty)
-    }
-
-    @Test("a tile that is the whole selection gets the keyboard back, and nothing else does")
-    func focusRestore() {
-        #expect(RecentShelfRules.cursorToRestore(selection: ["e1"], shelfIDs: ["e0", "e1"]) == "e1")
-        #expect(RecentShelfRules.cursorToRestore(selection: ["e5"], shelfIDs: ["e0", "e1"]) == nil)
-        #expect(RecentShelfRules.cursorToRestore(selection: ["e0", "e1"], shelfIDs: ["e0", "e1"]) == nil)
-        #expect(RecentShelfRules.cursorToRestore(selection: [], shelfIDs: ["e0"]) == nil)
     }
 
     @Test("the pointer is on one row at a time, and each row has a flag of its own")

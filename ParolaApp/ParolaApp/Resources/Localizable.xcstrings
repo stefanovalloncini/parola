@@ -347,6 +347,34 @@
         }
       }
     },
+    "Filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filtro"
+          }
+        }
+      }
+    },
     "Go on at %@": {
       "localizations": {
         "de": {
@@ -429,6 +457,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conserva le trascrizioni nella libreria"
+          }
+        }
+      }
+    },
+    "Model and Language in the + menu shows these same settings. You can change them in either place.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Modell und Sprache“ im Menü + zeigt dieselben Einstellungen. Sie lassen sich an beiden Stellen ändern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Modelo e idioma”, en el menú +, muestra estos mismos ajustes. Puedes cambiarlos en cualquiera de los dos sitios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Modèle et langue », dans le menu +, affiche ces mêmes réglages. Vous pouvez les changer à l'un ou l'autre endroit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Modello e lingua” nel menu + mostra queste stesse impostazioni. Puoi cambiarle da una parte o dall'altra."
+          }
+        }
+      }
+    },
+    "Model and Language…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell und Sprache …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo e idioma…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle et langue…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modello e lingua…"
           }
         }
       }
@@ -1720,35 +1804,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La Libreria elenca le prossime tre di oggi e Parola chiede di registrare ognuna quando inizia."
-          }
-        }
-      }
-    },
-    "The Library page shows these same settings. You can change them in either place.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Mediathek-Seite zeigt dieselben Einstellungen. Sie lassen sich an beiden Stellen ändern."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La página Biblioteca muestra estos mismos ajustes. Puedes cambiarlos en cualquiera de los dos sitios."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La page Bibliothèque affiche ces mêmes réglages. Vous pouvez les changer à l'un ou l'autre endroit."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La pagina Libreria mostra queste stesse impostazioni. Puoi cambiarle da una parte o dall'altra."
           }
         }
       }

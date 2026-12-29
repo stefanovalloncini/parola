@@ -137,7 +137,7 @@ struct LibraryGridLayoutTests {
         let elements = HostedAccessibility.elements(in: hosted.host)
         #expect(!elements.contains { $0.identifier?.hasPrefix("library.shelf.") == true }, "the grid shows no Recent shelf")
         #expect(table(hosted) == nil, "no list under the grid")
-        #expect(elements.contains { $0.identifier?.hasSuffix("Picker.LibraryLayout") == true })
+        #expect(elements.contains { $0.identifier?.hasSuffix("Menu.More") == true })
         let frames = cards(hosted).map(\.frame).sorted { ($0.maxY, -$0.minX) > ($1.maxY, -$1.minX) }
         #expect(Set(frames.prefix(3).map(\.maxY)).count == 1, "three cards share the first row")
         #expect(frames[0].width > 220 && frames[0].width < 260, "\(frames[0])")

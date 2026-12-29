@@ -15,7 +15,7 @@ extension EnvironmentValues {
     @Entry var libraryHeaderPasses: LibraryHeaderPasses?
 }
 
-/// The Library page's title and what it holds, with the menus that narrow and order the list.
+/// The Library page's title and what it holds, with Filter and More; a filter or an order in use is named beside them.
 struct LibraryPageHeader: View {
     /// A person only takes the title over an unset category; narrowed within one, the category keeps it.
     static func title(category: EntryCategory?, personName: String?, folderName: String? = nil, labelName: String? = nil) -> String {
@@ -27,18 +27,6 @@ struct LibraryPageHeader: View {
     /// Folds only when the row laid out unfolded, subtitle whole, is wider than the header; 0 is a row not measured yet.
     static func foldsFilters(unfoldedRowWidth: CGFloat, rowWidth: CGFloat) -> Bool {
         rowWidth > 0 && unfoldedRowWidth > rowWidth
-    }
-
-    /// What gives way as the header narrows, in order: the settings chip shrinks to its icon, then the filters go into More.
-    enum Fold {
-        case unfolded
-        case intake
-        case filters
-    }
-
-    static func fold(unfoldedRowWidth: CGFloat, intakeFoldedRowWidth: CGFloat, rowWidth: CGFloat) -> Fold {
-        guard foldsFilters(unfoldedRowWidth: unfoldedRowWidth, rowWidth: rowWidth) else { return .unfolded }
-        return foldsFilters(unfoldedRowWidth: intakeFoldedRowWidth, rowWidth: rowWidth) ? .filters : .intake
     }
 
     /// The subtitle as VoiceOver reads it, with the length in words.
@@ -77,8 +65,6 @@ struct LibraryPageHeader: View {
     let showsListControls: Bool
     /// The Dictations page's History | Saved picker stands beside the title, where it is on both of its pages.
     var showsDictationsPicker = false
-    /// Whether the next run's settings chip sits in the control row.
-    var showsIntakeSettings = false
     /// Whether this is the Library page itself, where a hidden shortcut row can be brought back.
     var offersShortcuts = false
     /// Whether results or a page stand over the list this header belongs to, so its controls offer no tips.
@@ -92,7 +78,6 @@ struct LibraryPageHeader: View {
     @Environment(\.libraryHeaderPasses) private var passes
     @State private var rowWidth: CGFloat = 0
     @State private var unfoldedRowWidth: CGFloat = 0
-    @State private var intakeFoldedRowWidth: CGFloat = 0
     @State private var photoDropTargeted = false
 
     private var hasSubtitle: Bool { !subtitle.isEmpty }
@@ -118,26 +103,21 @@ struct LibraryPageHeader: View {
                 if hasSubtitle {
                     titleLine
                 }
-                row(fold: Self.fold(unfoldedRowWidth: unfoldedRowWidth, intakeFoldedRowWidth: intakeFoldedRowWidth, rowWidth: rowWidth))
+                row(folded: Self.foldsFilters(unfoldedRowWidth: unfoldedRowWidth, rowWidth: rowWidth))
                     .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { rowWidth = $0 }
-                    // Copies nobody sees or reaches, measured so the header knows before it would overflow.
-                    .background(alignment: .leading) {
-                        ZStack(alignment: .leading) {
-                            measuredRow(.unfolded) { unfoldedRowWidth = $0 }
-                            measuredRow(.intake) { intakeFoldedRowWidth = $0 }
-                        }
-                    }
+                    // A copy nobody sees or reaches, measured so the header knows before it would overflow.
+                    .background(alignment: .leading) { measuredRow }
             }
         }
     }
 
-    private func measuredRow(_ fold: Fold, into width: @escaping (CGFloat) -> Void) -> some View {
-        row(fold: fold)
+    private var measuredRow: some View {
+        row(folded: false)
             .fixedSize()
             .hidden()
             .accessibilityHidden(true)
             .environment(nil as TipCenter?)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width($0) }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { unfoldedRowWidth = $0 }
     }
 
     private var titleLine: some View {
@@ -158,7 +138,7 @@ struct LibraryPageHeader: View {
     }
 
     /// The controls ride the subtitle's line; a page with no subtitle puts them on the title's, so none is left alone on a row of its own.
-    private func row(fold: Fold) -> some View {
+    private func row(folded: Bool) -> some View {
         HStack(alignment: hasSubtitle ? .lastTextBaseline : .center, spacing: DS.Spacing.small) {
             if hasSubtitle {
                 Text(verbatim: subtitle)
@@ -171,7 +151,7 @@ struct LibraryPageHeader: View {
                 titleLine
             }
             Spacer(minLength: DS.Spacing.regular)
-            controls(fold: fold)
+            controls(folded: folded)
         }
         .frame(minHeight: 22)
     }
@@ -181,30 +161,77 @@ struct LibraryPageHeader: View {
     }
 
     @ViewBuilder
-    private func controls(fold: Fold) -> some View {
-        if showsIntakeSettings {
-            IntakeSettingsButton(iconOnly: fold != .unfolded)
-            if showsFilters || showsListControls { ChipGroupDivider() }
-        }
+    private func controls(folded: Bool) -> some View {
         LibraryBulkActions(selection: selection, pendingBulkDelete: $pendingBulkDelete)
-        if showsFilters, fold != .filters {
+        if showsFilters, !folded {
             filters
         }
-        if showsListControls, let model {
-            sortMenu(model)
-            if fold != .filters { LibraryLayoutPicker(model: model, offersTip: !isCovered) }
+        if showsListControls, !folded, let model, model.settings.librarySortOrder != .newest {
+            LibrarySortMenu(model: model, isChip: true)
         }
-        if showsFilters || showsDictationsPicker || folderPage != nil {
+        if showsFilters {
+            LibraryFilterMenu(filters: filters, namesFilters: folded)
+        }
+        if showsListControls || showsDictationsPicker || personPage != nil || folderPage != nil {
             LibraryHeaderMore(
-                filters: filters, folded: fold == .filters, offersShortcuts: offersShortcuts, personPage: personPage,
-                folderPage: folderPage, showsDictationsPicker: showsDictationsPicker,
-                offersLayout: fold == .filters && showsListControls
+                showsListControls: showsListControls, offersShortcuts: offersShortcuts, personPage: personPage,
+                folderPage: folderPage, showsDictationsPicker: showsDictationsPicker, offersTip: !isCovered
             )
         }
     }
+}
 
-    /// Idle whatever the order, since ordering isn't filtering; an order other than Newest First is named on the chip.
-    private func sortMenu(_ model: AppModel) -> some View {
+/// Every way to narrow the list behind one button; it is marked only while no chip beside it says what is on.
+private struct LibraryFilterMenu: View {
+    let filters: LibraryFilterBar
+    let namesFilters: Bool
+
+    var body: some View {
+        let marked = namesFilters && filters.isFiltering
+        Menu {
+            Group {
+                filters.presented(as: .submenus)
+                if filters.isFiltering {
+                    Divider()
+                    Button { filters.clear() } label: { Label("Clear Filters", systemImage: "xmark.circle") }
+                        .axLeaf("MenuItem.ClearFilters")
+                }
+            }
+            .menuIcons()
+        } label: {
+            Text("Filter")
+        }
+        .labelStyle(.titleAndIcon)
+        .filterChip(isActive: marked)
+        // It is marked as the row folds: a new view stands in its place at once, where the old one would slide there.
+        .id(marked)
+        .help("Filter")
+        .accessibilityLabel("Filter")
+        .accessibilityValue(filters.isFiltering ? Text("Filters on") : Text(verbatim: ""))
+        .axLeaf("Menu.Filter")
+    }
+}
+
+/// The order of the list: a submenu of More, and a chip that names the order while it isn't Newest First.
+private struct LibrarySortMenu: View {
+    let model: AppModel
+    var isChip = false
+
+    var body: some View {
+        if isChip {
+            menu
+                .labelStyle(.titleAndIcon)
+                .filterChip()
+                .help("Sort")
+                .accessibilityLabel("Sort")
+                .accessibilityValue(Text(LocalizedStringKey(model.settings.librarySortOrder.label)))
+                .axLeaf("Menu.ActiveSort")
+        } else {
+            menu.axLeaf("Menu.Sort")
+        }
+    }
+
+    private var menu: some View {
         @Bindable var settings = model.settings
         return Menu {
             Picker("Sort", selection: $settings.librarySortOrder) {
@@ -219,30 +246,19 @@ struct LibraryPageHeader: View {
                 .disabled(!model.settings.librarySortOrder.isChronological)
                 .axLeaf("MenuItem.GroupByDate")
         } label: {
-            Label(
-                model.settings.librarySortOrder == .newest ? LocalizedStringKey("Sort") : LocalizedStringKey(model.settings.librarySortOrder.label),
-                systemImage: "arrow.up.arrow.down"
-            )
+            Label(isChip ? LocalizedStringKey(model.settings.librarySortOrder.label) : "Sort By", systemImage: "arrow.up.arrow.down")
         }
-        .labelStyle(.titleAndIcon)
-        .filterChip()
-        .help("Sort")
-        .accessibilityLabel("Sort")
-        .accessibilityValue(model.settings.librarySortOrder == .newest ? Text(verbatim: "") : Text(LocalizedStringKey(model.settings.librarySortOrder.label)))
-        .axLeaf("Menu.Sort")
     }
 }
 
-/// More holds Language, folded filters and the page's own actions; with only Dictation Settings… left it is a gear chip.
+/// More holds how the list is laid out and ordered, then the page's own actions; with only Dictation Settings… left it is a gear chip.
 private struct LibraryHeaderMore: View {
-    let filters: LibraryFilterBar
-    let folded: Bool
+    let showsListControls: Bool
     let offersShortcuts: Bool
     let personPage: Person?
     let folderPage: LibraryFolder?
     let showsDictationsPicker: Bool
-    /// The List | Grid choice, which goes into More with the filters when the header is too narrow for it.
-    let offersLayout: Bool
+    let offersTip: Bool
 
     @Environment(AppModel.self) private var model: AppModel?
 
@@ -252,31 +268,28 @@ private struct LibraryHeaderMore: View {
     }
 
     var body: some View {
-        let inside = filters.presented(as: folded ? .submenus : .language)
-        let showsFilters = folded || inside.showsLanguage
-        if showsFilters || offersShowShortcuts || personPage != nil || folderPage != nil {
-            menu(inside: inside, showsFilters: showsFilters)
+        if showsListControls || offersShowShortcuts || personPage != nil || folderPage != nil {
+            menu
         } else if showsDictationsPicker {
             DictationSettingsChip()
         }
     }
 
-    private func menu(inside: LibraryFilterBar, showsFilters: Bool) -> some View {
-        let filtersInside = folded && filters.isFiltering
+    private var menu: some View {
+        let layout = model?.settings.libraryLayout ?? .list
         return Menu {
             Group {
-                if offersLayout, let model {
+                if showsListControls, let model {
                     Picker("Layout", selection: Binding(get: { model.settings.libraryLayout }, set: { model.settings.libraryLayout = $0 })) {
                         ForEach(LibraryLayout.allCases) { layout in
                             Label(LocalizedStringKey(layout.title), systemImage: layout.symbol).tag(layout)
                         }
                     }
                     .pickerStyle(.inline)
+                    .labelsHidden()
                     .axLeaf("MenuItem.Layout")
                     Divider()
-                }
-                if showsFilters {
-                    inside
+                    LibrarySortMenu(model: model)
                     if offersShowShortcuts || personPage != nil || folderPage != nil || showsDictationsPicker {
                         Divider()
                     }
@@ -331,19 +344,9 @@ private struct LibraryHeaderMore: View {
         }
         .labelStyle(.titleAndIcon)
         .filterChip(showsChevron: false)
-        .overlay(alignment: .topTrailing) {
-            if filtersInside {
-                Circle()
-                    .fill(DS.Color.accent)
-                    .frame(width: 6, height: 6)
-                    .overlay(Circle().strokeBorder(DS.Palette.page, lineWidth: 1))
-                    .offset(y: -1)
-                    .accessibilityHidden(true)
-            }
-        }
         .help("More")
         .accessibilityLabel("More")
-        .accessibilityValue(filtersInside ? Text("Filters on") : Text(verbatim: ""))
+        .tip(.libraryGrid, when: offersTip && showsListControls && layout == .list, used: layout == .grid, arrowEdge: .bottom)
         .axLeaf("Menu.More")
     }
 }

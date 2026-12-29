@@ -97,8 +97,7 @@ struct LibraryListLayoutTests {
         window.contentView = host
         window.orderFront(nil)
         let hosted = Hosted(model: model, host: host, window: window)
-        let tiles = RecentShelfRules.tileCount(contentWidth: EntryRowMetrics.shelfWidth(paneWidth: width))
-        let listed = entries.count - (withShelf ? tiles : 0)
+        let listed = entries.count
         let laidOut = await settled(hosted) { table(hosted).map { $0.numberOfRows >= listed } ?? false }
         #expect(laidOut, "the list never laid out \(listed) rows")
         return hosted
@@ -146,21 +145,20 @@ struct LibraryListLayoutTests {
         }
     }
 
-    @Test("the Recent shelf takes the three newest entries out of the list, and a sort that hides it puts them back")
-    func shelfEntriesLeaveTheList() async throws {
+    @Test("the list holds every entry, those of the Recent shelf too, whatever the order")
+    func shelfEntriesStayInTheList() async throws {
         let shown = entries(8)
         let hosted = await host(shown, groupsByDate: false, withShelf: true)
         defer { close(hosted) }
         let table = try #require(table(hosted))
         _ = await settled(hosted)
-        let shelved = table.numberOfRows
-        #expect(shelved == 1 + 5, "the page top with its shelf, then the five other entries: \(shelved)")
+        #expect(table.numberOfRows == 1 + 8, "the page top with its shelf, then every entry: \(table.numberOfRows)")
 
         hosted.model.settings.librarySortOrder = .oldest
         #expect(await settled(hosted) { table.numberOfRows == 1 + 8 }, "rows: \(table.numberOfRows)")
 
         hosted.model.settings.librarySortOrder = .newest
-        #expect(await settled(hosted) { table.numberOfRows == shelved }, "rows: \(table.numberOfRows)")
+        #expect(await settled(hosted) { table.numberOfRows == 1 + 8 }, "rows: \(table.numberOfRows)")
     }
 
     @Test("the shelf's tiles read as one element each, inside a Recent group")

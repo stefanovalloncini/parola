@@ -221,13 +221,6 @@ struct PersonFilterTests {
         #expect(LibraryPageHeader.title(category: nil, personName: nil) == "Library")
     }
 
-    @Test("the person chip stays up when the filter is active, even with no options to switch to")
-    func personChipSurvivesAnEmptyCategory() {
-        #expect(!LibraryFilterBar.showsPersonFilter(peopleOptions: [], personFilter: nil))
-        #expect(LibraryFilterBar.showsPersonFilter(peopleOptions: [], personFilter: grace))
-        #expect(LibraryFilterBar.showsPersonFilter(peopleOptions: [Person(name: "Ada")], personFilter: nil))
-    }
-
     @Test("Clear Filters resets every dimension, including the person")
     func clearFiltersResetsThePersonToo() {
         var label: String? = "work"

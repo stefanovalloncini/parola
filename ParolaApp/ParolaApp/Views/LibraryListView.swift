@@ -443,7 +443,6 @@ private struct LibraryBrowseList: View, Equatable {
         let shelved = !showsRecentShelf || model.settings.libraryLayout == .grid ? [] : RecentShelfRules.entries(
             in: computed, pageCount: pageCount, sortOrder: model.settings.librarySortOrder, filters: filters, tiles: shelfTiles
         )
-        let shelvedIDs = Set(shelved.lazy.map(\.id))
         var cache = model.libraryBrowseDisplays
         cache.prune(keeping: model.libraryEntries.lazy.map(\.id))
         let headers = LibraryDateGroups.Headers(sortOrder: model.settings.librarySortOrder, groupsByDate: model.settings.libraryGroupsByDate)
@@ -459,7 +458,7 @@ private struct LibraryBrowseList: View, Equatable {
         let badge = { (entry: LibraryEntry) -> LibraryFolderBadge? in
             tree.folderID(of: entry).flatMap { $0 == pageFolder ? nil : badges[$0] }
         }
-        let displays = computed.lazy.filter { !shelvedIDs.contains($0.id) }.map { entry -> LibraryRowDisplay in
+        let displays = computed.lazy.map { entry -> LibraryRowDisplay in
             cache.display(
                 for: entry, excerpt: model.libraryExcerpts[entry.id],
                 when: headers.when(for: entry), usualLanguage: usualLanguage,
@@ -489,7 +488,7 @@ private struct LibraryBrowseList: View, Equatable {
         )
         showsHero = LibraryEmptyState.showsHero(emptyKind, category: category, person: filters.person, folder: folder)
         recomputeShelfFolders(filters: filters)
-        applyPendingReveal(in: computed, shelved: shelvedIDs)
+        applyPendingReveal(in: computed)
         return computed
     }
 
@@ -502,7 +501,7 @@ private struct LibraryBrowseList: View, Equatable {
     }
 
     /// ⌥↩ in the palette, and Back from a transcript: selects the entry and scrolls to it once a list that holds it is up.
-    private func applyPendingReveal(in computed: [LibraryEntry], shelved: Set<LibraryEntry.ID>) {
+    private func applyPendingReveal(in computed: [LibraryEntry]) {
         guard !isCovered, let request = model.libraryReveal else { return }
         guard Date().timeIntervalSince(request.requestedAt) < 3 else {
             model.libraryReveal = nil
@@ -510,7 +509,7 @@ private struct LibraryBrowseList: View, Equatable {
         }
         guard computed.contains(where: { $0.id == request.entryID }) else { return }
         selection = [request.entryID]
-        revealTarget = shelved.contains(request.entryID) ? LibraryListItem.pageTopID : request.entryID
+        revealTarget = request.entryID
         model.libraryReveal = nil
         DispatchQueue.main.async { focus.wrappedValue = .browse }
     }
@@ -520,16 +519,18 @@ private struct LibraryBrowseList: View, Equatable {
         renamingEntry = entry
     }
 
+    /// The Library's folders stand in the sidebar already, so their cards show only while it is closed.
     private var folderShelf: AnyView? {
         guard let page = model.folderPage else {
-            return shelfFolders.isEmpty ? nil : AnyView(FolderShelf(folders: shelfFolders, foldsToOneRow: true))
+            guard !shelfFolders.isEmpty, model.mainSidebar.visibility == .detailOnly else { return nil }
+            return AnyView(FolderShelf(folders: shelfFolders, foldsToOneRow: true))
         }
         let subfolders = model.libraryFolders.children(of: page.id)
         return subfolders.isEmpty ? nil : AnyView(FolderShelf(folders: subfolders))
     }
 
     private var pageTopInList: some View {
-        pageTop(showsIntake: true)
+        pageTop
             .padding(.top, DS.Layout.pageTopInList)
             .padding(.bottom, DS.Spacing.regular)
     }
@@ -567,7 +568,7 @@ private struct LibraryBrowseList: View, Equatable {
                 folders: folderShelf,
                 top: pageTopInList
             )
-            .background { RevealScroll(proxy: proxy, target: $revealTarget) }
+            .background { RevealScroll(proxy: proxy, target: $revealTarget, newest: shelfRows.map(\.id)) }
         }
     }
 
@@ -594,7 +595,7 @@ private struct LibraryBrowseList: View, Equatable {
             } else {
                 VStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 0) {
-                        pageTop(showsIntake: !showsHero)
+                        pageTop
                         folderShelf
                     }
                     .padding(.horizontal, DS.Spacing.large)
@@ -653,7 +654,7 @@ private struct LibraryBrowseList: View, Equatable {
             pendingBulkDelete: $pendingBulkDelete,
             renamingEntry: $renamingEntry,
             renameDraft: $renameDraft,
-            entryOrder: { LibraryListItem.entryOrder(of: rowItems, shelf: shelfRows.map(\.id)) }
+            entryOrder: { LibraryListItem.entryOrder(of: rowItems) }
         ))
         .background { LibraryListMenusPublisher(listShows: pageCount > 0) }
     }
@@ -671,8 +672,7 @@ private struct LibraryBrowseList: View, Equatable {
         }
     }
 
-    /// The hero on an empty library says what the header's settings chip would, so the chip stands aside for it.
-    private func pageTop(showsIntake: Bool) -> some View {
+    private var pageTop: some View {
         @Bindable var model = model
         @Bindable var labels = model.labels
         let personPage = category == nil && folder == nil ? selectedPerson : nil
@@ -709,7 +709,6 @@ private struct LibraryBrowseList: View, Equatable {
                 ),
                 showsListControls: pageCount > 0,
                 showsDictationsPicker: category == .dictation && model.dictationHistoryAllowed,
-                showsIntakeSettings: showsIntake,
                 offersShortcuts: category == nil && folder == nil && model.personFilter == nil,
                 isCovered: isCovered,
                 selection: $selection,
@@ -721,7 +720,10 @@ private struct LibraryBrowseList: View, Equatable {
             if category == nil, folder == nil, model.personFilter == nil {
                 UpcomingMeetingsShelf()
             }
-            LibraryNotices(isEmptyPage: emptyKind != .none)
+            LibraryNotices(
+                isEmptyPage: emptyKind != .none,
+                offersModel: category == nil && folder == nil && activeFilters.person == nil && activeFilters.label == nil
+            )
             LibraryFailureBanner(insets: EdgeInsets(top: DS.Spacing.regular, leading: 0, bottom: 0, trailing: 0))
         }
     }
@@ -852,13 +854,17 @@ struct LibraryFailureBanner: View {
 private struct RevealScroll: View {
     let proxy: ScrollViewProxy
     @Binding var target: LibraryEntry.ID?
+    /// These stand near the page's top, which stays in view if it can.
+    let newest: [LibraryEntry.ID]
 
     var body: some View {
         Color.clear
             .onChange(of: target) { _, id in
                 guard let id else { return }
-                proxy.scrollTo(id, anchor: id == LibraryListItem.pageTopID ? .top : .center)
                 target = nil
+                let anchor: UnitPoint? = newest.contains(id) ? nil : .center
+                // The target comes with the rows, and a table that hasn't laid them out yet scrolls nowhere.
+                DispatchQueue.main.async { proxy.scrollTo(id, anchor: anchor) }
             }
     }
 }

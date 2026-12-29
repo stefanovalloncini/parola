@@ -45,19 +45,15 @@ struct LibrarySelectionRulesTests {
         #expect(LibrarySelectionRules.nextAfterRemoving(["a"], in: []) == nil)
     }
 
-    @Test("the table's writes keep entries only, and Select All takes the shelf too")
+    @Test("the table's writes keep entries only")
     func tableWrites() {
-        let shelf = ["s1", "s2"]
-        #expect(LibraryListItem.selection(from: ["b", "header/today", "page/top"], items: items, shelf: shelf) == ["b"])
-        #expect(LibraryListItem.selection(from: ["a", "b", "c"], items: items, shelf: shelf) == ["a", "b", "c"])
-        let all: Set<String> = ["a", "b", "c", "d", "header/today", "header/older"]
-        #expect(LibraryListItem.selection(from: all, items: items, shelf: shelf) == ["a", "b", "c", "d", "s1", "s2"])
-        #expect(LibraryListItem.selection(from: all, items: items, shelf: []) == ["a", "b", "c", "d"])
+        #expect(LibraryListItem.entries(in: ["b", "header/today", "page/top"], items: items) == ["b"])
+        #expect(LibraryListItem.entries(in: ["a", "b", "c", "d", "header/today", "header/older"], items: items) == ["a", "b", "c", "d"])
     }
 
-    @Test("the shelf's tiles lead the order the page shows")
+    @Test("the entries come in the order the list shows")
     func entryOrder() {
-        #expect(LibraryListItem.entryOrder(of: items, shelf: ["s1", "s2"]) == ["s1", "s2", "a", "b", "c", "d"])
-        #expect(LibraryListItem.entryOrder(of: [], shelf: []).isEmpty)
+        #expect(LibraryListItem.entryOrder(of: items) == ["a", "b", "c", "d"])
+        #expect(LibraryListItem.entryOrder(of: []).isEmpty)
     }
 }

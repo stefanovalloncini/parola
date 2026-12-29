@@ -3,6 +3,8 @@ import ParolaCore
 
 /// The model Parola suggests, then whatever is coming down, then word that it is here or why it isn't.
 struct ModelNotice: View {
+    let offers: Bool
+
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -30,6 +32,7 @@ struct ModelNotice: View {
         if downloads.folderIsAway { return .away }
         let selected = model.settings.selectedModel
         if downloads.needsRepair(selected) { return .repair(selected) }
+        guard offers else { return nil }
         let downloaded = model.availableModels.filter { $0.isInstalled && ModelCatalog.variant(id: $0.name)?.engineID != .appleSpeech }
         return downloads.offer(selected: selected, downloaded: downloaded.map(\.name)).map(Face.offer)
     }
@@ -111,11 +114,12 @@ struct ModelNotice: View {
 
     private func offer(_ id: String) -> some View {
         let bytes = ModelCatalog.variant(id: id)?.sizeBytes ?? 0
-        return strip("arrow.down.circle") {
-            Text("A model that makes fewer mistakes")
-                .pageStripTitle()
-            Text("\(AppModel.modelLabel(id)) downloads \(AppFormat.byteSize(bytes)) once. Until it's here, Apple Speech does the writing.")
-                .pageStripLine()
+        return strip("arrow.down.circle", inset: DS.Spacing.snug) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) { offerWords(id, bytes: bytes) }
+                VStack(alignment: .leading, spacing: DS.Spacing.hair) { offerWords(id, bytes: bytes) }
+            }
+            .help("\(AppModel.modelLabel(id)) downloads \(AppFormat.byteSize(bytes)) once. Until it's here, Apple Speech does the writing.")
             if let room = DownloadText.roomNote(bytes: bytes, free: model.modelsDiskSpace?.freeBytes) {
                 Text(verbatim: room)
                     .pageStripLine()
@@ -126,6 +130,14 @@ struct ModelNotice: View {
                 "Download", leaf: "Download", action: { model.downloadModel(id, replacing: model.settings.selectedModel) }
             )
         }
+    }
+
+    @ViewBuilder
+    private func offerWords(_ id: String, bytes: Int64) -> some View {
+        Text("A model that makes fewer mistakes")
+            .pageStripTitle()
+        Text(verbatim: "\(AppModel.modelLabel(id)) · \(AppFormat.byteSize(bytes))")
+            .pageStripLine()
     }
 
     private func arrival(_ id: String) -> some View {
@@ -143,8 +155,10 @@ struct ModelNotice: View {
         }
     }
 
-    private func strip(_ symbol: String, @ViewBuilder text: () -> some View, @ViewBuilder action: () -> some View) -> some View {
-        PageStrip {
+    private func strip(
+        _ symbol: String, inset: CGFloat = DS.Spacing.regular, @ViewBuilder text: () -> some View, @ViewBuilder action: () -> some View
+    ) -> some View {
+        PageStrip(inset: inset) {
             Image(systemName: symbol)
                 .font(.system(size: 18))
                 .foregroundStyle(DS.Color.accent)

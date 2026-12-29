@@ -46,17 +46,9 @@ enum LibraryListItem: Identifiable, Equatable {
         })
     }
 
-    /// What the table's selection writes into the page's: the entries it names, and the shelf's tiles too once it holds every row, which is Select All.
-    static func selection(from proposed: Set<LibraryEntry.ID>, items: [LibraryListItem], shelf: [LibraryEntry.ID]) -> Set<LibraryEntry.ID> {
-        let listed = entries(in: proposed, items: items)
-        let rowCount = items.count { if case .entry = $0 { true } else { false } }
-        guard !shelf.isEmpty, rowCount > 0, listed.count == rowCount else { return listed }
-        return listed.union(shelf)
-    }
-
-    /// The entries in the order the page shows them: the shelf's tiles, then the list's rows.
-    static func entryOrder(of items: [LibraryListItem], shelf: [LibraryEntry.ID]) -> [LibraryEntry.ID] {
-        shelf + items.compactMap { item -> LibraryEntry.ID? in
+    /// The entries in the order the list shows them.
+    static func entryOrder(of items: [LibraryListItem]) -> [LibraryEntry.ID] {
+        items.compactMap { item -> LibraryEntry.ID? in
             if case .entry(let row) = item { return row.id }
             return nil
         }
@@ -204,7 +196,8 @@ struct LibraryRowList<Top: View>: View {
     private static var titleScrollThreshold: CGFloat { 56 }
 
     private func rows(of section: LibraryListSection) -> some View {
-        ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
+        let selection = rowSelection.wrappedValue
+        return ForEach(Array(section.rows.enumerated()), id: \.element.id) { index, row in
             LibraryListRow(
                 row: row,
                 detail: detail,
@@ -247,10 +240,14 @@ struct LibraryRowList<Top: View>: View {
         LibraryRowsTarget.menuEntries(for: entry, selection: selection, in: model.libraryEntries)
     }
 
+    /// A recording chosen on its tile lights up there and not in its row too.
     private var rowSelection: Binding<Set<LibraryEntry.ID>> {
         Binding(
-            get: { selection },
-            set: { selection = LibraryListItem.selection(from: $0, items: items, shelf: shelf.map(\.id)) }
+            get: { shelfCursor == nil ? selection : [] },
+            set: {
+                shelfCursor = nil
+                selection = LibraryListItem.entries(in: $0, items: items)
+            }
         )
     }
 
@@ -262,7 +259,6 @@ struct LibraryRowList<Top: View>: View {
                     if !shelf.isEmpty {
                         RecentShelf(
                             rows: shelf,
-                            selection: $selection,
                             cursor: shelfCursor,
                             listHasFocus: focus.wrappedValue == focusKey,
                             rename: rename,
@@ -297,7 +293,7 @@ struct LibraryRowList<Top: View>: View {
         .tint(DS.Color.accentFill)
         .focused(focus, equals: focusKey)
         .focusedValue(\.libraryRows, LibraryRowsTarget(
-            entries: LibraryRowsTarget.selectedEntries(selection, in: items, shelf: shelf), rename: rename, delete: delete
+            entries: LibraryRowsTarget.selectedEntries(selection, in: items), rename: rename, delete: delete
         ))
         .onDeleteCommand(perform: deleteSelection)
         .background { ShelfKeyMonitor(isActive: !shelf.isEmpty && !model.hasSearchResults, handle: handle) }
@@ -306,20 +302,16 @@ struct LibraryRowList<Top: View>: View {
         }
         .onChange(of: focus.wrappedValue) { old, new in
             if new != focusKey { shelfCursor = nil }
-            guard new == focusKey, old != focusKey else { return }
-            if selection.isEmpty, Self.isTab(NSApp.currentEvent), let first = shelf.first {
-                scrollToPageTop?()
-                chooseTile(first.id)
-            } else {
-                shelfCursor = RecentShelfRules.cursorToRestore(selection: selection, shelfIDs: shelf.map(\.id))
-            }
+            guard new == focusKey, old != focusKey, selection.isEmpty, Self.isTab(NSApp.currentEvent), let first = shelf.first else { return }
+            scrollToPageTop?()
+            chooseTile(first.id)
         }
         .onChange(of: shelf.map(\.id)) { _, ids in
             if let cursor = shelfCursor, !ids.contains(cursor) { shelfCursor = nil }
         }
         .dragContainer(for: LibraryEntryDragItem.self) { ids in
             let finder = PersonalDataHider(model).finder
-            return LibraryRowsTarget.selectedEntries(Set(ids), in: items, shelf: shelf).map {
+            return LibraryRowsTarget.selectedEntries(Set(ids), in: items).map {
                 LibraryEntryDragItem(entry: $0, showsAITitle: model.settings.showAITitles, finder: finder) { [model] count in
                     PersonalDataHider.note(count, on: model)
                 }
@@ -397,12 +389,12 @@ struct LibraryRowList<Top: View>: View {
     }
 
     private func deleteSelection() {
-        delete(Set(LibraryRowsTarget.selectedEntries(selection, in: items, shelf: shelf).map(\.id)))
+        delete(Set(LibraryRowsTarget.selectedEntries(selection, in: items).map(\.id)))
     }
 
     private func delete(_ ids: Set<LibraryEntry.ID>) {
         let deletion = LibraryRowDeletion(model: model, selection: $selection, pendingBulkDelete: $pendingBulkDelete) {
-            LibraryListItem.entryOrder(of: items, shelf: shelf.map(\.id))
+            LibraryListItem.entryOrder(of: items)
         }
         deletion(ids)
     }

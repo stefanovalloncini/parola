@@ -62,7 +62,7 @@ struct ContentToolbar: ToolbarContent {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItem(placement: .primaryAction) {
-                newMenu
+                NewMenu()
             }
             .foldsFirst()
         }
@@ -73,13 +73,27 @@ struct ContentToolbar: ToolbarContent {
             }
         }
     }
+}
 
-    private var newMenu: some View {
+/// The + button: the ways in, then the model and the language the next one uses.
+struct NewMenu: View {
+    @Environment(AppModel.self) private var model
+    @State private var showsIntake = false
+
+    var body: some View {
         Menu {
             NewMenuItems()
+            Divider()
+            Button { showsIntake = true } label: {
+                Label("Model and Language…", systemImage: "waveform")
+                Text(verbatim: IntakeSummary.chipParts(for: model).joined(separator: " · "))
+            }
+            .menuIcons()
+            .axLeaf("Toolbar.MenuItem.ModelAndLanguage")
         } label: {
             Label("New", systemImage: "plus")
         }
+        .popover(isPresented: $showsIntake, arrowEdge: .bottom) { IntakeSettingsPopover() }
         .help("Start a new transcription.")
         .axLeaf("Toolbar.Menu.New")
     }
