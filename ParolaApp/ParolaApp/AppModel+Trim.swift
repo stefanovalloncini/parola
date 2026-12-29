@@ -104,6 +104,7 @@ extension AppModel {
             throw TrimNotDone(reason: Self.trimFailure(error))
         }
         audioRemoval.keepAudio(of: id)
+        playback.places?.trimmed(id, by: outcome.plan)
         await adoptSwappedContent(outcome.entry, transcript: outcome.transcript, position: position.map(outcome.plan.time(of:)))
         if selectedEntryID == id { registerSwapUndo(of: id, to: .beforeTrim, actionName: Self.trimActionName()) }
         return outcome
@@ -162,9 +163,9 @@ extension AppModel {
             let audio = try? Self.storedAudioURL(of: entry)
             sourceFileURL = audio
             if let audio {
-                installPlayer(for: audio)
+                installPlayer(for: audio, of: id)
                 adoptLoadedMediaDuration()
-                if let position { seekPlayer(to: position) }
+                if let position, position > 0 { seekPlayer(to: position) }
             } else {
                 tearDownPlayer()
             }
@@ -248,6 +249,7 @@ extension AppModel {
         stopShowing(entryID)
         let outcome = try await library.restoreReplacedContent(of: entryID, from: copy.id)
         audioRemoval.keepAudio(of: entryID)
+        playback.places?.forget(entryID)
         await adoptSwappedContent(outcome.entry, transcript: nil, position: nil)
     }
 

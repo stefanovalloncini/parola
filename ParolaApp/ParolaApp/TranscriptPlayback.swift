@@ -21,7 +21,7 @@ final class TranscriptPlayback {
             guard isPlaying != oldValue else { return }
             if isPlaying { holdsNowPlaying = nowPlaying != nil }
             refreshNowPlaying()
-            if isPlaying { onStartedPlaying?() }
+            if isPlaying { onStartedPlaying?() } else { tellPlace() }
         }
     }
     var currentSegmentID: TranscriptSegment.ID? {
@@ -31,6 +31,8 @@ final class TranscriptPlayback {
             if currentSegmentID != oldValue { onSelectionChanged?() }
         }
     }
+    /// The line spoken where the clock stands, or in a pause the last one that has begun; nil while the player stands at no place.
+    private(set) var lineID: TranscriptSegment.ID?
     var currentWordID: WordTiming.ID? {
         didSet {
             guard currentWordID != oldValue else { return }
@@ -44,6 +46,12 @@ final class TranscriptPlayback {
     private(set) var currentSegmentHasNext = false
     /// Whether the transcript scrolls after the playhead: a reader's own scroll ends it, and a click, a seek or a Play starts it again.
     private(set) var following = true
+    /// Whether anyone has played or sought since the file came, or the player was put at a place.
+    private(set) var hasPlace = false
+    /// The player waits where the recording was left and the page stays at its top: the capsule leads there.
+    private(set) var standsWhereLeft = false
+    /// Goes up when somebody asks for the player's line while nothing plays.
+    private(set) var calls = 0
     private(set) var rate: Double = 1
     var durationSeconds: Double = 0
     /// The line Play First Line is playing: the player stops at its end, and any other move of the transport lets it play on.
@@ -53,6 +61,7 @@ final class TranscriptPlayback {
         didSet {
             currentSegmentIndex = nil
             dropSelectionOfRemovedSegments()
+            if lineID != nil { noteLine(nil, at: currentTime) }
             noteNextSegment()
             let spans = SpeakerTimeline.spans(of: segments)
             if spans != speakerSpans { speakerSpans = spans }
@@ -70,8 +79,15 @@ final class TranscriptPlayback {
     @ObservationIgnored private var layoutAnchor: (entryID: LibraryEntry.ID?, segmentID: TranscriptSegment.ID)?
     @ObservationIgnored private var layoutSelection: (entryID: LibraryEntry.ID?, segmentIDs: [TranscriptSegment.ID])?
     @ObservationIgnored private var scrubState: Scrub?
-    /// Whether anyone has played or sought since the file came.
-    @ObservationIgnored private var hasMoved = false
+    /// Whose sound the player holds; nil for one that isn't in the library.
+    @ObservationIgnored private(set) var entryID: LibraryEntry.ID?
+    /// Where each recording was left. Every window's player has the same ones.
+    @ObservationIgnored var places: PlaybackPlaces?
+    /// Whether somebody played or sought since the file came. A player only put somewhere says nothing about where they were.
+    @ObservationIgnored private var isTouched = false
+    /// Whether it moved since its place was last kept.
+    @ObservationIgnored private var placeIsNew = false
+    @ObservationIgnored private var lastKeptTime: Double = 0
     /// Where a player that isn't here yet is to stand.
     @ObservationIgnored private var placeOnInstall: Double?
     @ObservationIgnored private var copyTask: Task<Void, Never>?
@@ -111,9 +127,10 @@ final class TranscriptPlayback {
 
     // MARK: - The player
 
-    func install(url: URL) {
+    func install(url: URL, of entryID: LibraryEntry.ID? = nil) {
         tearDown()
         installedURL = url
+        self.entryID = entryID
         installs += 1
         let player = AVPlayer(url: url)
         player.currentItem?.audioTimePitchAlgorithm = .spectral
@@ -124,7 +141,7 @@ final class TranscriptPlayback {
             let seconds = CMTimeGetSeconds(time)
             MainActor.assumeIsolated {
                 // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
-                guard let self, self.hasMoved else { return }
+                guard let self, self.hasPlace else { return }
                 self.tick(to: seconds)
             }
         }
@@ -140,6 +157,9 @@ final class TranscriptPlayback {
         if let place = placeOnInstall {
             placeOnInstall = nil
             stand(at: place)
+        } else if let left = entryID.flatMap({ places?[$0] }) {
+            stand(at: left)
+            standsWhereLeft = true
         }
         copyTask = Task { [weak self, playableCopy] in
             guard let copy = await playableCopy(url) else { return }
@@ -163,6 +183,7 @@ final class TranscriptPlayback {
     }
 
     func tearDown() {
+        tellPlace()
         forgetLine()
         releaseNowPlaying()
         copyTask?.cancel()
@@ -176,14 +197,47 @@ final class TranscriptPlayback {
         player = nil
         scrubState = nil
         installedURL = nil
+        entryID = nil
+        isTouched = false
+        placeIsNew = false
+        lastKeptTime = 0
         isPlaying = false
-        hasMoved = false
+        hasPlace = false
+        standsWhereLeft = false
+        lineID = nil
+    }
+
+    /// The sound the player holds has just been saved as this entry.
+    func belongs(to entryID: LibraryEntry.ID) {
+        guard player != nil else { return }
+        self.entryID = entryID
+    }
+
+    /// Every ten seconds while it plays too, as a crash or a forced quit tells nobody.
+    private static let keepsPlaceEvery: Double = 10
+
+    private func touched() {
+        isTouched = true
+        placeIsNew = true
+        if !hasPlace { hasPlace = true }
+        if standsWhereLeft { standsWhereLeft = false }
+    }
+
+    private func tellPlace() {
+        // The transcript's own length can already be the next recording's.
+        guard placeIsNew, let entryID, let places, let item = player?.currentItem else { return }
+        let duration = CMTimeGetSeconds(item.duration)
+        guard duration.isFinite, duration > 0 else { return }
+        placeIsNew = false
+        lastKeptTime = currentTime
+        places.keep(currentTime, of: entryID, duration: duration)
     }
 
     /// Back to the start with nothing selected, for a window that is about to load another file.
     func resetPosition() {
         currentTime = 0
         currentSegmentID = nil
+        lineID = nil
         pendingRevealSegmentID = nil
         currentWordID = nil
         placeOnInstall = nil
@@ -209,6 +263,10 @@ final class TranscriptPlayback {
         if let lineEnd, seconds >= lineEnd { stopLine() }
         currentTime = seconds
         updateCurrentSegment(time: seconds)
+        if isPlaying {
+            placeIsNew = true
+            if abs(seconds - lastKeptTime) >= Self.keepsPlaceEvery { tellPlace() }
+        }
         maybeSkipSilence(currentTime: seconds)
     }
 
@@ -232,7 +290,7 @@ final class TranscriptPlayback {
     }
 
     func play() {
-        hasMoved = true
+        touched()
         player?.play()
         player?.rate = Float(rate)
     }
@@ -245,7 +303,9 @@ final class TranscriptPlayback {
             return
         }
         let revealed = pendingRevealSegmentID, current = currentSegmentID
-        seek(to: seconds)
+        standsWhereLeft = false
+        hasPlace = true
+        move(to: seconds, precise: true)
         if let revealed {
             pendingRevealSegmentID = revealed
             currentSegmentID = current
@@ -255,8 +315,13 @@ final class TranscriptPlayback {
     /// Every seek lands here and ends a reveal first; `precise: false` leaves the landing spot to AVPlayer's own tolerance.
     func seek(to seconds: Double, precise: Bool = true) {
         guard seconds.isFinite else { return }
+        touched()
+        move(to: seconds, precise: precise)
+        if !isPlaying { tellPlace() }
+    }
+
+    private func move(to seconds: Double, precise: Bool) {
         forgetLine()
-        hasMoved = true
         let target = clamped(seconds)
         pendingRevealSegmentID = nil
         currentTime = target
@@ -280,7 +345,7 @@ final class TranscriptPlayback {
             player.pause()
             resumeFollowing()
         }
-        hasMoved = true
+        touched()
         let target = clamped(seconds)
         pendingRevealSegmentID = nil
         currentTime = target
@@ -519,6 +584,22 @@ final class TranscriptPlayback {
         if currentWordID != newWordID {
             currentWordID = newWordID
         }
+        noteLine(match, at: time)
+    }
+
+    private func noteLine(_ spoken: TranscriptSegment?, at time: Double) {
+        guard hasPlace else { return }
+        let id = spoken?.id ?? Self.lastBegun(at: time, in: segments)?.id
+        if lineID != id { lineID = id }
+    }
+
+    nonisolated static func lastBegun(at time: Double, in segments: [TranscriptSegment]) -> TranscriptSegment? {
+        var low = 0, high = segments.count
+        while low < high {
+            let middle = (low + high) / 2
+            if segments[middle].start <= time { low = middle + 1 } else { high = middle }
+        }
+        return low > 0 ? segments[low - 1] : segments.first
     }
 
     /// A split, a merge or their undo retires ids, and a paused clock never ticks to move the selection off one.
@@ -585,6 +666,20 @@ final class TranscriptPlayback {
         guard shouldScrollToCurrentSegment(id) else { return .none }
         if findIsOpen { return .reveal }
         return scrubState != nil || player?.timeControlStatus == .playing ? .follow : .none
+    }
+
+    /// The way back to the player's line. While nothing plays, Play then goes on from there.
+    func goOn() {
+        standsWhereLeft = false
+        updateCurrentSegment(time: currentTime)
+        resumeFollowing()
+        calls += 1
+    }
+
+    /// A match the find bar steps to. A player nobody has touched waits there too, so Play begins at it.
+    func select(_ id: TranscriptSegment.ID) {
+        if player != nil, !isTouched, !standsWhereLeft, let line = segments.first(where: { $0.id == id }) { stand(at: line.start) }
+        currentSegmentID = id
     }
 
     func suspendFollowing() {

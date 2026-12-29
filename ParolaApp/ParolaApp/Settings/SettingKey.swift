@@ -253,6 +253,7 @@ enum SettingKey: String, CaseIterable, Sendable {
     case settingsParts
     case lastFindQuery
     case recentFiles
+    case playbackPlaces
     case liveTranscriptPanelClosed
     case liveTranscriptKeepOnTop
     case scratchpadKeepOnTop
@@ -599,6 +600,7 @@ extension SettingKey {
         case .settingsParts: .string("{}", .notBackedUp)
         case .lastFindQuery: .string("", .notBackedUp)
         case .recentFiles: .string("[]", .notBackedUp)
+        case .playbackPlaces: .owner(.notBackedUp)
         }
     }
 

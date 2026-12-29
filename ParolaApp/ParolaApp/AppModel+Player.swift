@@ -6,6 +6,7 @@ import ParolaCore
 extension AppModel {
 
     func wireTranscriptSurfaces() {
+        playback.places = PlaybackPlaces(defaults: defaults)
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.onStartedPlaying = { [weak self] in self?.readAloud.mediaStartedPlaying() }
         playback.onSelectionChanged = { [weak self] in
@@ -15,7 +16,7 @@ extension AppModel {
         playback.onRateChanged = { [weak self] rate in self?.settings.playbackRate = rate }
         playback.publishNowPlaying(to: nowPlayingOwner.lane()) { [weak self] in self?.nowPlayingTitle ?? "" }
         playback.refusesRemoteCommands = { [weak self] in self?.readAloud.nowPlayingRefused ?? false }
-        find.onSelect = { [weak self] id in self?.playback.currentSegmentID = id }
+        find.onSelect = { [weak self] id in self?.playback.select(id) }
         find.beforeScan = { [weak self] in self?.flushTranscriptText() }
         find.onQueryScanned = { [weak self] query in
             guard let self, settings.lastFindQuery != query else { return }
@@ -134,9 +135,10 @@ extension AppModel {
         }
     }
 
-    func installPlayer(for url: URL) {
+    /// `entryID` is the recording whose sound this is, so its place is kept; nil for one that isn't in the library.
+    func installPlayer(for url: URL, of entryID: LibraryEntry.ID? = nil) {
         tearDownPlayer()
-        playback.install(url: url)
+        playback.install(url: url, of: entryID)
         playerInstallToken &+= 1
         let token = playerInstallToken
         Task { [weak self] in
@@ -172,7 +174,7 @@ extension AppModel {
         let wasPlaying = isPlaying
         let matchedMedia = transcriptMatchesLoadedMedia
         sourceFileURL = url
-        installPlayer(for: url)
+        installPlayer(for: url, of: selectedEntryID)
         if matchedMedia { adoptLoadedMediaDuration() }
         if position > 0 { seekPlayer(to: position) }
         if wasPlaying { playback.play() }

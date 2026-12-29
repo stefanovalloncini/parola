@@ -72,13 +72,13 @@ struct SettingsTableTests {
         "introductionComplete", "modelOfferDeclined", "summaryOptions", "autostartSummary", "libraryGroupsByDate", "librarySortOrder", "libraryLayout", "lastRecordSource", "queueSaveToFolder",
         "shortcutsSidebarCollapsed",
         "recordingPillOrigin", "dictationHUDSpots",
-        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "lastFindQuery", "recentFiles",
+        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "lastFindQuery", "recentFiles", "playbackPlaces",
         "liveTranscriptPanelClosed", "liveTranscriptKeepOnTop", "scratchpadKeepOnTop",
     ]
 
     private static let neverExported: Set<String> = [
         "recordingPillOrigin", "dictationHUDSpots",
-        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "lastFindQuery", "recentFiles",
+        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "lastFindQuery", "recentFiles", "playbackPlaces",
         "liveTranscriptPanelClosed", "liveTranscriptKeepOnTop", "scratchpadKeepOnTop", "inputDeviceUID", "inputDeviceOrder",
         "removesTranscribedAudio", "audioRetentionDays",
     ]
@@ -233,7 +233,7 @@ struct SettingsTableTests {
         #expect(ManagedConfiguration.userPrivacyModeKey == "parola.userPrivacyMode")
 
         let expected = Set(Self.tableKeys).subtracting(Self.neverExported)
-        #expect(Self.tableKeys.count == 213)
+        #expect(Self.tableKeys.count == 214)
         #expect(expected.count == 199)
 
         let defaults = temporaryDefaults()
@@ -424,7 +424,7 @@ struct SettingsTableTests {
         "autoExportFolder", "remoteAIAcknowledged", "playbackRate",
         "liveCaptions.fontSize", "liveCaptions.opacity", "presenter.fontSize",
         "introductionComplete", "modelOfferDeclined", "shortcutsSidebarCollapsed", "recordingPillOrigin", "dictationHUDSpots",
-        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "videoCaptionSize", "videoCaptionSpeakerNames", "showTips",
+        "inspectorDetailsExpanded", "inspectorInsightsExpanded", "settingsParts", "playbackPlaces", "videoCaptionSize", "videoCaptionSpeakerNames", "showTips",
         "showTitlesInWidgets", "SUAutomaticallyUpdate", "showAITitles",
     ]
 

@@ -41,12 +41,13 @@ final class EntryWindowSession {
         self.title = model.libraryEntry(id: entryID)
             .map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: model.settings.showAITitles) }
             ?? String(localized: "Transcript")
+        playback.places = model.playback.places
         playback.adoptRate(model.settings.playbackRate)
         playback.skipsSilences = { [weak model] in model?.settings.skipSilences ?? false }
         playback.onStartedPlaying = { [weak model] in model?.readAloud.mediaStartedPlaying() }
         playback.publishNowPlaying(to: model.nowPlayingOwner.lane()) { [weak self] in self?.title ?? "" }
         playback.refusesRemoteCommands = { [weak model] in model?.readAloud.nowPlayingRefused ?? false }
-        find.onSelect = { [weak self] id in self?.playback.currentSegmentID = id }
+        find.onSelect = { [weak self] id in self?.playback.select(id) }
         load()
     }
 
@@ -167,12 +168,14 @@ final class EntryWindowSession {
         find.transcript = transcript
         let audioURL = loaded.document.audioURL
         if let audioURL, playback.player == nil || !keepingPlace || audioURL != playback.installedURL {
-            playback.install(url: audioURL)
+            playback.tearDown()
+            playback.resetPosition()
+            playback.install(url: audioURL, of: entryID)
         } else if audioURL == nil {
             playback.tearDown()
         }
         // A reload can move the segment under a standing clock, unless the reader's selection still names one; a first load has no clock to honour.
-        if keepingPlace, !playback.segments.contains(where: { $0.id == playback.currentSegmentID }) {
+        if keepingPlace, playback.hasPlace, !playback.segments.contains(where: { $0.id == playback.currentSegmentID }) {
             playback.updateCurrentSegment(time: playback.currentTime)
         }
         applyPendingHit()

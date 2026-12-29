@@ -153,6 +153,7 @@ extension AppModel {
     func selectLanded(_ entryID: LibraryEntry.ID) {
         selectedEntryID = entryID
         savedTranscriptEntryID = entryID
+        playback.belongs(to: entryID)
         aiJobs.adoptUnsaved(as: entryID)
     }
 
@@ -763,7 +764,7 @@ extension AppModel {
                 selectedEntryID = id
                 favoritesOnly = false
                 if let audioURL = loaded.document.audioURL {
-                    installPlayer(for: audioURL)
+                    installPlayer(for: audioURL, of: id)
                     adoptLoadedMediaDuration()
                 } else {
                     tearDownPlayer()

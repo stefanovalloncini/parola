@@ -502,7 +502,7 @@ struct SegmentCardSlot: View {
         .equatable()
         .background {
             if reading?.isPrimary == true { ReadingAnchorProbe(key: segment.id) }
-            if playback.currentSegmentID == segment.id { PlayheadAnchorProbe(key: segment.id) }
+            if playback.lineID == segment.id { PlayheadAnchorProbe(key: segment.id) }
         }
     }
 }
@@ -570,24 +570,20 @@ private struct PlaybackFollower: View {
         Color.clear
             .frame(width: 0, height: 0)
             .onChange(of: playback.currentSegmentID) { _, id in segmentMoved(to: id) }
+            .onChange(of: playback.lineID, initial: true) { _, id in
+                playhead.expect(id.map { ReadingFollowMetrics.Target(key: $0, span: 0...1) })
+            }
             .onChange(of: host.find.isOpen) { _, isOpen in
                 if isOpen { speakerFilter.wrappedValue = nil }
             }
             .task(id: playback.pendingRevealSegmentID) { await revealPendingSegment() }
-            .task {
-                playhead.expect(playback.currentSegmentID.map { ReadingFollowMetrics.Target(key: $0, span: 0...1) })
-                await landOnCurrentSegment()
-            }
+            .task { await landOnCurrentSegment() }
     }
 
     private func segmentMoved(to id: TranscriptSegment.ID?) {
-        guard let id else {
-            playhead.expect(nil)
-            return
-        }
+        guard let id else { return }
         let scroll = host.playback.selectionScroll(for: id, findIsOpen: host.find.isOpen)
         playhead.followNext = scroll == .follow
-        playhead.expect(ReadingFollowMetrics.Target(key: id, span: 0...1))
         guard scroll == .reveal else { return }
         host.readingScrolledByUser()
         withAnimation(DS.Motion.follow(reduceMotion: reduceMotion)) {
@@ -607,7 +603,7 @@ private struct PlaybackFollower: View {
             proxy.scrollTo(first, anchor: .center)
             return
         }
-        guard let id = playback.currentSegmentID else {
+        guard !playback.standsWhereLeft, let id = playback.currentSegmentID else {
             guard let top = playback.takeLayoutAnchor(in: host.entryID),
                   await PendingReveal.waitUntil({ isShown(top) }) else { return }
             proxy.scrollTo(top, anchor: .top)
