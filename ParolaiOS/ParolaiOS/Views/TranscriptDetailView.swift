@@ -813,6 +813,8 @@ struct TranscriptDetailView: View {
             case .speakers: showingSpeakers = true
             case .notes, .summary: break
             }
+            // Open in a sheet, it goes back beside the text from there, unless somebody closes it first.
+            if showingChat || showingSpeakers { panelBefore = nil }
         }
     }
 

@@ -55,6 +55,27 @@ final class ResizeTests: XCTestCase {
         XCTAssertTrue(row("Grocery list").isHittable)
     }
 
+    /// A name typed beside the text goes on in the sheet of a narrow window, and one cancelled there is gone.
+    func testTypedNameGoesAlong() throws {
+        try launch()
+        row("Weekly sync").tap()
+        XCTAssertTrue(app.buttons["Play"].firstMatch.waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "label == %@", "More")).allElementsBoundByIndex.max { $0.frame.maxX < $1.frame.maxX }?.tap()
+        app.buttons["Speakers"].firstMatch.tap()
+        app.buttons["Names…"].tap()
+        let name = app.textFields["Name"].firstMatch
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText(" Verdi")
+
+        try narrow()
+        XCTAssertTrue(typed("Verdi").waitForExistence(timeout: 5))
+        app.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(name.waitForNonExistence(timeout: 5))
+        try widen()
+        XCTAssertFalse(name.waitForExistence(timeout: 2))
+    }
+
     func testLibraryIsThereWhenStartedUpright() throws {
         try launch()
         app.terminate()
