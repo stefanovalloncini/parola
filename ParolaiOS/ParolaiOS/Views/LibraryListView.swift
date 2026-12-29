@@ -442,7 +442,7 @@ struct LibraryListView: View {
                     Text(meta).lineLimit(1)
                     Spacer(minLength: DS.Spacing.regular)
                     RowSound(entry: display.entry, key: sound, kind: display.sourceKind)
-                        .frame(width: 72, height: 16)
+                        .frame(width: 72, height: 20)
                 }
                 Text(meta).lineLimit(1)
             }
