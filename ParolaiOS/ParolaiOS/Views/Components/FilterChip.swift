@@ -74,6 +74,8 @@ struct FilterChipRow<Value: Hashable>: View {
     let menuTitle: LocalizedStringKey
     var clearHint: LocalizedStringKey?
     var margin: CGFloat = DS.Layout.screenMargin
+    /// The room the menu's button keeps for a fill it doesn't have, which is more in a list.
+    var menuInset: CGFloat = DS.Spacing.snug
     /// Gives a name to one that has none, from the menu that holding its chip opens.
     var naming: (Value) -> (() -> Void)? = { _ in nil }
     @Binding var selection: Value?
@@ -140,8 +142,8 @@ struct FilterChipRow<Value: Hashable>: View {
             Label(selectedTitle, systemImage: "line.3.horizontal.decrease")
                 .foregroundStyle(DS.Color.accentInk)
         }
-        // Its words begin where the page's do: the button keeps room for a fill it doesn't have.
-        .padding(.leading, -DS.Spacing.medium)
+        // Its sign begins where the page's words do.
+        .padding(.leading, -menuInset)
         .padding(.horizontal, margin)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

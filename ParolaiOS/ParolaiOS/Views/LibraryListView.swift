@@ -332,6 +332,7 @@ struct LibraryListView: View {
                     items: kinds.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
                     menuTitle: "Show",
                     clearHint: "Shows all transcripts",
+                    menuInset: DS.Spacing.regular,
                     selection: $category
                 )
             }
