@@ -23,6 +23,7 @@ enum UITestHarness {
         defaults.set(false, forKey: "offerCrashReports")
         defaults.set(ProcessInfo.processInfo.environment["PAROLA_UITEST_TEXT_AFTER_STOP"] == nil, forKey: "showsLiveText")
         defaults.set(false, forKey: "generateCardMetadata")
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_NO_SPEECH"] != nil { defaults.set("it", forKey: "selectedLanguageRaw") }
         if let modelID = ProcessInfo.processInfo.environment["PAROLA_UITEST_MODEL"] {
             defaults.set(modelID, forKey: "selectedModel")
         }
@@ -50,6 +51,7 @@ enum UITestHarness {
                 coordinator?.runPositionReported(seconds * Double(step) / 10, token: token)
                 if step == 6 { coordinator?.runLinesReported([LiveLine(start: 0, text: ScriptedTake.line)], token: token) }
             }
+            if ProcessInfo.processInfo.environment["PAROLA_UITEST_NO_SPEECH"] != nil { return Transcript(segments: [], language: "it", modelName: "uitest", sourceURL: url) }
             return Transcript(segments: [segment(id: 0, start: 0, text: ScriptedTake.line, speaker: nil)], language: "en", modelName: "uitest", sourceURL: url)
         }
         model.coordinator.audioSession = SilentAudioSession()
