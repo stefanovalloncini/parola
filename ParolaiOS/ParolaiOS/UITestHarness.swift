@@ -196,8 +196,20 @@ private struct IdleKeepAlive: DictationKeepAlive {
 }
 
 /// Hears one line a moment after it starts, if it may have a model, and saves it with made-up sound when stopped.
+/// `PAROLA_UITEST_LINES` gives it others, one every four seconds; the last stays unfinished.
 private final class ScriptedTake: StreamingTranscriber {
     static let line = "Testing the recorder from the smoke test."
+    private static let lines = ProcessInfo.processInfo.environment["PAROLA_UITEST_LINES"].map { $0.components(separatedBy: "\n") } ?? [line]
+
+    private static func say(at ticks: Int, to continuation: AsyncStream<StreamingEvent>.Continuation) {
+        let (index, rest) = (ticks - 5).quotientAndRemainder(dividingBy: 40)
+        guard rest == 0, lines.indices.contains(index) else { return }
+        if lines.count > 1, index == lines.count - 1 {
+            continuation.yield(.partial(text: lines[index]))
+        } else {
+            continuation.yield(.confirmed(UITestHarness.segment(id: index, start: Double(index) * 4, text: lines[index], speaker: nil)))
+        }
+    }
 
     private struct State {
         var continuation: AsyncStream<StreamingEvent>.Continuation?
@@ -236,7 +248,7 @@ private final class ScriptedTake: StreamingTranscriber {
                     continuation.yield(.failed("The disk is full."))
                     return continuation.finish()
                 }
-                if ticks == 5, hasModel { continuation.yield(.confirmed(UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil))) }
+                if hasModel { Self.say(at: ticks, to: continuation) }
                 ticks += 1
                 try? await Task.sleep(for: .milliseconds(100))
             }
