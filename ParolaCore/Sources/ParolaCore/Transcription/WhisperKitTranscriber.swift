@@ -132,7 +132,7 @@ actor WhisperKitTranscriber: Transcriber {
         }
         let samples = try await Self.loadSamples(
             url: url,
-            channelMode: kit.audioInputConfig.channelMode,
+            channelMode: kit.audioInputOptions.channelMode,
             deadline: FileReadDeadline.forDecoding(url, durationSeconds: duration),
             progress: loading
         )
@@ -390,7 +390,7 @@ actor WhisperKitTranscriber: Transcriber {
     /// largest read of the run under the same deadline as every other one.
     static func loadSamples(
         url: URL,
-        channelMode: AudioInputConfig.ChannelMode,
+        channelMode: AudioInputOptions.ChannelMode,
         deadline: Duration,
         sliceSeconds: Double = loadSliceSeconds,
         progress: (@Sendable (Double) -> Void)? = nil
@@ -437,7 +437,7 @@ actor WhisperKitTranscriber: Transcriber {
     /// WhisperKit's `loadAudioAsFloatArray`, but the result is sized once, where growing it copied the whole file again
     /// at each doubling (a 3.5 h video peaked at 2.35 GB resident), and each slice reports how far the file is read.
     static func readSamples(
-        path: String, channelMode: AudioInputConfig.ChannelMode, sliceSeconds: Double = loadSliceSeconds,
+        path: String, channelMode: AudioInputOptions.ChannelMode, sliceSeconds: Double = loadSliceSeconds,
         isCancelled: () -> Bool = { false }, progress: (@Sendable (Double) -> Void)?
     ) throws -> [Float] {
         guard FileManager.default.fileExists(atPath: path) else {
