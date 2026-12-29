@@ -14,7 +14,7 @@ extension LineEdits {
         await reverting?.value
         let entry = try await library.load(entryID).entry
         let starred = Set(entry.manifest.favoriteSegments), notes = entry.segmentNotes
-        let change = try await write { stored in
+        let change = try await change { stored in
             var changes: [LineChange] = []
             for new in changed {
                 if new.text.allSatisfy(\.isWhitespace) {
@@ -29,7 +29,6 @@ extension LineEdits {
             }
             return changes.isEmpty ? nil : .replace(changes, all: all)
         }
-        register(change)
         try? await moveMarks(of: change)
     }
 }

@@ -118,6 +118,7 @@ struct TranscriptDetailView: View {
                             entryID: loaded.entry.id,
                             transcript: loaded.document.transcript,
                             drafts: $speakerDrafts,
+                            edits: lineEdits,
                             close: { showingSpeakers = false }
                         ) { show($0) }
                         .environment(model)
@@ -126,7 +127,7 @@ struct TranscriptDetailView: View {
                     }
                     .sheet(item: $namingLine) { line in
                         if let speaker = line.speaker {
-                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker) { show($0) }
+                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker, edits: lineEdits) { show($0) }
                                 .environment(model)
                                 .halfHeightForm()
                                 .pageMessages(.quietSheet)
@@ -674,7 +675,7 @@ struct TranscriptDetailView: View {
                     }
                 case .speakers:
                     SpeakersSheet(
-                        entryID: loaded.entry.id, transcript: loaded.document.transcript, drafts: $speakerDrafts, heard: $selectedSpeaker, close: stopNaming
+                        entryID: loaded.entry.id, transcript: loaded.document.transcript, drafts: $speakerDrafts, heard: $selectedSpeaker, edits: lineEdits, close: stopNaming
                     ) { show($0) }
                         .environment(model)
                 case nil: EmptyView()
@@ -1306,19 +1307,17 @@ struct TranscriptDetailView: View {
         guard let entry = loaded else { return }
         let document = ParolaDocument(transcript: transcript, audioURL: entry.document.audioURL, manifest: entry.document.manifest)
         loaded = LoadedEntry(entry: entry.entry, document: document)
-        transcriptChanged(to: transcript, from: entry.document.transcript)
+        transcriptChanged(to: transcript)
         recomputeFiltered()
     }
 
     private func install(_ entry: LoadedEntry) {
-        let old = loaded?.document.transcript
         loaded = entry
         readTitle = Openings.name(of: entry.entry, saying: entry.document.transcript)
-        transcriptChanged(to: entry.document.transcript, from: old)
+        transcriptChanged(to: entry.document.transcript)
     }
 
-    private func transcriptChanged(to transcript: Transcript, from old: Transcript?) {
-        if let old { lineEdits?.speakersChanged(from: old, to: transcript) }
+    private func transcriptChanged(to transcript: Transcript) {
         let spans = SpeakerTimeline.spans(of: transcript.segments)
         if spans != speakerSpans { speakerSpans = spans }
         chapters = transcript.chapterList

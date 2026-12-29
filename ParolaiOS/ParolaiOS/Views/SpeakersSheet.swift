@@ -8,6 +8,7 @@ struct SpeakersSheet: View {
     @Binding var drafts: SpeakerNameDrafts
     /// Whose lines alone the page shows. Nil where the page can't be seen.
     var heard: Binding<String?>?
+    let edits: LineEdits?
     let close: () -> Void
     let onApply: (Transcript) -> Void
     @Environment(AppModel.self) private var model
@@ -190,7 +191,7 @@ struct SpeakersSheet: View {
     private func apply() {
         isApplying = true
         Task {
-            let updated = await model.applySpeakerRenames(drafts.renames, on: transcript, entryID: entryID)
+            let updated = await model.applySpeakerRenames(drafts.renames, on: transcript, entryID: entryID, by: edits)
             isApplying = false
             onApply(updated)
             close()

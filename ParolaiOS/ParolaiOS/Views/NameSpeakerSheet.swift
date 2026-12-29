@@ -7,22 +7,27 @@ struct NameSpeakerSheet: View {
     let transcript: Transcript
     let line: TranscriptSegment
     let speaker: String
+    let edits: LineEdits?
     let onApply: (Transcript) -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var name: String
-    @State private var onlyThisTurn = false
+    /// Chosen by hand. Until then it follows from the name.
+    @State private var turnOnly: Bool?
+    /// A speaker of the recording that was tapped.
+    @State private var tapped: String?
     @State private var recent: [String] = []
     @State private var isApplying = false
     @FocusState private var nameFocused: Bool
     private let hasOtherTurns: Bool
     private let others: [String]
 
-    init(entryID: LibraryEntry.ID, transcript: Transcript, line: TranscriptSegment, speaker: String, onApply: @escaping (Transcript) -> Void) {
+    init(entryID: LibraryEntry.ID, transcript: Transcript, line: TranscriptSegment, speaker: String, edits: LineEdits?, onApply: @escaping (Transcript) -> Void) {
         self.entryID = entryID
         self.transcript = transcript
         self.line = line
         self.speaker = speaker
+        self.edits = edits
         self.onApply = onApply
         _name = State(initialValue: speaker)
         hasOtherTurns = SpeakerTurns(of: speaker, in: transcript.segments, chapters: []).count > 1
@@ -43,16 +48,21 @@ struct NameSpeakerSheet: View {
                             .onSubmit { apply() }
                     }
                     if hasOtherTurns {
-                        Picker("Turns to change", selection: $onlyThisTurn) {
+                        Picker("Turns to change", selection: Binding(get: { onlyThisTurn }, set: { turnOnly = $0 })) {
                             Text("All turns").tag(false)
                             Text("This turn only").tag(true)
                         }
                         .pickerStyle(.segmented)
                     }
+                } footer: {
+                    if let merged { Text("\(speaker) and \(merged) become one person.") }
                 }
                 if !others.isEmpty {
                     Section("Speakers in this transcript") {
-                        NameChips(names: others) { name = $0 }
+                        NameChips(names: others) {
+                            name = $0
+                            tapped = $0
+                        }
                     }
                 }
                 if !recent.isEmpty {
@@ -69,7 +79,7 @@ struct NameSpeakerSheet: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    ConfirmButton("Apply") { apply() }
+                    ConfirmButton(merged == nil ? "Apply" : "Merge") { apply() }
                         .disabled(!canApply)
                 }
             }
@@ -79,6 +89,12 @@ struct NameSpeakerSheet: View {
             recent = await model.peopleStore.suggestions(limit: 8).map(\.name).filter { !labels.contains($0) }
         }
     }
+
+    /// Who is in the recording already said this line, most likely, and not all the others.
+    private var onlyThisTurn: Bool { hasOtherTurns && (turnOnly ?? (tapped == name)) }
+
+    /// Who the speaker becomes one with.
+    private var merged: String? { onlyThisTurn ? nil : others.speaker(named: name) }
 
     private var canApply: Bool {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -91,8 +107,8 @@ struct NameSpeakerSheet: View {
         let turnOnly = onlyThisTurn
         Task {
             onApply(turnOnly
-                ? await model.nameTurn(at: line, name, on: transcript, entryID: entryID)
-                : await model.applySpeakerRenames([speaker: name], on: transcript, entryID: entryID))
+                ? await model.nameTurn(at: line, name, on: transcript, entryID: entryID, by: edits)
+                : await model.applySpeakerRenames([speaker: name], on: transcript, entryID: entryID, by: edits))
             dismiss()
         }
     }

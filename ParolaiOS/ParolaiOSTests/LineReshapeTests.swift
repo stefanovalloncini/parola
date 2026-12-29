@@ -74,11 +74,9 @@ private struct Rig {
 
     /// A speaker gets another name while the page is open, in all lines or only in some.
     func rename(_ speaker: String, to name: String, onlyLines ids: Set<Int>? = nil) async throws {
-        let old = try await stored()
         try await change { stored in
             stored = if let ids { stored.assigningSpeaker(name, toSegments: ids) } else { stored.renamingSpeakers([speaker: name]) }
         }
-        edits.speakersChanged(from: old, to: try await stored())
     }
 }
 
@@ -383,9 +381,7 @@ struct RenamedSpeakerUndoTests {
     func swappedNames() async throws {
         let rig = try await Rig()
         try await rig.edits.remove(Rig.meeting.segments[0])
-        let old = try await rig.stored()
         try await rig.change { $0 = $0.renamingSpeakers(["Anna": "Ben", "Ben": "Anna"]) }
-        rig.edits.speakersChanged(from: old, to: try await rig.stored())
         await rig.goBack()
         #expect(try await rig.stored().segments.map(\.speaker) == ["Ben", "Ben", "Anna"])
     }
