@@ -1463,6 +1463,7 @@ public actor LibraryStore {
             manifest.language = language
             manifest.fullTranscriptionWords = isFullTranscription ? manifest.wordCount : nil
             manifest.liveText = nil
+            manifest.transcriptionFailure = nil
         }
         try recacheEntry(at: bundleURL)
     }

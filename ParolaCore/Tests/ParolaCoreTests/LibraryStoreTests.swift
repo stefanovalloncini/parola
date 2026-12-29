@@ -325,6 +325,19 @@ struct LibraryStoreTests {
         #expect(reloaded.title == entry.title)
     }
 
+    @Test("the reason a recording has no text goes once a transcription lands")
+    func failureGoesWithTheTranscript() async throws {
+        let (store, _) = try makeTempLibrary()
+        let entry = try await store.add(transcript: makeTranscript(), audioSource: makeFakeAudio(), category: .transcription)
+        try await store.setTranscriptionFailure("The model couldn't be loaded.", for: entry.id)
+        #expect(await store.list().first { $0.id == entry.id }?.manifest.transcriptionFailure == "The model couldn't be loaded.")
+
+        try await store.updateTranscript(makeTranscript(), for: entry.id)
+        try await store.setTranscriptionDetails(modelName: "tiny", language: "en", for: entry.id)
+        #expect(try await store.load(entry.id).document.manifest.transcriptionFailure == nil)
+        #expect(await store.list().first { $0.id == entry.id }?.manifest.transcriptionFailure == nil)
+    }
+
     @Test("favorites toggle per segment and can be replaced wholesale")
     func favoritesPersist() async throws {
         let (store, _) = try makeTempLibrary()
