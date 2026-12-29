@@ -19,12 +19,19 @@ extension AppModel {
                 pendingOpenEntryID = entry.id
             } else {
                 let copy = try await coordinator.copyIn(url)
-                Self.removeDelivered(url)
+                // One that becomes no recording is only there.
+                if await !FileSound.isMissing(in: copy) { Self.removeDelivered(url) }
                 coordinator.startFileTranscriptionFromTrustedCopy(at: copy)
             }
         } catch {
             lastError = FailureText.message(for: error)
         }
+    }
+
+    /// Of several files each is named, also while the message about the one before is still up.
+    func tellOfFile(_ message: String) {
+        guard let shown = lastError, shown != message else { return lastError = message }
+        lastError = shown + "\n\n" + message
     }
 
     /// iOS leaves what AirDrop or another app hands over in Documents/Inbox, where Files shows it even after its recording is deleted.

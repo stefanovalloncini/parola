@@ -501,6 +501,12 @@ final class TranscriptionCoordinator {
         }
         await speakers.makeWay()
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
+        if !RecordingScratch.isTake(audio), await FileSound.isMissing(in: audio) {
+            let message = String(localized: "“\(Self.runName(for: audio))” has no sound that Parola can read, so it wasn't added to your library.")
+            if Self.isImportCopy(audio) { ended = .failed(message: message) }
+            finishRun(token: generation, .failed)
+            return .refused(message: message)
+        }
         do {
             let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: .file) ?? .now
             if answer != .now {

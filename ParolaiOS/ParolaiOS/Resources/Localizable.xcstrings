@@ -23694,6 +23694,34 @@
         }
       }
     },
+    "“%@” has no sound that Parola can read, so it wasn't added to your library.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ enthält keinen Ton, den Parola lesen kann, und wurde deshalb nicht in die Mediathek aufgenommen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” no tiene sonido que Parola pueda leer, así que no se ha añadido a tu biblioteca."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » n'a pas de son que Parola puisse lire et n'a donc pas été ajouté à votre bibliothèque."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” non ha un audio che Parola possa leggere, quindi non è stato aggiunto alla tua libreria."
+          }
+        }
+      }
+    },
     "“%@” is being translated. This one can start when it's done.": {
       "localizations": {
         "de": {

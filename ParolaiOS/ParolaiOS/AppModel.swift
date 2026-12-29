@@ -210,7 +210,7 @@ final class AppModel {
         coordinator.fetchSpeakerModels(through: speakerModels)
         coordinator.runObserver = backgroundRuns
         coordinator.onSalvage = { [weak self] in self?.refreshLibrary() }
-        coordinator.onFileFailure = { [weak self] in self?.lastError = $0 }
+        coordinator.onFileFailure = { [weak self] in self?.tellOfFile($0) }
         coordinator.onNotesSaved = { [weak self] in self?.entryEditEnded($0) }
         labels.saved = { [weak self] in self?.entryEditEnded($0) }
         coordinator.endLiveCaptions = { [weak self] in
@@ -225,6 +225,7 @@ final class AppModel {
         shareInboxImporter.onGaveUp = { [weak self] name in
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
+        shareInboxImporter.onRefused = { [weak self] in self?.tellOfFile($0) }
         connectPlayback()
         connectTrims()
         connectStorage()
