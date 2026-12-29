@@ -6,10 +6,12 @@ import UniformTypeIdentifiers
 @MainActor
 enum DroppedFiles {
     static let types: [UTType] = [.audio, .movie]
+    /// On what comes from this window itself: a recording let go over it is in the library already.
+    static let ownMark = "app.parola.recording"
 
     static func arriving(in drop: [NSItemProvider]) -> [TranscriptionCoordinator.ArrivingFile] {
         drop.compactMap { provider in
-            guard let type = provider.registeredContentTypes.first(where: { type in types.contains { type.conforms(to: $0) } }) else { return nil }
+            guard !provider.hasItemConformingToTypeIdentifier(ownMark), let type = provider.registeredContentTypes.first(where: { type in types.contains { type.conforms(to: $0) } }) else { return nil }
             var name = provider.suggestedName ?? type.localizedDescription ?? type.identifier
             if URL(filePath: name).pathExtension.isEmpty, let ending = type.preferredFilenameExtension { name += "." + ending }
             let arrival = ask(provider, for: type)
@@ -95,6 +97,10 @@ extension TranscriptSharing {
     /// A recording as another app takes it: a Word document or its text, and its sound while it has none.
     static func dragged(_ entry: LibraryEntry, named title: String, from library: LibraryStore) -> NSItemProvider {
         let provider = NSItemProvider(), id = entry.id
+        provider.registerDataRepresentation(forTypeIdentifier: DroppedFiles.ownMark, visibility: .ownProcess) { done in
+            done(Data(), nil)
+            return nil
+        }
         provider.suggestedName = TranscriptShareFile.safeName(for: Openings.whole(title))
         let formats = ShareFormat.offered(for: entry, hasWords: !AppModel.hasNoWords(entry))
         if formats.contains(.word) {

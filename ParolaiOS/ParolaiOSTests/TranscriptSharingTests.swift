@@ -48,6 +48,15 @@ struct TranscriptSharingTests {
         #expect(FileManager.default.fileExists(atPath: first.path) && FileManager.default.fileExists(atPath: second.path))
     }
 
+    @Test("a recording let go over its own window is not taken in again")
+    func draggedOntoItself() async throws {
+        let (library, audio) = try makeLibrary()
+        let entry = try await library.add(transcript: Transcript(segments: [], language: "", modelName: ""), audioSource: audio)
+        let dragged = TranscriptSharing.dragged(entry, named: "Memo", from: library)
+        #expect(dragged.registeredContentTypes.contains { $0.conforms(to: .audio) })
+        #expect(DroppedFiles.arriving(in: [dragged]).isEmpty)
+    }
+
     @Test("every file carries the recording's name and its own content, and the next share takes it away", .timeLimit(.minutes(1)))
     func files() async throws {
         let (library, audio) = try makeLibrary()
