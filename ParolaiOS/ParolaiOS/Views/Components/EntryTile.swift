@@ -24,7 +24,7 @@ struct EntryTile: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let color = DS.KindTile.foot(of: kind)
+        let color = DS.KindSound.color(of: kind)
         RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous)
             .fill(color.opacity(scheme == .dark ? 0.22 : 0.13))
             .frame(width: side, height: side)
