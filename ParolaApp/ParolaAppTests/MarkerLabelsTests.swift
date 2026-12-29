@@ -118,35 +118,35 @@ struct MarkerLabelsTests {
 
     // MARK: - Menus
 
-    @Test("the menu bar item lists Add Marker and under it each label in order, indented, each giving its label; no labels, no items")
+    @Test("the menu bar item lists Add Flag and under it each label in order, indented, each giving its label; no labels, no items")
     func menuBarItem() {
         let take = capturingTake()
         let controls = RecordingStatusItem.controls(for: take, markerLabels: ["Decision", "Question"])
-        #expect(controls.map(\.title) == ["Stop Recording", "Pause", "Add Marker", "Decision", "Question", "Discard…", "Show Recording"])
+        #expect(controls.map(\.title) == ["Stop Recording", "Pause", "Add Flag", "Decision", "Question", "Discard…", "Show Recording"])
         let labelled = RecordingStatusItem.items(controls, target: nil).filter { $0.representedObject != nil }
         #expect(labelled.map(\.title) == ["Decision", "Question"])
         #expect(labelled.map { $0.representedObject as? String } == ["Decision", "Question"])
         #expect(labelled.allSatisfy { $0.indentationLevel == 1 && $0.isEnabled })
-        #expect(RecordingStatusItem.menuTitles(for: take) == ["Stop Recording", "Pause", "Add Marker", "Discard…", "Show Recording"])
+        #expect(RecordingStatusItem.menuTitles(for: take) == ["Stop Recording", "Pause", "Add Flag", "Discard…", "Show Recording"])
     }
 
-    @Test("the Recording menu has Add Marker with Label after Add Marker, holding the labels in order; no labels, no submenu")
+    @Test("the Recording menu has Add Flag with Name after Add Flag, holding the labels in order; no labels, no submenu")
     func recordingMenu() throws {
         let model = makeModel("marker-labels-menu")
         model.settings.markerLabels = ["Decision", " ", "Question"]
         let menu = NSHostingMenu(rootView: RecordingCommands(model: model))
         menu.update()
-        let add = try #require(menu.items.firstIndex { $0.title == "Add Marker" })
+        let add = try #require(menu.items.firstIndex { $0.title == "Add Flag" })
         let labelled = menu.items[add + 1]
-        #expect(labelled.title == "Add Marker with Label")
+        #expect(labelled.title == "Add Flag with Name")
         let submenu = try #require(labelled.submenu)
         #expect(titles(submenu) == ["Decision", "Question"])
 
         model.settings.markerLabels = []
         let plain = NSHostingMenu(rootView: RecordingCommands(model: model))
         plain.update()
-        #expect(!plain.items.contains { $0.title == "Add Marker with Label" || $0.hasSubmenu })
-        #expect(plain.items.contains { $0.title == "Add Marker" })
+        #expect(!plain.items.contains { $0.title == "Add Flag with Name" || $0.hasSubmenu })
+        #expect(plain.items.contains { $0.title == "Add Flag" })
     }
 
     @Test("the marker button's menu puts a plain marker first, then the labels; VoiceOver's actions are its items; no labels, no menu")
@@ -155,12 +155,12 @@ struct MarkerLabelsTests {
         let groups = TakeMarkerMenu.groups(labels: ["Decision", "Question"], canMark: true) { added.append($0) }
         let menu = NSHostingMenu(rootView: MenuActionGroups(groups: groups))
         let shown = titles(menu)
-        #expect(shown == ["Add Marker", "Decision", "Question"])
-        let probe = Color.clear.frame(width: 40, height: 20).accessibilityElement().accessibilityLabel(Text(verbatim: "Add Marker"))
+        #expect(shown == ["Add Flag", "Decision", "Question"])
+        let probe = Color.clear.frame(width: 40, height: 20).accessibilityElement().accessibilityLabel(Text(verbatim: "Add Flag"))
         #expect(actions(of: probe.markerLabels(groups, press: MarkerPress())) == shown)
 
         menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Question" }))
-        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Add Marker" }))
+        menu.performActionForItem(at: try #require(menu.items.firstIndex { $0.title == "Add Flag" }))
         #expect(added == ["Question", nil])
 
         let none = TakeMarkerMenu.groups(labels: [], canMark: true) { _ in }
@@ -188,7 +188,7 @@ struct MarkerLabelsTests {
         #expect(opened.isEmpty)
         press(at: centre, holding: MarkerPress.holdDuration + 0.3, in: hosted.window)
         #expect(plain == 1)
-        #expect(opened == [["Add Marker", "Decision"]])
+        #expect(opened == [["Add Flag", "Decision"]])
         press(at: centre, holding: 0.05, in: hosted.window)
         #expect(plain == 2, "a click after a hold is a click again")
     }
@@ -229,15 +229,15 @@ struct MarkerLabelsTests {
         func name(_ identifier: String) -> String? { elements.first { $0.identifier?.hasSuffix(identifier) == true }?.name }
 
         #expect(name("Button.MarkerLabelRemove.0") == "Remove Decision")
-        #expect(name("Button.MarkerLabelRemove.2") == "Remove Label 3")
+        #expect(name("Button.MarkerLabelRemove.2") == "Remove Name 3")
         #expect(name("Button.MarkerLabelUp.1") == "Move Question Up")
         #expect(name("Button.MarkerLabelDown.0") == "Move Decision Down")
-        #expect(name("TextField.MarkerLabel.1") == "Label 2")
+        #expect(name("TextField.MarkerLabel.1") == "Name 2")
     }
 
     // MARK: - Feedback
 
-    @Test("a new marker is said to VoiceOver as Marker, with its label after it when it has one")
+    @Test("a new marker is said to VoiceOver as Flag, with its label after it when it has one")
     func announced() throws {
         var old = TakeAnnouncer.Moment()
         old.takeID = 1
@@ -245,13 +245,13 @@ struct MarkerLabelsTests {
         var labelled = old
         labelled.markers = 1
         labelled.newestMarkerLabel = "Decision"
-        #expect(TakeAnnouncer.lines(from: old, to: labelled).map(\.text) == ["Marker · Decision"])
+        #expect(TakeAnnouncer.lines(from: old, to: labelled).map(\.text) == ["Flag · Decision"])
         var plain = labelled
         plain.markers = 2
         plain.newestMarkerLabel = nil
-        #expect(TakeAnnouncer.lines(from: labelled, to: plain).map(\.text) == ["Marker"])
+        #expect(TakeAnnouncer.lines(from: labelled, to: plain).map(\.text) == ["Flag"])
         #expect(TakeAnnouncer.lines(from: plain, to: plain).isEmpty)
-        #expect(TakeRemote.markerAdded(label: "Decisione", bundle: try bundle("it")) == "Marcatore · Decisione")
+        #expect(TakeRemote.markerAdded(label: "Decisione", bundle: try bundle("it")) == "Bandiera · Decisione")
     }
 
     // MARK: - Recovery

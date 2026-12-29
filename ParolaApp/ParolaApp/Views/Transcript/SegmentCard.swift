@@ -17,6 +17,7 @@ struct SegmentCard: View {
     var scrollHover = ScrollHover()
     var confidenceBucket: SegmentConfidence.Bucket? = nil
     var qcIssues: [SubtitleQC.Issue] = []
+    var flags: [EntryFlag] = []
     let translation: String?
     let translationSideBySide: Bool
     /// The width of each column when the translation sits beside its original; nil stacks it.
@@ -270,6 +271,10 @@ struct SegmentCard: View {
                 speakerChip(raw: speaker.raw, label: speaker.label)
             }
             if let time = timestamps.text(segment.start) { timestampButton(time) }
+            if !flags.isEmpty {
+                LineFlags(flags: flags, playback: playback)
+                    .padding(.leading, DS.Spacing.small)
+            }
             Spacer(minLength: DS.Spacing.small)
             trailingSlot
         }
@@ -305,7 +310,7 @@ struct SegmentCard: View {
 
     private var restGlyphs: some View {
         HStack(spacing: DS.Spacing.snug) {
-            if isFavorite {
+            if isFavorite, !flags.contains(where: \.isFromTake) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(DS.Color.accentInk)
@@ -863,6 +868,7 @@ extension SegmentCard: Equatable {
             && lhs.isCurrent == rhs.isCurrent
             && lhs.confidenceBucket == rhs.confidenceBucket
             && lhs.qcIssues == rhs.qcIssues
+            && lhs.flags == rhs.flags
             && lhs.translation == rhs.translation
             && lhs.translationSideBySide == rhs.translationSideBySide
             && lhs.pairColumn == rhs.pairColumn

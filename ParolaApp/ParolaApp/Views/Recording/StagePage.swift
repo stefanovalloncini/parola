@@ -773,7 +773,7 @@ private struct CategoryInToolbarKey: PreferenceKey {
     }
 }
 
-/// "⚑ 3": how many markers the take holds, then the newest one's label while it has one.
+/// "⚑ 3": how many flags the take holds, then the newest one's label while it has one.
 struct StageMarkerCount: View {
     let count: Int
     var newestLabel: String?
@@ -782,7 +782,7 @@ struct StageMarkerCount: View {
         HStack(spacing: DS.Spacing.hair) {
             Image(systemName: "flag.fill")
                 .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(DS.Color.accentInk)
+                .foregroundStyle(DS.Color.flag)
             Text(verbatim: String(count))
                 .monospacedDigit()
             if let newestLabel {
@@ -798,7 +798,7 @@ struct StageMarkerCount: View {
     }
 
     static func spoken(_ count: Int) -> LocalizedStringKey {
-        "\(count) markers"
+        count == 1 ? "1 flag" : "\(count) flags"
     }
 }
 

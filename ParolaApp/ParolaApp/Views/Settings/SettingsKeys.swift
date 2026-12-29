@@ -123,7 +123,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
 
     /// The take's menu bar and pill switches and its marker labels, which the Microphone pane shows, and Record Meetings in a build without that pane.
     static let recordingControlsKeys = [SettingKey.showRecordingStatusItem, .showRecordingPill, .markerLabels].map(\.rawValue)
-    static let recordingControlsKeywords = ["menu bar", "pill", "floating", "marker", "label", "barra dei menu", "pillola", "fluttuante", "marcatore", "etichetta"]
+    static let recordingControlsKeywords = ["menu bar", "pill", "floating", "flag", "marker", "label", "barra dei menu", "pillola", "fluttuante", "bandiera", "marcatore", "etichetta"]
 
     /// What a pane holds only in some builds: Record Meetings shows the recording switches where there is no Microphone pane, so its reset and its search cover them there.
     func defaultsKeys(features: FeatureSet) -> [String] {

@@ -399,9 +399,9 @@ struct MarkerLabelRows: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        SettingRow("Marker labels",
-                   description: "Names for the moments you mark. While recording, hold the marker button to pick one.") {
-            Button("Add Label") { model.addMarkerLabel() }
+        SettingRow("Flag names",
+                   description: "Names for the moments you flag. While recording, hold the Flag button to pick one.") {
+            Button("Add Name") { model.addMarkerLabel() }
                 .disabled(!model.canAddMarkerLabel)
                 .axLeaf("\(pane).Button.AddMarkerLabel")
         }
@@ -426,7 +426,7 @@ struct MarkerLabelRows: View {
                 }
                 .buttonStyle(.rowAction)
             } label: {
-                TextField(String(localized: "Label \(index + 1)"), text: text(at: index), prompt: Text("Label"))
+                TextField(String(localized: "Name \(index + 1)"), text: text(at: index), prompt: Text("Name"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
@@ -439,7 +439,7 @@ struct MarkerLabelRows: View {
     private func name(at index: Int) -> String {
         let typed = model.settings.markerLabels.indices.contains(index)
             ? model.settings.markerLabels[index].trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        return typed.isEmpty ? String(localized: "Label \(index + 1)") : typed
+        return typed.isEmpty ? String(localized: "Name \(index + 1)") : typed
     }
 
     private func text(at index: Int) -> Binding<String> {

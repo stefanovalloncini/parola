@@ -16,7 +16,7 @@ The recording page shows the time and the sound of both sides. Parola saves the 
 
 To read along, switch on **Show a live transcript while recording** in Settings ▸ Meetings. The model then runs during the call. That takes more power and memory, and if the model brings Parola down, the recording ends there; what was recorded until then is kept. The live text is quick and rough, and the proper transcript replaces it when you stop.
 
-- **Mark** (⌘B) flags the moment. Hold the button to give the mark a name, such as Decision.
+- **Flag** (⌘B) marks the moment, and the flag stands over that paragraph afterwards. Hold the button to give it a name, such as Decision.
 - **Notes** opens a page beside the text. Each line remembers when you started it, and a click on its time plays from there afterward.
 - **Mute** silences your side only. The others are still recorded.
 - **Catch Me Up**, in the **Live transcript** menu if you have one, sums up what was said so far if you came in late.

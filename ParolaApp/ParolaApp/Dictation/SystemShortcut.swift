@@ -85,7 +85,7 @@ enum SystemShortcut: CaseIterable {
         case .liveCaptions: String(localized: "Live Captions shortcut")
         case .scratchpad: String(localized: "Scratchpad shortcut")
         case .pauseRecording: String(localized: "Pause recording shortcut")
-        case .addMarker: String(localized: "Add marker shortcut")
+        case .addMarker: String(localized: "Add flag shortcut")
         case .muteMicrophone: String(localized: "Mute microphone shortcut")
         }
     }
@@ -97,7 +97,7 @@ enum SystemShortcut: CaseIterable {
         case .liveCaptions: String(localized: "Toggle Live Captions", bundle: bundle)
         case .scratchpad: String(localized: "Show or Hide Scratchpad", bundle: bundle)
         case .pauseRecording: String(localized: "Pause or Resume Recording", bundle: bundle)
-        case .addMarker: String(localized: "Add Marker", bundle: bundle)
+        case .addMarker: String(localized: "Add Flag", bundle: bundle)
         case .muteMicrophone: String(localized: "Mute or Unmute Microphone", bundle: bundle)
         }
     }

@@ -230,6 +230,9 @@ enum DS {
         @MainActor static var successText: SwiftUI.Color { DS.resolved.successText }
         @MainActor static var warningText: SwiftUI.Color { DS.resolved.warningText }
 
+        /// A flagged moment, on the recording page, in the text, in the column and on the player's line.
+        @MainActor static var flag: SwiftUI.Color { Palette.warning }
+
         /// `dangerText` for chrome drawn on its own dark scrim rather than on an app surface.
         @MainActor static var dangerOnDark: SwiftUI.Color { DS.resolved.dangerOnDark }
 

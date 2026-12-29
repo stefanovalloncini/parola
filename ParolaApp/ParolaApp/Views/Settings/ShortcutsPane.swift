@@ -107,7 +107,7 @@ struct ShortcutsPane: View {
                             shortcut: .pauseRecording, switchLeaf: "Shortcuts.Toggle.PauseHotkeyEnabled"
                         )
                         SystemShortcutRow(
-                            "Add marker shortcut", description: "Marks this moment in the current recording.",
+                            "Add flag shortcut", description: "Flags this moment in the current recording.",
                             shortcut: .addMarker, switchLeaf: "Shortcuts.Toggle.MarkerHotkeyEnabled"
                         )
                         SystemShortcutRow(

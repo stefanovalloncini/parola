@@ -64,6 +64,14 @@ enum TranscriptHost {
         }
     }
 
+    var flags: [EntryFlag] {
+        switch self {
+        case .main(let model): model.selectedEntryFlags
+        case .run: []
+        case .viewer(let session): session.flags
+        }
+    }
+
     /// The chapter list headings and the scrubber read; the main window's is the edited one.
     var chapters: [Chapter] {
         switch self {

@@ -158,15 +158,17 @@ struct ContinuousChunks: View {
     @State private var landing: Task<Void, Never>?
     @State private var renamingSpeaker: String?
     @State private var draftSpeakerName: String = ""
+    @State private var flagLines = FlagLineMemo()
 
     var body: some View {
+        let flags = flagsByChunk
         LazyVStack(alignment: .leading, spacing: 0) {
             if host.showsTitleHeading {
                 if host.isRunning { RunHeadingSpace() } else { TranscriptTitleHeading() }
                 TranslationColumnLabels(pairColumn: pairColumn)
             }
             ForEach(chunks) { chunk in
-                chunkRow(chunk)
+                chunkRow(chunk, flags: flags[chunk.id] ?? [])
                     .modifier(RunArrival(isFresh: chunk.firstSegmentID.map(host.isFresh) ?? false))
                     .id(chunk.id)
             }
@@ -197,6 +199,7 @@ struct ContinuousChunks: View {
         }
         .onChange(of: host.favoritesOnly) { _, _ in rebuildChunks() }
         .onChange(of: host.favorites) { _, _ in rebuildChunks() }
+        .onChange(of: host.flags) { _, _ in rebuildChunks() }
         .onChange(of: Self.chapterStarts(host.chapters)) { _, _ in rebuildChunks() }
         // The chunks cache resolved colours, so a theme change has to rebuild them.
         .onChange(of: model.themeRevision) { _, _ in rebuildChunks(force: true) }
@@ -251,8 +254,19 @@ struct ContinuousChunks: View {
         )
     }
 
+    private var linesWithFlags: [TranscriptSegment.ID: [EntryFlag]] {
+        flagLines.lines(host.flags, in: host.transcript?.segments ?? [])
+    }
+
+    private var flagsByChunk: [Chunk.ID: [EntryFlag]] {
+        linesWithFlags.reduce(into: [:]) { flags, line in
+            guard let chunk = chunkIndexBySegment[line.key] else { return }
+            flags[chunk] = ((flags[chunk] ?? []) + line.value).sortedByTime()
+        }
+    }
+
     @ViewBuilder
-    private func chunkRow(_ chunk: Chunk) -> some View {
+    private func chunkRow(_ chunk: Chunk, flags: [EntryFlag]) -> some View {
         let find = host.find
         let text = find.matches.isEmpty
             ? chunk.text
@@ -263,19 +277,25 @@ struct ContinuousChunks: View {
             ForEach(chapters(of: chunk)) { chapter in
                 ChapterHeading(host: host, chapter: chapter)
             }
-            if let heading = chunk.heading, TurnHeader.isShown(heading, timestamps: model.settings.transcriptTimestamps) {
-                TurnHeader(
-                    host: host,
-                    heading: heading,
-                    speaker: chunk.speaker,
-                    firstSegmentID: chunk.firstSegmentID,
-                    copyText: { Self.turnText(at: chunk.id, in: chunks) },
-                    isAssigning: assigningBinding(for: chunk),
-                    onRenameLabel: { label in
-                        draftSpeakerName = label
-                        renamingSpeaker = label
+            let heading = chunk.heading.flatMap { TurnHeader.isShown($0, timestamps: model.settings.transcriptTimestamps) ? $0 : nil }
+            if heading != nil || !flags.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.medium) {
+                    if let heading {
+                        TurnHeader(
+                            host: host,
+                            heading: heading,
+                            speaker: chunk.speaker,
+                            firstSegmentID: chunk.firstSegmentID,
+                            copyText: { Self.turnText(at: chunk.id, in: chunks) },
+                            isAssigning: assigningBinding(for: chunk),
+                            onRenameLabel: { label in
+                                draftSpeakerName = label
+                                renamingSpeaker = label
+                            }
+                        )
                     }
-                )
+                    if !flags.isEmpty { LineFlags(flags: flags, playback: host.playback) }
+                }
             }
             Group {
                 if let translation = chunk.translation, let pairColumn {
@@ -420,13 +440,15 @@ struct ContinuousChunks: View {
         let favoritesOnly = host.favoritesOnly
         let favorites = host.favorites
         let segments = favoritesOnly ? transcript.segments.filter { favorites.contains($0.id) } : transcript.segments
+        let flagged = linesWithFlags.filter { $0.value.contains(where: \.isFromTake) }.keys
+        let starred = favorites.subtracting(flagged)
         let translations = transcript.translation?.segments ?? [:]
         let openings = ChapterPlacement.openings(chapters: host.chapters, segments: segments)
         // transcriptVersion also bumps for mutations that can't change the rendered text
         // (duration backfill, playback bookkeeping); skip the expensive rebuild for those.
         let signature = Self.contentSignature(
             segments: segments, useSpeakerColor: showsNames, favoritesOnly: favoritesOnly,
-            favorites: favorites, translations: translations, chapterOpenings: openings
+            favorites: starred, translations: translations, chapterOpenings: openings
         )
         let source = ChunksSource(entryID: host.entryID, signature: signature, themeRevision: model.themeRevision)
         if !force, let kept = host.keptRows?.take(KeptChunks.self, for: source) {
@@ -443,7 +465,7 @@ struct ContinuousChunks: View {
             apply(
                 Self.build(
                     segments: segments, useSpeakerColor: showsNames, primaryText: primaryText,
-                    favoriteColor: accent, favorites: favorites, translations: translations,
+                    favoriteColor: accent, favorites: starred, translations: translations,
                     translationColor: secondaryText, chapterOpenings: openings
                 ),
                 source: source
@@ -455,7 +477,7 @@ struct ContinuousChunks: View {
                     useSpeakerColor: showsNames,
                     primaryText: primaryText,
                     favoriteColor: accent,
-                    favorites: favorites,
+                    favorites: starred,
                     translations: translations,
                     translationColor: secondaryText,
                     chapterOpenings: openings,

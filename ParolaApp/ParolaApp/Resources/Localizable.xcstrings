@@ -146,6 +146,90 @@
         }
       }
     },
+    "Add flag shortcut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehl für Markierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajo para añadir una marca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourci pour ajouter un repère"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scorciatoia per aggiungere una bandiera"
+          }
+        }
+      }
+    },
+    "Add Flag with Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung mit Namen hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir marca con nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un repère avec un nom"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi bandiera con nome"
+          }
+        }
+      }
+    },
+    "Add Name": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir nombre"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un nom"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi nome"
+          }
+        }
+      }
+    },
     "Apple Intelligence is good at a single fact. For questions across several recordings, choose a larger model.": {
       "extractionState": "manual",
       "localizations": {
@@ -375,6 +459,152 @@
         }
       }
     },
+    "Flag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repère"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandiera"
+          }
+        }
+      }
+    },
+    "Flag names": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen für Markierungen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres de las marcas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noms des repères"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi delle bandiere"
+          }
+        }
+      }
+    },
+    "Flag · %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markierung · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repère · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandiera · %@"
+          }
+        }
+      }
+    },
+    "Flags this moment in the current recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiert diesen Moment in der laufenden Aufnahme."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca este momento en la grabación en curso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Place un repère à ce moment de l'enregistrement en cours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mette una bandiera a questo momento della registrazione in corso."
+          }
+        }
+      }
+    },
+    "FolderSymbol.Flag": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flagge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flag"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drapeau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandiera"
+          }
+        }
+      }
+    },
     "Go on at %@": {
       "localizations": {
         "de": {
@@ -428,6 +658,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ciao! Cosa vuoi sapere dalle tue registrazioni?"
+          }
+        }
+      }
+    },
+    "Hold Flag, or Control-click it, to pick a name from your list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte „Markierung“ gedrückt oder klicke bei gedrückter Ctrl-Taste darauf, um einen Namen aus deiner Liste zu wählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén pulsado Marca, o haz clic en él con la tecla Control, para elegir un nombre de tu lista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintenez Repère enfoncé, ou cliquez dessus en maintenant la touche Contrôle, pour choisir un nom de votre liste."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni premuto Bandiera, o fai Ctrl-clic su di esso, per scegliere un nome dal tuo elenco."
           }
         }
       }
@@ -513,6 +771,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modello e lingua…"
+          }
+        }
+      }
+    },
+    "Name %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name %lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre %lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom %lld"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome %lld"
+          }
+        }
+      }
+    },
+    "Name your flags": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib deinen Markierungen Namen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pon nombre a tus marcas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donnez un nom à vos repères"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dai un nome alle bandiere"
+          }
+        }
+      }
+    },
+    "Names for the moments you flag. While recording, hold the Flag button to pick one.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen für die Momente, die du markierst. Halte beim Aufnehmen „Markierung“ gedrückt, um einen zu wählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres para los momentos que marcas. Al grabar, mantén pulsado el botón Marca para elegir uno."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des noms pour les moments que vous repérez. Pendant l'enregistrement, maintenez le bouton Repère pour en choisir un."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi per i momenti a cui metti una bandiera. Mentre registri, tieni premuto il pulsante Bandiera per sceglierne uno."
           }
         }
       }
@@ -3818,64 +4160,6 @@
         }
       }
     },
-    "Hold Mark, or Control-click it, to pick a label from your list.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halte „Markieren“ gedrückt oder klicke bei gedrückter Ctrl-Taste darauf, um ein Etikett aus deiner Liste zu wählen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mantén pulsado Marcar, o haz clic en él con la tecla Control, para elegir una etiqueta de tu lista."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Maintenez Marquer enfoncé, ou cliquez dessus en maintenant la touche Contrôle, pour choisir une étiquette de votre liste."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tieni premuto Segna, o fai Ctrl-clic su di esso, per scegliere un'etichetta dal tuo elenco."
-          }
-        }
-      }
-    },
-    "Label your markers": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker mit Etiketten versehen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pon etiquetas a tus marcadores"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étiquetez vos marqueurs"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dai un'etichetta ai marcatori"
-          }
-        }
-      }
-    },
     "Move this model's folder to the Trash": {
       "extractionState": "manual",
       "localizations": {
@@ -5672,35 +5956,6 @@
         }
       }
     },
-    "Add marker shortcut": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kurzbefehl für Marker"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atajo para añadir un marcador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raccourci pour ajouter un marqueur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scorciatoia per aggiungere un marcatore"
-          }
-        }
-      }
-    },
     "ADDRESS": {
       "extractionState": "manual",
       "localizations": {
@@ -5726,35 +5981,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "INDIRIZZO"
-          }
-        }
-      }
-    },
-    "Marks this moment in the current recording.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markiert diesen Moment in der laufenden Aufnahme."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marca este momento en la grabación en curso."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marque ce moment dans l'enregistrement en cours."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segna questo momento nella registrazione in corso."
           }
         }
       }
@@ -21037,122 +21263,6 @@
         }
       }
     },
-    "Add Marker": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir marcador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un marqueur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi marcatore"
-          }
-        }
-      }
-    },
-    "Marker": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marqueur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcatore"
-          }
-        }
-      }
-    },
-    "Marker · %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker · %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcador · %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marqueur · %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcatore · %@"
-          }
-        }
-      }
-    },
-    "Add Marker with Label": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker mit Etikett hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir marcador con etiqueta"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un marqueur avec étiquette"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi marcatore con etichetta"
-          }
-        }
-      }
-    },
     "Decision": {
       "extractionState": "manual",
       "localizations": {
@@ -21211,35 +21321,6 @@
         }
       }
     },
-    "Marker labels": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marker-Etiketten"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiquetas de marcador"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étiquettes de marqueur"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etichette dei marcatori"
-          }
-        }
-      }
-    },
     "The Recording menu and the menu bar item list them too. Up to 6, each up to 24 characters.": {
       "extractionState": "manual",
       "localizations": {
@@ -21265,35 +21346,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le trovi anche nel menu Registrazione e nella barra dei menu. Fino a 6, ognuna di massimo 24 caratteri."
-          }
-        }
-      }
-    },
-    "Names for the moments you mark. While recording, hold the marker button to pick one.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Namen für die Momente, die du markierst. Halte beim Aufnehmen die Marker-Taste gedrückt, um einen zu wählen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombres para los momentos que marcas. Al grabar, mantén pulsado el botón de marcador para elegir uno."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des noms pour les moments que vous marquez. Pendant l'enregistrement, maintenez le bouton de marqueur pour en choisir un."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nomi per i momenti che segni. Mentre registri, tieni premuto il pulsante del marcatore per sceglierne uno."
           }
         }
       }
@@ -47286,35 +47338,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gestisci modelli…"
-          }
-        }
-      }
-    },
-    "Mark": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Markieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marcar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Marquer"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Segna"
           }
         }
       }
@@ -95546,113 +95569,6 @@
         }
       }
     },
-    "%lld markers": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Marker"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld Marker"
-                }
-              }
-            }
-          }
-        },
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marker"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld markers"
-                }
-              }
-            }
-          }
-        },
-        "es": {
-          "variations": {
-            "plural": {
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marcadores"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marcador"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marcadores"
-                }
-              }
-            }
-          }
-        },
-        "fr": {
-          "variations": {
-            "plural": {
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marqueurs"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marqueur"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marqueurs"
-                }
-              }
-            }
-          }
-        },
-        "it": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marcatore"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld marcatori"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "Choose the category this recording is saved to": {
       "extractionState": "manual",
       "localizations": {
@@ -108333,35 +108249,6 @@
         }
       }
     },
-    "Flag": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Flagge"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bandera"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drapeau"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bandiera"
-          }
-        }
-      }
-    },
     "Bookmark": {
       "extractionState": "manual",
       "localizations": {
@@ -110968,35 +110855,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sposta giù"
-          }
-        }
-      }
-    },
-    "Label %lld": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etikett %lld"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etiqueta %lld"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Étiquette %lld"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Etichetta %lld"
           }
         }
       }

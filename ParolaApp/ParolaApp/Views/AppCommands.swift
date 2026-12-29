@@ -225,13 +225,13 @@ struct RecordingCommands: View {
         Button(menu.resumes ? "Resume" : "Pause") { TakeRemote.togglePause(model) }
             .disabled(!menu.canCapture)
             .axLeaf("Menu.Recording.Pause")
-        Button("Add Marker") { TakeRemote.addMarker(model) }
+        Button("Add Flag") { TakeRemote.addMarker(model) }
             .keyboardShortcut("b", modifiers: .command)
             .disabled(!menu.canCapture)
             .axLeaf("Menu.Recording.AddMarker")
         let labels = model.offeredMarkerLabels
         if !labels.isEmpty {
-            Menu("Add Marker with Label") {
+            Menu("Add Flag with Name") {
                 ForEach(Array(labels.enumerated()), id: \.offset) { index, label in
                     Button(label) { TakeRemote.addMarker(model, label: label) }
                         .axLeaf("Menu.Recording.MarkerLabel.\(index)")

@@ -339,7 +339,7 @@ private struct FlagRow: View {
             HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) {
                 Image(systemName: "flag.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle(DS.Palette.warning)
+                    .foregroundStyle(DS.Color.flag)
                     .accessibilityHidden(true)
                 Text(flag.label ?? String(localized: "Flag"))
                     .font(DS.Font.body)
@@ -350,7 +350,7 @@ private struct FlagRow: View {
             }
         }
         .buttonStyle(InspectorRowButtonStyle())
-        .accessibilityLabel(flag.label.map { Text("Flag at \(Timecode.format(flag.time)): \($0)") } ?? Text("Flag at \(Timecode.format(flag.time))"))
+        .accessibilityLabel(LineFlags.name(flag))
         .help("Jump to \(Timecode.format(flag.time))")
         .axLeaf("Flags.Button.Jump")
     }

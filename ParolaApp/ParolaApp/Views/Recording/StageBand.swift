@@ -458,7 +458,7 @@ private struct TapeLayer: NSViewRepresentable {
     func updateNSView(_ view: StageBand.TapeView, context: Context) {
         let environment = context.environment
         let ink = DS.Color.primaryText.resolve(in: environment).cgColor
-        let accent = DS.Color.accent.resolve(in: environment).cgColor
+        let accent = DS.Color.flag.resolve(in: environment).cgColor
         view.increasedContrast = environment.colorSchemeContrast == .increased
         if let feed {
             view.follow(feed, ink: ink, accent: accent)

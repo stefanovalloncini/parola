@@ -13,7 +13,7 @@ Only dictation has a key of its own from the start, and it works once you turn d
 | Cancel a dictation | Esc |
 | Ask by voice | you choose |
 | Dictate and translate | you choose |
-| Pause, mark or mute a recording | you choose |
+| Pause, flag or mute a recording | you choose |
 
 These three have a combination ready, which you only need to switch on:
 
@@ -39,7 +39,7 @@ These three have a combination ready, which you only need to switch on:
 | To | Press |
 | --- | --- |
 | Pause or resume | Space |
-| Mark the moment | ⌘B |
+| Flag the moment | ⌘B |
 | Stop | ⌘↩ |
 | Cancel before it starts | Esc |
 

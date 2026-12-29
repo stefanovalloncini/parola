@@ -5,7 +5,7 @@ extension TipID {
     func title(bundle: Bundle = .main) -> String {
         switch self {
         case .muteMicrophone: String(localized: "Mute your microphone", bundle: bundle)
-        case .markerLabels: String(localized: "Label your markers", bundle: bundle)
+        case .markerLabels: String(localized: "Name your flags", bundle: bundle)
         case .takeMicrophone: String(localized: "Change the microphone", bundle: bundle)
         case .copyTime: String(localized: "Copy the time", bundle: bundle)
         case .libraryGrid: String(localized: "Your library as cards", bundle: bundle)
@@ -16,7 +16,7 @@ extension TipID {
     func message(bundle: Bundle = .main) -> String {
         switch self {
         case .muteMicrophone: String(localized: "The recording goes on, with silence while you're muted.", bundle: bundle)
-        case .markerLabels: String(localized: "Hold Mark, or Control-click it, to pick a label from your list.", bundle: bundle)
+        case .markerLabels: String(localized: "Hold Flag, or Control-click it, to pick a name from your list.", bundle: bundle)
         case .takeMicrophone: String(localized: "Pick another input here without stopping. The recording stays in one file.", bundle: bundle)
         case .copyTime: String(localized: "Click the time, or press ⌃⌘C. A line's menu has Copy Timestamp.", bundle: bundle)
         case .libraryGrid: String(localized: "Switch between the list and a grid here. What you selected stays selected.", bundle: bundle)

@@ -372,7 +372,7 @@ struct StageBandLayerTests {
         #expect(view.frame.size == landed)
     }
 
-    @Test("a band already up follows its window from light to dark and back, the bars' ink and the flags' accent alike")
+    @Test("a band already up follows its window from light to dark and back, the bars' ink and the flags' yellow alike")
     func followsTheAppearance() async throws {
         let tape = StageTape(levels: [0.5, 0.9], flags: [0], newest: 1, paused: false)
         let hosted = HostedWindow(tape.drawn(.held), width: 600, height: StageBand.height)
@@ -384,7 +384,7 @@ struct StageBandLayerTests {
             var environment = EnvironmentValues()
             environment.colorScheme = scheme
             let expectedInk = DS.Color.primaryText.resolve(in: environment).cgColor
-            let expectedAccent = DS.Color.accent.resolve(in: environment).cgColor
+            let expectedAccent = DS.Color.flag.resolve(in: environment).cgColor
             let followed = await waitUntil {
                 sameColor(inks(view.lanes.first).first, expectedInk.copy(alpha: expectedInk.alpha * 0.55))
                     && sameColor(view.pennants.fillColor, expectedAccent)

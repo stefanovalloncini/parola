@@ -57,7 +57,7 @@ struct ShortcutCatalog {
             ]),
             Section(title: text("Recording"), entries: [
                 Entry(label: text("Pause or Resume Recording"),  keys: space, requires: .micRecording, .meetings),
-                Entry(label: text("Add Marker"),                 keys: "⌘ B", requires: .micRecording, .meetings),
+                Entry(label: text("Add Flag"),                   keys: "⌘ B", requires: .micRecording, .meetings),
                 Entry(label: text("Stop Recording"),             keys: "⌘ ↩", requires: .micRecording, .meetings),
                 Entry(label: text("Cancel a Starting Recording"), keys: "Esc", requires: .micRecording, .meetings),
             ]),

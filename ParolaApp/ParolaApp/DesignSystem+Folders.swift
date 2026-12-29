@@ -35,7 +35,7 @@ enum FolderSymbol {
         case "video": String(localized: "Video")
         case "star": String(localized: "Star")
         case "heart": String(localized: "Heart")
-        case "flag": String(localized: "Flag")
+        case "flag": String(localized: "FolderSymbol.Flag", defaultValue: "Flag")
         case "bookmark": String(localized: "Bookmark")
         case "tag": String(localized: "Tag")
         case "lightbulb": String(localized: "Light Bulb")

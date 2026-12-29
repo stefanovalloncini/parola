@@ -625,7 +625,7 @@ struct ScrubberTrack: View {
                 }
 
                 if style == .band, !flags.isEmpty {
-                    FlagTicks(ratios: flagFractions(width: width, inset: inset), color: DS.Palette.warning)
+                    FlagTicks(ratios: flagFractions(width: width, inset: inset), color: DS.Color.flag)
                         .equatable()
                         .frame(width: width, height: bars == nil ? style.hairlineHeight : style.flagOverBars)
                         .offset(y: bars == nil ? 0 : -(style.tallestBar + style.flagOverBars) / 2 - 1)

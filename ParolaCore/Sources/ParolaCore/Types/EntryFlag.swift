@@ -24,6 +24,9 @@ public struct EntryFlag: Codable, Hashable, Sendable, Identifiable {
         }
     }
 
+    /// Whether it was set while the take ran. That also made its line a favorite, so the line needs no star of its own.
+    public var isFromTake: Bool { id.uuid.6 >> 4 == 5 }
+
     static func stableID(index: Int, time: Double) -> UUID {
         let digest = SHA256.hash(data: Data("take-marker-\(index)-\(time.bitPattern)".utf8))
         var bytes = Array(digest.prefix(16))
@@ -40,6 +43,15 @@ public extension Array where Element == EntryFlag {
     /// Earliest first; flags at one time keep the order they were added in.
     func sortedByTime() -> [EntryFlag] {
         enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+    }
+
+    /// The flags by the line each stands on: the one being spoken at its time, else the next. One after the last word stands on none.
+    func byLine(in segments: [TranscriptSegment]) -> [TranscriptSegment.ID: [EntryFlag]] {
+        guard !isEmpty else { return [:] }
+        return sortedByTime().reduce(into: [:]) { lines, flag in
+            guard let line = TakeMarkers.favoriteSegmentIDs(markers: [flag.time], segments: segments).first else { return }
+            lines[line, default: []].append(flag)
+        }
     }
 
     /// The first flag past `time`, leaving out one within `slack` of it.

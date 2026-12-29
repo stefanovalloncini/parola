@@ -426,7 +426,7 @@ struct RecordingPillFace: View {
         .buttonStyle(PillCircleStyle())
         .disabled(!take.isCapturing)
         .help(StageControls.help(for: .mark))
-        .accessibilityLabel("Add Marker")
+        .accessibilityLabel("Add Flag")
         .axLeaf("Button.Mark")
         .markerLabels(labels, press: markerPress)
     }
