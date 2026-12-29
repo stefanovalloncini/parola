@@ -73,12 +73,12 @@ final class ResizeTests: XCTestCase {
 
     /// By the window's lower right corner. The keyboard would lie over it.
     private func drag(to size: CGSize) {
-        let hide = app.keyboards.buttons.matching(NSPredicate(format: "label IN %@", ["Hide keyboard", "Dismiss"])).firstMatch
-        if hide.exists {
-            hide.tap()
-            _ = hide.waitForNonExistence(timeout: 3)
-        }
         let zero = home.coordinate(withNormalizedOffset: .zero), now = window
+        if app.keyboards.firstMatch.exists {
+            // By its place: on a turned iPad the test is told where the key would be on an upright one.
+            zero.withOffset(CGVector(dx: screen.width - 72, dy: screen.height - 63)).tap()
+            _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
+        }
         zero.withOffset(CGVector(dx: now.maxX - 8, dy: now.maxY - 8)).press(
             forDuration: 0.15, thenDragTo: zero.withOffset(CGVector(dx: size.width - 2, dy: size.height - 2)), withVelocity: .slow, thenHoldForDuration: 0.4
         )
