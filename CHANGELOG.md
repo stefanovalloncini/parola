@@ -46,6 +46,8 @@
 - The language list no longer leaves a gap when you search.
 
 ### iPhone and iPad
+- Titles, summaries and tasks stay in the recording's language, and words are counted in Japanese, Chinese, Thai and other text without spaces.
+- A long or repetitive transcript no longer ends a prompt with "too long".
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
 - Naming one line changes that turn only when the person is already in the recording, and Parola says when two people would become one. Before, every line of that person changed, with no way back.
 - Undo takes back a speaker's name and a deleted note.
