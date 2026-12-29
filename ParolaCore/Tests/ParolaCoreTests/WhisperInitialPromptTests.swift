@@ -4,9 +4,8 @@ import Testing
 import WhisperKit
 @testable import ParolaCore
 
-/// A prompt prefix moves the prefill out from under WhisperKit's own logits filters, which read it
-/// from the front of the token array. These pin both halves: that the filters really do go inert
-/// behind a prompt, and that the wrapper hands them back the shape they expect.
+/// A prompt stands in front of the prefill. These pin that WhisperKit's own filters still find their place behind it:
+/// up to 1.1 they didn't, and a word list let windows open on blanks and timestamps run backwards.
 @Suite("Whisper initial prompt")
 struct WhisperInitialPromptTests {
     @Test("a prompt is encoded with a leading space and without special tokens")
@@ -22,85 +21,41 @@ struct WhisperInitialPromptTests {
         #expect(promptTokens("Parola", tokenizer: nil) == nil)
     }
 
-    @Test("a run without a prompt asks for no filters of its own")
-    func noPromptInstallsNoFilters() {
+    @Test("a run without a prompt keeps the decoding as it was")
+    func noPromptChangesNothing() {
         var decoding = DecodingOptions()
-        let filters = applyInitialPrompt(nil, to: &decoding, tokenizer: StubTokenizer(), isModelMultilingual: true)
-        #expect(filters.isEmpty)
+        applyInitialPrompt(nil, to: &decoding, tokenizer: StubTokenizer())
         #expect(decoding.promptTokens == nil)
+        #expect(!decoding.suppressBlank)
     }
 
-    @Test("a multilingual model gets both filters back, an English-only one only the blank filter")
-    func promptInstallsTheFiltersTheModelNeeds() {
-        var multilingual = DecodingOptions()
-        let forMultilingual = applyInitialPrompt(
-            "Parola", to: &multilingual, tokenizer: StubTokenizer(), isModelMultilingual: true
-        )
-        #expect(forMultilingual.count == 2)
-        #expect(multilingual.promptTokens == [32, 80, 97, 114, 111, 108, 97])
-        #expect(multilingual.usePrefillPrompt)
-
-        var englishOnly = DecodingOptions()
-        let forEnglishOnly = applyInitialPrompt(
-            "Parola", to: &englishOnly, tokenizer: StubTokenizer(), isModelMultilingual: false
-        )
-        #expect(forEnglishOnly.count == 1)
+    @Test("a prompt goes in front of the prefill, and the first token may not be blank")
+    func promptIsPutOnTheDecoding() {
+        var decoding = DecodingOptions()
+        applyInitialPrompt("Parola", to: &decoding, tokenizer: StubTokenizer())
+        #expect(decoding.promptTokens == [32, 80, 97, 114, 111, 108, 97])
+        #expect(decoding.usePrefillPrompt)
+        #expect(decoding.suppressBlank)
     }
 
-    @Test("WhisperKit's own filters go inert behind a prompt prefix")
-    func theBuiltInFiltersStopSeeingThePrefill() throws {
-        let logits = try makeLogits()
-        let untouched = readValues(logits)
-        _ = timestampRules().filterLogits(logits, withTokens: promptedPrefill)
-        _ = SuppressBlankFilter(specialTokens: .stub, sampleBegin: 0)
-            .filterLogits(logits, withTokens: promptedPrefill)
-        #expect(
-            readValues(logits) == untouched,
-            "WhisperKit's filters now react to a prompt-prefixed array — the bug is fixed upstream, drop PromptStrippedFilter."
-        )
-    }
-
-    @Test("the wrapper masks what a prompt-free run masks")
-    func theWrapperRestoresThePromptFreeMask() throws {
-        for tail in [[], [96, 97], [96, 97, SpecialTokens.stub.timeTokenBegin + 5]] as [[Int]] {
-            let promptFree = try makeLogits()
-            _ = timestampRules().filterLogits(promptFree, withTokens: unpromptedPrefill + tail)
-
-            let prompted = try makeLogits()
-            _ = PromptStrippedFilter(
-                inner: timestampRules(),
-                startOfTranscriptToken: SpecialTokens.stub.startOfTranscriptToken
-            ).filterLogits(prompted, withTokens: promptedPrefill + tail)
-
-            #expect(readValues(prompted) == readValues(promptFree))
+    @Test("WhisperKit's filters mask behind a prompt what they mask without one", arguments: [
+        [], [96, 97], [96, 97, SpecialTokens.stub.timeTokenBegin + 5],
+    ])
+    func filtersFindTheirPlaceBehindAPrompt(tail: [Int]) throws {
+        let promptFree = try filtered(unpromptedPrefill, tail: tail), prompted = try filtered(promptedPrefill, tail: tail)
+        #expect(prompted == promptFree)
+        #expect(prompted[SpecialTokens.stub.noTimestampsToken] == -.infinity)
+        if tail.isEmpty {
+            #expect(prompted[SpecialTokens.stub.endToken] == -.infinity)
+            #expect(prompted[SpecialTokens.stub.whitespaceToken] == -.infinity)
         }
     }
 
-    @Test("the blank filter reaches the first sampled token behind a prompt")
-    func theWrapperSuppressesTheOpeningBlank() throws {
-        let logits = try makeLogits()
-        _ = PromptStrippedFilter(
-            inner: SuppressBlankFilter(specialTokens: .stub, sampleBegin: unpromptedPrefillLength(isModelMultilingual: true)),
-            startOfTranscriptToken: SpecialTokens.stub.startOfTranscriptToken
-        ).filterLogits(logits, withTokens: promptedPrefill)
-
-        let values = readValues(logits)
-        #expect(values[SpecialTokens.stub.endToken] == -.infinity)
-        #expect(values[SpecialTokens.stub.whitespaceToken] == -.infinity)
-    }
-
-    @Test("a streaming session installs its filters on a decoder of its own")
+    @Test("a streaming session decodes with a decoder of its own")
     func theStreamingSessionLeavesTheCachedDecoderAlone() throws {
         let shared = TextDecoder()
         shared.isModelMultilingual = true
-        var own = StreamingTranscriptionSession.ownDecoder(borrowing: shared, tokenizer: StubTokenizer())
-        var decoding = DecodingOptions()
-        own.logitsFilters = applyInitialPrompt(
-            "Parola", to: &decoding, tokenizer: StubTokenizer(), isModelMultilingual: own.isModelMultilingual
-        )
-
-        #expect(own.logitsFilters?.count == 2)
-        #expect(shared.logitsFilters?.isEmpty == true)
+        let own = StreamingTranscriptionSession.ownDecoder(borrowing: shared, tokenizer: StubTokenizer())
         #expect(own.isModelMultilingual)
         #expect(try #require(own as? TextDecoder) !== shared)
     }
@@ -116,12 +71,6 @@ struct WhisperInitialPromptTests {
                 [segment("Parola"), segment("Parola")], prompt: "Parola"
             ).count == 2
         )
-    }
-
-    @Test("the prefill a prompt-free run samples after is four tokens, or two without language and task")
-    func prefillLengthFollowsTheModel() {
-        #expect(unpromptedPrefillLength(isModelMultilingual: true) == 4)
-        #expect(unpromptedPrefillLength(isModelMultilingual: false) == 2)
     }
 
     // MARK: - Fixtures
@@ -141,13 +90,15 @@ struct WhisperInitialPromptTests {
         [SpecialTokens.stub.startOfPreviousToken, 80, 97] + unpromptedPrefill
     }
 
-    private func timestampRules() -> TimestampRulesFilter {
-        TimestampRulesFilter(
-            specialTokens: .stub,
-            sampleBegin: unpromptedPrefillLength(isModelMultilingual: true),
-            maxInitialTimestampIndex: nil,
-            isModelMultilingual: true
-        )
+    /// What the filters `TextDecoder` builds for a prefill leave of the logits after `tail`.
+    private func filtered(_ prefill: [Int], tail: [Int]) throws -> [Float] {
+        var decoding = DecodingOptions()
+        applyInitialPrompt("Parola", to: &decoding, tokenizer: StubTokenizer())
+        let decoder = TextDecoder()
+        decoder.isModelMultilingual = true
+        let filters = decoder.createLogitsFilters(options: decoding, initialPromptIndex: prefill.count, tokenizer: StubTokenizer())
+        let logits = try filters.reduce(makeLogits()) { $1.filterLogits($0, withTokens: prefill + tail) }
+        return readValues(logits)
     }
 
     private func makeLogits() throws -> MLMultiArray {

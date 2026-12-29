@@ -159,7 +159,7 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
         }
     }
 
-    /// A decoder of our own over the borrowed model, so this session's logits filters never land on
+    /// A decoder of our own over the borrowed model, so nothing this session sets on it lands on
     /// the cached kit. Every other member of its public surface derives from `model`.
     static func ownDecoder(borrowing shared: any TextDecoding, tokenizer: WhisperTokenizer) -> any TextDecoding {
         guard let shared = shared as? TextDecoder else { return shared }
@@ -404,18 +404,11 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
         }
 
         var decoding = liveDecodingOptions(for: options)
-        // Decoding for this session only: logits filters are per-run state and the cached kit's
-        // decoder is shared with every other session borrowing the same model.
+        applyInitialPrompt(options.initialPrompt, to: &decoding, tokenizer: tokenizer)
         let own = ownDecoder(borrowing: kit.textDecoder, tokenizer: tokenizer)
         let heardWindows = WindowLanguages()
-        var textDecoder: any TextDecoding = GreedyLanguageDecoder(
+        let textDecoder: any TextDecoding = GreedyLanguageDecoder(
             wrapping: own, hearing: options.language == nil ? .detections(heardWindows) : nil
-        )
-        textDecoder.logitsFilters = applyInitialPrompt(
-            options.initialPrompt,
-            to: &decoding,
-            tokenizer: tokenizer,
-            isModelMultilingual: textDecoder.isModelMultilingual
         )
         let encoder = RecentEncodings(wrapping: kit.audioEncoder)
         // Only this session's loop decodes with it, one window at a time, and the kit parts it holds are only read (see `SharedWhisperKit`).

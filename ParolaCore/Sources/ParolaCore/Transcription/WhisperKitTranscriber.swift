@@ -150,14 +150,7 @@ actor WhisperKitTranscriber: Transcriber {
         try Task.checkCancellation()
         let pin = WhisperLanguagePin.resolve(requested: options.language, probed: probed)
         var decoding = Self.decodingOptions(for: options, pin: pin)
-        // This transcriber owns its kit, but a run abandoned after a cancel can still be decoding
-        // against the same decoder while the run that took its slot installs these.
-        kit.textDecoder.logitsFilters = applyInitialPrompt(
-            options.initialPrompt,
-            to: &decoding,
-            tokenizer: kit.tokenizer,
-            isModelMultilingual: kit.textDecoder.isModelMultilingual
-        )
+        applyInitialPrompt(options.initialPrompt, to: &decoding, tokenizer: kit.tokenizer)
 
         struct DiscoveryState {
             var builder = StreamingPartialBuilder()
