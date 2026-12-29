@@ -262,6 +262,62 @@
         }
       }
     },
+    "Export Selection…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl exportieren …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar selección…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter la sélection…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta selezione…"
+          }
+        }
+      }
+    },
+    "Export the selected segments, as text or as sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ausgewählten Segmente als Text oder Ton exportieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar los segmentos seleccionados, como texto o como sonido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter les segments sélectionnés, en texte ou en son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta i segmenti selezionati, come testo o come audio"
+          }
+        }
+      }
+    },
     "favorites": {
       "extractionState": "manual",
       "localizations": {
@@ -401,6 +457,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
+    "Parola can't cut a part out of this recording. You can still export the whole recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kann aus dieser Aufnahme keinen Teil herausschneiden. Die ganze Aufnahme kannst du weiterhin exportieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no puede extraer una parte de esta grabación. Puedes exportar la grabación completa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne peut pas extraire une partie de cet enregistrement. Vous pouvez toujours exporter l'enregistrement entier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non può estrarre una parte di questa registrazione. Puoi comunque esportare la registrazione intera."
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
           }
         }
       }
@@ -2270,6 +2382,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conserva solo la trascrizione"
+          }
+        }
+      }
+    },
+    "Whole Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganze Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación completa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement entier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione intera"
           }
         }
       }

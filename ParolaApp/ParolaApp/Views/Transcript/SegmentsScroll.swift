@@ -125,7 +125,8 @@ struct SegmentsScroll: View {
                                     isLast: seg.id == lastID,
                                     isSelected: selection.ids.contains(seg.id),
                                     isKeyFocused: showsFocusRing && focusedRow == seg.id,
-                                    onPick: { pick(seg, $0) }
+                                    onPick: { pick(seg, $0) },
+                                    exportSelection: { model.openExportSheet(on: selection.ids) }
                                 )
                                 .id(seg.id)
                                 .onScrollVisibilityChange(threshold: 0.5) { shown in
@@ -458,6 +459,7 @@ struct SegmentCardSlot: View {
     var isSelected = false
     var isKeyFocused = false
     var onPick: (SegmentPick) -> Void = { _ in }
+    var exportSelection: () -> Void = {}
 
     @Environment(AppModel.self) private var model
 
@@ -501,6 +503,7 @@ struct SegmentCardSlot: View {
             playback: playback,
             onEditAttempt: host.isEditable ? nil : { host.requestEditHint() },
             onPick: onPick,
+            exportSelection: exportSelection,
             seeksOnDoubleClick: model.settings.seeksOnDoubleClick
         )
         .equatable()

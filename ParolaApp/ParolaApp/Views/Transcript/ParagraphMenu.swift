@@ -106,6 +106,12 @@ struct ParagraphMenu {
                 PersonalDataHider.copy(turn, of: host.transcript, from: model, to: pasteboard)
             })
         }
+        if host.isEditable, context.selectedText != nil, !context.selectedLines.isEmpty {
+            let lines = context.selectedLines
+            items.append(MenuActionItem(
+                id: "exportSelection", title: Text("Export Selection…"), symbol: DS.Symbol.export, leaf: "Chunk.MenuItem.ExportSelection"
+            ) { model.openExportSheet(on: lines) })
+        }
         let link = host.entryID.flatMap { entryID in segment.flatMap { TranscriptPasteboard.link(entryID: entryID, seconds: $0.start) } }
         items.append(MenuActionItem(
             id: "copyLink", title: Text("Copy Link"), symbol: "link", isEnabled: { link != nil }, leaf: "Chunk.MenuItem.CopyLink"

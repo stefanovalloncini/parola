@@ -43,6 +43,7 @@ struct SegmentCard: View {
     let playback: TranscriptPlayback
     let onEditAttempt: (() -> Void)?
     var onPick: ((SegmentPick) -> Void)? = nil
+    var exportSelection: () -> Void = {}
     var seeksOnDoubleClick = false
 
     @Environment(AppModel.self) private var model
@@ -670,7 +671,14 @@ struct SegmentCard: View {
                 id: "ignorePhrase", title: Text("Ignore This Phrase…"), symbol: "eye.slash", leaf: "Card.MenuItem.IgnorePhrase"
             ) { model.ruleLists.beginIgnoringPhrase(of: segment) })
         }
-        return [start, edit, copyItems, reshape, speakerAndPhrase, [delete]]
+        var send = copyItems
+        if isSelected {
+            send.append(MenuActionItem(
+                id: "exportSelection", title: Text("Export Selection…"), symbol: DS.Symbol.export, leaf: "Card.MenuItem.ExportSelection",
+                perform: exportSelection
+            ))
+        }
+        return [start, edit, send, reshape, speakerAndPhrase, [delete]]
     }
 
     private var copyItems: [MenuActionItem] {

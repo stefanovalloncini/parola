@@ -8,6 +8,8 @@ struct ExportSheet: View {
     @State private var copied = false
     @State private var copiedReset: Task<Void, Never>?
     @State private var takeNotes: [TakeNote]?
+    /// The part the sheet was opened on, so Whole Recording has a way back to it.
+    @State private var part: Set<TranscriptSegment.ID>?
     @State private var personalData = PersonalDataReview()
     @State private var reviewsPersonalData = false
 
@@ -20,9 +22,10 @@ struct ExportSheet: View {
         )
         .sheetSize(width: 820, minHeight: 480, maxHeight: 620)
         .footerHasCancel()
+        .onAppear { part = spec.options.lines }
         .task { takeNotes = await model.storedTakeNotes(of: model.selectedEntryID) }
         .task(id: personalDataKey) {
-            let whole = spec.options.favoritesOnly ? model.transcript : nil
+            let whole = spec.options.coversPart ? model.transcript : nil
             let hider = hider
             await personalData.search(for: personalDataKey, with: hider.finder) {
                 if let whole { await hider.found(in: whole) } else { nil }
@@ -54,8 +57,12 @@ struct ExportSheet: View {
     private var previewSpec: ExportSpec {
         var titled = spec
         titled.options.documentTitle = model.currentTranscriptTitle
-        titled.options.takeNotes = takeNotes ?? model.selectedEntryTakeNotes
+        titled.options.takeNotes = covered(takeNotes ?? model.selectedEntryTakeNotes)
         return titled
+    }
+
+    private func covered(_ notes: [TakeNote]) -> [TakeNote] {
+        model.transcript.map { spec.covering(notes, of: $0) } ?? notes
     }
 
     private var hider: PersonalDataHider { PersonalDataHider(model) }
@@ -66,8 +73,9 @@ struct ExportSheet: View {
         var titled = ExportSpec.standard(for: spec.format)
         titled.options.content = spec.options.content
         titled.options.favoritesOnly = spec.options.favoritesOnly
+        titled.options.lines = spec.options.lines
         titled.options.documentTitle = model.currentTranscriptTitle
-        titled.options.takeNotes = takeNotes
+        titled.options.takeNotes = covered(takeNotes)
         return PersonalDataReview.Key(
             spec: titled, transcript: transcript, words: model.settings.personalDataWords, leftKinds: model.settings.personalDataLeftKindsRaw
         )
@@ -76,6 +84,7 @@ struct ExportSheet: View {
     private var contentBody: some View {
         HStack(alignment: .top, spacing: 0) {
             SettingsForm {
+                if let part { partSection(part) }
                 fileSection
                 textSection
                 timesSection
@@ -107,6 +116,32 @@ struct ExportSheet: View {
             ExportPreview(spec: previewSpec, transcript: transcript)
         } else {
             InlineEmptyText("No transcript loaded")
+        }
+    }
+
+    /// Which part goes out, with the whole recording beside it, and its sound, which the formats below don't write.
+    private func partSection(_ part: Set<TranscriptSegment.ID>) -> some View {
+        SettingsSection {
+            SettingRow("Part") {
+                Picker("", selection: Binding(get: { spec.options.lines != nil }, set: { model.exportSheetSpec.options.lines = $0 ? part : nil })) {
+                    Text(verbatim: model.transcript.flatMap { TranscriptPart(part, of: $0) }.map(PartText.name) ?? "").tag(true)
+                    Text("Whole Recording").tag(false)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .axLeaf("Export.Picker.Part")
+            }
+            if let id = model.selectedEntryID, model.selectedEntryHasStoredAudio {
+                SettingRow("Audio") {
+                    Button("Export Audio…") {
+                        let lines = spec.options.lines
+                        model.closeExportSheet()
+                        model.exportAudio(of: id, lines: lines)
+                    }
+                    .axLeaf("Export.Button.PartAudio")
+                }
+            }
         }
     }
 

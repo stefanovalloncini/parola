@@ -9,6 +9,8 @@ struct TranscriptTextMenuContext {
     let link: URL?
     /// The line's text up to the click, or up to the selection it landed in.
     var textBefore: String?
+    /// The lines the selection holds a letter of, in a paragraph.
+    var selectedLines: Set<TranscriptSegment.ID> = []
     let lookUp: (() -> Void)?
 }
 
@@ -494,6 +496,7 @@ final class TranscriptNSTextView: NSTextView {
             selectedText: selected,
             link: seekLink(at: index ?? selectedRange().location),
             textBefore: before,
+            selectedLines: Set(selectedSegmentIDs),
             lookUp: { [weak self] in self?.lookUpSelection() }
         )
     }

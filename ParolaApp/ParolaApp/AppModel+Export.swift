@@ -5,12 +5,14 @@ import ParolaCore
 extension AppModel {
     // MARK: - Export
 
-    func openExportSheet() {
+    /// `lines` opens it on that part of the recording.
+    func openExportSheet(on lines: Set<TranscriptSegment.ID>? = nil) {
         guard transcript != nil else { return }
         // The sheet reopens where it was left this session; the first opening starts from the top preset.
         if !hasChosenExportSpec {
             setExportSpec(exportPresets.first?.spec ?? .standard(for: .txt))
         }
+        exportSheetSpec.options.lines = lines
         exportSheetOpen = true
     }
 
@@ -50,7 +52,9 @@ extension AppModel {
     func saveExportSheetSpecAsPreset(name: String) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        addExportPreset(name: trimmed, spec: exportSheetSpec)
+        var spec = exportSheetSpec
+        spec.options.lines = nil
+        addExportPreset(name: trimmed, spec: spec)
     }
 
     /// The pasteboard is a parameter, not `.general` reached for inside: a test that wants to read
@@ -68,7 +72,7 @@ extension AppModel {
         return Task { [weak self] in
             guard let self else { return false }
             var spec = rendering
-            spec.options.takeNotes = await storedTakeNotes(of: entryID)
+            spec.options.takeNotes = spec.covering(await storedTakeNotes(of: entryID), of: self.transcript ?? transcript)
             let outgoing = await PersonalDataHider(self).outgoing(transcript, of: self.transcript, as: spec)
             do {
                 let text = try await OffMain.io { try Exporters.exporter(for: outgoing.spec).renderText(outgoing.transcript) }
@@ -83,7 +87,7 @@ extension AppModel {
         }
     }
 
-    /// The loaded transcript as the spec covers it: all of it, or the favorite segments.
+    /// The loaded transcript as the spec covers it: all of it, the chosen lines or the favorite segments.
     func exportSource(for spec: ExportSpec) -> Transcript? {
         transcript.map { spec.covering($0, favorites: favoriteSegmentIDs) }
     }
@@ -102,7 +106,7 @@ extension AppModel {
         guard let transcript = exportSource(for: spec) else { throw ParolaError.ioError("No transcript to export.") }
         var spec = spec
         spec.options.documentTitle = currentTranscriptTitle
-        spec.options.takeNotes = await storedTakeNotes(of: selectedEntryID)
+        spec.options.takeNotes = spec.covering(await storedTakeNotes(of: selectedEntryID), of: self.transcript ?? transcript)
         return await PersonalDataHider(self).outgoing(transcript, of: self.transcript, as: spec)
     }
 
@@ -578,7 +582,7 @@ extension AppModel {
             let prepared = try? await self.outgoingExport(spec)
             self.sideWork.end(preparing)
             guard let outgoing = prepared else { return }
-            let name = TranscriptShareFile.safeName(for: outgoing.spec.options.documentTitle ?? "")
+            let name = TranscriptShareFile.safeName(for: outgoing.spec.options.documentTitle ?? "") + self.partSuffix(spec.options.lines)
             guard let url = await self.filePicker.chooseSaveDestination(
                 suggestedName: "\(name).\(spec.format.fileExtension)",
                 // Unconstrained: most export formats (docx, pdf, csv, srt, ...) don't conform to
@@ -594,6 +598,12 @@ extension AppModel {
                 try await Self.write(outgoing.spec, of: outgoing.transcript, to: url)
             }
         }
+    }
+
+    /// Says in a file's name which part of the recording it holds, so it never takes the whole one's name.
+    func partSuffix(_ lines: Set<TranscriptSegment.ID>?) -> String {
+        guard let lines, let transcript, let part = TranscriptPart(lines, of: transcript) else { return "" }
+        return " " + PartText.clock(part.span).replacingOccurrences(of: ":", with: ".")
     }
 
     /// The spec the saved export settings describe for a format.

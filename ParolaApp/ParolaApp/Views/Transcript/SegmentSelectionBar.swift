@@ -10,9 +10,19 @@ struct SegmentSelectionBar: View {
 
     @Environment(AppModel.self) private var model
 
+    /// Every action stays in a narrow page: the bar gives up its symbols first, then its words.
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            bar.labelStyle(.titleAndIcon)
+            bar.labelStyle(.titleOnly)
+            bar.labelStyle(.iconOnly)
+        }
+        .padding(.bottom, DS.Spacing.regular)
+    }
+
+    private var bar: some View {
         let choices = model.peopleController.segmentSpeakerChoices(peopleLimit: 10)
-        HStack(spacing: DS.Spacing.small) {
+        return HStack(spacing: DS.Spacing.small) {
             Text("\(ids.count) selected")
                 .font(DS.Font.bodyStrong)
                 .monospacedDigit()
@@ -22,6 +32,9 @@ struct SegmentSelectionBar: View {
             }
             .help("Copy the selected segments with their speakers' names")
             .axLeaf("Selection.Button.Copy")
+            Button("Export…", systemImage: DS.Symbol.export) { model.openExportSheet(on: ids) }
+                .help("Export the selected segments, as text or as sound")
+                .axLeaf("Selection.Button.Export")
             Button("Merge", systemImage: "arrow.triangle.merge") {
                 model.mergeSegments(ids: ids)
                 onClear()
@@ -44,7 +57,7 @@ struct SegmentSelectionBar: View {
                 Button("No Speaker") { model.assignSpeaker(nil, toSegmentIDs: ids) }
             }
             .menuIndicator(.hidden)
-            .fixedSize()
+            .help("Assign")
             .axLeaf("Selection.Menu.Assign")
             Button("Cut from Recording…", systemImage: "scissors") {
                 model.openTrimSheetForSelection(cuttingLines: ids)
@@ -56,6 +69,7 @@ struct SegmentSelectionBar: View {
                 model.deleteSegments(ids: ids)
                 onClear()
             }
+            .help("Delete")
             .axLeaf("Selection.Button.Delete")
             Button(action: onClear) {
                 Image(systemName: "xmark")
@@ -68,8 +82,8 @@ struct SegmentSelectionBar: View {
         .buttonStyle(DSPillButtonStyle(kind: .quiet, size: .compact))
         .padding(.vertical, DS.Spacing.snug)
         .padding(.trailing, DS.Spacing.small)
+        .fixedSize()
         .glassEffect(.regular, in: Capsule())
-        .padding(.bottom, DS.Spacing.regular)
         .accessibilityElement(children: .contain)
         .axLeaf("Transcript.SelectionBar")
     }
