@@ -115,7 +115,7 @@ struct TranscriptDetailView: View {
                             .halfHeightSheet()
                             .pageMessages()
                     }
-                    .sheet(isPresented: $showingSpeakers) {
+                    .sheet(isPresented: $showingSpeakers, onDismiss: namesClosed) {
                         SpeakersSheet(
                             entryID: loaded.entry.id,
                             transcript: loaded.document.transcript,
@@ -226,7 +226,10 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text("New transcripts will leave out any line that says only this. This transcript stays as it is.")
                     }
-                    .speakerDetection(of: entryID, isEditing: editingLine != nil || lineDraft != nil || isNaming, question: $speakerQuestion, reload: reload)
+                    .speakerDetection(of: entryID, isEditing: editingLine != nil || lineDraft != nil || isNaming, question: $speakerQuestion) {
+                        speakerDrafts = SpeakerNameDrafts()
+                        await reload()
+                    }
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry, let read = self.loaded else { return }
                         readTitle = Openings.name(of: listedEntry, saying: read.document.transcript)
@@ -760,14 +763,17 @@ struct TranscriptDetailView: View {
     }
 
     private func nameSpeakers() {
-        if !showingSpeakers, panel != .speakers { speakerDrafts = SpeakerNameDrafts() }
         if hasPanel { openPanel(.speakers) } else { showingSpeakers = true }
     }
 
     /// New labels would put a typed name on another voice, so they wait for it.
     private var isNaming: Bool { (showingSpeakers || panel == .speakers) && !speakerDrafts.renames.isEmpty }
 
+    /// As a window folds, the sheet goes and comes back under someone who types.
+    private func namesClosed() { if !showingSpeakers, panel != .speakers { speakerDrafts = SpeakerNameDrafts() } }
+
     private func stopNaming() {
+        speakerDrafts = SpeakerNameDrafts()
         selectedSpeaker = nil
         withAnimation(DS.Motion.crossfade) { panel = nil }
         offerPanel()
