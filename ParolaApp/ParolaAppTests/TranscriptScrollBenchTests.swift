@@ -71,8 +71,48 @@ struct TranscriptScrollBenchTests {
     }
 }
 
+/// The same steps through the library's list, on a copy of the library PAROLA_SCROLL_BENCH_LIBRARY names.
+@MainActor
+@Suite("Library scroll bench", .serialized, .enabled(if: ScrollBench.isOn && ScrollBench.library != nil))
+struct LibraryScrollBenchTests {
+    @Test("scroll steps through the library's list, and again over the same rows")
+    func listSteps() async throws {
+        let out = ScrollBench.output()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("parola-scroll-bench-\(UUID().uuidString)", isDirectory: true)
+        ScrollBench.libraries.append(folder)
+        try FileManager.default.copyItem(at: #require(ScrollBench.library), to: folder)
+        defer { ScrollBench.removeLibraries() }
+        let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: folder)
+        await model.refreshLibraryAndWait()
+        model.libraryLoaded = true
+        let list = LibraryListView(category: nil, browses: true, searchRanking: nil).environment(model)
+        let hosted = HostedWindow(list, width: 940, height: ScrollBench.paneHeight)
+        defer { hosted.close() }
+        await settle(for: .seconds(2))
+        let scroll = try #require(ScrollBench.transcriptScroll(in: hosted.host))
+        for pass in ["first", "again"] {
+            let bench = ScrollBench.Stepper(hosted: hosted, scroll: scroll, model: model, label: "library-\(pass)")
+            defer { bench.meter.stop() }
+            await bench.settleAt(fraction: 0.1)
+            let scenarios: [ScrollBench.Scenario] = [
+                .wheel(name: "wheel", ticks: 60, everyFrames: 6, delta: { _ in 30 }, down: true),
+                .wheel(name: "wheel-fast", ticks: 60, everyFrames: 3, delta: { 30 + CGFloat($0) * 1.5 }, down: true),
+                .fling(name: "fling-3k", pointsPerSecond: 3_000, frames: 288, down: true),
+                .fling(name: "fling-9k", pointsPerSecond: 9_000, frames: 288, down: true),
+                .jump(name: "jump", count: 30),
+            ]
+            for scenario in scenarios { await bench.run(scenario) }
+            out.write(bench.rows)
+            print("rows \(model.libraryEntries.count)\n" + ScrollBench.summary(bench.rows))
+        }
+    }
+}
+
 @MainActor
 enum ScrollBench {
+    nonisolated static var library: URL? {
+        ProcessInfo.processInfo.environment["PAROLA_SCROLL_BENCH_LIBRARY"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+    }
     nonisolated static var isOn: Bool { ProcessInfo.processInfo.environment["PAROLA_SCROLL_BENCH"] != nil }
     static var soakSeconds: Double? { ProcessInfo.processInfo.environment["PAROLA_SCROLL_BENCH_SOAK"].flatMap(Double.init) }
     /// Busy-waits out each frame instead of sleeping, so the next frame finds the core as a running scroll keeps it.
