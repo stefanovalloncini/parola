@@ -1,74 +1,46 @@
 import Foundation
-import SwiftUI
+import ParolaCore
 import Testing
 @testable import Parola
 
 @Suite("LanguageCatalog")
 struct LanguageCatalogTests {
-    @Test("label maps a known code to its localized key")
-    func labelForKnownCode() {
-        #expect(LanguageCatalog.label(for: "en") == LocalizedStringKey("language.en"))
-        #expect(LanguageCatalog.label(for: "it") == LocalizedStringKey("language.it"))
-        #expect(LanguageCatalog.label(for: "zh") == LocalizedStringKey("language.zh"))
-        #expect(LanguageCatalog.label(for: "ko") == LocalizedStringKey("language.ko"))
+    private func option(_ code: String) throws -> LanguageOption {
+        try #require(LanguageCatalog.all.first { $0.code == code })
     }
 
-    @Test("label for nil is the auto key")
-    func labelForNil() {
-        #expect(LanguageCatalog.label(for: nil) == LanguageCatalog.auto.label)
+    @Test("every language a model knows is listed, by its name and not its code")
+    func listsWhatTheModelsKnow() {
+        let codes = Set(LanguageCatalog.all.compactMap(\.code))
+        #expect(codes.isSuperset(of: WhisperLanguages.codes) && codes.isSuperset(of: ParakeetLanguages.v3))
+        #expect(codes.count == LanguageCatalog.all.count)
+        let unnamed = LanguageCatalog.all.filter { $0.name.isEmpty || $0.name.lowercased() == $0.code }
+        #expect(unnamed.isEmpty, "\(unnamed.map(\.id))")
     }
 
-    @Test("label for an unrecognized code falls back to the unknown key")
-    func labelForUnknownCode() {
-        #expect(LanguageCatalog.label(for: "xx") == LocalizedStringKey("language.unknown"))
+    @Test("the device's languages come first in its order, then the model's, then the ones another model knows")
+    func order() {
+        let listed = LanguageCatalog.listed(.only(ParakeetLanguages.v3), preferred: ["ja-JP", "it-IT", "it-CH", "xx"])
+        #expect(listed.own.map(\.code) == ["ja", "it"])
+        #expect(listed.known.count == 24 && !listed.known.contains { $0.code == "it" })
+        #expect(listed.elsewhere.contains { $0.code == "ko" } && !listed.elsewhere.contains { $0.code == "ja" || $0.code == "el" })
+        #expect(LanguageCatalog.listed(.all, preferred: ["en"]).elsewhere.isEmpty)
     }
 
-    @Test("an empty query matches every option")
-    func emptyQueryMatchesAll() {
-        for option in LanguageCatalog.extended {
-            #expect(LanguageCatalog.matches(option, query: ""))
+    @Test("a language is found by its name, by what its speakers call it and by its code, whatever the case and the accents")
+    func search() throws {
+        let greek = try option("el")
+        for query in ["", "  \n", greek.name, greek.name.uppercased(), "ελληνικά", "Ελληνικα", " EL "] {
+            #expect(LanguageCatalog.matches(greek, query: query), "\(query)")
         }
-        #expect(LanguageCatalog.matches(LanguageCatalog.auto, query: ""))
+        #expect(!LanguageCatalog.matches(greek, query: "zzzzz"))
+        #expect(!LanguageCatalog.matches(try option("it"), query: "en"))
+        #expect(LanguageCatalog.listed(.all, query: "zzzzz").isEmpty)
     }
 
-    @Test("a whitespace-only query is treated as empty and matches")
-    func whitespaceQueryMatchesAll() throws {
-        let english = try requireOption(code: "en")
-        #expect(LanguageCatalog.matches(english, query: "   \n\t "))
-    }
-
-    @Test("matches by code is case-insensitive and trims surrounding whitespace")
-    func matchesByCode() throws {
-        let english = try requireOption(code: "en")
-        #expect(LanguageCatalog.matches(english, query: "en"))
-        #expect(LanguageCatalog.matches(english, query: "EN"))
-        #expect(LanguageCatalog.matches(english, query: "  En  "))
-    }
-
-    @Test("a code query does not match a different option")
-    func codeQueryIsSpecific() throws {
-        let italian = try requireOption(code: "it")
-        #expect(!LanguageCatalog.matches(italian, query: "en"))
-    }
-
-    @Test("matches by display name is case-insensitive")
-    func matchesByName() throws {
-        let german = try requireOption(code: "de")
-        let name = LanguageCatalog.displayName(for: german)
-        #expect(LanguageCatalog.matches(german, query: name))
-        #expect(LanguageCatalog.matches(german, query: name.lowercased()))
-        #expect(LanguageCatalog.matches(german, query: name.uppercased()))
-    }
-
-    @Test("the auto option has no code and matches only by its display name")
-    func autoMatchesByName() {
+    @Test("no language chosen is the automatic one")
+    func automatic() {
+        #expect(LanguageCatalog.label(for: nil) == LanguageCatalog.auto.name)
         #expect(LanguageCatalog.auto.code == nil)
-        let name = LanguageCatalog.displayName(for: LanguageCatalog.auto)
-        #expect(LanguageCatalog.matches(LanguageCatalog.auto, query: name))
-        #expect(!LanguageCatalog.matches(LanguageCatalog.auto, query: "zzzzz"))
-    }
-
-    private func requireOption(code: String) throws -> LanguageOption {
-        try #require(LanguageCatalog.extended.first { $0.code == code })
     }
 }

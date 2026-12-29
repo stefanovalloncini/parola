@@ -446,23 +446,25 @@ struct LibraryListView: View {
                 }
                 Text(meta).lineLimit(1)
             }
+        } else if typeSize.isAccessibilitySize {
+            Text(meta.replacingOccurrences(of: Self.dot, with: "\n"))
         } else {
-            Text(meta).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            Text(meta).lineLimit(1)
         }
     }
 
     private func titleLine(_ display: LibraryRowDisplay) -> some View {
         let isNamed = Openings.ownName(of: display.entry) != nil
+        let title = isNamed ? display.displayTitle : model.openings.name(of: display.entry)
+        let isLarge = typeSize.isAccessibilitySize
+        // Monochrome by name: inside a text the pin would be drawn in its own orange.
+        let pin = Text(Image(systemName: "pin.fill").symbolRenderingMode(.monochrome)).foregroundStyle(DS.Color.accentInk).accessibilityLabel(Text("Pinned"))
         return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
-            Text(isNamed ? display.displayTitle : model.openings.name(of: display.entry))
+            // In the largest text the pin is a letter of the title, so the lines under it keep their edge.
+            (display.pinned && isLarge ? Text("\(pin.font(.body)) \(title)") : Text(verbatim: title))
                 .font(.body.weight(.semibold))
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : isNamed ? 2 : 1)
-            if display.pinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.Color.accentInk)
-                    .accessibilityLabel(Text("Pinned"))
-            }
+                .lineLimit(isLarge ? 4 : isNamed ? 2 : 1)
+            if display.pinned, !isLarge { pin.font(.system(size: 11)) }
         }
     }
 
@@ -479,6 +481,9 @@ struct LibraryListView: View {
         }
     }
 
+    /// Between two facts on one line; the largest text gives each fact a line of its own.
+    private static let dot = " · "
+
     /// Without its words a recording says so: its row is otherwise like any that has been transcribed.
     static func meta(for display: LibraryRowDisplay, isRunning: Bool = false, isWaiting: Bool = false, isDetecting: Bool = false) -> String? {
         let manifest = display.entry.manifest
@@ -487,7 +492,7 @@ struct LibraryListView: View {
         let text = isRunning ? String(localized: "Transcribing…") : isDetecting ? String(localized: "Detecting speakers…")
             : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
         let parts = [display.when, display.duration, text].compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: dot)
     }
 
     private func shareFormats(of entry: LibraryEntry) -> [ShareFormat] {
