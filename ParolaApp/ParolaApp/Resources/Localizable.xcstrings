@@ -943,6 +943,34 @@
         }
       }
     },
+    "or speak instead of typing, in any app": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "oder in jeder App sprechen statt tippen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o habla en vez de escribir, en cualquier app"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ou parlez au lieu de taper, dans n'importe quelle app"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "o parla invece di scrivere, in qualsiasi app"
+          }
+        }
+      }
+    },
     "Parola can't cut a part out of this recording. You can still export the whole recording.": {
       "localizations": {
         "de": {
@@ -1397,6 +1425,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "note dei segmenti"
+          }
+        }
+      }
+    },
+    "Set Up Dictation…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktat einrichten …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurar el dictado…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configurer la dictée…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configura la dettatura…"
           }
         }
       }

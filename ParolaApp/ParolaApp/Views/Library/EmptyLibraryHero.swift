@@ -55,6 +55,10 @@ struct EmptyLibraryHero: View {
                 .padding(.top, source == nil ? 0 : 10)
             waysIn(offersRecording: source != nil)
                 .padding(.top, 22)
+            if model.features.isEnabled(.dictation) {
+                dictation
+                    .padding(.top, DS.Spacing.small)
+            }
         }
         .axBranch("Hero")
     }
@@ -119,6 +123,22 @@ struct EmptyLibraryHero: View {
                     .foregroundStyle(DS.Color.accentInk)
                     .axLeaf("PasteLink")
             }
+        }
+        .font(DS.Font.secondary)
+        .lineLimit(1)
+        .fixedSize()
+    }
+
+    /// The one way in that leaves nothing here: what is said goes into the app in front.
+    private var dictation: some View {
+        HStack(spacing: DS.Spacing.snug) {
+            Text("or speak instead of typing, in any app")
+                .foregroundStyle(DS.Color.secondaryText)
+            separator
+            Button(model.settings.dictationEnabled ? "Dictation Settings…" : "Set Up Dictation…") { model.openSettings(route: .dictation) }
+                .buttonStyle(.quiet)
+                .foregroundStyle(DS.Color.accentInk)
+                .axLeaf("Dictation")
         }
         .font(DS.Font.secondary)
         .lineLimit(1)
