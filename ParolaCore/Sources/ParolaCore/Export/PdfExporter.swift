@@ -39,7 +39,7 @@ struct PdfExporter: TranscriptExporter {
             title: Format.documentTitle(for: transcript, options: options),
             fonts: fonts,
             chunkSize: Self.segmentsPerChunk,
-            speakers: options.speakers,
+            options: options,
             translations: spec.resolvedContent == .both ? (transcript.translation?.segments ?? [:]) : [:]
         )
         while let chunk = iterator.next() {
@@ -115,17 +115,17 @@ struct PdfExporter: TranscriptExporter {
         let title: String
         let fonts: Fonts
         let chunkSize: Int
-        let speakers: Bool
+        let options: ExportOptions
         let translations: [Int: String]
         private var cursor: Int = 0
         private var emittedTitle: Bool = false
 
-        init(transcript: Transcript, title: String, fonts: Fonts, chunkSize: Int, speakers: Bool, translations: [Int: String]) {
+        init(transcript: Transcript, title: String, fonts: Fonts, chunkSize: Int, options: ExportOptions, translations: [Int: String]) {
             self.transcript = transcript
             self.title = title
             self.fonts = fonts
             self.chunkSize = max(1, chunkSize)
-            self.speakers = speakers
+            self.options = options
             self.translations = translations
         }
 
@@ -142,7 +142,7 @@ struct PdfExporter: TranscriptExporter {
                 let seg = transcript.segments[index]
                 let text = seg.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { continue }
-                if speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+                if let speaker = options.shownSpeaker(seg.speaker) {
                     chunk.append(NSAttributedString(string: "\(speaker): ", attributes: [fontKey: fonts.speaker]))
                 }
                 let translated = translations[seg.id]?.trimmingCharacters(in: .whitespacesAndNewlines)

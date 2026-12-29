@@ -207,7 +207,7 @@ public enum ObsidianNoteRenderer {
             lines.append("model: \(quoted(payload.modelName))")
         }
         if fields.speakers, !payload.speakers.isEmpty {
-            lines.append("speakers: \(list(payload.speakers.map { speakerName($0, options: options) }))")
+            lines.append("speakers: \(list(payload.speakers.map { speakerName($0, options: options, words: payload.speakerWords) }))")
         }
         if fields.tags {
             let tags = self.tags(payload)
@@ -241,7 +241,7 @@ public enum ObsidianNoteRenderer {
     private static func summarySection(_ payload: DeliveryPayload) -> String? {
         let text = (payload.summary?.text ?? payload.shortSummary ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        let actionItems = (payload.summary?.actionItems ?? []).map(oneLine).filter { !$0.isEmpty }
+        let actionItems = (payload.summary?.actionItems ?? []).map { oneLine(payload.speakerWords?.drawnOwner(of: $0) ?? $0) }.filter { !$0.isEmpty }
         let chapters = payload.chapters
         guard !text.isEmpty || !actionItems.isEmpty || !chapters.isEmpty else { return nil }
 
@@ -284,7 +284,7 @@ public enum ObsidianNoteRenderer {
         options: ObsidianNoteOptions
     ) -> String? {
         let paragraphs = payload.transcript.segments.compactMap { segment in
-            line(for: segment, options: options)
+            line(for: segment, options: options, words: payload.speakerWords)
         }
         guard !paragraphs.isEmpty else { return nil }
         return (["## Transcript"] + paragraphs).joined(separator: "\n\n")
@@ -295,17 +295,17 @@ public enum ObsidianNoteRenderer {
         options: ObsidianNoteOptions
     ) -> String? {
         let bullets = payload.favoriteSegments.compactMap { segment in
-            line(for: segment, options: options).map { "- \($0)" }
+            line(for: segment, options: options, words: payload.speakerWords).map { "- \($0)" }
         }
         guard !bullets.isEmpty else { return nil }
         return "## Favorites\n\n" + bullets.joined(separator: "\n")
     }
 
-    private static func line(for segment: TranscriptSegment, options: ObsidianNoteOptions) -> String? {
+    private static func line(for segment: TranscriptSegment, options: ObsidianNoteOptions, words: SpeakerWords?) -> String? {
         let text = oneLine(segment.text)
         guard !text.isEmpty else { return nil }
         let speaker = options.body.speakers
-            ? Format.presentationSpeakerLabel(segment.speaker).map { speakerName($0, options: options) }
+            ? Format.presentationSpeakerLabel(segment.speaker).map { speakerName($0, options: options, words: words) }
             : nil
         let stamp = options.body.timestamps ? Timecode.format(segment.start) : nil
         switch (speaker, stamp) {
@@ -316,8 +316,8 @@ public enum ObsidianNoteRenderer {
         }
     }
 
-    private static func speakerName(_ name: String, options: ObsidianNoteOptions) -> String {
-        let flattened = oneLine(name)
+    private static func speakerName(_ name: String, options: ObsidianNoteOptions, words: SpeakerWords?) -> String {
+        let flattened = oneLine(words?.drawn(name) ?? name)
         guard options.wikilinks, !flattened.isEmpty else { return flattened }
         return "[[\(flattened)]]"
     }

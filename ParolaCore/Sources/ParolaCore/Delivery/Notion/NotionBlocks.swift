@@ -25,7 +25,7 @@ public enum NotionBlocks {
             if !items.isEmpty {
                 heading(headings.actionItems)
                 for item in items {
-                    blocks.append(block("to_do", ["rich_text": .array(richText(item)), "checked": .bool(false)]))
+                    blocks.append(block("to_do", ["rich_text": .array(richText(payload.speakerWords?.drawnOwner(of: item) ?? item)), "checked": .bool(false)]))
                 }
             }
         }
@@ -49,7 +49,7 @@ public enum NotionBlocks {
             heading(headings.transcript)
             for turn in turns {
                 var runs: [DestinationConfig] = []
-                if let speaker = turn.speaker { runs.append(run(speaker + " ", bold: true)) }
+                if let speaker = turn.speaker { runs.append(run((payload.speakerWords?.drawn(speaker) ?? speaker) + " ", bold: true)) }
                 runs.append(contentsOf: richText(turn.text))
                 blocks.append(contentsOf: textBlocks(type: "paragraph", runs: runs))
             }

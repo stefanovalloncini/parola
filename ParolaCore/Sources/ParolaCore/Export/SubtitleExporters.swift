@@ -41,7 +41,7 @@ public struct SrtExporter: TranscriptExporter {
             out += "\(Self.srtTimestamp(seg.start)) --> \(Self.srtTimestamp(end))\n"
             let tail = translation(for: seg, in: transcript)
                 .map { "\n" + CaptionWrapper.asIs($0) } ?? ""
-            if options.speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+            if let speaker = options.shownSpeaker(seg.speaker) {
                 out += "\(speaker): \(body)\(tail)\n\n"
             } else {
                 out += body + tail + "\n\n"
@@ -98,7 +98,7 @@ public struct VttExporter: TranscriptExporter {
             out += "\(Self.vttTimestamp(seg.start)) --> \(Self.vttTimestamp(end))\n"
             let tail = translation(for: seg, in: transcript)
                 .map { "\n" + Format.escapeWebVTT(CaptionWrapper.asIs($0)) } ?? ""
-            if options.speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+            if let speaker = options.shownSpeaker(seg.speaker) {
                 out += "<v \(Format.escapeWebVTT(speaker))>\(body)\(tail)</v>\n\n"
             } else {
                 out += body + tail + "\n\n"

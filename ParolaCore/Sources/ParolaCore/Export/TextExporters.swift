@@ -14,7 +14,7 @@ public struct TxtExporter: TranscriptExporter {
                 let body = seg.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !body.isEmpty else { return nil }
                 let line: String
-                if options.speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+                if let speaker = options.shownSpeaker(seg.speaker) {
                     line = "\(speaker): \(body)"
                 } else {
                     line = body
@@ -48,7 +48,7 @@ public struct MarkdownExporter: TranscriptExporter {
             for id in openings[seg.id] ?? [] {
                 if let title = titles[id] { out += "## \(title)\n\n" }
             }
-            let label = options.speakers ? Format.presentationSpeakerLabel(seg.speaker) : nil
+            let label = options.shownSpeaker(seg.speaker)
             // Two trailing spaces: the markdown line break that keeps both languages in one paragraph.
             let tail = translation(for: seg, in: transcript).map { "  \n\($0)" } ?? ""
             switch (label, options.timestampLabel(start: seg.start, end: seg.end)) {

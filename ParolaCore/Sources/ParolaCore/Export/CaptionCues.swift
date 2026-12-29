@@ -89,7 +89,7 @@ enum CaptionCues {
                 )
             }
             guard !parts.isEmpty else { return nil }
-            let speaker = spec.options.speakers ? Format.presentationSpeakerLabel(run[0].speaker) : nil
+            let speaker = spec.options.shownSpeaker(run[0].speaker)
             return CaptionCueSource(parts: parts, speaker: speaker)
         }
     }
