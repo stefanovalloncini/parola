@@ -194,8 +194,7 @@ struct LineEditsTests {
         let before = Self.meeting()
         try await rig.edits.reword(before.segments[0], to: "Hello world")
         try await rig.edits.remove(before.segments[2])
-        try await pollUntil { rig.edits.undoTitle?.isEmpty == false }
-        #expect(rig.edits.undoTitle == rig.undo.undoMenuItemTitle)
+        try await pollUntil { rig.edits.undoTitle == rig.undo.undoMenuItemTitle && rig.undo.canUndo }
         #expect(rig.edits.redoTitle == nil)
 
         rig.edits.undo()
