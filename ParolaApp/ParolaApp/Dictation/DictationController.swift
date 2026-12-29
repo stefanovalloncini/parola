@@ -1242,6 +1242,8 @@ final class DictationController {
             guard let self, isRunning, hud == nil, indicatorStyle == .nearField, let model = appModel else { return }
             let panel = makeHUD(model)
             signIsClosed = true
+            // Which also asks for the screens and the app in front, slow only the first time.
+            _ = ScreenGeometry.current()
             hudPositioner?.place(panel, hudContext())
             panel.contentView?.layoutSubtreeIfNeeded()
         }
@@ -1253,7 +1255,11 @@ final class DictationController {
         currentAnchor = nil
         foundAnchor = nil
         anchorProvider.takeBegan()
-        Task { [weak self] in await self?.refreshAnchor() }
+        Task { [weak self] in
+            // The microphone's start comes back to the main actor right after this; it goes first.
+            try? await Task.sleep(for: .milliseconds(10))
+            await self?.refreshAnchor()
+        }
     }
 
     private func makeHUD(_ model: AppModel) -> FloatingPanel {
