@@ -1904,7 +1904,7 @@ private struct SegmentView: View {
             Button("Copy with Time") { UIPasteboard.general.string = stampedText }
             if let onJoin { Button("Join with Line Above", action: onJoin) }
             Button("Share from Here…", action: onShare)
-            Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
+            Button(isFavorite ? "Remove Star" : "Star", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
         }
         .padding(.top, isFirst ? 0 : gap)

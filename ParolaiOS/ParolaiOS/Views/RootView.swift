@@ -535,7 +535,7 @@ struct RootView: View {
             Button { showingTrash = true } label: {
                 Label("Recently Deleted", systemImage: "trash")
                 if !model.deletedEntries.isEmpty {
-                    Text("\(model.deletedEntries.count) items")
+                    Text("\(model.deletedEntries.count) recordings")
                 }
             }
         } label: {

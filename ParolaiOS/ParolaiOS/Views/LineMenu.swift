@@ -22,7 +22,7 @@ struct LineMenu: View {
             if let edit { Button("Edit Text…", systemImage: "pencil", action: edit) }
             Button("Copy", systemImage: "doc.on.doc") { UIPasteboard.general.string = text }
             Button(action: toggleFavorite) {
-                isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
+                isFavorite ? Label("Remove Star", systemImage: "star.slash") : Label("Star", systemImage: "star")
             }
         }
         Section {

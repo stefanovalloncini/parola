@@ -203,7 +203,7 @@ private struct TranscriptItems: View {
         Button("Edit Text…") { model.menu.send(.editLine) }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(!hasLine || page?.canEdit != true || isTyping)
-        Button("Favorite") { model.menu.send(.favorite) }
+        Button("Star") { model.menu.send(.favorite) }
             .keyboardShortcut("d")
             .disabled(!hasLine)
         Divider()

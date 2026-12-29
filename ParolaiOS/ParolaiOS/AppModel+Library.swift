@@ -158,10 +158,8 @@ extension AppModel {
         refreshLibrary()
     }
 
-    func restoreAllDeleted() { restoreDeleted(deletedEntries.map(\.id)) }
-
     @discardableResult
-    private func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
+    func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         let earlier = restoringAll
         let task = Task {
             await earlier?.value

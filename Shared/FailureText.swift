@@ -221,7 +221,7 @@ enum FailureText {
             #if os(macOS)
             return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Local Models.", bundle: bundle)
             #else
-            return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Models on device.", bundle: bundle)
+            return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Model.", bundle: bundle)
             #endif
         case .unknownModel(let name, let suggestion):
             guard let suggestion else { return String(localized: "Unknown model “\(name)”.", bundle: bundle) }
