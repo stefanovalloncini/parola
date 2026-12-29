@@ -81,7 +81,7 @@ struct AskLibrarySheet: View {
     private var offered: [Suggestion] {
         var found = [Suggestion(question: String(localized: "What are my latest recordings about?"), symbol: "waveform", scope: ask.scope)]
         if ask.scope == .all, let meeting = model.libraryEntries.filter({ $0.category == .meeting }).max(by: { $0.createdAt < $1.createdAt }) {
-            let title = LibraryEntryDisplay.listTitle(for: meeting, showsAITitle: .unlessNamed)
+            let title = model.openings.name(of: meeting)
             found.insert(Suggestion(question: String(localized: "What was decided in “\(title)”?"), symbol: "person.2", scope: .entry(meeting.id)), at: 0)
         }
         found.append(Suggestion(question: String(localized: "What still has to be done?"), symbol: "checklist", scope: ask.scope))
@@ -167,7 +167,7 @@ struct AskLibrarySheet: View {
         case .lastDays(let days): return String(localized: "Last \(days) Days")
         case .entry(let id):
             guard let entry = model.libraryEntries.first(where: { $0.id == id }) else { return String(localized: "Whole Library") }
-            return LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+            return model.openings.name(of: entry)
         }
     }
 
@@ -366,7 +366,7 @@ private struct AskLibraryTurn: View {
 
     /// Nil once the recording is gone.
     private func title(of cited: LibraryCitation) -> String? {
-        entry(of: cited).map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) }
+        entry(of: cited).map(model.openings.name)
     }
 
     /// What Parola says when nothing was asked.

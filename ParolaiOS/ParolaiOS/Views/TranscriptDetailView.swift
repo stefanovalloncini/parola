@@ -158,7 +158,7 @@ struct TranscriptDetailView: View {
                         if let swap, swap.entryID == entryID { Task { await reopen(after: swap.plan) } }
                     }
                     .alert("Rename", isPresented: $renaming) {
-                        TextField("Title", text: $renameText)
+                        TextField(text: $renameText, prompt: Text(verbatim: title)) { Text("Title") }
                         Button("Rename") { rename(to: renameText) }
                         Button("Cancel", role: .cancel) {}
                     }
@@ -174,7 +174,7 @@ struct TranscriptDetailView: View {
                             Text("The new text replaces this one, your edits and speaker names included. Line notes, stars, the summary and the chat stay.")
                         }
                     }
-                    .alert(AudioDeletionCopy.title(for: loaded.entry), isPresented: $confirmingAudioDelete) {
+                    .alert(AudioDeletionCopy.title(for: title), isPresented: $confirmingAudioDelete) {
                         Button("Delete Audio", role: .destructive) { deleteAudio() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -193,7 +193,7 @@ struct TranscriptDetailView: View {
                     .speakerDetection(of: entryID, isEditing: editingLine != nil, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry else { return }
-                        title = Openings.plainTitle(for: listedEntry) ?? LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
+                        title = Openings.name(of: listedEntry, saying: self.loaded?.document.transcript ?? loaded.document.transcript)
                         if focusedNote == nil { notes?.adopt(listedEntry.takeNotes) }
                     }
                     .onChange(of: part) { _, shown in
@@ -362,6 +362,7 @@ struct TranscriptDetailView: View {
         let header = TranscriptHeader(
             entry: loaded.entry,
             title: title,
+            onTitle: startRenaming,
             summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary,
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
@@ -658,10 +659,7 @@ struct TranscriptDetailView: View {
             }
             ListeningMenu(hasLines: !transcriptIsEmpty, chapters: chapters) { showingChapters = true }
             Divider()
-            Button {
-                renameText = title
-                renaming = true
-            } label: { Label("Rename…", systemImage: "pencil") }
+            Button(action: startRenaming) { Label("Rename…", systemImage: "pencil") }
             Button { showingLabels = true } label: { Label("Labels…", systemImage: "tag") }
             speakersMenu(loaded)
             Divider()
@@ -783,6 +781,12 @@ struct TranscriptDetailView: View {
         model.entryEditEnded(failure)
     }
 
+    private func startRenaming() {
+        guard let entry = listedEntry ?? loaded?.entry else { return }
+        renameText = Openings.ownName(of: entry) ?? ""
+        renaming = true
+    }
+
     private func rename(to name: String) {
         Task {
             await model.renameEntry(entryID, to: name)
@@ -891,7 +895,7 @@ struct TranscriptDetailView: View {
     private func install(_ entry: LoadedEntry) {
         let old = loaded?.document.transcript
         loaded = entry
-        title = Openings.plainTitle(for: entry.entry) ?? LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
+        title = Openings.name(of: entry.entry, saying: entry.document.transcript)
         transcriptChanged(to: entry.document.transcript, from: old)
     }
 
@@ -1050,6 +1054,7 @@ private struct PartSegments: UIViewRepresentable {
 private struct TranscriptHeader: View {
     let entry: LibraryEntry
     let title: String
+    let onTitle: () -> Void
     /// The line Apple Intelligence wrote with the title.
     let summary: String?
     let labels: [String]
@@ -1068,11 +1073,17 @@ private struct TranscriptHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
-            Text(title)
-                .font(.title2.weight(.bold))
-                .tracking(-0.3)
-                .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
-                .accessibilityAddTraits(.isHeader)
+            Button(action: onTitle) {
+                Text(title)
+                    .font(.title2.weight(.bold))
+                    .tracking(-0.3)
+                    .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
+                    .multilineTextAlignment(.leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityHint(Text("Rename"))
             Text(meta)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)

@@ -107,7 +107,7 @@ struct TranslateSheet: View {
     private var busyNote: String? {
         guard let run = model.translations.run else { return nil }
         let entry = model.libraryEntries.first { $0.id == run.entryID }
-        let title = entry.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) } ?? ""
+        let title = entry.map(model.openings.name) ?? ""
         return String(localized: "“\(title)” is being translated. This one can start when it's done.")
     }
 

@@ -154,16 +154,16 @@ final class TranscriptSharing {
     ) async throws -> SharePayload.Item {
         let loaded = try await library.load(id)
         var transcript = loaded.document.transcript
+        let title = Openings.name(of: loaded.entry, saying: transcript)
         if let lines {
             transcript.segments.removeAll { !lines.contains($0.id) }
             transcript.chapters = nil
         }
-        let title = LibraryEntryDisplay.listTitle(for: loaded.entry, showsAITitle: .unlessNamed)
         await Task.detached(priority: .utility) { TranscriptShareFile.clearFolders() }.value
         if format == .audio || format == .video {
             guard let audio = loaded.document.audioURL else { throw CocoaError(.fileNoSuchFile) }
             let copy = TranscriptShareFile.newFolder()
-                .appendingPathComponent(TranscriptShareFile.safeName(for: title)).appendingPathExtension(audio.pathExtension)
+                .appendingPathComponent(TranscriptShareFile.safeName(for: Openings.whole(title))).appendingPathExtension(audio.pathExtension)
             try await FileCopier.copy(from: audio, to: copy)
             return .file(copy)
         }
@@ -176,7 +176,7 @@ final class TranscriptSharing {
         if lines == nil { spec.options.takeNotes = loaded.entry.takeNotes }
         return .file(try await Task.detached(priority: .userInitiated) { [spec, transcript] in
             let data = try Exporters.exporter(for: spec).render(transcript)
-            return try TranscriptShareFile.write(title: title, data: data, fileExtension: export.fileExtension)
+            return try TranscriptShareFile.write(title: Openings.whole(title), data: data, fileExtension: export.fileExtension)
         }.value)
     }
 }

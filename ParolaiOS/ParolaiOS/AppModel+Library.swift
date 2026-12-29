@@ -93,7 +93,7 @@ extension AppModel {
             self.labels.libraryChanged(active: active, deleted: deleted)
             self.people.libraryChanged(active: active)
             self.deletions.libraryChanged(deleted: deleted)
-            self.openings.libraryChanged(active: active)
+            self.openings.libraryChanged(active: active, deleted: deleted)
             self.libraryRevision &+= 1
             self.widgets.libraryLoaded()
         }

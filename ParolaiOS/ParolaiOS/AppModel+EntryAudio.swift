@@ -77,7 +77,7 @@ extension AppModel {
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.title = { [weak self] in
             guard let self, let entry = libraryEntries.first(where: { $0.id == self.playback.entryID }) else { return String(localized: "Transcript") }
-            return LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+            return Openings.publicName(of: entry)
         }
     }
 
@@ -104,9 +104,9 @@ extension AppModel {
 }
 
 enum AudioDeletionCopy {
-    static func title(for entry: LibraryEntry?) -> String {
-        guard let entry else { return "" }
-        return String(localized: "Delete the audio of “\(LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed))”?")
+    static func title(for name: String?) -> String {
+        guard let name else { return "" }
+        return String(localized: "Delete the audio of “\(name)”?")
     }
 
     static var message: String { String(localized: "The audio file is deleted from your library, with its video if it has one, and can't be brought back. The transcript stays, but it can't be played or transcribed again.") }

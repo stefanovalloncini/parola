@@ -250,7 +250,7 @@ struct RootView: View {
 
     /// A recording nobody named would go by its date, which says less than "your recording".
     private func plainTitle(of id: LibraryEntry.ID) -> String? {
-        model.libraryEntries.first { $0.id == id }.flatMap(Openings.plainTitle)
+        model.libraryEntries.first { $0.id == id }.flatMap { Openings.ownName(of: $0) == nil ? model.openings.name(of: $0) : nil }
     }
 
     private func forgetOpenedRun() {

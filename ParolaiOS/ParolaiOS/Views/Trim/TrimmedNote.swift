@@ -29,7 +29,7 @@ struct TrimmedNote: View {
                 Button("Restore Original", action: restore)
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("“\(LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed))” goes back to how it was before you trimmed it. The trimmed version moves to Recently Deleted.")
+                Text("“\(model.openings.name(of: entry))” goes back to how it was before you trimmed it. The trimmed version moves to Recently Deleted.")
             }
         }
     }

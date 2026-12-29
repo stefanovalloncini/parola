@@ -151,7 +151,7 @@ struct RecentlyDeletedView: View {
         } else {
             let needle = trimmed.lowercased()
             filtered = model.deletedEntries.filter {
-                LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed).lowercased().contains(needle)
+                model.openings.name(of: $0).lowercased().contains(needle)
             }
         }
         switch sortOrder {
@@ -160,9 +160,9 @@ struct RecentlyDeletedView: View {
         case .deletedEarliest:
             return filtered.sorted { ($0.deletedAt ?? .distantFuture) < ($1.deletedAt ?? .distantFuture) }
         case .titleAscending:
-            return LibrarySort.byTitle(filtered, .orderedAscending)
+            return LibrarySort.byName(filtered, .orderedAscending, name: model.openings.name)
         case .titleDescending:
-            return LibrarySort.byTitle(filtered, .orderedDescending)
+            return LibrarySort.byName(filtered, .orderedDescending, name: model.openings.name)
         }
     }
 
@@ -179,7 +179,7 @@ struct RecentlyDeletedView: View {
         return HStack(spacing: DS.Spacing.regular) {
             EntryTile(kind: EntrySourceKind(entry: entry))
             VStack(alignment: .leading, spacing: 3) {
-                Text(LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed))
+                Text(model.openings.name(of: entry))
                     .font(.body.weight(.semibold))
                     .lineLimit(2)
                 HStack(spacing: DS.Spacing.tight) {

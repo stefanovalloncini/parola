@@ -40,12 +40,13 @@ enum LibrarySort: String, CaseIterable, Identifiable {
     }
 
     /// An entry never opened goes after every opened one; edited is the later of the last save and the creation.
-    func sorted(_ entries: [LibraryEntry]) -> [LibraryEntry] {
+    @MainActor
+    func sorted(_ entries: [LibraryEntry], name: (LibraryEntry) -> String) -> [LibraryEntry] {
         switch self {
         case .newestFirst: entries.sorted { $0.createdAt > $1.createdAt }
         case .oldestFirst: entries.sorted { $0.createdAt < $1.createdAt }
-        case .titleAscending: Self.byTitle(entries, .orderedAscending)
-        case .titleDescending: Self.byTitle(entries, .orderedDescending)
+        case .titleAscending: Self.byName(entries, .orderedAscending, name: name)
+        case .titleDescending: Self.byName(entries, .orderedDescending, name: name)
         case .longestFirst: entries.sorted { ($0.durationSeconds ?? 0) > ($1.durationSeconds ?? 0) }
         case .shortestFirst: entries.sorted { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
         case .lastOpened:
@@ -62,10 +63,11 @@ enum LibrarySort: String, CaseIterable, Identifiable {
         }
     }
 
-    /// By the title the rows show, worked out once for each entry.
-    static func byTitle(_ entries: [LibraryEntry], _ order: ComparisonResult) -> [LibraryEntry] {
+    /// By the name the rows show, asked once for each entry.
+    @MainActor
+    static func byName(_ entries: [LibraryEntry], _ order: ComparisonResult, name: (LibraryEntry) -> String) -> [LibraryEntry] {
         entries
-            .map { (entry: $0, title: LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed)) }
+            .map { (entry: $0, title: name($0)) }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == order }
             .map { $0.entry }
     }
@@ -123,8 +125,9 @@ struct LibraryListView: View {
         .onChange(of: span) { _, _ in recompute() }
         .onChange(of: model.coordinator.transcribingEntryID) { _, _ in listForPicking() }
         .onChange(of: sort) { _, _ in recompute() }
+        .onChange(of: model.openings.revision) { _, _ in if sort == .titleAscending || sort == .titleDescending { recompute() } }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Title", text: $renameText)
+            TextField(text: $renameText, prompt: renaming.map { Text(verbatim: model.openings.name(of: $0)) }) { Text("Title") }
             Button("Rename") {
                 if let renaming {
                     let name = renameText
@@ -135,7 +138,7 @@ struct LibraryListView: View {
             Button("Cancel", role: .cancel) { renaming = nil }
         }
         .alert(
-            AudioDeletionCopy.title(for: deletingAudio),
+            AudioDeletionCopy.title(for: deletingAudio.map(model.openings.name)),
             isPresented: Binding(get: { deletingAudio != nil }, set: { if !$0 { deletingAudio = nil } }),
             presenting: deletingAudio
         ) { entry in
@@ -169,7 +172,7 @@ struct LibraryListView: View {
                 && (model.labels.filter.map { LibraryLabel.contains($0, in: entry.labels) } ?? true)
                 && (model.people.filter.map { model.people.isHeard($0, in: entry.id) } ?? true)
         }
-        let ordered = searching ? filtered : sort.sorted(filtered)
+        let ordered = searching ? filtered : sort.sorted(filtered, name: model.openings.name)
         cache.prune(keeping: ordered.map(\.id))
         let headers = LibraryDateGroups.Headers(sortOrder: sort.shared, groupsByDate: !searching)
         let rows = ordered.map { entry in
@@ -438,11 +441,11 @@ struct LibraryListView: View {
     }
 
     private func titleLine(_ display: LibraryRowDisplay) -> some View {
-        let opening = model.openings.title(for: display.entry)
+        let isNamed = Openings.ownName(of: display.entry) != nil
         return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
-            Text(opening ?? display.displayTitle)
+            Text(isNamed ? display.displayTitle : model.openings.name(of: display.entry))
                 .font(.body.weight(.semibold))
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : opening == nil ? 2 : 1)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : isNamed ? 2 : 1)
             if display.pinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 11))
@@ -499,7 +502,7 @@ struct LibraryListView: View {
         }
         Divider()
         Button {
-            renameText = LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+            renameText = Openings.ownName(of: entry) ?? ""
             renaming = entry
         } label: { Label("Rename…", systemImage: "pencil") }
         ForEach(Self.categories.filter { $0 != entry.category }, id: \.self) { target in
@@ -526,7 +529,7 @@ struct LibraryListView: View {
 
     private func preview(for display: LibraryRowDisplay) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
-            Text(model.openings.title(for: display.entry) ?? display.displayTitle).font(.headline).lineLimit(4)
+            Text(Openings.ownName(of: display.entry) == nil ? model.openings.name(of: display.entry) : display.displayTitle).font(.headline).lineLimit(4)
             if let meta = Self.meta(for: display, isWaiting: model.settings.takesWaitingForText[display.entry.id] != nil) {
                 Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }
