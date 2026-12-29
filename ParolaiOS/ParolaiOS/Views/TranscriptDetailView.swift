@@ -438,7 +438,8 @@ struct TranscriptDetailView: View {
                     speakerSpans: speakerSpans,
                     speakerSlots: DS.speakerSlots(labels: speakers),
                     chapters: chapters,
-                    silences: silences
+                    silences: silences,
+                    onHold: { [following] in following.isPlayerHeld = $0 }
                 )
                 .barBackdrop()
             }

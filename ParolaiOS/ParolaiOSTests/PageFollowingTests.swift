@@ -34,6 +34,13 @@ struct PageFollowingTests {
         #expect(page.line == 100)
     }
 
+    @Test("under the finger stands the line that is spoken there, in a pause the nearer one")
+    func nearest() {
+        func line(_ time: Double) -> Int? { PageFollowing.nearest(to: time, in: Array(lines[1...])).map { $0.id - 100 } }
+        #expect([0, 10, 17.9, 18.5, 19.5, 20, 500].map(line) == [1, 1, 1, 1, 2, 2, 19])
+        #expect(PageFollowing.nearest(to: 3, in: []) == nil)
+    }
+
     @Test("only a finger that scrolls stops the page from going along")
     func finger() {
         let page = PageFollowing()
