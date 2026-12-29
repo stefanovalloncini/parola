@@ -456,11 +456,12 @@ final class TranscriptionCoordinator {
         await speakers.makeWay()
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
         do {
-            if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .file)) {
+            let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: .file) ?? .now
+            if answer != .now {
                 if Self.isImportCopy(audio) {
                     let entry = await landUntranscribed(audio: audio, digest: digest)
                     keepCopy = entry == nil
-                    if let entry, downloadGate.isInLine(settings.modelName) { waitsForText(entry.id) }
+                    if let entry, answer == .onWiFi { waitsForText(entry.id) }
                 }
                 finishRun(token: generation, .cancelled)
                 return .blocked
@@ -681,8 +682,10 @@ final class TranscriptionCoordinator {
             let title = entry.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) } ?? Self.runName(for: audio)
             await beginRun(token: generation, name: title, audio: audio)
             do {
-                if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .savedRecording)) {
-                    if downloadGate.isInLine(settings.modelName), settings.takesWaitingForText[id] == nil, entry?.modelName.isEmpty == true { waitsForText(id) }
+                let hasText = entry?.modelName.isEmpty == false
+                let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: hasText ? .transcribingAgain : .savedRecording) ?? .now
+                if answer != .now {
+                    if answer == .onWiFi, !hasText, settings.takesWaitingForText[id] == nil { waitsForText(id) }
                     throw CancellationError()
                 }
                 try Task.checkCancellation()

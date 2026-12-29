@@ -75,6 +75,8 @@ extension AppModel {
             if answer != .no {
                 do {
                     try await fetchModel(name)
+                    // Shared files that were told to wait for it are still in the Inbox.
+                    if name == settings.modelName { Task { await importShareInbox() } }
                 } catch is CancellationError {
                     try? await ModelStore.shared.discardUnfinishedDownload(variant: name)
                 } catch {

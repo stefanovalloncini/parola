@@ -479,6 +479,87 @@ struct RecordingModelLoadTests {
         #expect(try await library.load(entry.id).document.transcript.text == "After Wi-Fi.")
     }
 
+    /// A line that has a model only a moment after it was asked for, as the app's has.
+    private func waitingGate(_ here: @escaping () -> Bool) -> CellularDownloadGate {
+        let gate = CellularDownloadGate(path: MeteredPath(), isInstalled: { _ in here() })
+        var line: [String] = []
+        gate.fetchOnWiFi = { name in Task { line.append(name) } }
+        gate.isInLine = { line.contains($0) }
+        return gate
+    }
+
+    @Test("Transcribe on an old recording, told to wait for Wi-Fi, brings its text once the model has come", .timeLimit(.minutes(1)))
+    func transcribeAfterWiFi() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let (coord, library) = try makeCoordinator(session: soundOnly(audio))
+        var isHere = false
+        let gate = waitingGate { isHere }
+        coord.downloadGate = gate
+        coord.isModelInstalled = { _ in isHere }
+        coord.transcribeFile = { url, options, _ in Self.words("After Wi-Fi.", model: options.model, from: url) }
+        let empty = Transcript(segments: [], language: "auto", modelName: "")
+        let id = try await library.add(transcript: empty, audioSource: audio, title: "Old one", source: .microphone).id
+
+        async let written = coord.transcribeEntry(id, audio: audio, replacing: library.edits(of: id))
+        try await pollUntil { gate.pending != nil }
+        #expect(gate.pending?.purpose == .savedRecording)
+        gate.reply(.onWiFi)
+        #expect(try await !written)
+        #expect(coord.transcribeWaitingTakes() == nil, "the model isn't here yet")
+
+        isHere = true
+        await coord.transcribeWaitingTakes()?.value
+        #expect(try await library.load(id).document.transcript.text == "After Wi-Fi.")
+    }
+
+    @Test("a picked file told to wait for Wi-Fi gets its text once the model has come", .timeLimit(.minutes(1)))
+    func fileAfterWiFi() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        let (coord, library) = try makeCoordinator(session: soundOnly(audio))
+        var isHere = false
+        let gate = waitingGate { isHere }
+        coord.downloadGate = gate
+        coord.isModelInstalled = { _ in isHere }
+        coord.transcribeFile = { url, options, _ in Self.words("After Wi-Fi.", model: options.model, from: url) }
+        let copy = TranscriptionCoordinator.importCopyURL(for: audio)
+        try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: audio, to: copy)
+
+        async let run = coord.transcribeImportedFile(at: copy)
+        try await pollUntil { gate.pending != nil }
+        gate.reply(.onWiFi)
+        _ = await run
+        let id = try #require(await library.list().first).id
+
+        isHere = true
+        await coord.transcribeWaitingTakes()?.value
+        #expect(try await library.load(id).document.transcript.text == "After Wi-Fi.")
+    }
+
+    @Test("Transcribe Again told to wait for Wi-Fi keeps the text there is, and replaces it only when asked again", .timeLimit(.minutes(1)))
+    func againAfterWiFi() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let (coord, library) = try makeCoordinator(session: soundOnly(audio))
+        var isHere = false
+        let gate = waitingGate { isHere }
+        coord.downloadGate = gate
+        coord.isModelInstalled = { _ in isHere }
+        coord.transcribeFile = { url, options, _ in Self.words("Another text.", model: options.model, from: url) }
+        let id = try await library.add(transcript: Self.words("The first text.", model: "openai_whisper-tiny", from: audio), audioSource: audio, source: .microphone).id
+
+        async let written = coord.transcribeEntry(id, audio: audio, replacing: library.edits(of: id))
+        try await pollUntil { gate.pending != nil }
+        #expect(gate.pending?.purpose == .transcribingAgain)
+        gate.reply(.onWiFi)
+        #expect(try await !written)
+
+        isHere = true
+        #expect(coord.transcribeWaitingTakes() == nil)
+        #expect(try await library.load(id).document.transcript.text == "The first text.")
+    }
+
     @Test("a new recording stops the run for the last one, which goes on once it is over", .timeLimit(.minutes(1)))
     func runMakesWay() async throws {
         let audio = try makeAudio(bytes: 20_000)
