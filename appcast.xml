@@ -8,6 +8,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <language>en</language>
         <!-- New items go directly below this line, newest first. -->
         <item>
+            <title>Version 1.2.1</title>
+            <pubDate>Tue, 29 Dec 2026 08:51:35 +0000</pubDate>
+            <sparkle:version>5991</sparkle:version>
+            <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
+]]></description>
+            <enclosure
+                url="https://github.com/stefanovalloncini/Parola/releases/download/v1.2.1/Parola-1.2.1.dmg"
+                sparkle:edSignature="E65JWtcw4TsxnB0udH4IqA0MqPK/OkZVVvWnQNEqa7nz/B31B43fsRHuljkX2g0i+YvFRbcr3mB7v1n33DuMAg=="
+                length="86515546"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.2.0</title>
             <pubDate>Mon, 28 Dec 2026 11:30:48 +0000</pubDate>
             <sparkle:version>5988</sparkle:version>
@@ -55,6 +74,6 @@ The changes you are most likely to notice:
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: 1AyrFY3Gkj4Pu2fr0pwEJ+LAxmoooN5XM1vEnoo5vlaaYM4wmS6yVDw+RTViZZFwNTTx0Dz5u8wFaByFV+OjAw==
-length: 5018
+edSignature: Hk4WfdgpN462W/nKTf+Dl064PYgHi0ySpafjhlbmuuCMeVBRkLYMF6Paj2rxjdicVRsX7jY6Sa4meTdA/k3+Cw==
+length: 6227
 -->
