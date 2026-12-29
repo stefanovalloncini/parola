@@ -96,6 +96,26 @@ final class KeyboardTests: XCTestCase {
         app.typeText(more)
     }
 
+    /// The page stays with whoever corrects a line on it when a recording that was put aside is saved.
+    func testSavedRecordingLeavesACorrectionAlone() throws {
+        try launchOnMeeting()
+        app.buttons["Record"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Testing the recorder from the smoke test."].waitForExistence(timeout: 10))
+        app.buttons["Close This Page and Keep Recording"].tap()
+        let aside = app.buttons["Show the Recording"].firstMatch
+        XCTAssertTrue(aside.waitForExistence(timeout: 5))
+        line("The budget is fine").rightClick()
+        app.buttons["Edit Text…"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        app.typeText(" Half")
+        app.buttons.matching(NSPredicate(format: "label == %@", "Stop and transcribe")).allElementsBoundByIndex.first(where: \.isHittable)?.tap()
+        XCTAssertTrue(aside.waitForNonExistence(timeout: 10))
+        // The recording is in the library by then, and its page would have come.
+        _ = app.buttons["Save"].waitForNonExistence(timeout: 3)
+        app.typeText(" done.\n")
+        XCTAssertTrue(line("came in high. Half done.").waitForExistence(timeout: 5))
+    }
+
     private func line(_ words: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
     }
