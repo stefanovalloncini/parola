@@ -413,8 +413,10 @@ public actor DictationCoordinator {
         await recorder.levelMeter()
     }
 
+    /// The words as they are heard; none for a password field, where they would stand on the screen.
     public func partials() async -> AsyncStream<String> {
-        await recorder.partials()
+        if await pressSecrecy?.value == .secure { return AsyncStream { $0.finish() } }
+        return await recorder.partials()
     }
 
     func handle(_ event: HotkeyEvent, capturedAt: Date = Date()) async {

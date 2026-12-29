@@ -48,6 +48,10 @@ struct DictationPasswordFieldTests {
 
         func stopAndTranscribe() async throws -> String { await finish() }
 
+        func partials() async -> AsyncStream<String> {
+            AsyncStream { $0.yield("Hunter"); $0.finish() }
+        }
+
         private func finish() async -> String {
             stopped.continuation.yield()
             await live?.value
@@ -156,6 +160,18 @@ struct DictationPasswordFieldTests {
         #expect(seen.bound.withLock { $0 } == [.secure])
         #expect(seen.inserted.withLock { $0 }.isEmpty)
         #expect(try #require(seen.reports.withLock { $0.first }).finalText.isEmpty)
+    }
+
+    @Test("the words don't show while they are spoken, in another field they do", arguments: [
+        (DictationFieldSecrecy.secure, [String]()), (.open, ["Hunter"]),
+    ])
+    func wordsWhileSpeaking(field: DictationFieldSecrecy, shown: [String]) async {
+        let coordinator = coordinator(Seen([field]))
+        await coordinator.handle(.press)
+        var words: [String] = []
+        for await text in await coordinator.partials() { words.append(text) }
+        #expect(words == shown)
+        await coordinator.handle(.release)
     }
 
     @Test("a take for Parola's own notepad looks at no field")

@@ -46,7 +46,7 @@ A cleaned-up text takes a little longer to arrive. If the AI changes a number, a
 
 **Dictations** in the sidebar keeps the last 30 days, and the sound of the last 7. So when a text landed in the wrong window, it's still there: right-click it to copy it, insert it again or transcribe it with another model. How long it keeps them, and whether it does at all, is up to you in Settings ▸ Dictation.
 
-Parola never keeps what you dictate into a password field. No AI gets it either: it's typed as you said it, without cleanup, translation, snippets or your word list. If the typing fails, no copy is left on the clipboard. The same goes for a terminal while its secure keyboard entry is on.
+Parola never keeps what you dictate into a password field. No AI gets it either: it's typed as you said it, without cleanup, translation, snippets or your word list. The words don't show on the screen while you speak. If the typing fails, no copy is left on the clipboard. The same goes for a terminal while its secure keyboard entry is on.
 
 ## What can go wrong
 
