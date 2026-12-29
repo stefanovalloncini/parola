@@ -37,8 +37,10 @@
 - A recording has its colors from the first second: teal for your microphone, violet for the Mac's sound, and your own color once a person is marked as you.
 - An empty Library says that Parola also dictates.
 - The Italian texts say who speaks in plain words, and several others read less stiffly.
+- Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
 
 ### iPhone and iPad
+- Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
 - Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.
 - The library is calmer: quieter signs, grey headings, no line after the last recording of a group. "Library" no longer fades while a message stands under it.
 - Touch and hold a recording to see its sound larger. In the largest text sizes the library shows the sound again.

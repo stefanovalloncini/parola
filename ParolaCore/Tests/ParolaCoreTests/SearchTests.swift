@@ -111,6 +111,15 @@ struct SearchTests {
         )
     }
 
+    @Test("a straight apostrophe finds a curly one and the reverse, at the right place, and only where accents don't count")
+    func apostrophes() {
+        let curly = Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 2, text: "Poi c\u{2019}è l\u{2019}esame, l'esame!")], language: "it", modelName: "m")
+        #expect(curly.findMatches("l'esame", foldingAccents: true).map(\.range) == [8..<15, 17..<24])
+        #expect(curly.findMatches("L\u{2019}ESAME", foldingAccents: true).map(\.range) == [8..<15, 17..<24])
+        #expect(curly.findMatches("l'esame").map(\.range) == [17..<24])
+        #expect(curly.replacingAll("l'esame", with: "la prova", foldingAccents: true).text == "Poi c\u{2019}è la prova, la prova!")
+    }
+
     @Test("replacing a match re-times the edited segment's words, leaving siblings intact")
     func applyingRealignsWords() {
         let t = wordTimed()

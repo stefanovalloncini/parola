@@ -17,7 +17,7 @@ public struct TranscriptMatch: Hashable, Sendable, Identifiable {
 }
 
 public extension Transcript {
-    /// Returns every occurrence of `query` in any segment. Empty query → empty result. `foldingAccents` lets "perche" match "perché"; it has no effect when `caseSensitive` is on.
+    /// Returns every occurrence of `query` in any segment. Empty query → empty result. `foldingAccents` lets "perche" match "perché" and a straight apostrophe a curly one; it has no effect when `caseSensitive` is on.
     func findMatches(_ query: String, caseSensitive: Bool = false, wholeWords: Bool = false, foldingAccents: Bool = false) -> [TranscriptMatch] {
         guard !query.isEmpty else { return [] }
         return segments.flatMap { segment in
@@ -67,8 +67,13 @@ public extension Transcript {
     /// NSString's hits as UTF-16 ranges, minus any that cut a character (👍🏽's modifier): Replace can't apply half of one.
     private static func matchRanges(of query: String, in string: String, caseSensitive: Bool, wholeWords: Bool, foldingAccents: Bool) -> [NSRange] {
         var options: NSString.CompareOptions = caseSensitive ? [] : [.caseInsensitive]
-        if foldingAccents, !caseSensitive { options.insert(.diacriticInsensitive) }
-        let text = string as NSString
+        var query = query, text = string as NSString
+        if foldingAccents, !caseSensitive {
+            options.insert(.diacriticInsensitive)
+            // One UTF-16 unit for another, so the ranges are those of `string`.
+            query = query.replacing("\u{2019}", with: "'")
+            text = string.replacing("\u{2019}", with: "'") as NSString
+        }
         let length = text.length
         var out: [NSRange] = []
         var location = 0
