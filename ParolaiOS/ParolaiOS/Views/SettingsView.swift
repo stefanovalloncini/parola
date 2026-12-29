@@ -118,18 +118,28 @@ struct SettingsSheet: View {
                     SettingsRowLabel(title: "settings.translate", symbol: "character.bubble", tint: Self.speech)
                 }
             }
+            Toggle(isOn: $settings.detectsSpeakers) {
+                SettingsRowLabel(title: "Detect speakers", symbol: "person.2", tint: Self.speech)
+            }
+            .onChange(of: settings.detectsSpeakers) { model.coordinator.speakers.settingChanged() }
             Toggle(isOn: $settings.wordTimestamps) {
                 SettingsRowLabel(title: "Mark each word in playback", symbol: "text.word.spacing", tint: Self.speech)
             }
         } header: {
             Text("Transcription")
         } footer: {
-            if isEnglishOnlyModel {
-                Text("This model is English-only. Pick a multilingual model to transcribe other languages.")
-            } else if let language = settings.language, !capabilities.supportedLanguages.allows(language) {
-                Text("\(AppModel.modelLabel(settings.modelName)) can't transcribe \(LanguageDisplay.midSentenceName(for: language) ?? language). Pick another model.")
+            VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                if isEnglishOnlyModel {
+                    Text("This model is English-only. Pick a multilingual model to transcribe other languages.")
+                } else if let language = settings.language, !capabilities.supportedLanguages.allows(language) {
+                    Text("\(AppModel.modelLabel(settings.modelName)) can't transcribe \(LanguageDisplay.midSentenceName(for: language) ?? language). Pick another model.")
+                }
+                if settings.detectsSpeakers {
+                    Text("Once the text is saved, Parola splits it by who is speaking, so you can name each one. A recording with one voice stays as it is, and so does one longer than \(SpeakerRuns.hours(model.coordinator.speakers.longestSeconds)).")
+                }
             }
         }
+        .animation(.default, value: settings.detectsSpeakers)
     }
 
     private var appSection: some View {

@@ -76,7 +76,8 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5))
 
         app.buttons["More"].tap()
-        app.buttons["Speakers…"].tap()
+        app.buttons["Speakers"].tap()
+        app.buttons["Names…"].tap()
         let anna = app.textFields["Name"].firstMatch
         XCTAssertTrue(anna.waitForExistence(timeout: 5))
         anna.clearAndType("Anna Rossi")

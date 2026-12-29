@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import AVFoundation
+import MediaPlayer
 import ParolaCore
 
 @MainActor
@@ -29,6 +30,20 @@ final class PlaybackController {
     @ObservationIgnored private var stopsAt: TimeInterval?
     @ObservationIgnored private var keptPlace: (url: URL, time: TimeInterval, isPlaying: Bool)?
     @ObservationIgnored var seekHoldLimit: Duration = .milliseconds(750)
+    @ObservationIgnored var skipsSilences: () -> Bool = { false }
+    @ObservationIgnored var onRateChanged: (Float) -> Void = { _ in }
+    @ObservationIgnored private let remote: any RemoteControlling
+    /// What the Lock Screen names while this plays.
+    @ObservationIgnored var title: () -> String = { "" }
+    /// True while a take, a dictation or live captions have the sound: from outside, the transcript can then be paused but not started.
+    @ObservationIgnored var isRecording: () -> Bool = { RecordingAudioSession.isHeld }
+    /// Set by the first play since the audio was loaded: a page only opened leaves the Lock Screen to whoever has it.
+    @ObservationIgnored private var holdsRemote = false
+
+    init(remote: any RemoteControlling = SystemRemote()) {
+        self.remote = remote
+        remote.onCommand = { [weak self] in self?.handle($0) ?? .noActionableNowPlayingItem }
+    }
 
     var hasAudio: Bool { player != nil }
 
@@ -74,6 +89,7 @@ final class PlaybackController {
             let seconds = try? await item.asset.load(.duration).seconds
             guard !Task.isCancelled else { return }
             self?.duration = seconds ?? 0
+            self?.showOnRemote()
         }
 
         let interval = CMTime(seconds: 0.1, preferredTimescale: 1000)
@@ -90,6 +106,7 @@ final class PlaybackController {
                 // The end, a call or unplugged headphones stop the player on their own; the status is read when this runs, so a Play since then stands.
                 guard let self, self.player?.timeControlStatus == .paused, self.isPlaying else { return }
                 self.isPlaying = false
+                self.showOnRemote()
             }
         }
         if let place, place.url == audioURL {
@@ -121,7 +138,7 @@ final class PlaybackController {
     func play() {
         guard let player else { return }
         stopsAt = nil
-        configurePlaybackSession()
+        Self.takeSound()
         if duration > 0, currentTime >= duration - 0.05 {
             seekGeneration += 1
             pendingSeek = nil
@@ -132,6 +149,8 @@ final class PlaybackController {
         }
         player.play()
         isPlaying = true
+        holdsRemote = true
+        showOnRemote()
     }
 
     func cancelIndexing() {
@@ -143,6 +162,13 @@ final class PlaybackController {
         stopsAt = nil
         player?.pause()
         isPlaying = false
+        showOnRemote()
+    }
+
+    /// Stops and gives the Lock Screen back: the page closes, or a recording begins.
+    func stepAside() {
+        pause()
+        leaveRemote()
     }
 
     func toggle() {
@@ -154,6 +180,8 @@ final class PlaybackController {
         rate = value
         player?.defaultRate = value
         if isPlaying { player?.rate = value }
+        showOnRemote()
+        onRateChanged(value)
     }
 
     func skip(by seconds: TimeInterval) {
@@ -169,6 +197,7 @@ final class PlaybackController {
         let generation = seekGeneration
         pendingSeek = generation
         tick(to: time)
+        showOnRemote()
         let holdLimit = seekHoldLimit
         Task { [weak self] in
             _ = await player.seek(to: t, toleranceBefore: .zero, toleranceAfter: .zero)
@@ -180,7 +209,8 @@ final class PlaybackController {
         }
     }
 
-    private func configurePlaybackSession() {
+    /// Heard with the ringer off and the screen locked. A recording keeps the sound it has.
+    static func takeSound() {
         guard !RecordingAudioSession.isHeld else { return }
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playback)
@@ -191,7 +221,45 @@ final class PlaybackController {
         // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
         guard pendingSeek == nil, hasTicked else { return }
         tick(to: time)
-        if let stopsAt, time >= stopsAt { pause() }
+        if let stopsAt {
+            if time >= stopsAt { pause() }
+        } else {
+            skipSilence(at: time)
+        }
+    }
+
+    /// One line played alone is heard as it is.
+    private func skipSilence(at time: TimeInterval) {
+        guard isPlaying, skipsSilences(),
+              let target = SilenceSkip.target(at: time, in: index?.segments ?? unindexedSegments, duration: duration) else { return }
+        seek(to: target)
+        // A seek to the very end leaves the player running with nothing to play.
+        if target >= duration { pause() }
+    }
+
+    private func showOnRemote() {
+        guard holdsRemote else { return }
+        remote.show(RemotePlayback(title: title(), elapsed: currentTime, duration: duration, rate: isPlaying ? rate : 0))
+    }
+
+    private func leaveRemote() {
+        guard holdsRemote else { return }
+        holdsRemote = false
+        remote.clear()
+    }
+
+    private func handle(_ command: RemoteCommand) -> MPRemoteCommandHandlerStatus {
+        guard holdsRemote, player != nil else { return .noActionableNowPlayingItem }
+        let pauses = command == .pause || (command == .toggle && isPlaying)
+        if !pauses, isRecording() { return .commandFailed }
+        switch command {
+        case .play: if !isPlaying { play() }
+        case .pause: pause()
+        case .toggle: toggle()
+        case .skip(let seconds): skip(by: seconds)
+        case .seek(let time): seek(to: time)
+        }
+        return .success
     }
 
     private func seekCompleted(generation: Int, time: TimeInterval) {
@@ -247,6 +315,7 @@ final class PlaybackController {
     #endif
 
     private func tearDown() {
+        leaveRemote()
         durationTask?.cancel()
         durationTask = nil
         indexTask?.cancel()

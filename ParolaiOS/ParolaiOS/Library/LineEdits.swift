@@ -23,12 +23,17 @@ enum LineChange: Equatable, Sendable {
     case reword(from: LineState, to: LineState)
     case remove(RemovedLine)
     case restore(RemovedLine)
+    case reshape(LineReshape)
+    /// Found words replaced, in one line or in all of them at once.
+    case replace([LineChange], all: Bool)
 
     var reversed: LineChange {
         switch self {
         case .reword(let old, let new): .reword(from: new, to: old)
         case .remove(let gone): .restore(gone)
         case .restore(let back): .remove(back)
+        case .reshape(let reshape): .reshape(reshape.reversed)
+        case .replace(let changes, let all): .replace(changes.reversed().map(\.reversed), all: all)
         }
     }
 
@@ -36,6 +41,31 @@ enum LineChange: Equatable, Sendable {
         switch self {
         case .reword: String(localized: "Edit Text")
         case .remove, .restore: String(localized: "Delete Line")
+        case .reshape(let reshape): reshape.name
+        case .replace(_, let all): all ? String(localized: "Replace All") : String(localized: "Replace")
+        }
+    }
+
+    /// The same change among speakers who go by other names by now.
+    func renamingSpeakers(_ names: [String: String]) -> LineChange {
+        func renamed(_ state: LineState) -> LineState {
+            var state = state
+            state.line = Transcript(segments: [state.line], language: "", modelName: "").renamingSpeakers(names).segments[0]
+            return state
+        }
+        func renamed(_ line: RemovedLine) -> RemovedLine {
+            RemovedLine(state: renamed(line.state), next: line.next, nextBreak: line.nextBreak, isStarred: line.isStarred, note: line.note)
+        }
+        return switch self {
+        case .reword(let old, let new): .reword(from: renamed(old), to: renamed(new))
+        case .remove(let gone): .remove(renamed(gone))
+        case .restore(let back): .restore(renamed(back))
+        case .reshape(let reshape):
+            .reshape(LineReshape(
+                kind: reshape.kind, old: reshape.old.map(renamed), new: reshape.new.map(renamed),
+                oldMarks: reshape.oldMarks, newMarks: reshape.newMarks
+            ))
+        case .replace(let changes, let all): .replace(changes.map { $0.renamingSpeakers(names) }, all: all)
         }
     }
 }
@@ -52,11 +82,14 @@ final class LineEdits {
     private(set) var reverts = 0
     /// Why the last one could not be.
     private(set) var failure: (any Error)?
-    @ObservationIgnored private let library: LibraryStore
-    @ObservationIgnored private let entryID: LibraryEntry.ID
+    @ObservationIgnored let library: LibraryStore
+    @ObservationIgnored let entryID: LibraryEntry.ID
     @ObservationIgnored private let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
+    /// The names speakers got since the first of these edits, in the order they got them.
+    @ObservationIgnored private var renames: [[String: String]] = []
+    @ObservationIgnored private var isClosed = false
 
     init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
         self.library = library
@@ -90,17 +123,33 @@ final class LineEdits {
 
     func undo() { undoManager.undo() }
 
-    /// The page closes, or its lines are not the ones these edits were made to any more.
+    /// The lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
+        renames = []
         depth = 0
         canUndo = false
         hasHistory = false
     }
 
-    private func register(_ change: LineChange) {
+    /// The page is gone. An edit still on its way is saved, but no page is left to undo it on.
+    func close() {
+        forget()
+        isClosed = true
+    }
+
+    /// The page shows `new` in place of `old`. A speaker whose lines all went to another name goes by that one in what an undo puts back.
+    func speakersChanged(from old: Transcript, to new: Transcript) {
+        guard hasHistory else { return }
+        let names = new.newNames(since: old)
+        if !names.isEmpty { renames.append(names) }
+    }
+
+    func register(_ change: LineChange) {
+        guard !isClosed else { return }
+        let known = renames.count
         undoManager.registerUndo(withTarget: self) { edits in
-            MainActor.assumeIsolated { edits.revert(change) }
+            MainActor.assumeIsolated { edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
         }
         undoManager.setActionName(change.name)
         depth += undoManager.isUndoing ? -1 : 1
@@ -126,22 +175,29 @@ final class LineEdits {
         }
     }
 
-    private func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
+    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil.
+    func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
         let made = OSAllocatedUnfairLock<LineChange?>(initialState: nil)
         try await library.mutateTranscript(for: entryID) { stored in
-            let change = edit(&stored)
+            var edited = stored
+            guard let change = edit(&edited) else { return }
+            stored = edited
             made.withLock { $0 = change }
         }
         guard let change = made.withLock(\.self) else { throw LibraryStore.LibraryError.staleContent(entryID) }
         return change
     }
 
-    private func moveMarks(of change: LineChange) async throws {
+    func moveMarks(of change: LineChange) async throws {
         let (line, stays): (RemovedLine, Bool)
         switch change {
         case .reword: return
         case .remove(let gone): (line, stays) = (gone, false)
         case .restore(let back): (line, stays) = (back, true)
+        case .reshape(let reshape): return try await moveMarks(of: reshape)
+        case .replace(let changes, _):
+            for change in changes { try await moveMarks(of: change) }
+            return
         }
         let id = line.state.line.id
         if line.isStarred { try await library.setSegmentFavorite(stays, segmentID: id, for: entryID) }
@@ -149,9 +205,27 @@ final class LineEdits {
     }
 }
 
-private extension Transcript {
+extension TranscriptSegment {
+    /// Whether this is `line` with the words it was seen with.
+    func isStill(_ line: TranscriptSegment) -> Bool {
+        id == line.id && text == line.text && start == line.start
+    }
+}
+
+extension Transcript {
+    /// The new name of each speaker of `old` whose lines are all under that one name by now, as far as they are still there.
+    fileprivate func newNames(since old: Transcript) -> [String: String] {
+        let now = Dictionary(segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var names: [String: Set<String?>] = [:]
+        for line in old.segments {
+            guard let speaker = line.speaker, let same = now[line.id], same.start == line.start else { continue }
+            names[speaker, default: []].insert(same.speaker)
+        }
+        return names.compactMapValues { $0.count == 1 ? $0.first ?? nil : nil }.filter { $0.key != $0.value }
+    }
+
     func position(of line: TranscriptSegment) -> Int? {
-        segments.firstIndex { $0.id == line.id && $0.text == line.text && $0.start == line.start }
+        segments.firstIndex { $0.isStill(line) }
     }
 
     func state(at index: Int) -> LineState {
@@ -161,10 +235,10 @@ private extension Transcript {
     }
 
     mutating func setTranslations(_ kept: [String: String], of id: TranscriptSegment.ID) {
-        updateTranslations { translation in
-            var translation = translation
-            translation.segments[id] = kept[translation.targetLanguage]
-            return translation
+        if let language = translation?.targetLanguage { translation?.segments[id] = kept[language] }
+        for index in otherTranslations?.indices ?? 0..<0 {
+            guard let language = otherTranslations?[index].targetLanguage else { continue }
+            otherTranslations?[index].segments[id] = kept[language]
         }
     }
 
@@ -184,7 +258,7 @@ private extension Transcript {
         return gone
     }
 
-    /// Makes a change that was made or undone before; false where the lines are not what it left.
+    /// Makes a change that was made or undone before; false where the lines are not what it left, and then this copy may be half changed.
     mutating func make(_ change: LineChange) -> Bool {
         switch change {
         case .reword(let old, let new):
@@ -205,6 +279,10 @@ private extension Transcript {
                 segments.insert(line, at: segments.firstIndex { $0.start > line.start } ?? segments.endIndex)
             }
             setTranslations(back.state.translations, of: line.id)
+        case .reshape(let reshape):
+            return make(reshape)
+        case .replace(let changes, _):
+            return changes.allSatisfy { make($0) }
         }
         return true
     }

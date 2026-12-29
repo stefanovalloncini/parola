@@ -1,6 +1,7 @@
 import ArgmaxCore
 import Clocks
 import class ParolaTestSupport.TestClock
+import enum ParolaTestSupport.TestAudio
 import Foundation
 import os
 import Testing
@@ -137,6 +138,58 @@ struct SpeakerDetectionTests {
 
         await #expect(throws: CancellationError.self) { _ = try await first.value("the cancelled diarization to end") }
         await #expect(throws: Stop.self) { _ = try await second.value("the other diarization to end") }
+    }
+
+    /// Reads on like SpeakerKit's own whoever waits for it, until another run starts.
+    private final class DeafDiarizer: Diarizer {
+        private let reading = OSAllocatedUnfairLock<[CheckedContinuation<Void, Never>]>(initialState: [])
+        let started = OSAllocatedUnfairLock(initialState: false)
+        let modelFolder: URL? = nil
+        let modelState = ModelState.loaded
+        func downloadModels() async throws {}
+        func loadModels() async throws {}
+        func unloadModels() async {}
+
+        func diarize(
+            audioArray: [Float], options: (any DiarizationOptions)?, progressCallback: (@Sendable (Progress) -> Void)?
+        ) async throws -> DiarizationResult {
+            for run in reading.withLock({ let all = $0; $0 = []; return all }) { run.resume() }
+            if !audioArray.isEmpty {
+                started.withLock { $0 = true }
+                await withCheckedContinuation { run in reading.withLock { $0.append(run) } }
+            }
+            return DiarizationResult(speakerCount: 0, totalFrames: 0, frameRate: 100, segments: [])
+        }
+    }
+
+    @Test("a cancelled diarization ends SpeakerKit's run, which would read the whole file", .timeLimit(.minutes(1)))
+    func cancelEndsTheRun() async throws {
+        let dir = try temporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let deaf = DeafDiarizer()
+        let store = ModelStore(modelsDirectory: dir, diskSpace: DiskSpace.fixed(50_000_000_000))
+        let service = DiarizationService(store: store, loadKit: { _, _ in
+            try await SpeakerKit(SpeakerKitConfig(download: false, verbose: false, diarizer: deaf))
+        })
+        let audio = try TestAudio.tone(seconds: 1, hz: 220, amplitude: 0.5, at: dir.appendingPathComponent("talk.wav"))
+        let run = GuardedTask { try await service.diarize(transcript: oneSegment, audioURL: audio) }
+        await pollUntil("the diarization to start") { deaf.started.withLock(\.self) }
+        run.cancel()
+
+        await #expect(throws: CancellationError.self) { _ = try await run.value("the cancelled diarization to end") }
+        #expect(await service.running == 0)
+    }
+
+    @Test("the wait for the speakers covers a long recording, whose reading gives no sign")
+    func waitGrowsWithTheRecording() {
+        func limit(_ seconds: Double?, last end: Double = 0) -> Duration {
+            let line = TranscriptSegment(id: 0, start: 0, end: end, text: "Hello there.")
+            let transcript = Transcript(segments: [line], language: "en", modelName: "test", durationSeconds: seconds)
+            return TranscriptionSession.speakerQuietLimit(for: transcript, atLeast: .seconds(180))
+        }
+        #expect(limit(600) == .seconds(180))
+        #expect(limit(4 * 3600) == .seconds(1800))
+        #expect(limit(nil, last: 7200) == .seconds(900))
     }
 
     @Test("a diarizer that stops moving on lands the transcript without speakers, marked, after its own stage")

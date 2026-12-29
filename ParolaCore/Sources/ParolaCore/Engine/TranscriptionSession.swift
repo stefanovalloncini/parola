@@ -877,8 +877,9 @@ public actor TranscriptionSession {
         models: Task<Void, any Error>?
     ) async throws -> Transcript {
         let labelled: Transcript?
+        let quietLimit = Self.speakerQuietLimit(for: transcript, atLeast: speakerQuietLimit)
         do {
-            labelled = try await StallDeadline.run(quietFor: speakerQuietLimit, clock: speakerClock) { beat in
+            labelled = try await StallDeadline.run(quietFor: quietLimit, clock: speakerClock) { beat in
                 try await self.diarize(
                     transcript: transcript, audioURL: audioURL, numberOfSpeakers: numberOfSpeakers, models: models, onActivity: beat
                 )
@@ -893,11 +894,17 @@ public actor TranscriptionSession {
         if let labelled { return labelled }
         ParolaLog.notice(
             .models, "speaker detection stalled; the transcript keeps no speakers",
-            [.elapsed: .duration(speakerQuietLimit)]
+            [.elapsed: .duration(quietLimit)]
         )
         var unlabelled = transcript
         unlabelled.speakersSkipped = .tookTooLong
         return unlabelled
+    }
+
+    /// SpeakerKit says nothing while it reads the sound (its clustering step puts the progress at 85 % as the reading begins), so the wait has to cover all of it: eight times faster than the recording plays is slower than any Mac Parola runs on.
+    static func speakerQuietLimit(for transcript: Transcript, atLeast least: Duration) -> Duration {
+        let seconds = transcript.durationSeconds ?? transcript.segments.last?.end ?? 0
+        return max(least, .seconds(max(0, seconds) / 8))
     }
 
     private func acquireTranscribeSlot() async throws -> Int {

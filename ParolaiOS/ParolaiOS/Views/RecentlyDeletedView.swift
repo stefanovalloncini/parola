@@ -195,6 +195,14 @@ struct RecentlyDeletedView: View {
                 }
                 .font(.subheadline.monospacedDigit())
                 .lineLimit(1)
+                if let kind = entry.replacedBy?.kind {
+                    HStack(spacing: DS.Spacing.small) {
+                        Image(systemName: "scissors").font(.caption2).frame(width: gaugeSide)
+                        kind == .beforeTrim ? Text("Before trimming") : Text("Trimmed version")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
             }
             Spacer(minLength: 0)
         }

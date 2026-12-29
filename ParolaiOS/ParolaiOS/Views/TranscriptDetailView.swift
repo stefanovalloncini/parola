@@ -20,6 +20,8 @@ struct TranscriptDetailView: View {
     @State private var namingLine: TranscriptSegment?
     @State private var editingLine: TranscriptSegment?
     @State private var lineEdits: LineEdits?
+    /// While an edit made on the page itself is on its way to the library.
+    @State private var isEditing = false
     @State private var showingLabels = false
     @State private var showingLanguages = false
     @State private var isFinding = false
@@ -28,6 +30,10 @@ struct TranscriptDetailView: View {
     @State private var selectedSpeaker: String?
     @State private var speakers: [String] = []
     @State private var speakerSpans: [SpeakerSpan] = []
+    @State private var chapters: [Chapter] = []
+    @State private var silences: [Range<Double>] = []
+    @State private var showingChapters = false
+    @State private var trimming = false
     @State private var filtered: [TranscriptSegment] = []
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
@@ -45,6 +51,7 @@ struct TranscriptDetailView: View {
     /// The run has ended and its text is being read from the library.
     @State private var awaitsText = false
     @State private var ignoringPhrase: String?
+    @State private var speakerQuestion: SpeakerQuestion?
     @State private var notes: NotesDraft?
     @State private var part = TranscriptPart.transcript
     /// The line Ask Library opened this page for.
@@ -58,12 +65,14 @@ struct TranscriptDetailView: View {
         Group {
             if let loaded {
                 content(loaded)
+                    // A trimmed recording is another one, often under the same file name.
+                    .id(loaded.entry.manifest.contentID)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbarContent(loaded) }
                     .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
                     .shareSheet(sharing)
-                    .task(id: query) {
-                        await find.queryChanged(query, in: filtered)
+                    .task(id: TranscriptFind.Search(query: query, rule: find.rule)) {
+                        await find.searchChanged(query)
                     }
                     .onChange(of: selectedSpeaker) { _, _ in
                         recomputeFiltered(resetsPosition: true)
@@ -101,10 +110,15 @@ struct TranscriptDetailView: View {
                         EditLineSheet(
                             line: line, speaker: speaker,
                             color: speaker.map { DS.speakerColor(for: $0, slots: DS.speakerSlots(labels: speakers)) } ?? .primary,
-                            save: { words in await edit { try await $0.reword(line, to: words) } },
-                            remove: { await edit { try await $0.remove(line) } }
+                            save: { words in await editInSheet { try await $0.reword(line, to: words) } },
+                            remove: { await editInSheet { try await $0.remove(line) } },
+                            speakers: speakers,
+                            split: { cut, name in
+                                let name = if let name { await model.spelling(of: name, among: speakers) } else { String?.none }
+                                return await editInSheet { try await $0.split(line, head: cut.head, tail: cut.tail, speaker: name) }
+                            }
                         )
-                        .halfHeightForm()
+                        .environment(model)
                         .pageMessages()
                     }
                     .sheet(item: $sharingFrom) { first in
@@ -127,6 +141,17 @@ struct TranscriptDetailView: View {
                             .environment(model)
                             .halfHeightForm()
                             .pageMessages()
+                    }
+                    .sheet(isPresented: $showingChapters) {
+                        ChaptersSheet(chapters: chapters, jump: jump).halfHeightSheet()
+                    }
+                    .sheet(isPresented: $trimming) {
+                        TrimSheet(entryID: entryID)
+                            .environment(model)
+                            .pageMessages()
+                    }
+                    .onChange(of: model.trims.swapped) { _, swap in
+                        if let swap, swap.entryID == entryID { Task { await reopen(after: swap.plan) } }
                     }
                     .alert("Rename", isPresented: $renaming) {
                         TextField("Title", text: $renameText)
@@ -161,6 +186,7 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text("New transcripts will leave out any line that says only this. This transcript stays as it is.")
                     }
+                    .speakerDetection(of: entryID, isEditing: editingLine != nil, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry else { return }
                         title = Openings.plainTitle(for: listedEntry) ?? LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
@@ -173,6 +199,7 @@ struct TranscriptDetailView: View {
                         if shown != .notes { writeRequest = 0 }
                     }
                     .onChange(of: lineEdits?.reverts ?? 0) { _, reverts in
+                        find.replaced = nil
                         if reverts > 0 { Task { await linesChanged(lineEdits?.failure) } }
                     }
                     .onChange(of: model.chats.saved) { _, saved in
@@ -199,26 +226,7 @@ struct TranscriptDetailView: View {
                 ProgressView()
             }
         }
-        .task(id: entryID) {
-            do {
-                let result = try await model.library.load(entryID)
-                guard !Task.isCancelled else { return }
-                model.markOpened(entryID)
-                favorites = Set(result.entry.manifest.favoriteSegments)
-                openNotes(of: result)
-                lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
-                install(result)
-                recomputeFiltered()
-                playback.load(
-                    audioURL: result.document.audioURL,
-                    transcript: result.document.transcript,
-                    of: entryID
-                )
-                showCitedLine()
-            } catch {
-                loadError = FailureText.message(for: error)
-            }
-        }
+        .task(id: entryID) { await open() }
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
             // An undo during the run would have its text refused at the end.
             if current == entryID { lineEdits?.forget() }
@@ -233,31 +241,89 @@ struct TranscriptDetailView: View {
         }
         .onDisappear {
             guard playback.entryID == entryID else { return }
-            playback.pause()
+            playback.stepAside()
             playback.cancelIndexing()
         }
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
         .onDisappear {
             model.summaries.forgetFailure(of: entryID)
-            lineEdits?.forget()
+            lineEdits?.close()
             sharing.stop()
         }
+    }
+
+    private func open() async {
+        do {
+            let result = try await model.library.load(entryID)
+            guard !Task.isCancelled else { return }
+            model.markOpened(entryID)
+            favorites = Set(result.entry.manifest.favoriteSegments)
+            openNotes(of: result)
+            lineEdits?.close()
+            lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
+            install(result)
+            recomputeFiltered()
+            playback.load(
+                audioURL: result.document.audioURL,
+                transcript: result.document.transcript,
+                of: entryID
+            )
+            showCitedLine()
+        } catch {
+            loadError = FailureText.message(for: error)
+        }
+    }
+
+    /// The recording was trimmed, or its original came back: every line, note and time on the page is another one.
+    private func reopen(after plan: TrimPlan?) async {
+        let place = playback.entryID == entryID ? playback.currentTime : 0
+        endFinding()
+        lineEdits?.forget()
+        await open()
+        if place > 0, let plan, playback.entryID == entryID { playback.seek(to: plan.time(of: place)) }
+    }
+
+    /// Notes just typed are cut with the rest, so they have to be in the library first.
+    private func startTrimming() {
+        if let reason = model.trimBlocker(for: entryID) {
+            model.lastError = reason
+            return
+        }
+        playback.pause()
+        focusedNote = nil
+        Task {
+            await notes?.settled()
+            trimming = true
+        }
+    }
+
+    private func jump(to chapter: Chapter) {
+        playback.seek(to: chapter.start)
+        playback.play()
+        guard let segments = loaded?.document.transcript.segments,
+              let line = ChapterPlacement.openings(chapters: [chapter], segments: segments).keys.first else { return }
+        point(to: line)
     }
 
     private func showCitedLine() {
         guard let loaded, let cited = model.askLibrary.cited, cited.entryID == entryID else { return }
         model.askLibrary.cited = nil
         guard let line = cited.line(in: loaded.document.transcript.segments) else { return }
+        if playback.hasAudio { playback.seek(to: line.start) }
+        point(to: line.id)
+    }
+
+    /// Scrolls to the line and marks it for a moment.
+    private func point(to line: TranscriptSegment.ID) {
         part = .transcript
         selectedSpeaker = nil
-        if playback.hasAudio { playback.seek(to: line.start) }
         citedLine = nil
         Task {
             // The lines are drawn first: a list can't scroll to one it doesn't have yet.
             try? await Task.sleep(for: .milliseconds(100))
-            citedLine = line.id
+            citedLine = line
             try? await Task.sleep(for: .seconds(3))
-            if citedLine == line.id { citedLine = nil }
+            if citedLine == line { citedLine = nil }
         }
     }
 
@@ -283,7 +349,8 @@ struct TranscriptDetailView: View {
         return Group {
             if part == .summary {
                 SummaryPane(
-                    header: header, summary: Self.summary(of: loaded), title: title,
+                    header: header, summary: Self.summary(of: loaded),
+                    isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title,
                     isWriting: model.summaries.isWriting(entryID), failure: model.summaries.failures[entryID],
                     measure: measure, titleVisible: $titleVisible,
                     write: model.intelligence.isOffered ? { model.summaries.start(for: entryID) } : nil,
@@ -323,18 +390,26 @@ struct TranscriptDetailView: View {
                             .padding(.horizontal, DS.Layout.screenMargin)
                     }
                 }
+            } else if let step = model.speakerStep(for: entryID) {
+                WorkCapsule(stop: { model.coordinator.speakers.stop(entryID) }) { SpeakerStepWords(step: step) }
             }
         }
         .safeAreaBar(edge: .bottom) {
             if isFinding {
-                FindBar(query: $query, find: find, isPresented: $isFinding)
+                FindBar(
+                    query: $query, find: find,
+                    replace: canEdit ? { replaceFound(all: $0) } : nil,
+                    undo: { lineEdits?.undo() }, close: endFinding
+                )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if playback.hasAudio, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,
                     favoriteTimes: loaded.document.transcript.segments.filter { favorites.contains($0.id) }.map(\.start),
                     speakerSpans: speakerSpans,
-                    speakerSlots: DS.speakerSlots(labels: speakers)
+                    speakerSlots: DS.speakerSlots(labels: speakers),
+                    chapters: chapters,
+                    silences: silences
                 )
                 .barBackdrop()
             } else if let sync = model.iCloud, let sound = sync.soundsElsewhere[entryID], loaded.document.audioURL == nil, !writingNeedsTheRoom {
@@ -347,10 +422,13 @@ struct TranscriptDetailView: View {
         .animation(.easeInOut(duration: 0.25), value: isFinding)
     }
 
+    /// A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
+    private var canEdit: Bool { !isBeingWritten }
+
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
         editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
-            || showingChat || showingSpeakers || showingLabels
+            || showingChat || showingSpeakers || showingLabels || trimming
     }
 
     /// The keyboard leaves too little height for the player and a line of notes both.
@@ -374,16 +452,18 @@ struct TranscriptDetailView: View {
             failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
             onTranscribe: { transcribe(loaded) },
             showSpeaker: showSpeaker,
-            query: find.appliedQuery,
+            search: find.applied,
             matchingSet: find.matchSet,
+            placeInTarget: isFinding ? find.currentPlaceInLine : nil,
             targetMatchID: isFinding ? find.targetMatchID : citedLine,
             citedLine: citedLine,
             favorites: favorites,
             notes: loaded.entry.segmentNotes,
             measure: measure,
             titleVisible: $titleVisible,
-            // A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
-            onEdit: isBeingWritten ? nil : { editingLine = $0 },
+            onEdit: canEdit ? { editingLine = $0 } : nil,
+            // With one speaker's lines on the page, the one above may not be the one before it.
+            onJoin: canEdit && selectedSpeaker == nil ? { join($0) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
@@ -467,57 +547,94 @@ struct TranscriptDetailView: View {
         }
     }
 
-    private func moreMenu(_ loaded: LoadedEntry) -> some View {
-        Menu {
-            if !transcriptIsEmpty {
+    /// What is done most, side by side at the head of the menu.
+    @ViewBuilder
+    private var quickActions: some View {
+        let note = Button {
+            part = .notes
+            writeRequest += 1
+        } label: { Label("Note", systemImage: "note.text.badge.plus") }
+            .accessibilityLabel(Text("Add Note"))
+        if transcriptIsEmpty {
+            note
+        } else {
+            ControlGroup {
                 Button {
                     part = .transcript
                     isFinding = true
-                } label: { Label("Find in Transcript", systemImage: "magnifyingglass") }
-                Button { UIPasteboard.general.string = shareText } label: {
-                    Label("Copy Transcript", systemImage: "doc.on.doc")
-                }
-                .disabled(shareText.isEmpty)
-                TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
-                    .disabled(isBeingWritten)
+                } label: { Label("Find", systemImage: "magnifyingglass") }
+                    .accessibilityLabel(Text("Find in Transcript"))
+                Button { UIPasteboard.general.string = shareText } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    .accessibilityLabel(Text("Copy Transcript"))
+                    .disabled(shareText.isEmpty)
+                note
             }
-            if playback.hasAudio {
-                Menu {
-                    Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
-                        ForEach(Self.playbackRates, id: \.self) { rate in
-                            Text(Self.rateLabel(rate)).tag(rate)
-                        }
+        }
+    }
+
+    @ViewBuilder
+    private func speakersMenu(_ loaded: LoadedEntry) -> some View {
+        let canDetect = loaded.document.audioURL != nil && !transcriptIsEmpty
+        if !speakers.isEmpty, canDetect {
+            Menu {
+                Button { showingSpeakers = true } label: { Label("Names…", systemImage: "person.text.rectangle") }
+                DetectSpeakersMenu(isAgain: true, detect: detectSpeakers).disabled(detectingIsHeld)
+            } label: {
+                Label("Speakers", systemImage: "person.2")
+            }
+        } else if !speakers.isEmpty {
+            Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
+        } else if canDetect {
+            DetectSpeakersMenu(isAgain: false, detect: detectSpeakers).disabled(detectingIsHeld)
+        }
+    }
+
+    private var detectingIsHeld: Bool {
+        model.coordinator.transcribingEntryID == entryID || model.speakerStep(for: entryID) != nil || model.trims.isBusy(entryID)
+    }
+
+    /// What is done to the sound, and to the words made from it.
+    @ViewBuilder
+    private func audioMenu(_ loaded: LoadedEntry) -> some View {
+        if loaded.document.audioURL != nil {
+            Menu {
+                Button(action: startTrimming) { Label("Trim Audio…", systemImage: "scissors") }
+                if !Self.isUntranscribed(loaded.document) {
+                    Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
+                        .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
+                }
+                if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
+                    Divider()
+                    Button(role: .destructive) { confirmingAudioDelete = true } label: {
+                        Label("Delete Audio…", systemImage: "speaker.slash")
                     }
-                } label: {
-                    Label("Playback Speed", systemImage: "gauge.with.dots.needle.33percent")
                 }
+            } label: {
+                Label("Audio", systemImage: "waveform")
             }
-            Divider()
+        }
+    }
+
+    private func moreMenu(_ loaded: LoadedEntry) -> some View {
+        Menu {
+            quickActions
             if let lineEdits, lineEdits.canUndo {
                 Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
             }
-            Button {
-                part = .notes
-                writeRequest += 1
-            } label: { Label("Add Note", systemImage: "note.text.badge.plus") }
+            if !transcriptIsEmpty {
+                TranslationMenu(entryID: entryID, transcript: loaded.document.transcript, choose: chooseLanguage)
+                    .disabled(isBeingWritten)
+            }
+            ListeningMenu(hasLines: !transcriptIsEmpty, chapters: chapters) { showingChapters = true }
+            Divider()
             Button {
                 renameText = title
                 renaming = true
             } label: { Label("Rename…", systemImage: "pencil") }
             Button { showingLabels = true } label: { Label("Labels…", systemImage: "tag") }
-            if !speakers.isEmpty {
-                Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
-            }
-            if loaded.document.audioURL != nil, !Self.isUntranscribed(loaded.document) {
-                Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
-                    .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
-            }
+            speakersMenu(loaded)
             Divider()
-            if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
-                Button(role: .destructive) { confirmingAudioDelete = true } label: {
-                    Label("Delete Audio…", systemImage: "speaker.slash")
-                }
-            }
+            audioMenu(loaded)
             Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
         } label: {
             Image(systemName: "ellipsis")
@@ -546,6 +663,8 @@ struct TranscriptDetailView: View {
     private func transcribe(_ loaded: LoadedEntry) {
         guard let audio = loaded.document.audioURL else { return }
         Task {
+            // Labels that land after this would count as an edit, and the new text would be thrown away for them.
+            await model.coordinator.speakers.makeWay()
             do {
                 let edits = try await model.library.edits(of: entryID)
                 let replaced = await model.coordinator.transcribeEntry(entryID, audio: audio, replacing: edits)
@@ -558,6 +677,14 @@ struct TranscriptDetailView: View {
             } catch {
                 model.lastError = FailureText.message(for: error)
             }
+        }
+    }
+
+    private func detectSpeakers(_ people: Int?) {
+        if speakers.contains(where: LibraryPeople.isGiven) {
+            speakerQuestion = SpeakerQuestion(people: people)
+        } else {
+            model.coordinator.speakers.ask(for: entryID, people: people)
         }
     }
 
@@ -609,13 +736,19 @@ struct TranscriptDetailView: View {
         }
     }
 
-    /// Whether the edit is in the library; if not, the message comes up over the sheet, which keeps the words.
-    private func edit(_ change: (LineEdits) async throws -> Void) async -> Bool {
+    /// An edit made in the sheet: if it isn't in the library, the message comes up over the sheet, which keeps the words.
+    private func editInSheet(_ change: (LineEdits) async throws -> Void) async -> Bool {
+        await edit(whenChanged: String(localized: "This line has changed since you opened it. Copy your words before you close the sheet."), change)
+    }
+
+    /// Whether the edit is in the library.
+    private func edit(whenChanged warning: String, _ change: (LineEdits) async throws -> Void) async -> Bool {
         guard let lineEdits else { return false }
+        find.replaced = nil
         do {
             try await change(lineEdits)
         } catch LibraryStore.LibraryError.staleContent(_) {
-            model.lastError = String(localized: "This line has changed since you opened it. Copy your words before you close the sheet.")
+            model.lastError = warning
             return false
         } catch {
             model.lastError = FailureText.message(for: error)
@@ -682,6 +815,33 @@ struct TranscriptDetailView: View {
     private func endFinding() {
         query = ""
         isFinding = false
+        find.replaced = nil
+    }
+
+    private func replaceFound(all: Bool) {
+        guard !isEditing, let step = find.replacing(all: all) else { return }
+        Task {
+            if !step.lines.isEmpty {
+                guard await change({ try await $0.replace(step.lines, all: all) }) else { return }
+            }
+            find.replaced(step)
+        }
+    }
+
+    private func join(_ line: TranscriptSegment) {
+        guard !isEditing, let lines = loaded?.document.transcript.segments,
+              let index = lines.firstIndex(where: { $0.id == line.id }), index > 0 else { return }
+        Task { await change { try await $0.join(line, to: lines[index - 1]) } }
+    }
+
+    /// An edit made on the page itself: where the text is another by now, the page shows it and says that nothing was changed.
+    @discardableResult
+    private func change(_ make: (LineEdits) async throws -> Void) async -> Bool {
+        isEditing = true
+        defer { isEditing = false }
+        let isMade = await edit(whenChanged: String(localized: "This transcript has changed, so your edit wasn't made. Look at the text and try again."), make)
+        if !isMade { await reload() }
+        return isMade
     }
 
     private func toggleFavorite(_ segmentID: Int) {
@@ -702,19 +862,23 @@ struct TranscriptDetailView: View {
         guard let entry = loaded else { return }
         let document = ParolaDocument(transcript: transcript, audioURL: entry.document.audioURL, manifest: entry.document.manifest)
         loaded = LoadedEntry(entry: entry.entry, document: document)
-        transcriptChanged(to: transcript)
+        transcriptChanged(to: transcript, from: entry.document.transcript)
         recomputeFiltered()
     }
 
     private func install(_ entry: LoadedEntry) {
+        let old = loaded?.document.transcript
         loaded = entry
         title = Openings.plainTitle(for: entry.entry) ?? LibraryEntryDisplay.listTitle(for: entry.entry, showsAITitle: .unlessNamed)
-        transcriptChanged(to: entry.document.transcript)
+        transcriptChanged(to: entry.document.transcript, from: old)
     }
 
-    private func transcriptChanged(to transcript: Transcript) {
+    private func transcriptChanged(to transcript: Transcript, from old: Transcript?) {
+        if let old { lineEdits?.speakersChanged(from: old, to: transcript) }
         let spans = SpeakerTimeline.spans(of: transcript.segments)
         if spans != speakerSpans { speakerSpans = spans }
+        chapters = transcript.chapterList
+        silences = SilenceSkip.gaps(in: transcript.segments, duration: transcript.durationSeconds ?? 0)
         shareTextTask?.cancel()
         shareTextTask = Task {
             let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
@@ -728,7 +892,7 @@ struct TranscriptDetailView: View {
             speakers = []
             filtered = []
             transcriptIsEmpty = false
-            find.segmentsChanged([], resetsPosition: resetsPosition)
+            find.linesChanged([], resetsPosition: resetsPosition)
             return
         }
         speakers = transcript.uniqueSpeakers
@@ -736,7 +900,7 @@ struct TranscriptDetailView: View {
         if speaker != selectedSpeaker { selectedSpeaker = speaker }
         transcriptIsEmpty = !transcript.segments.contains { !Self.displayText($0.text).isEmpty }
         filtered = Self.visibleSegments(transcript.segments, speaker: speaker)
-        find.segmentsChanged(filtered, resetsPosition: resetsPosition)
+        find.linesChanged(filtered, resetsPosition: resetsPosition)
     }
 
     static func visibleSegments(_ segments: [TranscriptSegment], speaker: String?) -> [TranscriptSegment] {
@@ -907,6 +1071,7 @@ private struct TranscriptHeader: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, DS.Spacing.tight)
             }
+            TrimmedNote(entry: entry)
             if missesWords {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) { missingWordsLine }
@@ -914,6 +1079,7 @@ private struct TranscriptHeader: View {
                 }
                 .font(.footnote)
             }
+            SpeakersNote(entry: entry, transcript: transcript)
             if part == .transcript { TranslationNote(entryID: entry.id, translation: transcript.translation) }
             if parts.count > 1 {
                 PartPicker(parts: parts, part: $part)
@@ -967,62 +1133,6 @@ private struct SpeakerChipRow: View {
             margin: DS.Layout.screenMargin,
             selection: $selection
         )
-    }
-}
-
-private struct FindBar: View {
-    @Binding var query: String
-    let find: TranscriptFindState
-    @Binding var isPresented: Bool
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        HStack(spacing: DS.Spacing.small) {
-            HStack(spacing: DS.Spacing.small) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 17))
-                    .foregroundStyle(.secondary)
-                TextField("Find in transcript", text: $query)
-                    .focused($focused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .onSubmit { find.advance() }
-            }
-            .padding(.horizontal, DS.Spacing.regular)
-            .frame(height: 40)
-            .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
-
-            if !query.isEmpty {
-                Text(counter)
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-            }
-            Button { find.retreat() } label: {
-                Image(systemName: "chevron.up").frame(width: 44, height: 44)
-            }
-            .disabled(find.matchIDs.isEmpty)
-            .accessibilityLabel(Text("Previous match"))
-            Button { find.advance() } label: {
-                Image(systemName: "chevron.down").frame(width: 44, height: 44)
-            }
-            .disabled(find.matchIDs.isEmpty)
-            .accessibilityLabel(Text("Next match"))
-            Button("Done") {
-                query = ""
-                isPresented = false
-            }
-            .fixedSize()
-        }
-        .tint(DS.Color.accentInk)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.vertical, DS.Spacing.snug)
-        .onAppear { focused = true }
-    }
-
-    private var counter: String {
-        find.matchIDs.isEmpty ? String(localized: "No matches") : String(localized: "\(find.currentMatchIndex + 1) of \(find.matchIDs.count)")
     }
 }
 
@@ -1084,8 +1194,10 @@ private struct TranscriptScrollView<Header: View>: View {
     let failure: String?
     let onTranscribe: () -> Void
     let showSpeaker: Bool
-    let query: String
+    let search: TranscriptFind.Search
     let matchingSet: Set<TranscriptSegment.ID>
+    /// Which of the matches in the target's line is the current one.
+    let placeInTarget: Int?
     let targetMatchID: TranscriptSegment.ID?
     let citedLine: TranscriptSegment.ID?
     let favorites: Set<Int>
@@ -1094,6 +1206,7 @@ private struct TranscriptScrollView<Header: View>: View {
     @Binding var titleVisible: Bool
     /// Nil while the lines can't be edited.
     let onEdit: ((TranscriptSegment) -> Void)?
+    let onJoin: ((TranscriptSegment) -> Void)?
     let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
@@ -1147,13 +1260,14 @@ private struct TranscriptScrollView<Header: View>: View {
                                 SegmentView(
                                     segment: segment,
                                     showSpeaker: showSpeaker,
-                                    query: query,
-                                    isDimmed: !query.isEmpty && !matchingSet.contains(segment.id),
-                                    isCurrentMatch: !query.isEmpty && segment.id == targetMatchID,
+                                    search: search,
+                                    isDimmed: !search.query.isEmpty && !matchingSet.contains(segment.id),
+                                    currentMatch: segment.id == targetMatchID ? placeInTarget : nil,
                                     isCited: segment.id == citedLine,
                                     isFavorite: favorites.contains(segment.id),
                                     note: notes[String(segment.id)],
                                     onEdit: onEdit.map { edit in { edit(segment) } },
+                                    onJoin: segment.id == segments.first?.id ? nil : onJoin.map { join in { join(segment) } },
                                     onShare: { onShare(segment) },
                                     onToggleFavorite: { onToggleFavorite(segment.id) },
                                     onRenameSpeaker: { onRenameSpeaker(segment) },
@@ -1162,6 +1276,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                 .id(segment.id)
                             }
                         }
+                        .scrollTargetLayout()
                     }
                 }
                 .padding(.horizontal, DS.Layout.screenMargin)
@@ -1170,6 +1285,7 @@ private struct TranscriptScrollView<Header: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .background { PlaybackScrollFollower(proxy: proxy) }
+            .keepsPlace(as: showSpeaker, in: segments.lazy.map(\.id), proxy: proxy)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 56
             } action: { _, visible in
@@ -1204,13 +1320,15 @@ private struct PlaybackScrollFollower: View {
 private struct SegmentView: View {
     let segment: TranscriptSegment
     let showSpeaker: Bool
-    let query: String
+    let search: TranscriptFind.Search
     let isDimmed: Bool
-    let isCurrentMatch: Bool
+    /// Which of its matches the find bar stands on.
+    let currentMatch: Int?
     let isCited: Bool
     let isFavorite: Bool
     let note: String?
     let onEdit: (() -> Void)?
+    let onJoin: (() -> Void)?
     let onShare: () -> Void
     let onToggleFavorite: () -> Void
     let onRenameSpeaker: () -> Void
@@ -1242,30 +1360,14 @@ private struct SegmentView: View {
         .opacity(isDimmed ? 0.55 : 1)
         .contentShape(Rectangle())
         .contextMenu {
-            if playback.hasAudio {
-                Button { playback.seek(to: segment.start) } label: { Label("Play from Here", systemImage: "play") }
-            }
-            Button { onEdit?() } label: { Label("Edit Text…", systemImage: "pencil") }
-                .disabled(onEdit == nil)
-            Button { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) } label: {
-                Label("Copy", systemImage: "doc.on.doc")
-            }
-            Button { UIPasteboard.general.string = stampedText } label: {
-                Label("Copy with Time", systemImage: "clock")
-            }
-            if let translated = translation?.words(for: segment.id) {
-                Button { UIPasteboard.general.string = translated } label: { Label("Copy Translation", systemImage: "translate") }
-            }
-            Button(action: onShare) { Label("Share from Here…", systemImage: "square.and.arrow.up") }
-            Button(action: onToggleFavorite) {
-                isFavorite ? Label("Unfavorite", systemImage: "star.slash") : Label("Favorite", systemImage: "star")
-            }
-            if showSpeaker {
-                Button(action: onRenameSpeaker) { Label("Rename Speaker…", systemImage: "person.crop.circle") }
-            }
-            if IgnoredSegments.offersAsPhrase(segment.text) {
-                Button(action: onIgnorePhrase) { Label("Ignore This Phrase…", systemImage: "eye.slash") }
-            }
+            LineMenu(
+                text: TranscriptDetailView.displayText(segment.text), stampedText: { stampedText }, translated: translation?.words(for: segment.id),
+                isFavorite: isFavorite,
+                play: playback.hasAudio ? { playback.seek(to: segment.start) } : nil,
+                edit: onEdit, join: onJoin, share: onShare, toggleFavorite: onToggleFavorite,
+                renameSpeaker: showSpeaker ? onRenameSpeaker : nil,
+                ignorePhrase: IgnoredSegments.offersAsPhrase(segment.text) ? onIgnorePhrase : nil
+            )
         } preview: {
             lifted
         }
@@ -1277,6 +1379,7 @@ private struct SegmentView: View {
             if let onEdit { Button("Edit Text…", action: onEdit) }
             Button("Copy") { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) }
             Button("Copy with Time") { UIPasteboard.general.string = stampedText }
+            if let onJoin { Button("Join with Line Above", action: onJoin) }
             Button("Share from Here…", action: onShare)
             Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
@@ -1350,11 +1453,11 @@ private struct SegmentView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(DS.Color.accentInk)
             }
-            TranslatedLine(segment: segment, isFinding: !query.isEmpty) {
+            TranslatedLine(segment: segment, isFinding: !search.query.isEmpty) {
                 if let words = segment.words, !words.isEmpty {
-                    ActiveWordsView(segmentID: segment.id, words: words, query: query)
+                    ActiveWordsView(segmentID: segment.id, words: words, search: search, currentMatch: currentMatch)
                 } else {
-                    SegmentTextView(segment: segment, query: query, isCurrentMatch: isCurrentMatch)
+                    SegmentTextView(segment: segment, search: search, currentMatch: currentMatch)
                 }
             }
         }
@@ -1364,14 +1467,16 @@ private struct SegmentView: View {
 private struct ActiveWordsView: View {
     let segmentID: TranscriptSegment.ID
     let words: [WordTiming]
-    let query: String
+    let search: TranscriptFind.Search
+    let currentMatch: Int?
     @Environment(PlaybackController.self) private var playback
 
     var body: some View {
         Text(KaraokeText.attributed(
             words: words,
             activeWordID: playback.activeWordID(inSegment: segmentID),
-            query: query
+            search: search,
+            currentMatch: currentMatch
         ))
         .font(.body)
         .lineSpacing(DS.Spacing.transcriptLeading)
@@ -1386,12 +1491,19 @@ private struct ActiveWordsView: View {
 
 private struct SegmentTextView: View {
     let segment: TranscriptSegment
-    let query: String
-    let isCurrentMatch: Bool
+    let search: TranscriptFind.Search
+    let currentMatch: Int?
     @Environment(PlaybackController.self) private var playback
 
+    private var marked: AttributedString {
+        let text = TranscriptDetailView.displayText(segment.text)
+        var attributed = AttributedString(text)
+        FindHighlight.mark(search, in: text, of: &attributed, current: currentMatch)
+        return attributed
+    }
+
     var body: some View {
-        let label = Text(FindHighlight.attributed(TranscriptDetailView.displayText(segment.text), query: query, current: isCurrentMatch))
+        let label = Text(marked)
             .font(.body)
             .lineSpacing(DS.Spacing.transcriptLeading)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1413,20 +1525,22 @@ enum KaraokeText {
         let wordIDs: Set<WordTiming.ID>
     }
 
-    static func attributed(words: [WordTiming], activeWordID: WordTiming.ID?, query: String) -> AttributedString {
+    static func attributed(
+        words: [WordTiming], activeWordID: WordTiming.ID?, search: TranscriptFind.Search, currentMatch: Int?
+    ) -> AttributedString {
         var result = AttributedString()
-        for (index, word) in mergeElidedWords(words).enumerated() {
+        let merged = mergeElidedWords(words)
+        for (index, word) in merged.enumerated() {
             if index > 0 { result.append(AttributedString(" ")) }
             var piece = AttributedString(word.text)
             piece.link = URL(string: "\(seekScheme)://\(word.start)")
             piece.underlineStyle = nil
             piece.foregroundColor = Color.primary
-            if let activeWordID, word.wordIDs.contains(activeWordID) {
-                piece.backgroundColor = DS.Color.nowWordWash
-            } else if TranscriptFind.contains(word.text, query: query) {
-                piece.backgroundColor = DS.Color.findMatch
-            }
+            if let activeWordID, word.wordIDs.contains(activeWordID) { piece.backgroundColor = DS.Color.nowWordWash }
             result.append(piece)
+        }
+        if !search.query.isEmpty {
+            FindHighlight.mark(search, in: merged.map(\.text).joined(separator: " "), of: &result, current: currentMatch)
         }
         return result
     }

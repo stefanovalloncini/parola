@@ -1,6 +1,15 @@
 import SwiftUI
 
 enum FindHighlight {
+    /// The matches in `text`, of which `attributed` has the characters; the one the find bar stands on is marked more strongly.
+    static func mark(_ search: TranscriptFind.Search, in text: String, of attributed: inout AttributedString, current: Int?) {
+        for (index, found) in TranscriptFind.ranges(of: search, in: text).enumerated() {
+            guard let range = Range(found, in: attributed) else { continue }
+            attributed[range].backgroundColor = index == current ? DS.Color.findCurrent : DS.Color.findMatch
+            if index == current { attributed[range].foregroundColor = DS.Color.findInk }
+        }
+    }
+
     static func attributed(_ text: String, query: String, current: Bool = false) -> AttributedString {
         var attributed = AttributedString(text)
         let terms = query.split(whereSeparator: \.isWhitespace).map(String.init)

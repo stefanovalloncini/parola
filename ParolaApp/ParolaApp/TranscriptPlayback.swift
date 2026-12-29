@@ -574,32 +574,10 @@ final class TranscriptPlayback {
         at time: Double,
         in segments: [TranscriptSegment],
         duration: Double,
-        minimumGap: Double = 0.5,
-        lead: Double = 0.1
+        minimumGap: Double = SilenceSkip.minimumGap,
+        lead: Double = SilenceSkip.lead
     ) -> Double? {
-        var spokenUntil: Double?
-        var next: TranscriptSegment?
-        for segment in segments {
-            if segment.start > time {
-                next = segment
-                break
-            }
-            spokenUntil = max(spokenUntil ?? segment.end, segment.end)
-        }
-        if let spokenUntil, spokenUntil >= time { return nil }
-        let silenceStart = spokenUntil ?? 0
-        let silenceEnd: Double
-        let target: Double
-        if let next {
-            silenceEnd = next.start
-            target = max(silenceStart, next.start - lead)
-        } else {
-            guard spokenUntil != nil, duration > 0 else { return nil }
-            silenceEnd = duration
-            target = duration
-        }
-        guard silenceEnd - silenceStart >= minimumGap, target - time > 0.05 else { return nil }
-        return target
+        SilenceSkip.target(at: time, in: segments, duration: duration, minimumGap: minimumGap, lead: lead)
     }
 
     nonisolated static func skipTarget(current: Double, by delta: Double) -> Double {

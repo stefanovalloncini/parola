@@ -28,13 +28,43 @@ If a transcription is long, keep an eye on the battery: when it's low, iOS may s
 
 Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
 
-To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. To undo, shake the phone or choose **Undo Edit** in the ••• menu, as long as the transcript is open. While Parola is writing the text of a recording, its lines can't be edited.
+To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. While Parola is writing the text of a recording, its lines can't be edited.
+
+When two people ended up in one line, open **Edit Text…**, put the cursor where the second one begins and tap **Split at the Cursor**. Parola shows both lines, and you can choose who says the second. To make two lines one again, hold the lower one and choose **Join with Line Above**. The joined line keeps the speaker of the upper one.
+
+For a word that is wrong in many places, choose **Find** in the **⋯** menu, tap the magnifying glass and switch on **Replace**. **Replace** changes the match you are on, **Replace All** changes every one. Matches ignore case and accents unless you switch on **Exact match** in the same menu, and **Whole words** leaves longer words alone. With one speaker chosen above the text, only that speaker's lines are searched and changed.
+
+You can take back any of this as long as the transcript is open: shake the phone or choose **Undo Edit** in the **⋯** menu.
 
 To read a transcript in another language, choose **Translate…** in the **⋯** menu. Each line gets its translation under it, or in its place if you prefer. This works on the device, also without Apple Intelligence. iOS may ask to download the language first.
 
 The sparkles menu has **Summarize** and the other prompts, and beside it is Chat, which on a wide iPad stays open next to the transcript. Both use Apple Intelligence on the device. On an iPhone or iPad without it, such as an iPhone 12, neither is there. You can still read a summary or a chat that came with a transcript from the Mac.
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
+
+## Who is speaking
+
+Switch on **Detect speakers** in Settings, and Parola looks for the different voices in every new recording and file. It does so once the text is saved, so you can read it meanwhile, and a new recording or another text always goes first. Lines get a name for each voice, which you can change by holding a line. With only one voice there are no names.
+
+For a recording you have already, choose **Detect Speakers** in its **⋯** menu, or **Speakers**, **Detect Speakers Again** if it has some. If you know how many people speak, say so there. Names you gave stay with the voices they fit.
+
+The first time, Parola downloads the models for it, 11 MB. On mobile data it waits for Wi-Fi unless you tell it to go ahead. The whole sound has to fit in the phone's memory, so a recording can be too long for it: with 6 GB the limit is about two hours. Settings says what it is on yours.
+
+## Listen
+
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
+
+**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+
+## Trim a recording
+
+**Trim Audio…**, under **Audio** in the **⋯** menu of a transcript, removes the start, the end or anything in the middle, and the text goes with it.
+
+1. Drag the ends, or choose **Add Cut** for a part in the middle. **Trim to Speech** drops the silence before the first word and after the last.
+2. To be exact, move the enlarged sound under the picture, or use **−** and **+**. **Play** lets you hear three seconds on either side, and **Play Result** all that is left.
+3. Tap **Trim**.
+
+The original goes to Recently Deleted for 30 days. Until then **Restore Original**, under the title, brings it back.
 
 ## Find and tidy
 
@@ -52,7 +82,6 @@ To share a part, hold its first line, choose **Share from Here…** and tap the 
 
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.
 - **It can't record phone calls or other apps.** iOS doesn't allow it. For a call, use the Mac.
-- **It doesn't tell speakers apart.** Names come along with transcripts from the Mac.
 - **There are no folders.** Labels do that job.
 - **It can't dictate into other apps.**
 

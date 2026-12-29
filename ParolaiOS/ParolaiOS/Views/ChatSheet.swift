@@ -116,6 +116,7 @@ struct ChatSheet: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: DS.Spacing.regular) {
+                        if transcript.isStaleAfterTrim(.chat) { BeforeTrimNote(part: .chat) }
                         ForEach(chat.history) { msg in
                             ChatBubble(message: msg)
                                 .id(msg.id)

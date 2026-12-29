@@ -11,7 +11,8 @@
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
 - The preview in Export shows a document in a normal typeface.
-- The built-in prompts' names are spelled one way in every menu.
+- The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
+- A long recording no longer loses its speakers because telling them apart takes more than three minutes.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
@@ -21,6 +22,11 @@
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
 - Correct the words of a line: touch and hold it and choose Edit Text.
+- Detect speakers finds out who says what once the text is saved, on the device. Switch it on in Settings, or choose Detect Speakers in the ⋯ menu of a recording you have.
+- Find and replace in a transcript, one by one or all at once, with Undo.
+- Split a line where someone else begins and say who it is, or join it with the line above.
+- Trim Audio cuts the start, the end or the middle of a recording, and the text goes with it. The original can be restored for 30 days.
+- Skip Silences, a list of chapters, and controls on the Lock Screen and headphones while a transcript plays. The playback speed is remembered.
 - Share a transcript as text, Word, PDF, Markdown or subtitles, or share its audio.
 - Select several recordings in the library to share, label, pin or delete them together: choose Select in the ⋯ menu, or draw two fingers down the list.
 - After you delete a recording, Undo brings it back.
@@ -28,6 +34,8 @@
 - Translate a transcript line by line on the device, and read it under the original or in its place.
 - A question in Chat or Ask Library that gets no answer stays, with the reason and Try Again. Ask Library gives each recording one number and lists its sources with title, day and moments.
 - An empty library shows one button to record and one to import a file.
+- The menu of a transcript is shorter: what you do most stands at its head, and what belongs to the audio is together.
+- Delete Audio also deletes the audio of a trimmed recording's original.
 - The widgets draw each recording by its own sound, as the library does, and This week shows how much you recorded each day.
 - The sheet for sending a file to Parola shows what you send the way the library will.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.

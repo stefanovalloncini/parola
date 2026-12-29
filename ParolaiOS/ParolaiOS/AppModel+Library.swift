@@ -213,6 +213,7 @@ extension AppModel {
                     try await library.delete(id)
                     deleted.append(id)
                     coordinator.entryWasDeleted(id)
+                    coordinator.speakers.deleted(id)
                 } catch {
                     lastError = FailureText.message(for: error)
                 }

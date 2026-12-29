@@ -21,6 +21,13 @@ struct ChatBubbleTests {
         #expect(ChatBubble.displayText("Point one.\nPoint two.") == "Point one.\nPoint two.")
     }
 
+    @Test("a built-in prompt shows its name, and a question somebody typed shows as it is")
+    func promptsGoByName() throws {
+        let prompt = try #require(Prompt.builtIns.first { $0.name == "Action items" })
+        #expect(ChatBubble.question(prompt.instructions) == prompt.displayName())
+        #expect(ChatBubble.question(" What about Tuesday? ") == "What about Tuesday?")
+    }
+
     @Test("keeps already-clean text unchanged")
     func keepsCleanText() {
         #expect(ChatBubble.displayText("Done") == "Done")

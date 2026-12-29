@@ -24,6 +24,7 @@ final class AppModel {
     let intelligence: AppleIntelligence
     let chats: Chats
     let translations: Translations
+    let trims: AudioTrims
     @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
     let dictation = DictationSession()
@@ -171,6 +172,7 @@ final class AppModel {
         }
         askLibrary = AskLibrary(library: store)
         translations = Translations(library: store, defaults: defaults)
+        trims = AudioTrims(library: store)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -184,11 +186,19 @@ final class AppModel {
             self?.queueCardMetadata(for: entry.id)
             self?.takeCompression.run()
         }
+        coordinator.speakers.onLabelled = { [weak self] entry, isAsked in
+            self?.refreshLibrary()
+            // The files that went out with the text are written again, now with its speakers.
+            if !isAsked { self?.runAutoExports(for: entry) }
+        }
+        coordinator.speakers.onRunEnded = { [weak self] in self?.takeCompression.run() }
+        coordinator.speakers.tell = { [weak self] in self?.lastError = $0 }
+        backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
-        takeCompression.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
-        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id }
+        takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
+        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.running?.entryID == id }
         takeCompression.compressed = { [weak self] in self?.refreshLibrary() }
-        modelPreparation.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
+        modelPreparation.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }
@@ -205,7 +215,8 @@ final class AppModel {
         labels.saved = { [weak self] in self?.entryEditEnded($0) }
         coordinator.endLiveCaptions = { [weak self] in
             // Left playing, it would be heard in the recording.
-            self?.playback.pause()
+            self?.playback.stepAside()
+            self?.trims.preview.stop()
             await self?.dictation.endAndWait()
             await self?.endLiveCaptions()
         }
@@ -214,6 +225,8 @@ final class AppModel {
         shareInboxImporter.onGaveUp = { [weak self] name in
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
+        connectPlayback()
+        connectTrims()
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }
         configureDictation()
         loadAutoExportRules()
@@ -228,13 +241,17 @@ final class AppModel {
             )
         }
         refreshModelList()
+        // Before anything goes through the library: a trim the app was closed in leaves two copies of a recording.
+        let settled = trims.settle()
         Task {
+            await settled.value
             await store.warmSearchIndex()
             await store.catchUpExtraIndexer()
         }
         refreshLibrary()
         let trusted = ClockTrust.date(in: defaults)
         Task { [weak self] in
+            await settled.value
             let purge = await store.purgeDeletedOlderThan(days: AppModel.trashRetentionDays, now: trusted)
             guard purge.purged > 0 || purge.failed > 0 else { return }
             self?.refreshLibrary()

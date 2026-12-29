@@ -1,5 +1,4 @@
 import Foundation
-import os
 import ParolaCore
 
 /// The trims and restores running now, by entry, and what the app keeps around them.
@@ -38,24 +37,4 @@ struct EntryTrims {
     var busyIDs: Set<LibraryEntry.ID> {
         Set(running.keys).union(swapping.keys)
     }
-}
-
-/// Lets a trim's progress through once it moved at least a percent since the last one let through, and the end once.
-final class TrimProgressGate: Sendable {
-    private let last = OSAllocatedUnfairLock(initialState: 0.0)
-
-    func passes(_ fraction: Double) -> Bool {
-        last.withLock { last in
-            guard fraction - last >= 0.01 || (fraction >= 1 && last < 1) else { return false }
-            last = fraction
-            return true
-        }
-    }
-}
-
-/// Why a trim or a restore did not happen, in words for the person who asked.
-struct TrimNotDone: LocalizedError, Equatable {
-    let reason: String
-
-    var errorDescription: String? { reason }
 }

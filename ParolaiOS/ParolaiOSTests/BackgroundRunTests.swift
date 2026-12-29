@@ -192,6 +192,42 @@ struct BackgroundRunTests {
         #expect(rig.controller.batchHasStopped)
     }
 
+    @Test("The speakers take over the task of the text, which says it is ready before them")
+    func speakersFollowTheText() throws {
+        let rig = ControllerRig(conditions: conditions())
+        rig.controller.speakersFollow = { true }
+        runOnce(rig, id: 1, name: "Meeting")
+        let handle = FakeHandle(identifier: try #require(rig.processing.submitted.last).id)
+        rig.processing.start(handle)
+        rig.controller.fileRunEnded(runID: 1, end: .saved(entryID: "e1"))
+        #expect(handle.completed == nil && rig.controller.goesOnOutOfSight)
+        #expect(rig.notifier.posted.map(\.entryID) == ["e1"])
+
+        var stopped: FileRunStop?
+        rig.controller.speakerRunBegan(runID: -1, name: "Meeting", onStop: { stopped = $0 })
+        rig.controller.fileRunReady(runID: -1, duration: 3600)
+        rig.controller.fileRunProgress(runID: -1, fraction: 0.5)
+        #expect(rig.processing.submitted.count == 1)
+        #expect(handle.progress.fractionCompleted == 0.75)
+        rig.controller.expired(handle)
+        #expect(stopped == .expired)
+        rig.controller.speakersFollow = { false }
+        rig.controller.fileRunEnded(runID: -1, end: .cancelled)
+        #expect(handle.completed == false && rig.notifier.posted.count == 1)
+    }
+
+    @Test("A task kept for speakers that never start is given back")
+    func keptTaskIsGivenBack() throws {
+        let rig = ControllerRig(conditions: conditions())
+        rig.controller.speakersFollow = { true }
+        runOnce(rig, id: 1, name: "Meeting")
+        let handle = FakeHandle(identifier: try #require(rig.processing.submitted.last).id)
+        rig.processing.start(handle)
+        rig.controller.fileRunEnded(runID: 1, end: .saved(entryID: "e1"))
+        rig.controller.speakerRunsEnded()
+        #expect(handle.completed == true && !rig.controller.goesOnOutOfSight)
+    }
+
     @Test("An expired task stays open until its run has saved the audio")
     func expiryWaitsForTheAudio() throws {
         let rig = ControllerRig(conditions: conditions())

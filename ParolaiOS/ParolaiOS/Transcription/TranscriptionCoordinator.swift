@@ -43,10 +43,15 @@ final class TranscriptionCoordinator {
     private(set) var writesAfterStop = false
     @ObservationIgnored private var entryRunStop: FileRunStop?
     @ObservationIgnored private var waitingTakesTask: Task<Void, Never>?
+    /// The rounds of texts under way, their pauses between two runs included.
+    private var textRounds = 0
+    let speakers: SpeakerRuns
     /// A new take needs the phone to itself, so the run for an earlier one ended and is taken up again after it.
     @ObservationIgnored private var runMadeWay = false
     @ObservationIgnored private var runStoppedByDelete: LibraryEntry.ID?
-    @ObservationIgnored var runGoesOnOutOfSight: () -> Bool = { false }
+    @ObservationIgnored var runGoesOnOutOfSight: () -> Bool = { false } {
+        didSet { speakers.goesOnOutOfSight = runGoesOnOutOfSight }
+    }
     /// iOS gives an intent half a minute.
     @ObservationIgnored var textWaitLimit = Duration.seconds(25)
     private static let mostTriesForText = 3
@@ -95,7 +100,9 @@ final class TranscriptionCoordinator {
     @ObservationIgnored private var liveLineTidier = LiveLineTidier(language: nil)
 
     @ObservationIgnored var onComplete: (@MainActor (LibraryEntry) -> Void)?
-    @ObservationIgnored weak var runObserver: (any FileRunObserving)?
+    @ObservationIgnored weak var runObserver: (any FileRunObserving)? {
+        didSet { speakers.runObserver = runObserver }
+    }
     @ObservationIgnored private var activeRun: ActiveRun?
     private(set) var runName: String?
     let progress = FileRunProgress()
@@ -170,6 +177,7 @@ final class TranscriptionCoordinator {
         self.library = library
         self.settings = settings
         notes = NotesDraft(library: library)
+        speakers = SpeakerRuns(library: library, settings: settings)
         modelResidency.attach(fileSession: session, dictationSession: { nil })
         transcribeFile = { [session, weak self] audio, options, progress in
             let token = TranscriptionCoordinator.runToken
@@ -182,6 +190,15 @@ final class TranscriptionCoordinator {
                 preparingHandler: { part in Task { @MainActor in self?.runPreparingReported(part, token: token) } },
                 linesHandler: { lines in Task { @MainActor in self?.runLinesReported(lines, token: token) } }
             )
+        }
+        speakers.texts = self
+        speakers.find = { [session] transcript, audio, people in
+            try await session.relabelSpeakers(transcript: transcript, audioURL: audio, numberOfSpeakers: people)
+        }
+        // The whole sound comes into memory for this, which leaves no room for a speech model on a phone with 6 GB.
+        speakers.freeMemory = { [session] in
+            await session.unloadModel()
+            await StreamingTranscriberFactory.releaseIdleModels()
         }
         Task { await StreamingTranscriberFactory.setIdleTimeout(ModelResidencyPolicy.idleTimeout) }
     }
@@ -436,6 +453,7 @@ final class TranscriptionCoordinator {
             transcribeTask = nil
             filePhase = ended
         }
+        await speakers.makeWay()
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
         do {
             if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .file)) {
@@ -460,6 +478,7 @@ final class TranscriptionCoordinator {
             }
             try Task.checkCancellation()
             let entry = try await saveFileResult(result, audio: audio, digest: digest)
+            speakers.textIsSaved(entry.id)
             finishRun(token: generation, .saved(entryID: entry.id))
             onComplete?(entry)
             return .saved(entry)
@@ -518,6 +537,7 @@ final class TranscriptionCoordinator {
         runName = name
         progress.clear()
         activeRun = ActiveRun(token: token, mayCheckLanguages: currentOptions.mayCheckLanguages(model: settings.modelName))
+        speakers.textIsComing()
         runObserver?.fileRunBegan(runID: token, name: name) { [weak self] reason in self?.stopFileRun(reason, token: token) }
         let duration = await Self.mediaDuration(of: audio)
         if activeRun?.token == token { activeRun?.duration = duration }
@@ -572,9 +592,11 @@ final class TranscriptionCoordinator {
         reportProgress(band.lowerBound + (band.upperBound - band.lowerBound) * min(max(read, 0), 1), token: token)
     }
 
-    func fetchSpeakerModels(through speakers: SpeakerModelDownloads) {
+    func fetchSpeakerModels(through downloads: SpeakerModelDownloads) {
+        speakers.hasModels = { [store = downloads.store] in await Task.detached { store.isInstalled(.file) }.value }
+        speakers.fetchModels = { try await downloads.fetch(.file) }
         Task { [session] in
-            await session.useSpeakerModelFetch(ahead: true) { onActivity in try await speakers.fetch(.file, onActivity: onActivity) }
+            await session.useSpeakerModelFetch(ahead: true) { onActivity in try await downloads.fetch(.file, onActivity: onActivity) }
         }
     }
 
@@ -654,6 +676,7 @@ final class TranscriptionCoordinator {
                 transcribingEntryID = nil
                 filePhase = .idle
             }
+            await speakers.makeWay()
             let entry = try? await library.load(id).entry
             let title = entry.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) } ?? Self.runName(for: audio)
             await beginRun(token: generation, name: title, audio: audio)
@@ -680,6 +703,7 @@ final class TranscriptionCoordinator {
                 entryChangedMeanwhile = !replaced
                 if replaced {
                     try await library.setTranscriptionDetails(modelName: processed.modelName, language: processed.language, for: id)
+                    speakers.textIsSaved(id)
                     if let entry = try? await library.load(id).entry, entry.deletedAt == nil { onComplete?(entry) }
                 }
                 finishRun(token: generation, replaced ? .saved(entryID: id) : .cancelled)
@@ -730,6 +754,7 @@ final class TranscriptionCoordinator {
 
     func startRecording() {
         guard streamingSession == nil, finishingSession == nil else { return }
+        speakers.standDown()
         notes.leave()
         resetPause()
         takeMarkers = []
@@ -1299,6 +1324,7 @@ final class TranscriptionCoordinator {
                         if await transcribeWhole(entry, missesWords: missedWords) { return }
                         guard let kept = try? await library.load(entry.id).entry, kept.deletedAt == nil else { return }
                     }
+                    if !processed.segments.isEmpty { speakers.textIsSaved(entry.id) }
                     onComplete?(entry)
                 } catch {
                     endTake(take, outcome: .stopped)
@@ -1323,6 +1349,8 @@ final class TranscriptionCoordinator {
 
     /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
     private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true, starts: () -> Void = {}) async -> Bool {
+        textRounds += 1
+        defer { textRounds -= 1 }
         let landed = try? await library.edits(of: entry.id)
         onSalvage?()
         while true {
@@ -1408,9 +1436,12 @@ final class TranscriptionCoordinator {
     /// Writes the words of the takes that have none: recorded without a model, or before theirs was here. Oldest first.
     @discardableResult
     func transcribeWaitingTakes(mayDownload: Bool = false) -> Task<Void, Never>? {
+        defer { speakers.start() }
         if let waitingTakesTask { return waitingTakesTask }
         guard !settings.takesWaitingForText.isEmpty, mayDownload || isModelInstalled(settings.modelName) else { return nil }
+        textRounds += 1
         let task = Task {
+            defer { textRounds -= 1 }
             var tried: Set<LibraryEntry.ID> = []
             while let id = settings.takesWaitingForText.keys.sorted().first(where: { !tried.contains($0) }) {
                 let turn = await transcribeWaitingTake(id)
@@ -1431,6 +1462,7 @@ final class TranscriptionCoordinator {
         return Task {
             await round?.value
             await transcribeWaitingTakes()?.value
+            speakers.lookAgain()
         }
     }
 
@@ -1467,12 +1499,14 @@ final class TranscriptionCoordinator {
 
     /// iOS may now end the app for reasons of its own, which says nothing about the run: its try doesn't count until the app is back.
     func leftScreen() {
+        speakers.leftScreen()
         guard let id = transcribingEntryID, let tries = settings.takesWaitingForText[id], tries > 0, uncountedTry == nil, !runGoesOnOutOfSight() else { return }
         uncountedTry = id
         settings.takesWaitingForText[id] = tries - 1
     }
 
     func cameBack() {
+        speakers.cameBack()
         guard let id = uncountedTry else { return }
         uncountedTry = nil
         if transcribingEntryID == id, let tries = settings.takesWaitingForText[id] { settings.takesWaitingForText[id] = tries + 1 }
@@ -1555,7 +1589,8 @@ final class TranscriptionCoordinator {
             model: settings.modelName,
             language: settings.runLanguage,
             task: settings.translate ? .translate : .transcribe,
-            wordTimestamps: settings.wordTimestamps,
+            // A line two people share is cut between two words.
+            wordTimestamps: settings.wordTimestamps || settings.detectsSpeakers,
             initialPrompt: settings.initialPrompt.isEmpty ? nil : settings.initialPrompt
         )
     }
@@ -1580,6 +1615,18 @@ final class TranscriptionCoordinator {
                 }
                 guard self.finishingSession == nil, !self.modelIsMissing else { return }
                 self.phase = .downloadingModel(name: modelName, progress: fraction)
+            }
+        }
+    }
+}
+
+extension TranscriptionCoordinator: TextWork {
+    var textComesFirst: Bool { isOccupied || waitingFiles > 0 || textRounds > 0 }
+
+    func waitForTexts() async {
+        while textComesFirst {
+            await withCheckedContinuation { continuation in
+                withObservationTracking { _ = textComesFirst } onChange: { continuation.resume() }
             }
         }
     }
