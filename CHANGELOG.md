@@ -36,6 +36,7 @@
 - The buttons at the foot of the sidebar are rows, called Quick Actions. While the sidebar is closed they no longer come into the Library; Show Quick Actions in its … menu brings them there.
 - A recording has its colors from the first second: teal for your microphone, violet for the Mac's sound, and your own color once a person is marked as you.
 - An empty Library says that Parola also dictates.
+- The Italian texts say who speaks in plain words, and several others read less stiffly.
 
 ### iPhone and iPad
 - Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.

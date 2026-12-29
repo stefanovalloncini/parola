@@ -260,7 +260,7 @@ struct RecordingStatusItemTests {
         #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "In pausa, \(time)")
         _ = take.resume(at: at)
         _ = take.finish(at: at)
-        #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "Chiusura in corso, \(time)")
+        #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "Salvataggio, \(time)")
     }
 }
 

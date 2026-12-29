@@ -261,7 +261,7 @@ struct FailureTextTests {
         #expect(FailureText.message(for: ParolaError.unsupportedForEngine(FixedFailureText.cannotTranslate("Parakeet")), bundle: it)
             == "Questo motore non traduce. Scegli un modello Whisper.")
         #expect(FailureText.message(for: ParolaError.unsupportedForEngine(FixedFailureText.cannotLabelSpeakers("Parakeet")), bundle: it)
-            == "Parakeet non sa distinguere gli speaker.")
+            == "Parakeet non sa distinguere le voci.")
         #expect(FailureText.message(for: ParolaError.policyRestricted(FixedFailureText.englishOnly), bundle: it)
             == "La tua organizzazione limita la trascrizione all'inglese.")
         #expect(FailureText.message(for: ParolaError.policyRestricted(FixedFailureText.engineDisabled("Parakeet")), bundle: it)

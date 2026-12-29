@@ -1442,7 +1442,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+            "value": "Se è disattivato, Parola registra e basta, e scrive il testo alla fine. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
           }
         }
       }
@@ -2266,7 +2266,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "nomi degli speaker"
+            "value": "nomi di chi parla"
           }
         }
       }
@@ -2465,7 +2465,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando ti fermi, il testo è pronto prima. Se è disattivato, Parola trascrive quando hai finito."
+            "value": "Quando fermi la registrazione, il testo è pronto prima. Se è disattivato, Parola trascrive alla fine."
           }
         }
       }
@@ -3042,7 +3042,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa viene detto e da chi, mentre succede. Se è disattivato, Parola registra e basta, e scrive il testo dopo che ti fermi. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+            "value": "Cosa viene detto e da chi, mentre succede. Se è disattivato, Parola registra e basta, e scrive il testo alla fine. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
           }
         }
       }
@@ -5311,7 +5311,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli qui un altro ingresso senza fermarti. La registrazione resta in un solo file."
+            "value": "Scegli qui un altro ingresso senza fermare la registrazione. Resta tutto in un solo file."
           }
         }
       }
@@ -5427,7 +5427,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La fascia colorata sotto la traccia mostra i turni di ogni speaker. Passaci sopra con il puntatore per vedere il nome."
+            "value": "La fascia colorata sotto la traccia mostra quando parla ogni persona. Passaci sopra con il puntatore per vedere il nome."
           }
         }
       }
@@ -5744,7 +5744,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Funziona con i modelli Whisper e Parakeet. Gli altri scrivono il testo solo dopo che ti fermi."
+            "value": "Funziona con i modelli Whisper e Parakeet. Gli altri scrivono il testo solo alla fine della registrazione."
           }
         }
       }
@@ -7877,7 +7877,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Proponi i nomi degli speaker dal calendario"
+            "value": "Proponi i nomi di chi parla dal calendario"
           }
         }
       }
@@ -7964,7 +7964,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Propone i nomi degli invitati quando dai un nome agli speaker."
+            "value": "Propone i nomi degli invitati quando dai un nome a chi parla."
           }
         }
       }
@@ -8573,7 +8573,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impara le voci degli speaker a cui hai già dato un nome, nelle trascrizioni che hanno ancora il loro audio."
+            "value": "Impara le voci a cui hai già dato un nome, nelle trascrizioni che hanno ancora il loro audio."
           }
         }
       }
@@ -9936,7 +9936,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trascrive un file audio o video in Parola e restituisce il testo della trascrizione. Modello, lingua e identificazione degli speaker seguono le impostazioni di Parola, se non li scegli qui."
+            "value": "Trascrive un file audio o video in Parola e restituisce il testo della trascrizione. Modello, lingua e riconoscimento delle voci seguono le impostazioni di Parola, se non li scegli qui."
           }
         }
       }
@@ -10052,7 +10052,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identificazione degli speaker"
+            "value": "Riconoscimento delle voci"
           }
         }
       }
@@ -10081,7 +10081,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifica gli speaker"
+            "value": "Riconosci chi parla"
           }
         }
       }
@@ -10110,7 +10110,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non identificare gli speaker"
+            "value": "Non riconoscere chi parla"
           }
         }
       }
@@ -10400,7 +10400,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile abbinare questi nomi a uno speaker: %@"
+            "value": "Impossibile abbinare questi nomi a una voce: %@"
           }
         }
       }
@@ -12566,7 +12566,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia con il nome dello speaker"
+            "value": "Copia con il nome di chi parla"
           }
         }
       }
@@ -12595,7 +12595,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia i segmenti selezionati con i nomi degli speaker"
+            "value": "Copia i segmenti selezionati con i nomi di chi parla"
           }
         }
       }
@@ -12856,7 +12856,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elimina i modelli per identificare gli speaker"
+            "value": "Elimina i modelli che riconoscono chi parla"
           }
         }
       }
@@ -12885,7 +12885,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminare i modelli per identificare gli speaker?"
+            "value": "Eliminare i modelli che riconoscono chi parla?"
           }
         }
       }
@@ -13456,7 +13456,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ non sa distinguere gli speaker."
+            "value": "%@ non sa distinguere le voci."
           }
         }
       }
@@ -15282,7 +15282,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'identificazione degli speaker non è riuscita, quindi questa trascrizione non ha speaker. Per riprovare, scegli Trascrizione › Identifica gli speaker."
+            "value": "Il riconoscimento delle voci non è riuscito, quindi questa trascrizione non dice chi parla. Per riprovare, scegli Trascrizione › Riconosci chi parla."
           }
         }
       }
@@ -15311,7 +15311,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'identificazione degli speaker ha richiesto troppo tempo, quindi questa trascrizione non ha speaker. Per riprovare, scegli Trascrizione › Identifica gli speaker."
+            "value": "Il riconoscimento delle voci ha richiesto troppo tempo, quindi questa trascrizione non dice chi parla. Per riprovare, scegli Trascrizione › Riconosci chi parla."
           }
         }
       }
@@ -15340,7 +15340,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identificazione degli speaker"
+            "value": "Riconoscimento delle voci"
           }
         }
       }
@@ -15456,7 +15456,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modello degli speaker"
+            "value": "Modello per le voci"
           }
         }
       }
@@ -18929,7 +18929,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld speaker"
+            "value": "%lld voci"
           }
         }
       }
@@ -20910,7 +20910,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiunge ogni segmento con inizio, fine e speaker. Se è spento, invia solo il testo."
+            "value": "Aggiunge ogni segmento con inizio, fine e chi parla. Se è spento, invia solo il testo."
           }
         }
       }
@@ -22559,7 +22559,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi uno speaker…"
+            "value": "Aggiungi una voce…"
           }
         }
       }
@@ -24364,7 +24364,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assegna speaker"
+            "value": "Assegna a una persona"
           }
         }
       }
@@ -24422,7 +24422,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Assegna speaker"
+            "value": "Assegna a una persona"
           }
         }
       }
@@ -24480,7 +24480,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cambia tutti gli interventi di questo speaker o solo questo"
+            "value": "Cambia tutti gli interventi di questa persona o solo questo"
           }
         }
       }
@@ -24828,7 +24828,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio, in parola."
+            "value": "Dall'audio al testo."
           }
         }
       }
@@ -27670,7 +27670,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verrà rimosso %@ dal disco. Parola li riscarica la prossima volta che identifica gli speaker."
+            "value": "Verrà rimosso %@ dal disco. Parola li riscarica la prossima volta che riconosce chi parla."
           }
         }
       }
@@ -30458,7 +30458,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli Identifica gli speaker per vedere chi dice cosa."
+            "value": "Scegli Riconosci chi parla per vedere chi dice cosa."
           }
         }
       }
@@ -31184,7 +31184,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Togli lo speaker"
+            "value": "Togli il nome di chi parla"
           }
         }
       }
@@ -31474,7 +31474,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fai clic per riassegnare questo speaker"
+            "value": "Fai clic per assegnare questa voce a un'altra persona"
           }
         }
       }
@@ -35356,7 +35356,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifica gli speaker"
+            "value": "Riconosci chi parla"
           }
         }
       }
@@ -35385,7 +35385,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciascuna voce segue “Identifica gli speaker” finché non la cambi. Le riunioni rientrano nell'audio di app e di sistema."
+            "value": "Ogni riga segue “Riconosci chi parla” finché non la cambi. Le riunioni rientrano nell'audio di app e di sistema."
           }
         }
       }
@@ -35472,7 +35472,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifica di nuovo gli speaker"
+            "value": "Riconosci di nuovo chi parla"
           }
         }
       }
@@ -35501,7 +35501,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifica di nuovo gli speaker…"
+            "value": "Riconosci di nuovo chi parla…"
           }
         }
       }
@@ -35530,7 +35530,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifica gli speaker…"
+            "value": "Riconosci chi parla…"
           }
         }
       }
@@ -35559,7 +35559,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco altre lingue… · %@"
+            "value": "Ricerca di altre lingue… · %@"
           }
         }
       }
@@ -35588,7 +35588,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco altre lingue · %@"
+            "value": "Ricerca di altre lingue · %@"
           }
         }
       }
@@ -35617,7 +35617,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco altre lingue"
+            "value": "Ricerca di altre lingue"
           }
         }
       }
@@ -35646,7 +35646,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco altre lingue…"
+            "value": "Ricerca di altre lingue…"
           }
         }
       }
@@ -35675,7 +35675,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identifico gli speaker…"
+            "value": "Riconoscimento delle voci…"
           }
         }
       }
@@ -40580,7 +40580,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiusura della registrazione in corso"
+            "value": "Salvataggio della registrazione"
           }
         }
       }
@@ -40609,7 +40609,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiusura in corso, %@"
+            "value": "Salvataggio, %@"
           }
         }
       }
@@ -40638,7 +40638,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiusura in corso…"
+            "value": "Salvataggio…"
           }
         }
       }
@@ -42862,7 +42862,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quanti speaker aspettarsi. Con Auto decide Parola."
+            "value": "Quante persone parlano. Con Auto decide Parola."
           }
         }
       }
@@ -43694,7 +43694,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Includi gli speaker"
+            "value": "Includi chi parla"
           }
         }
       }
@@ -44629,7 +44629,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker"
+            "value": "Chi parla"
           }
         }
       }
@@ -44955,7 +44955,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai al prossimo speaker"
+            "value": "Vai alla prossima voce"
           }
         }
       }
@@ -44984,7 +44984,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vai al prossimo speaker senza nome"
+            "value": "Vai alla prossima voce senza nome"
           }
         }
       }
@@ -45187,7 +45187,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco i nomi…"
+            "value": "Ricerca dei nomi…"
           }
         }
       }
@@ -45368,7 +45368,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni speaker ha un nome."
+            "value": "Ogni voce ha un nome."
           }
         }
       }
@@ -45426,7 +45426,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra solo gli speaker senza nome"
+            "value": "Mostra solo le voci senza nome"
           }
         }
       }
@@ -47064,7 +47064,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collega i nomi degli speaker"
+            "value": "Collega i nomi di chi parla"
           }
         }
       }
@@ -47710,7 +47710,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerco i dati personali…"
+            "value": "Ricerca dei dati personali…"
           }
         }
       }
@@ -48904,7 +48904,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Unisci gli speaker"
+            "value": "Unisci le voci"
           }
         }
       }
@@ -48933,7 +48933,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raggruppa per speaker, frase o parola."
+            "value": "Raggruppa per voce, frase o parola."
           }
         }
       }
@@ -50401,7 +50401,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I nomi assegnati agli speaker vengono cancellati. Puoi annullare."
+            "value": "I nomi assegnati a chi parla vengono cancellati. Puoi annullare."
           }
         }
       }
@@ -51213,7 +51213,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuno speaker"
+            "value": "Nessuna voce"
           }
         }
       }
@@ -52372,7 +52372,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuno speaker corrisponde"
+            "value": "Nessuna voce corrisponde"
           }
         }
       }
@@ -53590,7 +53590,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Numero di speaker"
+            "value": "Quante persone parlano"
           }
         }
       }
@@ -55418,7 +55418,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un paragrafo per speaker"
+            "value": "Un paragrafo per persona"
           }
         }
       }
@@ -61569,7 +61569,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rinomina speaker"
+            "value": "Cambia nome a chi parla"
           }
         }
       }
@@ -61598,7 +61598,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rinomina gli speaker…"
+            "value": "Cambia nome a chi parla…"
           }
         }
       }
@@ -61743,7 +61743,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rinomina speaker"
+            "value": "Cambia nome a chi parla"
           }
         }
       }
@@ -64405,7 +64405,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca speaker…"
+            "value": "Cerca una voce…"
           }
         }
       }
@@ -66753,7 +66753,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra tutti gli speaker"
+            "value": "Mostra tutte le voci"
           }
         }
       }
@@ -68058,7 +68058,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker 1"
+            "value": "Voce 1"
           }
         }
       }
@@ -68087,7 +68087,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker 2"
+            "value": "Voce 2"
           }
         }
       }
@@ -68145,7 +68145,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nomi degli speaker"
+            "value": "Nomi di chi parla"
           }
         }
       }
@@ -68180,7 +68180,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker"
+            "value": "Chi parla"
           }
         }
       }
@@ -68354,7 +68354,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Righe di foglio di calcolo: inizio, fine, speaker, testo."
+            "value": "Righe di foglio di calcolo: inizio, fine, chi parla, testo."
           }
         }
       }
@@ -70919,7 +70919,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola ha esaurito la memoria mentre identificava gli speaker. Chiudi qualche app e riprova."
+            "value": "Parola ha esaurito la memoria mentre riconosceva chi parla. Chiudi qualche app e riprova."
           }
         }
       }
@@ -70948,7 +70948,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I file per identificare gli speaker potrebbero essere danneggiati. Eliminali in Impostazioni › Modelli locali, poi riprova per scaricarli."
+            "value": "I file per riconoscere chi parla potrebbero essere danneggiati. Eliminali in Impostazioni › Modelli locali, poi riprova per scaricarli."
           }
         }
       }
@@ -70977,7 +70977,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola non è riuscita a identificare gli speaker. Riprova."
+            "value": "Parola non è riuscita a riconoscere chi parla. Riprova."
           }
         }
       }
@@ -71789,7 +71789,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vengono eseguite una dopo l'altra in Attività, con %@ e le tue Impostazioni attuali. Ogni trascrizione viene sostituita e riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e assegnazioni degli speaker vengono rimossi."
+            "value": "Vengono eseguite una dopo l'altra in Attività, con %@ e le tue Impostazioni attuali. Ogni trascrizione viene sostituita e riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e nomi assegnati a chi parla vengono rimossi."
           }
         }
       }
@@ -76004,7 +76004,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il modello per distinguere gli speaker non è disponibile."
+            "value": "Il modello per distinguere le voci non è disponibile."
           }
         }
       }
@@ -76445,7 +76445,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La trascrizione verrà sostituita. Riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e assegnazioni degli speaker verranno rimossi. Se “Genera un titolo e un riassunto con l'AI” è attivo, viene scritto un nuovo titolo."
+            "value": "La trascrizione verrà sostituita. Riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e nomi assegnati a chi parla verranno rimossi. Se “Genera un titolo e un riassunto con l'AI” è attivo, viene scritto un nuovo titolo."
           }
         }
       }
@@ -77604,7 +77604,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione non ha speaker. Scegli Trascrizione ▸ Identifica gli speaker per trovarli."
+            "value": "Questa trascrizione non dice chi parla. Scegli Trascrizione ▸ Riconosci chi parla per distinguere le voci."
           }
         }
       }
@@ -80888,7 +80888,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quando dai un nome a uno speaker, Parola ne impara la voce e lo riconosce da sola nelle trascrizioni successive. Le voci restano su questo Mac."
+            "value": "Quando dai un nome a una voce, Parola la impara e la riconosce da sola nelle trascrizioni successive. Le voci restano su questo Mac."
           }
         }
       }
@@ -80946,7 +80946,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impara le voci degli speaker a cui hai già dato un nome."
+            "value": "Impara le voci a cui hai già dato un nome."
           }
         }
       }
@@ -81363,13 +81363,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Parola ha imparato la voce di %lld speaker."
+                  "value": "Parola ha imparato %lld voce."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "Parola ha imparato le voci di %lld speaker."
+                  "value": "Parola ha imparato %lld voci."
                 }
               }
             }
@@ -82001,7 +82001,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker sconosciuto: fai clic per assegnarlo"
+            "value": "Voce sconosciuta: fai clic per assegnarla"
           }
         }
       }
@@ -84994,7 +84994,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Documento Word con i nomi degli speaker."
+            "value": "Documento Word con i nomi di chi parla."
           }
         }
       }
@@ -90620,7 +90620,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Identificazione degli speaker in tempo reale"
+            "value": "Riconoscimento delle voci in tempo reale"
           }
         }
       }
@@ -90649,7 +90649,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scarico i modelli per l'identificazione degli speaker"
+            "value": "Download dei modelli che riconoscono chi parla"
           }
         }
       }
@@ -100386,7 +100386,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il testo in tempo reale è in ritardo. La trascrizione completa arriva quando ti fermi."
+            "value": "Il testo in tempo reale è in ritardo. La trascrizione completa arriva alla fine della registrazione."
           }
         }
       }
@@ -100415,7 +100415,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niente testo in tempo reale per questa registrazione. La trascrizione arriva quando ti fermi."
+            "value": "Niente testo in tempo reale per questa registrazione. La trascrizione arriva alla fine."
           }
         }
       }
@@ -105001,7 +105001,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rimuovi lo speaker da tutti i segmenti"
+            "value": "Togli questa voce da tutti i segmenti"
           }
         }
       }
@@ -105059,7 +105059,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viene eseguita in Attività, con %@ e le tue Impostazioni attuali. La trascrizione viene sostituita e riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e assegnazioni degli speaker vengono rimossi."
+            "value": "Viene eseguita in Attività, con %@ e le tue Impostazioni attuali. La trascrizione viene sostituita e riassunto, capitoli, azioni, preferiti, note dei segmenti, traduzione, chat e nomi assegnati a chi parla vengono rimossi."
           }
         }
       }
@@ -105523,7 +105523,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controllo i finali…"
+            "value": "Controllo delle ultime frasi…"
           }
         }
       }
@@ -105552,7 +105552,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controllo i finali… · %@"
+            "value": "Controllo delle ultime frasi… · %@"
           }
         }
       }
@@ -105581,7 +105581,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controllo i finali · %@"
+            "value": "Controllo delle ultime frasi · %@"
           }
         }
       }
@@ -105610,7 +105610,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Controllo i finali"
+            "value": "Controllo delle ultime frasi"
           }
         }
       }
@@ -105813,7 +105813,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leggo la playlist…"
+            "value": "Lettura della playlist…"
           }
         }
       }
@@ -106335,7 +106335,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La trascrizione prende il titolo dell'evento, e gli invitati vengono proposti come nomi per gli speaker."
+            "value": "La trascrizione prende il titolo dell'evento, e gli invitati vengono proposti come nomi per chi parla."
           }
         }
       }
@@ -106364,7 +106364,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leggo il calendario…"
+            "value": "Lettura del calendario…"
           }
         }
       }
@@ -110705,7 +110705,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fa di questi file una sola trascrizione, un file per speaker."
+            "value": "Fa di questi file una sola trascrizione, un file per persona."
           }
         }
       }
@@ -110734,7 +110734,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ognuno di questi %lld file avrà la sua trascrizione. Un file per speaker?"
+            "value": "Ognuno di questi %lld file avrà la sua trascrizione. Un file per persona?"
           }
         }
       }
@@ -110792,7 +110792,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli un file audio o video per speaker."
+            "value": "Scegli un file audio o video per persona."
           }
         }
       }
@@ -110821,7 +110821,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi almeno due file, uno per speaker."
+            "value": "Aggiungi almeno due file, uno per persona."
           }
         }
       }
@@ -110879,7 +110879,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dai un nome allo speaker di ogni traccia."
+            "value": "Dai un nome a chi parla in ogni traccia."
           }
         }
       }
@@ -110908,7 +110908,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Due tracce si chiamano %@. Dai a ogni speaker un nome diverso."
+            "value": "Due tracce si chiamano %@. Dai a ogni persona un nome diverso."
           }
         }
       }
@@ -110937,7 +110937,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un file per speaker, trascritti in una sola conversazione. Ogni riga porta lo speaker del suo file."
+            "value": "Un file per persona, trascritti in una sola conversazione. Ogni riga porta il nome del suo file."
           }
         }
       }
@@ -110966,7 +110966,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aggiungi un file per speaker."
+            "value": "Aggiungi un file per persona."
           }
         }
       }
@@ -110995,7 +110995,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli altri file, uno per speaker."
+            "value": "Scegli altri file, uno per persona."
           }
         }
       }
@@ -111082,7 +111082,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker"
+            "value": "Chi parla"
           }
         }
       }
@@ -111111,7 +111111,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nome dello speaker"
+            "value": "Nome di chi parla"
           }
         }
       }
@@ -111140,7 +111140,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speaker di %@"
+            "value": "Chi parla in %@"
           }
         }
       }
@@ -111517,7 +111517,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "È stata fatta da un file per speaker. Questa trascrizione legge l'audio unito, quindi i nomi degli speaker presi da quei file non vengono mantenuti."
+            "value": "È stata fatta da un file per persona. Questa trascrizione legge l'audio unito, quindi i nomi presi da quei file non vengono mantenuti."
           }
         }
       }
@@ -111546,7 +111546,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Quelle fatte da un file per speaker usano l'audio unito, quindi i nomi degli speaker presi dai loro file non vengono mantenuti."
+            "value": "Quelle fatte da un file per persona usano l'audio unito, quindi i nomi presi dai loro file non vengono mantenuti."
           }
         }
       }
@@ -112880,7 +112880,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra i nomi degli speaker"
+            "value" : "Mostra i nomi di chi parla"
           }
         }
       }
@@ -112967,7 +112967,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra i nomi degli speaker"
+            "value" : "Mostra i nomi di chi parla"
           }
         }
       }
@@ -112996,7 +112996,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "All'inizio di un sottotitolo, quando cambia lo speaker."
+            "value": "All'inizio di un sottotitolo, quando cambia chi parla."
           }
         }
       }
