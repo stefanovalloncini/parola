@@ -10,15 +10,14 @@ final class PadLayout {
     static let isPad = UIDevice.current.userInterfaceIdiom == .pad
 
     @ObservationIgnored private let defaults: UserDefaults
-    private var listChoices: [Bool: Bool]
+    /// Whether somebody wants the list beside a text where there is room for both.
+    private var wantsList: Bool?
     /// Whether a recording's notes or its summary open beside its text. Off once somebody closes that panel.
     var showsPanel: Bool { didSet { defaults.set(showsPanel, forKey: "pad.showsPanel") } }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
-        var choices: [Bool: Bool] = [:]
-        for isRoomy in [true, false] { choices[isRoomy] = defaults.object(forKey: Self.listKey(isRoomy)) as? Bool }
-        listChoices = choices
+        wantsList = defaults.object(forKey: Self.listKey) as? Bool
         showsPanel = defaults.object(forKey: "pad.showsPanel") as? Bool ?? true
     }
 
@@ -27,16 +26,17 @@ final class PadLayout {
         set { defaults.set(newValue, forKey: "pad.openRecording") }
     }
 
-    /// While something is read, the list goes where it would leave the text less than its width, unless somebody wanted it there.
+    /// While something is read, the list goes where it would leave the text less than its width: brought back there, it goes again with the next recording.
     func showsList(isRoomy: Bool, isReading: Bool) -> Bool {
-        !isReading || listChoices[isRoomy] ?? isRoomy
+        !isReading || isRoomy && wantsList ?? true
     }
 
-    /// Remembered for windows of this width only: on its side an iPad has room for both.
+    /// Remembered where there is room for both, as on an iPad on its side.
     func chooseList(_ isShown: Bool, isRoomy: Bool) {
-        listChoices[isRoomy] = isShown
-        defaults.set(isShown, forKey: Self.listKey(isRoomy))
+        guard isRoomy else { return }
+        wantsList = isShown
+        defaults.set(isShown, forKey: Self.listKey)
     }
 
-    private static func listKey(_ isRoomy: Bool) -> String { isRoomy ? "pad.showsListWide" : "pad.showsListUpright" }
+    private static let listKey = "pad.showsListWide"
 }

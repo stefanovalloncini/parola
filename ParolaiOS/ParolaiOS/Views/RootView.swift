@@ -168,7 +168,7 @@ struct RootView: View {
         withAnimation(isFirst || reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
     }
 
-    /// Hidden or brought back by hand, the list stays so.
+    /// Hidden or brought back by hand, the list stays so where there is room for it.
     private var chosenColumns: Binding<NavigationSplitViewVisibility> {
         Binding(get: { columns }, set: { chosen in
             guard chosen != columns else { return }
@@ -472,6 +472,12 @@ struct RootView: View {
                 .accessibilityLabel(Text("Live Captions"))
             if !model.libraryEntries.isEmpty || !model.deletedEntries.isEmpty {
                 moreMenu
+            }
+        }
+        if isSidebar {
+            // The bar cuts its own title where four buttons leave it little room, as in "Bibliothèque".
+            ToolbarItem(placement: .principal) {
+                Text("Library").font(.headline).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
             }
         }
         // An iPhone's empty library has both buttons on its page.

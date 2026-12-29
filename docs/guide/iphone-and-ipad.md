@@ -72,7 +72,7 @@ To find a place, drag along the sound. A card over your finger shows the time, w
 
 ## On an iPad
 
-In a wide window your notes and the summary stand beside the text, and so does Chat. Switch between them at the top of that column, or close it with **×**. In a narrow window they are tabs again. Held upright, the iPad puts the library aside when you open a recording; the button at the top left brings it back, and Parola remembers how you like it.
+In a wide window your notes and the summary stand beside the text, and so does Chat. Switch between them at the top of that column, or close it with **×**. In a narrow window they are tabs again. Held upright, the iPad puts the library aside when you open a recording; the button at the top left brings it back until you open the next one. On its side it stands beside the text, and Parola remembers if you hide it there.
 
 A line you correct becomes a field where it stands. Return saves it, and ⌥⌘↓ saves it and goes on to the next one.
 
