@@ -77,6 +77,16 @@ struct FocusedFieldLocatorAnswersTests {
         locator.takeBegan()
         #expect(locator.currentAnchor(on: geometry) == nil)
     }
+
+    @Test("the letter before the caret is never asked for in a password field")
+    func passwordIsNotRead() {
+        for (subrole, asks) in [(nil, true), (kAXSecureTextFieldSubrole, false)] as [(String?, Bool)] {
+            let app = ScriptedApp(role: kAXTextFieldRole, subrole: subrole, frame: field, selection: CFRange(location: 5, length: 0), letter: .zero)
+            #expect(app.locator.currentAnchor(on: geometry)?.source == .field)
+            #expect(app.asked.contains(kAXStringForRangeParameterizedAttribute) == asks)
+            #expect(!app.asked.contains(kAXValueAttribute))
+        }
+    }
 }
 
 /// What may be read and refused goes by a few answers alone; the names are what Chrome, Firefox and TextEdit gave on 29 December 2026.

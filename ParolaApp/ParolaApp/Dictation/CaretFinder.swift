@@ -61,7 +61,9 @@ final class AccessibilityQuestions {
         return Self.rect(value(kAXBoundsForRangeParameterizedAttribute, of: element, for: parameter))
     }
 
+    /// The one question for text and not for a place, so a password field, which has no line breaks, isn't asked it.
     func isLineBreak(at location: Int, in element: AXUIElement) -> Bool {
+        guard value(kAXSubroleAttribute, of: element) as? String != kAXSecureTextFieldSubrole as String else { return false }
         var range = CFRange(location: location, length: 1)
         guard let parameter = AXValueCreate(.cfRange, &range),
               let character = (value(kAXStringForRangeParameterizedAttribute, of: element, for: parameter) as? String)?.first else { return false }
