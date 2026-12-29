@@ -12884,6 +12884,34 @@
         }
       }
     },
+    "Your words are copied, so you can paste them.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Worte sind kopiert, du kannst sie einsetzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus palabras están copiadas: puedes pegarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos mots sont copiés : vous pouvez les coller."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le tue parole sono copiate: puoi incollarle."
+          }
+        }
+      }
+    },
     "YouTube ingestion": {
       "extractionState": "manual",
       "localizations": {

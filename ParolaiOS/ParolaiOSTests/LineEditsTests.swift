@@ -188,6 +188,23 @@ struct LineEditsTests {
         #expect(!rig.edits.canUndo)
     }
 
+    @Test("what was typed on a page that closed is saved, or copied where its line is another one by now")
+    func typedWordsOfAClosedPage() async throws {
+        let rig = try await makeRig()
+        let before = Self.meeting()
+        let draft = LineDraft(line: before.segments[0])
+        draft.text = "Hello world"
+        var copied: [String] = []
+        #expect(await draft.keep(in: rig.edits) { copied.append($0) } == nil)
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+        #expect(copied.isEmpty)
+
+        draft.text = "Hello again"
+        #expect(await draft.keep(in: rig.edits) { copied.append($0) } != nil)
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+        #expect(copied == ["Hello again"])
+    }
+
     @Test("a menu names the last correction, and each step back or forward takes one")
     func stepsAreNamed() async throws {
         let rig = try await makeRig()

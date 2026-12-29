@@ -1197,12 +1197,7 @@ struct TranscriptDetailView: View {
         guard let draft = lineDraft, draft.hasChanges, !draft.words.isEmpty, !draft.isSaving, let lineEdits else { return }
         lineDraft = nil
         Task { [model] in
-            do {
-                try await lineEdits.reword(draft.line, to: draft.words)
-                model.entryEditEnded(nil)
-            } catch {
-                model.lastError = FailureText.message(for: error)
-            }
+            if let failure = await draft.keep(in: lineEdits) { model.lastError = failure } else { model.entryEditEnded(nil) }
         }
     }
 

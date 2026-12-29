@@ -22,6 +22,17 @@ final class LineDraft {
 
     var hasChanges: Bool { words != TranscriptDetailView.displayText(line.text) }
 
+    /// Saves the words of a page that is gone. If the line takes them no more, they have no field left to be copied from: then they are copied, and what to say comes back.
+    func keep(in edits: LineEdits, copy: (String) -> Void = { UIPasteboard.general.string = $0 }) async -> String? {
+        do {
+            try await edits.reword(line, to: words)
+            return nil
+        } catch {
+            copy(words)
+            return FailureText.message(for: error) + " " + String(localized: "Your words are copied, so you can paste them.")
+        }
+    }
+
     /// True for Return, which saves, as on the Mac.
     func isEnded(after old: String) -> Bool {
         guard let input = LineInput(text, after: old) else { return false }
