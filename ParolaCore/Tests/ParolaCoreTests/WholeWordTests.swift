@@ -190,4 +190,40 @@ struct WholeWordTests {
         #expect(math.findMatches("cat").count == 2)
         #expect(math.findMatches("cat", wholeWords: true).count == 1)
     }
+
+    @Test("a longer name that holds the word is written once, however often the rule runs", arguments: [
+        ("Rossi", "De Rossi", "Rossi met De Rossi and de rossi, in grande Rossi.", "De Rossi met De Rossi and De Rossi, in grande De Rossi."),
+        ("Johnson", "Johnson-Lee", "Ask Johnson, or Johnson-Lee.", "Ask Johnson-Lee, or Johnson-Lee."),
+        ("Nayar", "Nayara", "Nayar and nayara", "Nayara and nayara"),
+    ])
+    func longerName(find: String, replace: String, text: String, expected: String) {
+        let set = FindReplaceRuleSet(rules: [FindReplaceRule(find: find, replace: replace, wholeWord: true)])
+        #expect(set.apply(to: text) == expected)
+        #expect(set.apply(to: expected) == expected)
+    }
+
+    @Test("a learned word keeps the capital of the start of a sentence; a name, a rule typed by hand and a change of case alone are written as they stand")
+    func learnedKeepsCapital() {
+        func write(_ find: String, _ replace: String, _ text: String, source: FindReplaceRule.Source = .learned) -> String {
+            FindReplaceRuleSet(rules: [FindReplaceRule(find: find, replace: replace, wholeWord: true, source: source)]).apply(to: text)
+        }
+        #expect(write("perche", "perch\u{E9}", "Perche no? Ecco perche.") == "Perch\u{E9} no? Ecco perch\u{E9}.")
+        #expect(write("perche", "perch\u{E9}", "Perch\u{E9} no, perche\u{301}") == "Perch\u{E9} no, perche\u{301}")
+        #expect(write("cube cuddle", "kubectl", "Cube cuddle runs", source: .user) == "kubectl runs")
+        #expect(write("nayar", "Nair", "Nayar, nayar") == "Nair, Nair")
+        #expect(write("npm", "npm", "NPM") == "npm")
+    }
+
+    @Test("a rule run over a transcript leaves every other line as it was, spaces included, and the words their times")
+    func overATranscript() {
+        var transcript = transcript("Nayar  says dell'Nayar")
+        transcript.segments.append(TranscriptSegment(id: 9, start: 3, end: 5, text: " Two  spaces "))
+        transcript.segments[0].words = ["Nayar", "says", "dell'Nayar"].enumerated().map {
+            WordTiming(id: "0-\($0.offset)", word: $0.element, start: Double($0.offset), end: Double($0.offset) + 1, probability: 1)
+        }
+        let written = transcript.applying(FindReplaceRule(find: "nayar", replace: "Nair", wholeWord: true))
+        #expect(written.segments.map(\.text) == ["Nair  says dell'Nair", " Two  spaces "])
+        #expect(written.segments[0].words?.map(\.word) == ["Nair", "says", "dell'Nair"])
+        #expect(written.segments[0].words?.map(\.start) == [0, 1, 2])
+    }
 }

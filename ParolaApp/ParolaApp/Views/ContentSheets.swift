@@ -11,6 +11,7 @@ struct ContentSheetsModifier: ViewModifier {
         @Bindable var peopleController = model.peopleController
         @Bindable var eventLinker = model.calendarMeetings.eventLinker
         @Bindable var reminders = model.delivery.reminders
+        @Bindable var ruleLists = model.ruleLists
         return content
             .sheet(isPresented: $model.youtubeSheetOpen) { YouTubeURLSheet() }
             .sheet(item: $model.conversationDraft) { _ in MultiTrackSheet() }
@@ -42,6 +43,7 @@ struct ContentSheetsModifier: ViewModifier {
             .sheet(isPresented: $model.exportSheetOpen) { ExportSheet() }
             .sheet(item: $eventLinker.ask) { _ in CalendarEventSheet() }
             .sheet(item: $reminders.ask) { AddToRemindersSheet(opened: $0) }
+            .sheet(item: $ruleLists.wordDraft) { AlwaysWriteSheet(opened: $0) }
             .sheet(isPresented: $burn.burnSheetOpen) { BurnStyleSheet() }
             .audioRetentionSheet(model.audioRemoval, inSettings: false, isHeldBack: model.pendingRecovery != nil)
             .sheet(item: $model.entryTrims.sheet) { request in

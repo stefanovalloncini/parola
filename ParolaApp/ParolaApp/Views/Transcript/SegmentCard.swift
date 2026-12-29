@@ -207,20 +207,21 @@ struct SegmentCard: View {
     }
 
     private func translationText(_ text: String) -> some View {
-        cardText(translationAttributed(text), color: DS.Color.secondaryText, leaf: "Card.Text.Translation")
+        cardText(translationAttributed(text), color: DS.Color.secondaryText, leaf: "Card.Text.Translation", isTranslation: true)
     }
 
     private func cardText(
-        _ text: AttributedString, color: Color = DS.Color.primaryText, leaf: String = "Card.Text", karaoke: TranscriptKaraoke? = nil
+        _ text: AttributedString, color: Color = DS.Color.primaryText, leaf: String = "Card.Text", karaoke: TranscriptKaraoke? = nil,
+        isTranslation: Bool = false
     ) -> some View {
-        TranscriptTextView(text: text, color: color, leaf: leaf, handlers: textHandlers, karaoke: karaoke)
+        TranscriptTextView(text: text, color: color, leaf: leaf, handlers: textHandlers(isTranslation: isTranslation), karaoke: karaoke)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Clicks on the text reach the card as they would anywhere else on it; the text view keeps them from the card's own gestures.
-    private var textHandlers: TranscriptTextHandlers {
+    private func textHandlers(isTranslation: Bool) -> TranscriptTextHandlers {
         TranscriptTextHandlers(
-            menu: { context in textMenu(context) },
+            menu: { context in textMenu(context, isTranslation: isTranslation) },
             onClick: { url, modifiers in
                 let picks = isEditable && !modifiers.isDisjoint(with: [.command, .shift])
                 if !picks, let url, url.scheme == "parola-seek-time",
@@ -239,7 +240,7 @@ struct SegmentCard: View {
     }
 
     /// With text selected, Copy and Look Up act on it; the card's own items follow.
-    private func textMenu(_ context: TranscriptTextMenuContext) -> [[MenuActionItem]] {
+    private func textMenu(_ context: TranscriptTextMenuContext, isTranslation: Bool) -> [[MenuActionItem]] {
         guard let selected = context.selectedText else { return menuGroups(before: context.textBefore) }
         var selection = [
             MenuActionItem(id: "copySelection", title: Text("Copy"), symbol: "doc.on.doc", leaf: "Card.MenuItem.CopySelection") {
@@ -251,6 +252,12 @@ struct SegmentCard: View {
                 id: "lookUp", title: Text(verbatim: TranscriptPasteboard.lookUpTitle(selected)), symbol: "character.book.closed",
                 leaf: "Card.MenuItem.LookUp", perform: lookUp
             ))
+        }
+        if isEditable, !isTranslation, RuleListsController.offersAlwaysWriting(selected) {
+            let opened = model.openTranscriptID
+            selection.append(MenuActionItem(
+                id: "alwaysWrite", title: Text("Always Write It This Way…"), symbol: DS.Symbol.words, leaf: "Card.MenuItem.AlwaysWrite"
+            ) { [model] in model.ruleLists.beginAlwaysWriting(selected, language: model.transcript?.language, in: opened) })
         }
         return [selection] + menuGroups(before: context.textBefore)
     }

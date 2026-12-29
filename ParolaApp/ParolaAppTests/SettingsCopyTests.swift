@@ -174,20 +174,21 @@ struct SettingsCopyTests {
 
     private static let textRoles: Set<String> = [NSAccessibility.Role.textField.rawValue, NSAccessibility.Role.textArea.rawValue]
 
-    @Test("the AI title and summary instructions are named fields under Titles and summaries; vocabulary sits with the model it feeds")
-    func instructionsAreNamedAndVocabularyMoves() {
+    @Test("the AI title and summary instructions are named fields under Titles and summaries; vocabulary sits with the words")
+    func instructionsAreNamedAndVocabularySitsWithTheWords() {
         let model = makeModel("settings-copy-instructions")
         let general = elements(GeneralPane(), model: model)
         let generalFields = general.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
         #expect(generalFields == ["Title instructions", "Summary instructions"])
         let generalWords = general.flatMap(\.words)
         #expect(!generalWords.contains("Custom instructions"), "\(generalWords)")
-        #expect(!generalWords.contains("Custom vocabulary"), "\(generalWords)")
+        #expect(!generalWords.contains("Vocabulary for Whisper"), "\(generalWords)")
 
-        let defaults = elements(TranscriptionDefaultsPane(), model: model)
-        let defaultsFields = defaults.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
-        #expect(defaultsFields == ["Custom vocabulary"])
-        #expect(SettingsPaneScope.transcriptionDefaults.defaultsKeys.contains("initialPrompt"))
+        let words = elements(WordsPane(), model: model)
+        let wordFields = words.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
+        #expect(wordFields == ["Vocabulary for Whisper"])
+        #expect(SettingsPaneScope.words.defaultsKeys.contains("initialPrompt"))
+        #expect(!SettingsPaneScope.transcriptionDefaults.defaultsKeys.contains("initialPrompt"))
         #expect(!SettingsPaneScope.general.defaultsKeys.contains("initialPrompt"))
     }
 

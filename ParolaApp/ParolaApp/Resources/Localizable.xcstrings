@@ -117,6 +117,62 @@
         }
       }
     },
+    "%lld lines have it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht in %lld Zeilen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está en %lld líneas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Présent dans %lld lignes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in %lld righe."
+          }
+        }
+      }
+    },
+    "1 line has it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Steht in 1 Zeile."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está en 1 línea."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Présent dans 1 ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È in 1 riga."
+          }
+        }
+      }
+    },
     "A model that makes fewer mistakes": {
       "extractionState": "manual",
       "localizations": {
@@ -258,6 +314,174 @@
         }
       }
     },
+    "Add to Words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu „Wörter“ hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir a Palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter à Mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi a Parole"
+          }
+        }
+      }
+    },
+    "Always Write a Word This Way…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Wort immer so schreiben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribir siempre así una palabra…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours écrire un mot ainsi…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi sempre così una parola…"
+          }
+        }
+      }
+    },
+    "Always Write It This Way": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer so schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribirlo siempre así"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours l'écrire ainsi"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivilo sempre così"
+          }
+        }
+      }
+    },
+    "Always Write It This Way…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer so schreiben …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribirlo siempre así…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours l'écrire ainsi…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivilo sempre così…"
+          }
+        }
+      }
+    },
+    "Always write “%@” for “%@”?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer „%1$@“ für „%2$@“ schreiben?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Escribir siempre “%1$@” en lugar de “%2$@”?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours écrire « %1$@ » au lieu de « %2$@ » ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivere sempre “%1$@” al posto di “%2$@”?"
+          }
+        }
+      }
+    },
+    "Always…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siempre…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sempre…"
+          }
+        }
+      }
+    },
     "Apple Intelligence is good at a single fact. For questions across several recordings, choose a larger model.": {
       "extractionState": "manual",
       "localizations": {
@@ -316,6 +540,34 @@
         }
       }
     },
+    "Change it in this transcript too": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch in diesem Transkript ändern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiarlo también en esta transcripción"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le changer aussi dans cette transcription"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambialo anche in questa trascrizione"
+          }
+        }
+      }
+    },
     "chapters": {
       "extractionState": "manual",
       "localizations": {
@@ -341,6 +593,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "capitoli"
+          }
+        }
+      }
+    },
+    "Corrections and Whisper's vocabulary are on one page, Words.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Korrekturen und das Vokabular für Whisper stehen auf einer Seite, „Wörter“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las correcciones y el vocabulario de Whisper están en una sola página, Palabras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les corrections et le vocabulaire de Whisper sont sur une seule page, Mots."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le correzioni e il vocabolario di Whisper sono in una sola pagina, Parole."
           }
         }
       }
@@ -999,6 +1279,34 @@
         }
       }
     },
+    "Names and terms": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen und Begriffe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres y términos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noms et termes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi e termini"
+          }
+        }
+      }
+    },
     "Names for the moments you flag. While recording, hold the Flag button to pick one.": {
       "localizations": {
         "de": {
@@ -1023,6 +1331,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nomi per i momenti a cui metti una bandiera. Mentre registri, tieni premuto il pulsante Bandiera per sceglierne uno."
+          }
+        }
+      }
+    },
+    "New transcripts and dictations will write it this way. The pair joins your Words list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Transkripte und Diktate schreiben es so. Das Paar kommt in deine Liste „Wörter“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las transcripciones y los dictados nuevos lo escribirán así. El par se añade a tu lista Palabras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouvelles transcriptions et dictées l'écriront ainsi. La paire rejoint votre liste Mots."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nuove trascrizioni e dettature lo scriveranno così. La coppia entra nel tuo elenco Parole."
           }
         }
       }
@@ -1139,6 +1475,34 @@
         }
       }
     },
+    "Open Words": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Wörter“ öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Palabras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir Mots"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri Parole"
+          }
+        }
+      }
+    },
     "or speak instead of typing, in any app": {
       "localizations": {
         "de": {
@@ -1191,6 +1555,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola non può estrarre una parte di questa registrazione. Puoi comunque esportare la registrazione intera."
+          }
+        }
+      }
+    },
+    "Parola hears": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola hört"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola oye"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola entend"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola sente"
+          }
+        }
+      }
+    },
+    "Parola writes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schreibt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola escribe"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola écrit"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola scrive"
           }
         }
       }
@@ -2310,6 +2730,34 @@
         }
       }
     },
+    "Vocabulary for Whisper": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vokabular für Whisper"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocabulario para Whisper"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocabulaire pour Whisper"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vocabolario per Whisper"
+          }
+        }
+      }
+    },
     "Waiting for the call…": {
       "extractionState": "manual",
       "localizations": {
@@ -3311,6 +3759,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conserva solo la trascrizione"
+          }
+        }
+      }
+    },
+    "When you correct a word in a transcript, Parola asks whether to always write it that way.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbesserst du ein Wort in einem Transkript, fragt Parola, ob es immer so geschrieben werden soll."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando corriges una palabra en una transcripción, Parola pregunta si debe escribirla siempre así."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous corrigez un mot dans une transcription, Parola demande s'il faut toujours l'écrire ainsi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando correggi una parola in una trascrizione, Parola chiede se scriverla sempre così."
+          }
+        }
+      }
+    },
+    "When you correct a word right after dictating it, the pair joins this list and a notice offers Undo. When you correct one in a transcript, Parola asks first.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbesserst du ein Wort direkt nach dem Diktieren, kommt das Paar in diese Liste, und ein Hinweis bietet „Widerrufen“ an. Verbesserst du eines in einem Transkript, fragt Parola vorher."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando corriges una palabra justo después de dictarla, el par entra en esta lista y un aviso ofrece “Deshacer”. Cuando corriges una en una transcripción, Parola pregunta antes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand vous corrigez un mot juste après l'avoir dicté, la paire rejoint cette liste et un message propose « Annuler ». Quand vous en corrigez un dans une transcription, Parola demande d'abord."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando correggi una parola subito dopo averla dettata, la coppia entra in questo elenco e un avviso offre “Annulla”. Quando ne correggi una in una trascrizione, Parola chiede prima."
+          }
+        }
+      }
+    },
+    "Whisper hears these names and terms better when they stand here. Every model uses the list above.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper hört diese Namen und Begriffe besser, wenn sie hier stehen. Die Liste darüber nutzt jedes Modell."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper oye mejor estos nombres y términos si están aquí. Todos los modelos usan la lista de arriba."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper entend mieux ces noms et termes quand ils figurent ici. Tous les modèles utilisent la liste ci-dessus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper sente meglio questi nomi e termini se sono qui. Tutti i modelli usano l'elenco qui sopra."
           }
         }
       }
@@ -33318,35 +33850,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Istruzioni personalizzate per il riassunto"
-          }
-        }
-      }
-    },
-    "Custom vocabulary": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eigenes Vokabular"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vocabulario personalizado"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vocabulaire personnalisé"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vocabolario personalizzato"
           }
         }
       }
@@ -93895,35 +94398,6 @@
         }
       }
     },
-    "Names and terms Whisper should get right. With other models, add them to Words.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Namen und Begriffe, die Whisper richtig schreiben soll. Bei anderen Modellen trägst du sie unter „Wörter“ ein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nombres y términos que Whisper debe acertar. Con otros modelos, añádelos en Palabras."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les noms et les termes que Whisper doit bien écrire. Avec d'autres modèles, ajoutez-les dans Mots."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nomi e termini che Whisper deve scrivere bene. Con altri modelli, aggiungili in Parole."
-          }
-        }
-      }
-    },
     "With Whisper, “Auto-detect” recognizes it from the audio. Pick the language when you know it.": {
       "extractionState": "manual",
       "localizations": {
@@ -117728,35 +118202,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus meinen Korrekturen lernen"
-          }
-        }
-      }
-    },
-    "When you correct a word right after dictating it, the pair joins this list. A notice offers Undo.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verbesserst du ein Wort direkt nach dem Diktieren, kommt das Paar in diese Liste. Ein Hinweis bietet „Widerrufen“ an."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cuando corriges una palabra justo después de dictarla, el par entra en esta lista. Un aviso ofrece “Deshacer”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quand vous corrigez un mot juste après l'avoir dicté, la paire rejoint cette liste. Un message propose « Annuler »."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Quando correggi una parola subito dopo averla dettata, la coppia entra in questo elenco. Un avviso offre “Annulla”."
           }
         }
       }

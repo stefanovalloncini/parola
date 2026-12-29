@@ -14,7 +14,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Word timings.** Click a word to hear it, and see it marked as the recording plays.
 - **About 100 languages** with Whisper, also several in one recording.
 - **Translate to English.** Whisper can write English straight from speech in another language.
-- **Custom vocabulary.** Names and jargon that Whisper should expect.
+- **Vocabulary for Whisper.** Names and jargon that Whisper should expect, on the same page as your word list.
 - **Ignored phrases.** Leaves out what models invent over silence, such as "Thanks for watching!"
 - **Titles.** Each transcript gets a short title and one line about what it says.
 
@@ -65,7 +65,8 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Paragraphs or segments.** Read in one, correct in the other. [Read and correct a transcript](correct-a-transcript.md)
 - **Edit, split, join and retime** segments.
 - **Find and replace**, one by one or all at once.
-- **Name, merge and hear speakers.** A band under the player shows who speaks when.
+- **Always write it this way.** Correct a name once, and Parola offers to write it so in every new transcript. [Words and snippets](words-and-snippets.md)
+- **Name, merge and hear speakers.** The player's line shows who speaks when; point at a person to see only them.
 - **Flags, favorites, notes and chapters** to mark what matters.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
 - **Transcribe Again** with another model or language, and compare the two word by word.

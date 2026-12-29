@@ -43,6 +43,8 @@ struct ParagraphMenu {
     var pasteboard: NSPasteboard = .general
     /// Off where the text is typed into as it stands.
     var offersEdit = true
+    /// The click was on the translation, whose words no model heard.
+    var isTranslation = false
 
     var groups: [[MenuActionItem]] {
         [placeItems, copyItems, annotateItems]
@@ -131,15 +133,22 @@ struct ParagraphMenu {
     var annotateItems: [MenuActionItem] {
         guard host.isEditable, let segment else { return [] }
         let model = model
+        let host = host
         let context = context
         let hasEntry = hasEntry
         let hasNote = host.note(for: segment.id)?.isEmpty == false
+        let opened = model.openTranscriptID
         let isFavorite = host.favorites.contains(segment.id)
         var items: [MenuActionItem] = []
         if offersEdit {
             items.append(MenuActionItem(
                 id: "edit", title: Text("Edit Segment"), symbol: "pencil", leaf: "Chunk.MenuItem.Edit"
             ) { model.beginEditing(segment, caret: context.textBefore.map(LineEditing.Caret.after) ?? .end) })
+        }
+        if !isTranslation, let selected = context.selectedText, RuleListsController.offersAlwaysWriting(selected) {
+            items.append(MenuActionItem(
+                id: "alwaysWrite", title: Text("Always Write It This Way…"), symbol: DS.Symbol.words, leaf: "Chunk.MenuItem.AlwaysWrite"
+            ) { model.ruleLists.beginAlwaysWriting(selected, language: host.transcript?.language, in: opened) })
         }
         items += [
             MenuActionItem(

@@ -9,6 +9,8 @@ protocol RuleListsHost: AnyObject {
     var phase: AppModel.Phase { get set }
     // MARK: - Export
     var exportNotice: ExportNotice? { get set }
+    // MARK: - Find
+    func write(_ rule: FindReplaceRule, in opened: OpenTranscriptID)
 }
 
 extension AppModel: RuleListsHost {}
@@ -30,6 +32,8 @@ final class RuleListsController {
         didSet { saveIgnoredSegmentRules() }
     }
     var ignoredPhraseDraft: IgnoredPhraseDraft?
+    var wordDraft: WordDraft?
+    var wordOffer: WordOffer?
 
     /// The word list: corrections for dictation and find and replace rules for transcripts, in the order they run.
     var wordRules: [FindReplaceRule] = [] {

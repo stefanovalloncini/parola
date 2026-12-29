@@ -133,7 +133,7 @@ private struct SettingsRouteMeta {
         .liveCaptions: SettingsRouteMeta(titleKey: "Live Captions", summaryKey: "Captions of what you say or what your Mac plays, in a floating window.", symbol: "captions.bubble", scope: .liveCaptions),
         .dictation: SettingsRouteMeta(titleKey: "Dictation", summaryKey: "Speak, and Parola types it in the app you're using.", symbol: DS.categorySymbol(for: .dictation), scope: .dictation),
         .snippets: SettingsRouteMeta(titleKey: "Snippets", summaryKey: "Say a few words while you dictate, and Parola writes a longer text.", symbol: "text.append", scope: .snippets),
-        .words: SettingsRouteMeta(titleKey: "Words", summaryKey: "Names and terms Parola gets wrong, and how to write them.", symbol: "text.badge.checkmark", scope: .words),
+        .words: SettingsRouteMeta(titleKey: "Words", summaryKey: "Names and terms Parola gets wrong, and how to write them.", symbol: DS.Symbol.words, scope: .words),
         .localModels: SettingsRouteMeta(titleKey: "Local Models", summaryKey: "Speech models on this Mac, and the space they take up.", symbol: DS.Symbol.speechModel, scope: nil),
         .transcriptionDefaults: SettingsRouteMeta(titleKey: "Transcription Defaults", summaryKey: "The model, the language and the cleanup for new transcripts.", symbol: DS.categorySymbol(for: .transcription), scope: .transcriptionDefaults),
         .translation: SettingsRouteMeta(titleKey: "Translation", summaryKey: "How Parola translates a transcript, and how it shows the result.", symbol: DS.Symbol.translation, scope: .translation),

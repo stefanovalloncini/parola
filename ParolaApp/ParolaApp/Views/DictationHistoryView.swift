@@ -432,6 +432,7 @@ struct DictationHistoryPage: View {
                 showInLibrary: { model.showDictationInLibrary(record) },
                 playAudio: { Task { await model.toggleDictationAudio(record.id) } },
                 exportAudio: { Task { await model.exportDictationAudio(record.id) } },
+                alwaysWrite: { model.ruleLists.beginAlwaysWriting(fromDictation: record.finalText) },
                 delete: { model.deleteDictations(selection.contains(record.id) ? Set(visibleOrder(of: selection)) : [record.id]) }
             )
         )

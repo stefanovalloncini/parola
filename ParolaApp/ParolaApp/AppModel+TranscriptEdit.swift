@@ -90,7 +90,9 @@ extension AppModel {
     /// The line belongs to the transcript its edit was opened on: with another one open by now, the words go to that entry in the library.
     func editSegment(id: TranscriptSegment.ID, newText: String, openedOn opened: OpenTranscriptID) {
         guard !isStillOpen(opened) else {
+            let old = transcript?.segments.first { $0.id == id }?.text
             editSegment(id: id, newText: newText)
+            if let old, transcript?.segments.first(where: { $0.id == id })?.text != old { ruleLists.offerWord(correcting: old, to: newText, language: transcript?.language, in: opened) }
             return
         }
         guard let entryID = opened.entryID, !entryTrims.isBusy(entryID) else { return }

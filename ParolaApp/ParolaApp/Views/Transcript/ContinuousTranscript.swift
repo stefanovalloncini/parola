@@ -394,7 +394,8 @@ struct ContinuousChunks: View {
             turnText: Self.turnText(at: chunk.id, in: chunks, translated: translated),
             isOneVoice: host.speakers.count < 2,
             host: host,
-            model: model
+            model: model,
+            isTranslation: translated
         )
     }
 

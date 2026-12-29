@@ -258,6 +258,7 @@ enum DS {
         static let export = "arrow.up.doc"
         static let update = "arrow.down.circle"
         static let keyboardShortcuts = "command"
+        static let words = "text.badge.checkmark"
     }
 
     enum Palette {

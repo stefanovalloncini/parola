@@ -83,7 +83,7 @@ struct MenuAccessibilityParityTests {
         let hosted = HostedWindow(row, width: 700, height: 120)
         defer { hosted.close() }
         let element = HostedAccessibility.elements(in: hosted.host).first { $0.actions.contains("Delete") }
-        #expect(element?.actions == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Delete"])
+        #expect(element?.actions == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Always Write a Word This Way…", "Delete"])
     }
 
     @Test("a segment card's actions follow its menu: play and read, edit, copy, reshape, assign, delete", .timeLimit(.minutes(1)))

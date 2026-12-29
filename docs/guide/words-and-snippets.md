@@ -4,6 +4,10 @@
 
 If Parola writes "post gress" and you mean "Postgres", teach it once.
 
+In a transcript, select the word, right-click it and choose **Always Write It This Way…**. Type how it should be written; the same window can also correct the rest of that transcript. When you correct a name by hand, Parola asks if it should always write it that way.
+
+To see or change the whole list:
+
 1. Open Settings ▸ Words and Snippets ▸ Words and click **+**.
 2. Type what Parola writes on the left, and what it should write on the right.
 3. Under **Applies To**, choose dictation, transcripts, or both.
@@ -12,7 +16,7 @@ If Parola writes "post gress" and you mean "Postgres", teach it once.
 
 From then on the word is replaced in everything new. Transcripts you already have stay as they are; for those, use [Replace](correct-a-transcript.md#fix-the-words).
 
-While you dictate with a Whisper model, these words are also given to the model beforehand, so it's more likely to hear them right in the first place. The ones you star go first. For files and recordings, **Custom vocabulary** in Settings ▸ Transcription ▸ Transcription Defaults does the same: names separated by commas, for Whisper only.
+While you dictate with a Whisper model, these words are also given to the model beforehand, so it's more likely to hear them right in the first place. The ones you star go first. For files and recordings, **Vocabulary for Whisper** at the foot of the same page does this: names separated by commas, for Whisper only.
 
 **Paste a List…** takes many at once, one per line, such as the names of your team.
 

@@ -32,7 +32,7 @@ For more than one line, work in segments (**View ▸ Segments**, ⌃⌘2): point
 
 The **…** beside the pencil can split a segment, join it with the next one, or move its start and end. Press ⌃⌘1 to go back to paragraphs.
 
-For a mistake that comes back again and again, press ⌘F, open **Replace**, and use **Replace All**. If the model will make the same mistake in the next recording, add the word to [your words](words-and-snippets.md) as well.
+For a mistake that comes back again and again, press ⌘F, open **Replace**, and use **Replace All**. If the model will make the same mistake in the next recording, select the word, right-click it and choose **Always Write It This Way…**. It joins [your words](words-and-snippets.md).
 
 ⌘Z takes back any of this.
 

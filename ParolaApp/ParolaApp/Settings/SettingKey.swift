@@ -489,7 +489,7 @@ extension SettingKey {
         }
         case .expectedSpeakersRaw: .int(0, .pane(.transcriptionDefaults))
         case .pausePlayerOnAppHidden: .bool(false, .pane(.transcriptionDefaults))
-        case .initialPrompt: .string("", .pane(.transcriptionDefaults)) { $0.settings.initialPrompt = try $1.settingString() }
+        case .initialPrompt: .string("", .pane(.words), survives: true) { $0.settings.initialPrompt = try $1.settingString() }
         case .wordTimestamps: .bool(false, .pane(.transcriptionDefaults)) { $0.settings.wordTimestamps = try $1.settingBool() }
         case .removeHesitations: .bool(false, .pane(.transcriptionDefaults)) { $0.settings.removeHesitations = try $1.settingBool() }
         case .joinSentences: .bool(true, .pane(.transcriptionDefaults)) { $0.settings.joinsSentences = try $1.settingBool() }

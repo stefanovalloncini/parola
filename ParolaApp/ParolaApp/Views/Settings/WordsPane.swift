@@ -12,6 +12,12 @@ struct WordsPane: View {
     @State private var pastedAppliesTo: FindReplaceRule.AppliesTo = .both
     @State private var addedNotice: (count: Int, total: Int)?
 
+    private func learnToggle(_ description: LocalizedStringKey) -> some View {
+        @Bindable var settings = model.settings
+        return SettingToggle("Learn from my fixes", description: description, isOn: $settings.learnsFromFixes)
+            .axLeaf("Words.Toggle.LearnFromFixes")
+    }
+
     var body: some View {
         let visible = query.arrange(model.ruleLists.wordRules)
         @Bindable var settings = model.settings
@@ -67,12 +73,24 @@ struct WordsPane: View {
                         isOn: $settings.dictationCorrectionsEnabled
                     )
                     .axLeaf("Words.Toggle.Dictation")
-                    SettingToggle(
-                        "Learn from my fixes",
-                        description: "When you correct a word right after dictating it, the pair joins this list. A notice offers Undo.",
-                        isOn: $settings.learnsFromFixes
-                    )
-                    .axLeaf("Words.Toggle.LearnFromFixes")
+                    learnToggle("When you correct a word right after dictating it, the pair joins this list and a notice offers Undo. When you correct one in a transcript, Parola asks first.")
+                }
+            } else {
+                SettingsSection {
+                    learnToggle("When you correct a word in a transcript, Parola asks whether to always write it that way.")
+                }
+            }
+            SettingsSection("Vocabulary for Whisper") {
+                VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                    TextField("Vocabulary for Whisper", text: $settings.initialPrompt,
+                              prompt: Text("Names or jargon, comma-separated"), axis: .vertical)
+                        .labelsHidden()
+                        .lineLimit(2...6)
+                        .textFieldStyle(.roundedBorder)
+                        .axLeaf("Words.TextField.Vocabulary")
+                    Text("Whisper hears these names and terms better when they stand here. Every model uses the list above.")
+                        .font(DS.Font.secondary)
+                        .foregroundStyle(DS.Color.secondaryText)
                 }
             }
             ResetPaneButton(scope: .words)
