@@ -22,7 +22,7 @@ struct AppMenus: Commands {
 
 private extension AppModel {
     /// Whether the library and an open recording are what one looks at.
-    var isPageInFront: Bool { messagePages.count <= 1 && !recordingPage.isOpen && settings.onboardingComplete }
+    var isPageInFront: Bool { messagePages.count <= 1 && lastError == nil && !recordingPage.isOpen && settings.onboardingComplete }
 
     var menuPage: MenuTargets.Page? { isPageInFront && menu.page?.isCovered == false ? menu.page : nil }
 }
