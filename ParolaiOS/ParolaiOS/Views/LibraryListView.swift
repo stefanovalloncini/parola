@@ -329,7 +329,6 @@ struct LibraryListView: View {
             if kinds.count > 1 {
                 FilterChipRow(
                     items: kinds.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
-                    allTitle: nil,
                     menuTitle: "Show",
                     clearHint: "Shows all transcripts",
                     selection: $category

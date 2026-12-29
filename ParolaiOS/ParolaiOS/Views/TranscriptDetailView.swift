@@ -1213,8 +1213,8 @@ private struct SpeakerChipRow: View {
     var body: some View {
         FilterChipRow(
             items: speakers.map { .init(value: $0, title: $0, tint: DS.speakerColor(for: $0, slots: slots)) },
-            allTitle: String(localized: "All"),
             menuTitle: "Speaker",
+            clearHint: "Shows what everyone says",
             margin: DS.Layout.screenMargin,
             selection: $selection
         )
