@@ -83,52 +83,7 @@ extension AppModel {
     }
 }
 
-/// Reads what the pane shows: the transcript, or the summary. The Chat pane has nothing to read.
-struct ReadAloudButton: View {
-    let source: AppModel.TranscriptPaneMode
-
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        if let kind {
-            let status = model.readButtonStatus(for: kind)
-            ToolbarSplit(
-                action: { if status.isEnabled { perform(status.action, kind: kind) } },
-                title: LocalizedStringKey(status.titleKey),
-                help: (status.blockedMessage ?? status.failureMessage ?? status.waitingMessage).map { Text($0) } ?? Text(LocalizedStringKey(status.titleKey)),
-                leaf: "Toolbar.Transcript.Button.ReadAloud",
-                menuHelp: "Reading options",
-                menuLeaf: "Toolbar.Transcript.Menu.ReadAloud"
-            ) {
-                Image(systemName: status.symbol)
-                    .contentTransition(.symbolEffect(.replace))
-            } menu: {
-                ReadAloudMenuItems(kind: kind)
-            }
-            .disabled(!status.isEnabled && status.action != .none && model.readAloud.item == nil)
-        }
-    }
-
-    private var kind: ReadAloudRequest.Kind? {
-        source.readKind
-    }
-
-    private func perform(_ action: ReadAloudButtonStatus.Action, kind: ReadAloudRequest.Kind) {
-        Self.perform(action, kind: kind, model: model)
-    }
-
-    fileprivate static func perform(_ action: ReadAloudButtonStatus.Action, kind: ReadAloudRequest.Kind, model: AppModel) {
-        switch action {
-        case .start: Task { await model.readAloud(ReadAloudRequest(kind: kind)) }
-        case .pause: Task { await model.pauseReading() }
-        case .resume: Task { await model.resumeReading() }
-        case .retry: Task { await model.retryReading() }
-        case .none: break
-        }
-    }
-}
-
-/// The read button as a submenu of More, for the width where the toolbar has no room for it.
+/// Read Aloud in More, for what the pane shows: the transcript or the summary. Its options have a submenu of their own.
 struct ReadAloudMoreItem: View {
     let source: AppModel.TranscriptPaneMode
 
@@ -137,19 +92,31 @@ struct ReadAloudMoreItem: View {
     var body: some View {
         if let kind = source.readKind {
             let status = model.readButtonStatus(for: kind)
+            Button {
+                if status.isEnabled { perform(status.action, kind: kind) }
+            } label: {
+                Label(status.action == .start ? "Read Aloud" : LocalizedStringKey(status.titleKey), systemImage: status.symbol)
+            }
+            .disabled(!status.isEnabled)
+            .help((status.blockedMessage ?? status.failureMessage ?? status.waitingMessage).map { Text($0) } ?? Text(verbatim: ""))
+            .axLeaf("Toolbar.Transcript.MenuItem.ReadAloud")
             Menu {
-                Button {
-                    if status.isEnabled { ReadAloudButton.perform(status.action, kind: kind, model: model) }
-                } label: {
-                    Label(LocalizedStringKey(status.titleKey), systemImage: status.symbol)
-                }
-                .disabled(!status.isEnabled)
-                Divider()
                 ReadAloudMenuItems(kind: kind)
             } label: {
-                Label("Read Aloud", systemImage: DS.Symbol.readAloud)
+                Label("Reading options", systemImage: DS.Symbol.voice)
             }
             .axLeaf("Toolbar.Transcript.Menu.ReadAloudMore")
+            Divider()
+        }
+    }
+
+    private func perform(_ action: ReadAloudButtonStatus.Action, kind: ReadAloudRequest.Kind) {
+        switch action {
+        case .start: Task { await model.readAloud(ReadAloudRequest(kind: kind)) }
+        case .pause: Task { await model.pauseReading() }
+        case .resume: Task { await model.resumeReading() }
+        case .retry: Task { await model.retryReading() }
+        case .none: break
         }
     }
 }

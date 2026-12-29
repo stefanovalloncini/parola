@@ -9,11 +9,9 @@ enum ToolbarFit: Int, Comparable, CaseIterable, Sendable {
     case minimalReading
     case noMeter
     case noNew
-    case more
-    case moreWithShare
-    case iconPicker
     case iconRecord
-    case readFolded
+    case shareInMore
+    case iconPicker
     case menuPicker
 
     static func < (lhs: ToolbarFit, rhs: ToolbarFit) -> Bool { lhs.rawValue < rhs.rawValue }
@@ -30,11 +28,9 @@ enum ToolbarFit: Int, Comparable, CaseIterable, Sendable {
     }
 
     var showsNewButton: Bool { self < .noNew }
-    var foldsAskAndFormat: Bool { self >= .more }
-    var foldsShare: Bool { self >= .moreWithShare }
+    var foldsShare: Bool { self >= .shareInMore }
     var iconPicker: Bool { self >= .iconPicker }
     var iconRecord: Bool { self >= .iconRecord }
-    var foldsReadAloud: Bool { self >= .readFolded }
     var menuPicker: Bool { self >= .menuPicker }
     var showsMeter: Bool { self < .noMeter }
 }
@@ -44,7 +40,7 @@ struct ToolbarFitKey: Hashable, Sendable {
     enum Reading: Hashable, Sendable {
         case none
         case failed
-        case active(sourceTitle: String, replacesReadButton: Bool)
+        case active(sourceTitle: String)
     }
 
     /// The take capsule as wide as it draws: its clock with every digit a 0, as the digits all draw one width, so the key changes only when the clock gains one; and its buttons' titles.
@@ -56,12 +52,10 @@ struct ToolbarFitKey: Hashable, Sendable {
 
     var language: String
     var paneTitles: [String]
-    var readButtonDrawn: Bool
     var take: Take?
     var sidebarHidden: Bool
     var hasRecord: Bool
     var recordOffersModes: Bool
-    var hasAskAI: Bool
     var recordTitle: String
     var searchActive: Bool
     var reading: Reading
@@ -78,10 +72,7 @@ struct ToolbarFitKey: Hashable, Sendable {
         case .hidden: reading = .none
         case .failed: reading = .failed
         case .full, .compact, .minimal:
-            reading = .active(
-                sourceTitle: model.readAloud.identity.map(NowReadingControl.sourceTitle(of:)) ?? "",
-                replacesReadButton: model.readingIsOfShownEntry
-            )
+            reading = .active(sourceTitle: model.readAloud.identity.map(NowReadingControl.sourceTitle(of:)) ?? "")
         }
         let take: Take?
         if let running = model.recording, running.isRunning, model.recordingCountdown == nil, SessionCapsule.shows(on: model) {
@@ -92,12 +83,10 @@ struct ToolbarFitKey: Hashable, Sendable {
         return ToolbarFitKey(
             language: Bundle.main.preferredLocalizations.first ?? "en",
             paneTitles: model.offeredPaneModes.count > 1 ? model.offeredPaneModes.map(TranscriptPanePicker.label) : [],
-            readButtonDrawn: model.transcriptPaneMode.readKind != nil,
             take: take,
             sidebarHidden: model.mainSidebar.visibility == .detailOnly,
             hasRecord: RecordControl.primarySource(features: features) != nil,
             recordOffersModes: RecordControl.offersModes(features: features, detectedMeetingApp: RecordControl.detectedMeetingApp(for: model)),
-            hasAskAI: features.isEnabled(.ai),
             recordTitle: String(localized: "Record"),
             searchActive: model.toolbarFit.searchActive,
             reading: reading,
@@ -139,11 +128,10 @@ struct ClockGrowthSchedule: TimelineSchedule {
 /// The widths the transcript toolbar's items take; text widths come from the key, the rest were measured in the running toolbar.
 enum ToolbarItemWidth {
     static let back: CGFloat = 44
-    static let format: CGFloat = 40
-    static let readAloud: CGFloat = 70
-    static let ask: CGFloat = 40
     static let share: CGFloat = 37
     static let more: CGFloat = 40
+    /// Between the capsule of Share and More and what stands before it.
+    static let actionsGap: CGFloat = 8
     static let new: CGFloat = 46
     static let inspector: CGFloat = 40
     static let search: CGFloat = 44
@@ -159,7 +147,7 @@ enum ToolbarItemWidth {
     static let menuPicker: CGFloat = 46
     static let recordChrome: CGFloat = 72
     static let recordChevron: CGFloat = 16
-    static let iconRecord: CGFloat = 62
+    static let iconRecord: CGFloat = 66
     static let readingFullChrome: CGFloat = 225
     static let readingCompact: CGFloat = 106
     static let readingMinimal: CGFloat = 77
@@ -208,7 +196,8 @@ struct ToolbarFitTable: Equatable, Sendable {
     ) -> CGFloat {
         typealias W = ToolbarItemWidth
         var total = (key.sidebarHidden ? W.leadingChrome : 0) + W.back + W.inspector + W.spacers + W.edges
-        if !key.columnShown { total += searchTerm(for: tier, key: key) }
+        // Beside the info column the last item stands closer to the divider than to the window's edge.
+        total += key.columnShown ? -W.columnCredit : searchTerm(for: tier, key: key)
 
         if !key.paneTitles.isEmpty {
             let segments = CGFloat(key.paneTitles.count)
@@ -219,14 +208,7 @@ struct ToolbarFitTable: Equatable, Sendable {
                 total += W.segmentedFrame + segments * (tier.iconPicker ? W.iconSegment : widest + W.segmentPadding)
             }
         }
-        var readButton = key.readButtonDrawn
-        if case .active(_, true) = key.reading { readButton = false }
-        if readButton, !tier.foldsReadAloud { total += W.readAloud }
-        if tier.foldsAskAndFormat {
-            total += W.more
-        } else {
-            total += W.format + (key.hasAskAI ? W.ask : 0)
-        }
+        total += W.actionsGap + W.more
         if !tier.foldsShare { total += W.share }
         if tier.showsNewButton { total += W.new + (key.hasRecord ? W.recordNewGap : 0) }
         if let take = key.take {
@@ -241,7 +223,7 @@ struct ToolbarFitTable: Equatable, Sendable {
         switch key.reading {
         case .none: break
         case .failed: total += W.readingFailed
-        case .active(let title, _):
+        case .active(let title):
             switch tier {
             case .full: total += W.readingFullChrome + textWidth(title).rounded(.up) + W.searchSpare
             case .compactReading: total += W.readingCompact
@@ -272,7 +254,7 @@ struct ToolbarFitTable: Equatable, Sendable {
     /// What the content items leave over beside the info column, in steps and short of a gap, so the cluster ends before the divider without a flexible spacer.
     func spare(width: CGFloat, tier: ToolbarFit) -> CGFloat {
         guard key.columnShown, tier.poorer != nil else { return 0 }
-        let free = width - threshold(tier) - ToolbarItemWidth.breathingGap + ToolbarItemWidth.columnCredit
+        let free = width - threshold(tier) - ToolbarItemWidth.breathingGap
         return max(0, (free / Self.spareStep).rounded(.down) * Self.spareStep)
     }
 

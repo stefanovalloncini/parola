@@ -45760,35 +45760,6 @@
         }
       }
     },
-    "Layout and display options": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout- und Anzeigeoptionen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disposición y opciones de visualización"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disposition et options d'affichage"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Layout e opzioni di visualizzazione"
-          }
-        }
-      }
-    },
     "Layout preview not available for this format": {
       "extractionState": "manual",
       "localizations": {

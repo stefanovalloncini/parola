@@ -1,39 +1,6 @@
 import SwiftUI
 import ParolaCore
 
-/// Chapters, action items and every prompt that reads a transcript, in one menu.
-struct AskAIMenu: View {
-    @Environment(AppModel.self) private var model
-    @State private var userPrompts: [Prompt] = []
-
-    var body: some View {
-        ToolbarMenuButton(title: String(localized: "Ask AI"), leaf: "Toolbar.Transcript.Menu.AskAI", prepare: loadPrompts) {
-            AskAIItems(userPrompts: userPrompts)
-        } face: {
-            Label {
-                Text("Ask AI")
-            } icon: {
-                if model.isRunningPrompt {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Image(systemName: "sparkles")
-                }
-            }
-        }
-        .modifier(AskAIMenuHelp(
-            isRunning: model.isRunningPrompt,
-            unavailableReason: model.isAIAvailable(for: .prompts) ? nil : model.aiUnavailableReason
-        ))
-        .task { model.refreshAIAvailability() }
-    }
-
-    /// Read on every press, so prompts added or renamed in Settings show up.
-    private func loadPrompts() async {
-        model.refreshAIAvailability()
-        userPrompts = await model.promptLibrary.userPrompts
-    }
-}
-
 /// Ask AI's items: Stop Prompt while one runs, why AI is off, then chapters, action items and the prompts, under a header for what they do.
 struct AskAIItems: View {
     @Environment(AppModel.self) private var model

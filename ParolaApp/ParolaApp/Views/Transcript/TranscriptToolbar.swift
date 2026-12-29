@@ -25,7 +25,7 @@ struct TranscriptLeadingItems: ToolbarContent {
     }
 }
 
-/// The document's own controls as one glass capsule before Record, the read split leading; a narrow detail column folds them into More, Share after Format and Ask AI.
+/// Share and More, the same two before Record on every pane; a narrow detail column folds Share into More.
 struct TranscriptActionItems: ToolbarContent {
     @Environment(AppModel.self) private var model
 
@@ -36,24 +36,14 @@ struct TranscriptActionItems: ToolbarContent {
             Group {
                 if model.readingIsOfShownEntry {
                     NowReadingControl(layout: model.nowReadingLayout)
-                } else if !fit.foldsReadAloud {
-                    ReadAloudButton(source: model.transcriptPaneMode)
                 }
                 if model.transcriptEditorEnabled {
                     TranscriptEditToggle()
                 }
-                if !fit.foldsAskAndFormat {
-                    TranscriptFormatMenu()
-                    if model.features.isEnabled(.ai) {
-                        AskAIMenu()
-                    }
-                }
                 if !fit.foldsShare {
                     TranscriptShareMenu()
                 }
-                if fit.foldsAskAndFormat {
-                    TranscriptMoreMenu(includesShare: fit.foldsShare, includesReadAloud: fit.foldsReadAloud && !model.readingIsOfShownEntry)
-                }
+                TranscriptMoreMenu(includesShare: fit.foldsShare)
             }
             .disabled(model.runIsOnScreen)
         }
@@ -75,19 +65,29 @@ struct TranscriptEditToggle: View {
     }
 }
 
-/// Format, Ask AI and, when the window is narrower still, Share, as submenus of one button.
+/// Read Aloud, Format, Ask AI and, when the window is narrow, Share, as submenus of one button, which turns while a prompt runs.
 struct TranscriptMoreMenu: View {
     let includesShare: Bool
-    var includesReadAloud = false
 
     @Environment(AppModel.self) private var model
     @State private var userPrompts: [Prompt] = []
 
     var body: some View {
-        ToolbarMenuButton(title: String(localized: "More"), symbol: "ellipsis", leaf: "Toolbar.Menu.More", prepare: loadPrompts) {
-            TranscriptMoreItems(includesShare: includesShare, includesReadAloud: includesReadAloud, userPrompts: userPrompts)
+        ToolbarMenuButton(title: String(localized: "More"), leaf: "Toolbar.Menu.More", prepare: loadPrompts) {
+            TranscriptMoreItems(includesShare: includesShare, includesReadAloud: !model.readingIsOfShownEntry, userPrompts: userPrompts)
+        } face: {
+            Label {
+                Text("More")
+            } icon: {
+                if model.isRunningPrompt {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "ellipsis")
+                }
+            }
         }
-        .help("More")
+        .help(model.isRunningPrompt ? "Running prompt…" : "More")
+        .task { model.refreshAIAvailability() }
     }
 
     private func loadPrompts() async {
@@ -96,7 +96,7 @@ struct TranscriptMoreMenu: View {
     }
 }
 
-/// More's items: Read Aloud when it folds in, Format and Ask AI, Share when it folds in, then Move to Folder.
+/// More's items: Read Aloud unless the shown entry is being read, Format and Ask AI, Share when it folds in, then Move to Folder.
 struct TranscriptMoreItems: View {
     let includesShare: Bool
     let includesReadAloud: Bool
@@ -227,19 +227,6 @@ struct TranscriptPaneMenu: View {
         }
         .help(TranscriptPanePicker.help(model.offeredPaneModes))
         .axLeaf("Toolbar.Transcript.Picker.PaneMode")
-    }
-}
-
-/// Aa: how the transcript reads. Only the Transcript pane has text to lay out.
-struct TranscriptFormatMenu: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        ToolbarMenuButton(title: String(localized: "Format"), symbol: "textformat", leaf: "Toolbar.Transcript.Menu.Format") {
-            TranscriptFormatItems()
-        }
-        .disabled(model.transcriptPaneMode != .transcript)
-        .help("Layout and display options")
     }
 }
 

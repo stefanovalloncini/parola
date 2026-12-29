@@ -10,7 +10,7 @@ Open a transcript and click **Summary** at the top, then **Summarize**. You get 
 
 **Chat**, next to it, takes questions: "What did Anna say about the budget?"
 
-**Ask AI** in the toolbar has ready-made requests, such as **Find Action Items** or **Follow-up email**. In a narrow window it's inside the **…** menu. You can write your own under Settings ▸ AI ▸ Prompts.
+**Ask AI**, in the toolbar's **…** menu, has ready-made requests, such as **Find Action Items** or **Follow-up email**. You can write your own under Settings ▸ AI ▸ Prompts.
 
 From the action items on the right, **Add to Reminders…** puts the ones you choose in Apple's Reminders.
 
