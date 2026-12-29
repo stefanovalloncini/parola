@@ -118,8 +118,20 @@ struct StageBand: View {
     private var bars: some View {
         let cadence = Self.cadence(reduceMotion: reduceMotion)
         return SpokenLevelFollow(model: model, reads: Self.swiftUIFollowsSamples(live: drawsLive, voiceOver: model.voiceOverIsRunning, cadence: cadence)) {
-            tape.drawn(cadence == .glides ? .held : .still, following: drawsLive ? feed(cadence) : nil)
+            tape.drawn(cadence == .glides ? .held : .still, in: colors, following: drawsLive ? feed(cadence) : nil)
         }
+    }
+
+    /// The colours the recording wears once it is in the library: its kind's, and your own on your lane.
+    private var colors: LaneColors {
+        let me = model.meetingMeLabel
+        let index = model.peopleController.people.first(where: \.isMe)?.colorIndex ?? SpeakerColorSlots.indices(labels: [me], assigned: [:])[me]
+        return LaneColors(take: DS.categoryTint(for: take.category), you: DS.speakerColor(for: me, colorIndex: index))
+    }
+
+    struct LaneColors: Equatable {
+        var take = DS.categoryTint(for: .transcription)
+        var you = DS.categoryTint(for: .transcription)
     }
 
     /// How often the band's body reads a live take's samples: only while VoiceOver reads the stand-in's level, and then as often as the bars move, since the layer view follows the take by itself.
@@ -251,9 +263,9 @@ struct StageBand: View {
         return pennants
     }
 
-    /// A lane's ink at its top, its middle and its foot: as dark over its upper half, under half as dark at its foot.
+    /// A lane's ink at its top, its middle and its foot, which fades.
     nonisolated static func laneInk(_ ink: CGColor, strength: Double, increasedContrast: Bool = false) -> [CGColor] {
-        let levels = increasedContrast ? [0.85, 0.85, 0.55] : [0.55, 0.55, 0.26]
+        let levels = increasedContrast ? [1, 1, 0.8] : [0.95, 0.95, 0.55]
         return levels.map { ink.copy(alpha: ink.alpha * $0 * strength) ?? ink }
     }
 
@@ -276,6 +288,8 @@ struct StageBand: View {
         private(set) var lanes: [CAGradientLayer] = []
         private(set) var built: StageTape?
         private var ink: CGColor?
+        /// The You lane's own; nil draws it in `ink`.
+        private var youInk: CGColor?
         private var accent: CGColor?
         /// Under Increase Contrast the lanes and the flags' poles draw darker.
         var increasedContrast = false {
@@ -326,12 +340,13 @@ struct StageBand: View {
         }
 
         /// The bars as of `tape`, in one transaction with the slide that starts from its sample, so the two reach the screen together.
-        func show(_ tape: StageTape, slide: Slide, ink: CGColor, accent: CGColor) {
+        func show(_ tape: StageTape, slide: Slide, ink: CGColor, youInk: CGColor? = nil, accent: CGColor) {
             CATransaction.withoutActions {
                 let newBars = tape != built
-                if newBars || ink != self.ink || accent != self.accent {
+                if newBars || ink != self.ink || youInk != self.youInk || accent != self.accent {
                     if newBars { built = tape }
                     self.ink = ink
+                    self.youInk = youInk
                     self.accent = accent
                     build()
                 }
@@ -343,12 +358,12 @@ struct StageBand: View {
         }
 
         /// Follows a live take on its own: each new sample, or under Reduce Motion four times a second, builds the bars without a SwiftUI update.
-        func follow(_ feed: TapeFeed, ink: CGColor, accent: CGColor) {
-            let changed = feed != self.feed || ink != self.ink || accent != self.accent
+        func follow(_ feed: TapeFeed, ink: CGColor, youInk: CGColor? = nil, accent: CGColor) {
+            let changed = feed != self.feed || ink != self.ink || youInk != self.youInk || accent != self.accent
             let cadenceChanged = feed.cadence != self.feed?.cadence || feed.model !== self.feed?.model
             self.feed = feed
             if changed || following == nil {
-                showFeed(ink: ink, accent: accent)
+                showFeed(ink: ink, youInk: youInk, accent: accent)
             }
             if cadenceChanged || following == nil {
                 startFollowing(feed)
@@ -361,9 +376,9 @@ struct StageBand: View {
             feed = nil
         }
 
-        private func showFeed(ink: CGColor? = nil, accent: CGColor? = nil) {
+        private func showFeed(ink: CGColor? = nil, youInk: CGColor? = nil, accent: CGColor? = nil) {
             guard let feed, let ink = ink ?? self.ink, let accent = accent ?? self.accent else { return }
-            show(feed.tape(), slide: feed.slide(), ink: ink, accent: accent)
+            show(feed.tape(), slide: feed.slide(), ink: ink, youInk: youInk ?? self.youInk, accent: accent)
         }
 
         private func startFollowing(_ feed: TapeFeed) {
@@ -409,7 +424,8 @@ struct StageBand: View {
             }
             for ((row, rect), lane) in zip(zip(rows, StageBand.lanes(rows.count, in: size)), lanes) {
                 lane.frame = rect
-                lane.colors = StageBand.laneInk(ink, strength: row.strength, increasedContrast: increasedContrast)
+                let isYours = built.micLevels != nil && lane === lanes.first
+                lane.colors = StageBand.laneInk(isYours ? youInk ?? ink : ink, strength: row.strength, increasedContrast: increasedContrast)
                 lane.mask?.frame = lane.bounds
                 (lane.mask as? CAShapeLayer)?.path = StageBand.barsPath(row.levels, lane: rect.size, playheadX: playheadX).cgPath
             }
@@ -449,6 +465,7 @@ struct StageBand: View {
 private struct TapeLayer: NSViewRepresentable {
     let tape: StageTape
     let slide: StageBand.Slide
+    let colors: StageBand.LaneColors
     let feed: TapeFeed?
 
     func makeNSView(context: Context) -> StageBand.TapeView {
@@ -457,14 +474,15 @@ private struct TapeLayer: NSViewRepresentable {
 
     func updateNSView(_ view: StageBand.TapeView, context: Context) {
         let environment = context.environment
-        let ink = DS.Color.primaryText.resolve(in: environment).cgColor
+        let ink = colors.take.resolve(in: environment).cgColor
+        let youInk = colors.you.resolve(in: environment).cgColor
         let accent = DS.Color.flag.resolve(in: environment).cgColor
         view.increasedContrast = environment.colorSchemeContrast == .increased
         if let feed {
-            view.follow(feed, ink: ink, accent: accent)
+            view.follow(feed, ink: ink, youInk: youInk, accent: accent)
         } else {
             view.stopFollowing()
-            view.show(tape, slide: slide, ink: ink, accent: accent)
+            view.show(tape, slide: slide, ink: ink, youInk: youInk, accent: accent)
         }
     }
 
@@ -522,8 +540,8 @@ struct StageTape: Equatable {
 
     /// The bars on their layers, sliding as `slide` says, or with a feed following a live take on their own.
     @MainActor
-    func drawn(_ slide: StageBand.Slide, following feed: TapeFeed? = nil) -> some View {
-        TapeLayer(tape: self, slide: slide, feed: feed)
+    func drawn(_ slide: StageBand.Slide, in colors: StageBand.LaneColors = .init(), following feed: TapeFeed? = nil) -> some View {
+        TapeLayer(tape: self, slide: slide, colors: colors, feed: feed)
         // A layer view carries no value; a text stand-in per lane reads its level the way the clock reads its time.
         .accessibilityRepresentation {
             if let micLevels {

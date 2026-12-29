@@ -273,7 +273,7 @@ struct StageBandLayerTests {
         let youRect = you.convert(you.bounds, to: view.layer)
         let macRect = mac.convert(mac.bounds, to: view.layer)
         let full = inks(you).map(\.alpha)
-        let fullStrength = zip(full, [0.55, 0.55, 0.26]).allSatisfy { abs($0 - 0.85 * $1) < 0.0001 }
+        let fullStrength = zip(full, [0.95, 0.95, 0.55]).allSatisfy { abs($0 - 0.85 * $1) < 0.0001 }
 
         #expect(view.lanes.count == 2)
         #expect(youRect.height == 70 && macRect.height == 70)
@@ -383,10 +383,10 @@ struct StageBandLayerTests {
             hosted.window.appearance = NSAppearance(named: name)
             var environment = EnvironmentValues()
             environment.colorScheme = scheme
-            let expectedInk = DS.Color.primaryText.resolve(in: environment).cgColor
+            let expectedInk = DS.categoryTint(for: .transcription).resolve(in: environment).cgColor
             let expectedAccent = DS.Color.flag.resolve(in: environment).cgColor
             let followed = await waitUntil {
-                sameColor(inks(view.lanes.first).first, expectedInk.copy(alpha: expectedInk.alpha * 0.55))
+                sameColor(inks(view.lanes.first).first, expectedInk.copy(alpha: expectedInk.alpha * 0.95))
                     && sameColor(view.pennants.fillColor, expectedAccent)
             }
             #expect(followed, "\(name.rawValue)")
