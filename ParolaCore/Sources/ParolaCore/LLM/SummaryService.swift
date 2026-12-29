@@ -760,7 +760,7 @@ struct GenerableSummary: Sendable {
     @Guide(description: "Chapter markers covering the transcript in order, as many as asked for.", .maximumCount(10))
     var chapters: [GenerableChapter]
 
-    @Guide(description: "Concrete action items, each a short task that names what is to be done, one per entry; empty when nobody plans anything.", .maximumCount(12))
+    @Guide(description: "Concrete action items, one per entry, each a short task worded the way a to-do list has it, never with I or we; empty when nobody plans anything.", .maximumCount(12))
     var actionItems: [String]
 
     @Guide(description: "The summary itself, two to four sentences, laid out as the instructions ask.")
