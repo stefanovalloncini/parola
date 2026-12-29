@@ -37,11 +37,21 @@ struct RuleFilterMenu: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: filter == .all
-                  ? "line.3.horizontal.decrease.circle"
-                  : "line.3.horizontal.decrease.circle.fill")
+            FilterSign(isOn: filter != .all)
         }
         .accessibilityLabel(Text("Filter"))
+        .accessibilityValue(Text(filter.label))
+    }
+}
+
+/// The bar draws its own circle around it, so it is green, not filled, while something is filtered.
+struct FilterSign: View {
+    let isOn: Bool
+
+    var body: some View {
+        Image(systemName: "line.3.horizontal.decrease")
+            .fontWeight(isOn ? .bold : .regular)
+            .foregroundStyle(isOn ? DS.Color.highlightInk : Color.primary)
     }
 }
 

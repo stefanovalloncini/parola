@@ -50,6 +50,9 @@ enum BrandPalette {
     /// A take's Stop and the Record dot; white on it clears 4.5:1 in both appearances.
     static let recordingFill = Pair(light: Shade(0.769, 0.137, 0.165), dark: Shade(0.839, 0.208, 0.184))
 
+    /// The gold of the mark's nib.
+    static let nib = Shade(0.91, 0.72, 0.38)
+
     /// The system yellow as AppKit resolves it, which Find paints its matches with; near-black ink sits on the solid one.
     static let findYellow = Pair(light: Shade(1.0, 0.8, 0.0), dark: Shade(1.0, 0.839, 0.0))
     static let findInk = Shade(0.08, 0.08, 0.08)

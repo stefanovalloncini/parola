@@ -2,7 +2,10 @@ import SwiftUI
 
 struct FlowLayout: Layout {
     var spacing: CGFloat = 4
-    var isCentred = false
+    /// Between the lines, where it isn't the same: a chip whose target is taller than it looks brings some of it along.
+    var lineSpacing: CGFloat?
+
+    private var leading: CGFloat { lineSpacing ?? spacing }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -12,7 +15,7 @@ struct FlowLayout: Layout {
             if x + size.width > maxWidth, x > 0 {
                 widest = max(widest, x - spacing)
                 x = 0
-                y += lineHeight + spacing
+                y += lineHeight + leading
                 lineHeight = 0
             }
             x += size.width + spacing
@@ -26,13 +29,12 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var y = bounds.minY
         for line in lines(of: subviews, width: bounds.width) {
-            let width = line.reduce(0) { $0 + $1.size.width } + spacing * CGFloat(line.count - 1)
-            var x = isCentred ? bounds.minX + (bounds.width - width) / 2 : bounds.minX
+            var x = bounds.minX
             for item in line {
                 item.view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
                 x += item.size.width + spacing
             }
-            y += (line.map(\.size.height).max() ?? 0) + spacing
+            y += (line.map(\.size.height).max() ?? 0) + leading
         }
     }
 

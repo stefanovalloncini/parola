@@ -52,6 +52,8 @@ enum DS {
         @MainActor private static var knownMargin: CGFloat?
         static let chipHeight: CGFloat = 34
         static let chipTarget: CGFloat = 44
+        /// Between lines of chips, whose targets reach over what is seen: they stand as far apart as side by side.
+        static let chipLineSpacing = Spacing.small - (chipTarget - chipHeight)
 
         static func readingMeasure(_ size: DynamicTypeSize) -> CGFloat {
             switch size {

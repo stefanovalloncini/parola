@@ -100,7 +100,11 @@ struct ParolaWidgetView: View {
     private var large: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Parola", systemImage: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
+                HStack(spacing: 6) {
+                    ParolaMark(side: 34)
+                    Text(verbatim: "Parola").font(.headline).foregroundStyle(.tint)
+                }
+                .widgetAccentable()
                 Spacer()
                 recordButton(side: 48)
             }
@@ -151,6 +155,27 @@ struct ParolaWidgetView: View {
 
     private func recordButton(side: CGFloat? = nil) -> some View {
         ParolaRedButton(intent: StartRecordingIntent(), title: Text("Record"), symbol: "mic.fill", side: side)
+    }
+}
+
+/// The app's own sign, without its tile.
+private struct ParolaMark: View {
+    let side: CGFloat
+
+    var body: some View {
+        let layout = BrandMark.Layout(side: side, mark: .pennino)
+        Canvas { context, size in
+            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            for (index, fraction) in BrandMark.barFractions.enumerated() where index != BrandMark.centerIndex {
+                let height = layout.barHeight(fraction)
+                let bar = CGRect(x: middle.x + layout.centerOffset(of: index) - layout.barWidth / 2, y: middle.y - height / 2, width: layout.barWidth, height: height)
+                context.fill(Path(roundedRect: bar, cornerRadius: layout.barWidth / 2), with: .color(Color(BrandPalette.accent)))
+            }
+            let nib = BrandMark.nibPath(in: layout.nibFrame.offsetBy(dx: middle.x, dy: middle.y))
+            context.fill(Path(nib), with: .color(Color(BrandPalette.Pair(light: BrandPalette.nib, dark: BrandPalette.nib))))
+        }
+        .frame(width: layout.width, height: layout.height)
+        .accessibilityHidden(true)
     }
 }
 
