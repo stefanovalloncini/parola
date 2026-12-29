@@ -1779,6 +1779,7 @@ private struct SegmentView: View {
         } preview: {
             lifted
         }
+        .draggedOut { NSItemProvider(object: stampedText as NSString) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(isFavorite ? Text("Starred") : Text(verbatim: ""))

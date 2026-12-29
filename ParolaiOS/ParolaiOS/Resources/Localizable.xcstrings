@@ -1872,6 +1872,34 @@
         }
       }
     },
+    "Drop to Transcribe": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Transkribieren ablegen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suelta para transcribir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déposer pour transcrire"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rilascia per trascrivere"
+          }
+        }
+      }
+    },
     "Each sound is stored again the way new recordings are, and compared with the old file. Then the old file is deleted. Texts, notes and labels stay as they are.": {
       "localizations": {
         "de": {

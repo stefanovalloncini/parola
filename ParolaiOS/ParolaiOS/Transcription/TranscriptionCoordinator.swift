@@ -344,6 +344,36 @@ final class TranscriptionCoordinator {
         }
     }
 
+    /// A file on its way in: its name, and what brings it to the place it is given and says where it is. For one still in iCloud that takes a while.
+    struct ArrivingFile {
+        let name: String
+        let bring: @MainActor (URL) async throws -> URL
+    }
+
+    /// Files chosen or dropped together come in one after the other. One that can't be read holds up none of the others.
+    func startFileTranscriptions(_ files: [ArrivingFile]) {
+        Task {
+            for file in files {
+                do {
+                    runTranscription(audio: try await bringIn(file))
+                } catch {
+                    reportFileImportFailure(error)
+                }
+            }
+        }
+    }
+
+    func startFileTranscriptions(at sourceURLs: [URL]) {
+        startFileTranscriptions(sourceURLs.map { source in
+            let scoped = source.startAccessingSecurityScopedResource()
+            return ArrivingFile(name: source.lastPathComponent) { copy in
+                defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+                try await FileCopier.copy(from: source, to: copy)
+                return copy
+            }
+        })
+    }
+
     /// `copy` comes from `copyIn`; the run removes it once the entry holds its own.
     func startFileTranscriptionFromTrustedCopy(at copy: URL) {
         runTranscription(audio: copy)
@@ -351,18 +381,24 @@ final class TranscriptionCoordinator {
 
     /// Copies a file into a folder of its own, and says so when that takes a while: a long film, or one still in iCloud.
     func copyIn(_ source: URL) async throws -> URL {
-        let copy = Self.importCopyURL(for: source)
+        try await bringIn(ArrivingFile(name: source.lastPathComponent) { copy in
+            try await FileCopier.copy(from: source, to: copy)
+            return copy
+        })
+    }
+
+    private func bringIn(_ file: ArrivingFile) async throws -> URL {
+        let copy = Self.importCopyURL(for: URL(filePath: file.name))
         let notice = Task {
             guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !Task.isCancelled else { return }
-            copyingName = Self.runName(for: source)
+            copyingName = Self.runName(for: copy)
         }
         defer {
             notice.cancel()
             copyingName = nil
         }
         do {
-            try await FileCopier.copy(from: source, to: copy)
-            return copy
+            return try await file.bring(copy)
         } catch {
             Self.removeImportCopy(copy)
             throw error

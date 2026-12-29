@@ -438,6 +438,7 @@ struct LibraryListView: View {
         } preview: {
             preview(for: display)
         }
+        .draggedOut { TranscriptSharing.dragged(entry, named: model.openings.name(of: entry), from: model.library) }
     }
 
     /// On one line, or in the largest text each on its own, with the sound beside how long it is.

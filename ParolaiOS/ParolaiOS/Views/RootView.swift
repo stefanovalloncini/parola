@@ -94,7 +94,7 @@ struct RootView: View {
 
     private var pages: some View {
         ZStack {
-            if Self.hasColumns { splitView } else { stackView }
+            if Self.hasColumns { splitView.takesDroppedFiles() } else { stackView }
         }
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
@@ -120,11 +120,10 @@ struct RootView: View {
         .fileImporter(
             isPresented: $showingImporter,
             allowedContentTypes: [.audio, .movie],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: Self.hasColumns
         ) { result in
             switch result {
-            case .success(let urls):
-                if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
+            case .success(let urls): model.coordinator.startFileTranscriptions(at: urls)
             case .failure(let error):
                 model.coordinator.reportFileImportFailure(error)
             }
