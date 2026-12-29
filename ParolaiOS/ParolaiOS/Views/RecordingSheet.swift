@@ -4,8 +4,13 @@ import ParolaCore
 
 struct RecordingDiscardGate {
     private(set) var isConfirming = false
+    /// How long the recording was when it was asked about.
+    private(set) var seconds = 0.0
 
-    mutating func requestDiscard() { isConfirming = true }
+    mutating func requestDiscard(after seconds: Double = 0) {
+        self.seconds = seconds
+        isConfirming = true
+    }
 
     mutating func keep() { isConfirming = false }
 
@@ -23,6 +28,7 @@ struct RecordingSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var gate = RecordingDiscardGate()
+    @State private var sound = TakeSound()
     @State private var showingPocketMode = false
     @State private var showingNotes = false
     @State private var showingCatchUp = false
@@ -53,16 +59,6 @@ struct RecordingSheet: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button { requestDiscard() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel(waitsForWriter || isFinishing ? Text("Close") : Text("Discard recording"))
-                        .confirmationDialog(
-                            "Discard this recording?",
-                            isPresented: Binding(get: { gate.isConfirming }, set: { if !$0 { gate.keep() } }),
-                            titleVisibility: .visible
-                        ) {
-                            Button("Discard Recording", role: .destructive) { gate.confirm(discard: discard) }
-                            Button("Keep Recording", role: .cancel) { gate.keep() }
-                        } message: {
-                            if !coordinator.notes.isEmpty { Text("The audio and any notes are deleted.") }
-                        }
                 }
                 if model.intelligence.isOffered, !coordinator.savesAudioOnly, !coordinator.writesAfterStop {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -70,6 +66,13 @@ struct RecordingSheet: View {
                             .disabled(coordinator.liveSegments.isEmpty || isFinishing || waitsForWriter)
                     }
                 }
+            }
+            .alert(discardQuestion, isPresented: Binding(get: { gate.isConfirming }, set: { if !$0 { gate.keep() } })) {
+                Button("Discard", role: .destructive) { gate.confirm(discard: discard) }
+                Button("Keep Recording", role: .cancel) { gate.keep() }
+                    .keyboardShortcut(.defaultAction)
+            } message: {
+                coordinator.notes.isEmpty ? Text("It can’t be brought back.") : Text("It can’t be brought back, and neither can your notes.")
             }
             .alert(
                 "Can’t dictate now",
@@ -83,11 +86,10 @@ struct RecordingSheet: View {
                 case .idle, .failed: waitsForWriter = focusedNote != nil
                 default: waitsForWriter = false
                 }
+                // Stopped from the Lock Screen under the question, it is being saved: a late tap must not throw it away.
+                if !isRunning(phase) { gate.keep() }
                 if phase == .idle, !waitsForWriter { dismiss() }
-                switch phase {
-                case .recording, .downloadingModel: break
-                default: showingPocketMode = false
-                }
+                if !isRunning(phase) { showingPocketMode = false }
             }
             .sheet(isPresented: $showingCatchUp) {
                 CatchUpSheet { coordinator.liveSegments }
@@ -115,11 +117,22 @@ struct RecordingSheet: View {
 
     private var isTakeInFlight: Bool { coordinator.hasTake || coordinator.takePhase.isBusy }
 
+    private func isRunning(_ phase: TranscriptionCoordinator.Phase) -> Bool {
+        switch phase {
+        case .recording, .downloadingModel: true
+        default: false
+        }
+    }
+
+    private var discardQuestion: Text {
+        LibraryRowFormat.spokenDuration(gate.seconds).map { Text("Discard \($0) of recording?") } ?? Text("Discard this recording?")
+    }
+
     private func requestDiscard() {
         if isFinishing {
             dismiss()
         } else if isTakeInFlight {
-            gate.requestDiscard()
+            gate.requestDiscard(after: coordinator.takeSeconds())
         } else if waitsForWriter {
             finishWriting()
         } else {
@@ -394,26 +407,17 @@ struct RecordingSheet: View {
             let spacing: CGFloat = 2
             let capacity = max(8, Int((proxy.size.width + spacing) / (barWidth + spacing)))
             ZStack(alignment: .trailing) {
-                if coordinator.isPaused || isPreparing {
-                    WaveformHistory(
-                        samples: Array(repeating: 0, count: capacity),
-                        barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: 3, fill: .secondary
-                    )
-                } else {
-                    WaveformHistory(
-                        meter: coordinator.levelMeter,
-                        capacity: capacity,
-                        barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: 3, fill: .secondary
-                    )
-                }
+                TakeSoundBars(
+                    sound: sound, meter: coordinator.levelMeter, isPaused: coordinator.isPaused,
+                    count: capacity, barWidth: barWidth, spacing: spacing, height: height
+                )
                 Capsule().fill(DS.Color.recordingFill).frame(width: 2, height: height)
-                    .opacity(coordinator.isPaused || isPreparing ? 0 : 1)
+                    .opacity(isPreparing ? 0 : 1)
             }
             .frame(maxWidth: .infinity)
         }
         .frame(height: height)
         .padding(.horizontal, DS.Spacing.large)
-        .accessibilityHidden(true)
     }
 
     private var hasWords: Bool { !coordinator.liveSegments.isEmpty || !coordinator.livePartialText.isEmpty }

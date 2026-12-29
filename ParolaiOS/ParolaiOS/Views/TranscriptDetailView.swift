@@ -180,6 +180,15 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text(AudioDeletionCopy.message)
                     }
+                    .alert(Self.deleteQuestion(about: loaded.entry), isPresented: $confirmingDelete) {
+                        Button("Delete", role: .destructive) {
+                            model.deleteEntry(entryID)
+                            onClosed()
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("It stays in Recently Deleted for \(AppModel.trashRetentionDays) days.")
+                    }
                     .alert("Ignore this phrase?", isPresented: Binding(get: { ignoringPhrase != nil }, set: { if !$0 { ignoringPhrase = nil } })) {
                         TextField("Phrase", text: Binding(get: { ignoringPhrase ?? "" }, set: { ignoringPhrase = $0 }))
                         Button("Cancel", role: .cancel) { ignoringPhrase = nil }
@@ -669,13 +678,10 @@ struct TranscriptDetailView: View {
             Image(systemName: "ellipsis")
         }
         .accessibilityLabel(Text("More"))
-        .confirmationDialog("Delete this transcript?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                model.deleteEntry(entryID)
-                onClosed()
-            }
-            Button("Cancel", role: .cancel) {}
-        }
+    }
+
+    private static func deleteQuestion(about entry: LibraryEntry) -> Text {
+        LibraryRowFormat.spokenDuration(entry.durationSeconds).map { Text("Delete this recording of \($0)?") } ?? Text("Delete this recording?")
     }
 
     static let playbackRates: [Float] = [0.75, 1, 1.25, 1.5, 2]
