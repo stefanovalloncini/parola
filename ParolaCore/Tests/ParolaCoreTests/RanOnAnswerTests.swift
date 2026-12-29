@@ -72,10 +72,9 @@ struct RanOnAnswerTests {
 
         // An hour's talk, with a service that charges for every one of them.
         let online = Model(most: 0)
+        let translate = try #require(Prompt.builtIns.first { $0.name == "Translate to English" })
         await #expect(throws: ReplyCutOff.self) {
-            try await PromptRunner.answer(
-                try #require(Prompt.builtIns.first { $0.name == "Translate to English" }), on: transcript(lines: 600), budget: .cloud(.openAI), features: .all
-            ) { _ in online }
+            try await PromptRunner.answer(translate, on: transcript(lines: 600), budget: .cloud(.openAI), features: .all) { _ in online }
         }
         #expect(online.questions.count <= 8, "\(online.questions.count)")
     }
