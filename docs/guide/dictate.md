@@ -16,7 +16,7 @@ Dictation types what you say wherever the cursor is: a mail, a chat, a search fi
 
 Press Escape to drop what you said.
 
-If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Shortcuts.
+If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Keyboard Shortcuts.
 
 ## Commas and new lines
 
@@ -31,7 +31,7 @@ A cleaned-up text takes a little longer to arrive. If the AI changes a number, a
 ## Change text by voice
 
 - **Edit.** Select some text, hold Shift together with the dictation key, and say what to change: "shorter", "in English". The new text replaces the old one.
-- **Ask.** Record a shortcut for **Ask by voice** in Settings ▸ Shortcuts, then ask about the selected text or, with nothing selected, about your library. The answer shows on screen and goes nowhere until you click **Insert**.
+- **Ask.** Record a shortcut for **Ask by voice** in Settings ▸ Keyboard Shortcuts, then ask about the selected text or, with nothing selected, about your library. The answer shows on screen and goes nowhere until you click **Insert**.
 - **Translate.** **Dictate and translate**, on the same page, types what you say in another language.
 
 ## Find a dictation again

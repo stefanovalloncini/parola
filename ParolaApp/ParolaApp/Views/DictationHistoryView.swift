@@ -105,7 +105,7 @@ extension DictationTranslationFailure {
     func note(bundle: Bundle = .main) -> String {
         switch self {
         case .languagesMissing(let source, let target):
-            String(localized: "Not translated: \(Self.name(source, target)) isn't on this Mac. Download it in Settings ▸ Shortcuts.", bundle: bundle)
+            String(localized: "Not translated: \(Self.name(source, target)) isn't on this Mac. Download it in Settings ▸ Keyboard Shortcuts.", bundle: bundle)
         case .unsupported(let source, let target):
             String(localized: "Not translated: this Mac can't translate \(Self.name(source, target))", bundle: bundle)
         case .timedOut: String(localized: "Not translated: it took too long", bundle: bundle)

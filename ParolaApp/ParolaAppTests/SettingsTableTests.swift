@@ -442,7 +442,7 @@ struct SettingsTableTests {
         "dictationTranslateKeyCode": .int(-1),
         "dictationTranslateKeyModifiers": .int(0),
         "shortcutsInSidebar": .bool(true),
-        "shortcutsOnLibraryPage": .string("whenSidebarHidden"),
+        "shortcutsOnLibraryPage": .string("never"),
         "hiddenRecordApps": .string(""),
         "batchExportFormats": .string("txt,srt"),
         "batchExportToSourceFolder": .bool(true),

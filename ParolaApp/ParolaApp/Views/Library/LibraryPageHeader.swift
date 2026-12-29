@@ -296,7 +296,7 @@ private struct LibraryHeaderMore: View {
                 }
                 if offersShowShortcuts {
                     Button { model?.shortcuts.setLibraryPage(.whenSidebarHidden) } label: {
-                        Label("Show Shortcuts", systemImage: "square.grid.2x2")
+                        Label("Show Quick Actions", systemImage: "rectangle.grid.1x2")
                     }
                     .axLeaf("MenuItem.ShowShortcuts")
                 }

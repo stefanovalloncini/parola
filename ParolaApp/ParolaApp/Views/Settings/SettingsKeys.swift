@@ -36,7 +36,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .customization: return "Appearance"
         case .watchedFolders: return "Watched Folders"
         case .recordMeetings: return "Meetings"
-        case .shortcuts: return "Shortcuts"
+        case .shortcuts: return "Keyboard Shortcuts"
         case .microphone: return "Microphone"
         case .liveCaptions: return "Live Captions"
         case .dictation: return "Dictation"
@@ -66,7 +66,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .customization: return String(localized: "Appearance")
         case .watchedFolders: return String(localized: "Watched Folders")
         case .recordMeetings: return String(localized: "Meetings")
-        case .shortcuts: return String(localized: "Shortcuts")
+        case .shortcuts: return String(localized: "Keyboard Shortcuts")
         case .microphone: return String(localized: "Microphone")
         case .liveCaptions: return String(localized: "Live Captions")
         case .dictation: return String(localized: "Dictation")

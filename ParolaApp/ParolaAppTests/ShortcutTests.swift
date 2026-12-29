@@ -121,9 +121,31 @@ struct ShortcutButtonsTests {
         }
     }
 
-    @Test("Hide Shortcuts hides the place it was used in")
+    @Test("out of the box the quick actions stand in the sidebar alone, and More offers them while it is closed")
+    func startsInTheSidebar() async {
+        let shortcuts = await store()
+        #expect(shortcuts.inSidebar && shortcuts.libraryPage == .never)
+        #expect(!shortcuts.showsOnLibraryPage(sidebarVisible: false))
+        #expect(shortcuts.showsNowhere(sidebarVisible: false) && !shortcuts.showsNowhere(sidebarVisible: true))
+    }
+
+    @Test("whoever took them out of the sidebar before the page lost them by default still has them on the page")
+    func keepsThePlaceChosenBefore() async throws {
+        let defaults = temporaryDefaults()
+        defaults.set(false, forKey: ShortcutStore.sidebarKey)
+        #expect(await store(defaults: defaults).libraryPage == .whenSidebarHidden)
+        defaults.set(LibraryPageShortcuts.never.rawValue, forKey: ShortcutStore.libraryPageKey)
+        #expect(await store(defaults: defaults).libraryPage == .never, "taken off the page too, they stay off")
+
+        let fresh = temporaryDefaults()
+        ShortcutHiding.hide(.sidebar, in: await store(defaults: fresh))
+        #expect(await store(defaults: fresh).libraryPage == .never, "hidden from now on, they don't turn up on the page at the next start")
+    }
+
+    @Test("Hide Quick Actions hides the place it was used in")
     func hidingIsPerPlace() async {
         let shortcuts = await store()
+        shortcuts.setLibraryPage(.whenSidebarHidden)
         ShortcutHiding.hide(.sidebar, in: shortcuts)
         #expect(!shortcuts.inSidebar && shortcuts.libraryPage == .whenSidebarHidden)
         #expect(!shortcuts.showsInSidebar && shortcuts.showsOnLibraryPage(sidebarVisible: true))

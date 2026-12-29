@@ -128,7 +128,7 @@ private struct SettingsRouteMeta {
         .customization: SettingsRouteMeta(titleKey: "Appearance", summaryKey: "Light or dark, the colors, and how a transcript looks.", symbol: "paintpalette", scope: .customization),
         .watchedFolders: SettingsRouteMeta(titleKey: "Watched Folders", summaryKey: "Put a recording in one of these folders and Parola transcribes it.", symbol: "folder.badge.gearshape", scope: .watchedFolders),
         .recordMeetings: SettingsRouteMeta(titleKey: "Meetings", summaryKey: "Recording calls, and what Parola does when one starts.", symbol: DS.categorySymbol(for: .meeting), scope: .recordMeetings),
-        .shortcuts: SettingsRouteMeta(titleKey: "Shortcuts", summaryKey: "Keys that work in any app, and the buttons in Parola's window.", symbol: DS.Symbol.keyboardShortcuts, scope: .shortcuts),
+        .shortcuts: SettingsRouteMeta(titleKey: "Keyboard Shortcuts", summaryKey: "Keys that work in any app, and the quick actions in Parola's window.", symbol: DS.Symbol.keyboardShortcuts, scope: .shortcuts),
         .microphone: SettingsRouteMeta(titleKey: "Microphone", summaryKey: "Which microphone Parola uses, and what happens while it records.", symbol: DS.Symbol.microphone, scope: .microphone),
         .liveCaptions: SettingsRouteMeta(titleKey: "Live Captions", summaryKey: "Captions of what you say or what your Mac plays, in a floating window.", symbol: "captions.bubble", scope: .liveCaptions),
         .dictation: SettingsRouteMeta(titleKey: "Dictation", summaryKey: "Speak, and Parola types it in the app you're using.", symbol: DS.categorySymbol(for: .dictation), scope: .dictation),

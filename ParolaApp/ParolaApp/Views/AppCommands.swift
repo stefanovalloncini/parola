@@ -66,7 +66,7 @@ struct HelpCommands: View {
     }
 }
 
-/// The shortcut buttons again, by name, so Help's menu search finds them; none has a key equivalent.
+/// The quick actions again, by name, so Help's menu search finds them; none has a key equivalent.
 struct FileShortcutsMenu: View {
     let model: AppModel
     @Environment(\.openWindow) private var openWindow
@@ -74,7 +74,7 @@ struct FileShortcutsMenu: View {
     var body: some View {
         let items = model.shortcuts.items
         if !items.isEmpty {
-            Menu("Shortcuts") {
+            Menu("Quick Actions") {
                 ForEach(items) { shortcut in
                     Button(shortcut.title(appName: shortcut.displayName(in: model))) {
                         model.showMainWindow { openWindow(id: MainWindowScene.id) }

@@ -424,7 +424,7 @@ extension SettingKey {
         case .dictationHistoryKeepsAudio: .bool(true, .pane(.dictation)) { $0.settings.dictationHistoryKeepsAudio = try $1.settingBool() }
         case .libraryShortcuts: .owner(.pane(.shortcuts))
         case .shortcutsInSidebar: .bool(true, .pane(.shortcuts))
-        case .shortcutsOnLibraryPage: .string(LibraryPageShortcuts.whenSidebarHidden.rawValue, .pane(.shortcuts))
+        case .shortcutsOnLibraryPage: .string(LibraryPageShortcuts.never.rawValue, .pane(.shortcuts))
         case .hiddenRecordApps: .string("", .pane(.shortcuts))
 
         case .inputDeviceUID: .string("", .pane(.microphone))

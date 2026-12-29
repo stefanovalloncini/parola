@@ -230,6 +230,34 @@
         }
       }
     },
+    "Add Quick Action": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellaktion hinzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir acción rápida"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une action rapide"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi azione rapida"
+          }
+        }
+      }
+    },
     "Apple Intelligence is good at a single fact. For questions across several recordings, choose a larger model.": {
       "extractionState": "manual",
       "localizations": {
@@ -342,6 +370,62 @@
           "stringUnit": {
             "state": "translated",
             "value": "Download dell'audio"
+          }
+        }
+      }
+    },
+    "Drag to change the order. Right-click a quick action to move or remove it.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Ändern der Reihenfolge ziehen. Per Rechtsklick lässt sich eine Schnellaktion verschieben oder entfernen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra para cambiar el orden. Haz clic derecho en una acción rápida para moverla o quitarla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser pour changer l'ordre. Faites un clic droit sur une action rapide pour la déplacer ou la retirer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trascina per cambiare l'ordine. Fai clic destro su un'azione rapida per spostarla o toglierla."
+          }
+        }
+      }
+    },
+    "Edit Quick Actions…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellaktionen bearbeiten …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Editar acciones rápidas…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier les actions rapides…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifica azioni rapide…"
           }
         }
       }
@@ -662,6 +746,34 @@
         }
       }
     },
+    "Hide Quick Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellaktionen ausblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar acciones rápidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer les actions rapides"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nascondi azioni rapide"
+          }
+        }
+      }
+    },
     "Hold Flag, or Control-click it, to pick a name from your list.": {
       "localizations": {
         "de": {
@@ -719,6 +831,34 @@
         }
       }
     },
+    "Keys that work in any app, and the quick actions in Parola's window.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasten, die in jeder App funktionieren, und die Schnellaktionen im Parola-Fenster."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teclas que funcionan en cualquier app y las acciones rápidas de la ventana de Parola."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des touches qui fonctionnent dans toutes les apps, et les actions rapides de la fenêtre de Parola."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasti che funzionano in qualsiasi app e le azioni rapide nella finestra di Parola."
+          }
+        }
+      }
+    },
     "Model and Language in the + menu shows these same settings. You can change them in either place.": {
       "localizations": {
         "de": {
@@ -771,6 +911,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modello e lingua…"
+          }
+        }
+      }
+    },
+    "More Quick Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Schnellaktionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más acciones rápidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autres actions rapides"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altre azioni rapide"
           }
         }
       }
@@ -883,6 +1051,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ancora nessun capitolo"
+          }
+        }
+      }
+    },
+    "Not translated: %@ isn't on this Mac. Download it in Settings ▸ Keyboard Shortcuts.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht übersetzt: %@ ist nicht auf diesem Mac. Lade es unter Einstellungen ▸ Tastaturkurzbefehle."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin traducir: %@ no está en este Mac. Descárgalo en Ajustes ▸ Atajos de teclado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non traduit : %@ n'est pas sur ce Mac. Téléchargez-le dans Réglages ▸ Raccourcis clavier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non tradotto: %@ non è su questo Mac. Scaricalo in Impostazioni ▸ Scorciatoie da tastiera."
           }
         }
       }
@@ -1023,6 +1219,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parte"
+          }
+        }
+      }
+    },
+    "Quick Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellaktionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acciones rápidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions rapides"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azioni rapide"
           }
         }
       }
@@ -1481,6 +1705,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra struttura"
+          }
+        }
+      }
+    },
+    "Show Quick Actions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schnellaktionen einblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar acciones rápidas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher les actions rapides"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra azioni rapide"
           }
         }
       }
@@ -10546,35 +10798,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Senza pulizia: la risposta è stata troncata"
-          }
-        }
-      }
-    },
-    "Not translated: %@ isn't on this Mac. Download it in Settings ▸ Shortcuts.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nicht übersetzt: %@ ist nicht auf diesem Mac. Lade es unter Einstellungen ▸ Schnellzugriffe."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sin traducir: %@ no está en este Mac. Descárgalo en Ajustes ▸ Atajos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non traduit : %@ n'est pas sur ce Mac. Téléchargez-le dans Réglages ▸ Raccourcis."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non tradotto: %@ non è su questo Mac. Scaricalo in Impostazioni ▸ Scorciatoie."
           }
         }
       }
@@ -64779,35 +65002,6 @@
         }
       }
     },
-    "Shortcuts": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schnellzugriffe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Atajos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raccourcis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scorciatoie"
-          }
-        }
-      }
-    },
     "Shortcuts.Accessibility.NeededForShortcut": {
       "comment": "Accessibility row detail in Settings > Shortcuts when a saved shortcut relies on key monitors.",
       "extractionState": "manual",
@@ -90848,64 +91042,6 @@
         }
       }
     },
-    "Add Shortcut": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schnellzugriff hinzufügen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Añadir atajo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouter un raccourci"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aggiungi scorciatoia"
-          }
-        }
-      }
-    },
-    "More Shortcuts": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Weitere Schnellzugriffe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Más atajos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autres raccourcis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Altre scorciatoie"
-          }
-        }
-      }
-    },
     "Record an App": {
       "extractionState": "manual",
       "localizations": {
@@ -91022,35 +91158,6 @@
         }
       }
     },
-    "Edit Shortcuts…": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schnellzugriffe bearbeiten …"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Editar atajos…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifier les raccourcis…"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Modifica scorciatoie…"
-          }
-        }
-      }
-    },
     "Move Left": {
       "extractionState": "manual",
       "localizations": {
@@ -91105,64 +91212,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sposta a destra"
-          }
-        }
-      }
-    },
-    "Hide Shortcuts": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schnellzugriffe ausblenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ocultar atajos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Masquer les raccourcis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nascondi scorciatoie"
-          }
-        }
-      }
-    },
-    "Show Shortcuts": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schnellzugriffe einblenden"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostrar atajos"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Afficher les raccourcis"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mostra scorciatoie"
           }
         }
       }
@@ -91395,64 +91444,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premerlo avvia una registrazione."
-          }
-        }
-      }
-    },
-    "Keys that work in any app, and the buttons in Parola's window.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tasten, die in jeder App funktionieren, und die Schaltflächen im Parola-Fenster."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Teclas que funcionan en cualquier app y los botones de la ventana de Parola."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Des touches qui fonctionnent dans toutes les apps, et les boutons de la fenêtre de Parola."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tasti che funzionano in qualsiasi app e i pulsanti nella finestra di Parola."
-          }
-        }
-      }
-    },
-    "Buttons in Parola's window": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tasten im Parola-Fenster"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Botones de la ventana de Parola"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Boutons de la fenêtre de Parola"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pulsanti nella finestra di Parola"
           }
         }
       }
@@ -91830,35 +91821,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nella libreria"
-          }
-        }
-      }
-    },
-    "Drag to change the order. Right-click a shortcut button to move or remove it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Ändern der Reihenfolge ziehen. Per Rechtsklick lässt sich ein Schnellzugriff verschieben oder entfernen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Arrastra para cambiar el orden. Haz clic secundario en un botón de atajo para moverlo o quitarlo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faites glisser pour changer l'ordre. Cliquez avec le bouton droit sur un bouton de raccourci pour le déplacer ou le retirer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascina per cambiare l'ordine. Fai clic destro su un pulsante scorciatoia per spostarlo o toglierlo."
           }
         }
       }

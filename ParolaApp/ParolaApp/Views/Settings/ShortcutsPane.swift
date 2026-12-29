@@ -323,7 +323,7 @@ private struct ShortcutButtonsSection: View {
 
     var body: some View {
         let store = model.shortcuts
-        SettingsSection("Buttons in Parola's window") {
+        SettingsSection("Quick Actions") {
             SettingToggle(
                 "In the sidebar", description: "Under the list, on every page.",
                 isOn: Binding(get: { store.inSidebar }, set: { store.setInSidebar($0) })
@@ -349,13 +349,13 @@ private struct ShortcutButtonsSection: View {
             }
             .onMove { store.move(fromOffsets: $0, toOffset: $1) }
             HStack {
-                ShortcutAddMenu(label: { Label("Add Shortcut", systemImage: "plus") }, axID: "Shortcuts.Add", reach: CGSize(width: 5, height: 3))
+                ShortcutAddMenu(label: { Label("Add Quick Action", systemImage: "plus") }, axID: "Shortcuts.Add", reach: CGSize(width: 5, height: 3))
                     .sheetButton()
                 Spacer()
             }
         }
         .task { await store.refreshMeetingApps() }
-        SettingHelper(text: "Drag to change the order. Right-click a shortcut button to move or remove it.")
+        SettingHelper(text: "Drag to change the order. Right-click a quick action to move or remove it.")
     }
 }
 

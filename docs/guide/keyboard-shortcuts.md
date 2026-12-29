@@ -4,7 +4,7 @@ In the app, **Help ▸ Keyboard Shortcuts…** (⌘/) shows this list, with the 
 
 ## Anywhere on your Mac
 
-Only dictation has a key of its own from the start, and it works once you turn dictation on. The others are off until you set them in Settings ▸ Shortcuts.
+Only dictation has a key of its own from the start, and it works once you turn dictation on. The others are off until you set them in Settings ▸ Keyboard Shortcuts.
 
 | To | Press |
 | --- | --- |

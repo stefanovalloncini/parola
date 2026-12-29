@@ -1,22 +1,20 @@
 import SwiftUI
 import ParolaCore
 
-/// The shortcut tiles pinned under the sidebar's list. It reads only the shortcut store, so resizing or editing them never redraws the places above.
+/// The quick actions pinned under the sidebar's list, a row each. It reads only the shortcut store, so resizing or editing them never redraws the places above.
 struct SidebarShortcuts: View {
     @Environment(AppModel.self) private var model
     let windowIsShort: Bool
 
-    nonisolated static let tileHeight: CGFloat = DS.Library.shortcutTileHeight
-    nonisolated static let columns = 2
-    nonisolated static let maxRows = 3
-    /// Under this sidebar height the list above the tiles gets down to about three rows, so the section starts closed.
+    nonisolated static let rowHeight: CGFloat = 26
+    nonisolated static let maxRows = 5
+    /// Under this sidebar height the list above the rows gets down to about three of its own, so the section starts closed.
     nonisolated static let shortHeight: CGFloat = 640
 
-    /// Up to three rows of two; past that the last tile is More and holds the rest.
+    /// Up to five rows; past that the last one is More and holds the rest.
     nonisolated static func split(count: Int) -> (shown: Int, folded: Int) {
-        let capacity = columns * maxRows
-        guard count > capacity else { return (count, 0) }
-        return (capacity - 1, count - (capacity - 1))
+        guard count > maxRows else { return (count, 0) }
+        return (maxRows - 1, count - (maxRows - 1))
     }
 
     var body: some View {
@@ -31,21 +29,20 @@ struct SidebarShortcuts: View {
     private func section(_ store: ShortcutStore) -> some View {
         let items = store.items
         let collapsed = ShortcutStore.isCollapsed(choice: store.collapsedChoice, windowIsShort: windowIsShort)
-        return VStack(alignment: .leading, spacing: DS.Spacing.small) {
+        return VStack(alignment: .leading, spacing: DS.Spacing.tight) {
             header(store, collapsed: collapsed)
             if !collapsed {
-                grid(items)
+                rows(items)
             }
         }
         .padding(.horizontal, 10)
-        .padding(.top, DS.Spacing.small)
-        .padding(.bottom, DS.Spacing.regular)
+        .padding(.vertical, DS.Spacing.small)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(alignment: .top) {
             Divider().opacity(0.6)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Shortcuts")
+        .accessibilityLabel("Quick Actions")
         .axLeaf("Shortcuts")
     }
 
@@ -55,7 +52,7 @@ struct SidebarShortcuts: View {
                 store.setCollapsed(!collapsed)
             } label: {
                 HStack(spacing: DS.Spacing.tight) {
-                    Text("Shortcuts")
+                    Text("Quick Actions")
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(DS.Color.secondaryText)
                     Image(systemName: "chevron.right")
@@ -66,9 +63,9 @@ struct SidebarShortcuts: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(QuietButtonStyle(reach: CGSize(width: 4, height: 2)))
-            .accessibilityLabel("Shortcuts")
+            .accessibilityLabel("Quick Actions")
             .accessibilityValue(collapsed ? Text("Collapsed") : Text("Expanded"))
-            .help(collapsed ? "Show Shortcuts" : "Hide Shortcuts")
+            .help(collapsed ? "Show Quick Actions" : "Hide Quick Actions")
             .axLeaf("Shortcuts.Disclosure")
             Spacer(minLength: 0)
             ShortcutAddMenu {
@@ -82,22 +79,21 @@ struct SidebarShortcuts: View {
         .padding(.horizontal, DS.Spacing.tight)
     }
 
-    private func grid(_ items: [LibraryShortcut]) -> some View {
+    private func rows(_ items: [LibraryShortcut]) -> some View {
         let parts = Self.split(count: items.count)
-        let columns = Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.small), count: Self.columns)
-        return LazyVGrid(columns: columns, spacing: DS.Spacing.small) {
+        return VStack(spacing: 0) {
             ForEach(items.prefix(parts.shown)) { shortcut in
-                SidebarShortcutTile(shortcut: shortcut)
+                SidebarShortcutRow(shortcut: shortcut)
             }
             if parts.folded > 0 {
-                SidebarMoreTile(folded: Array(items.dropFirst(parts.shown)))
+                SidebarMoreRow(folded: Array(items.dropFirst(parts.shown)))
             }
         }
         .focusSection()
     }
 }
 
-private struct SidebarShortcutTile: View {
+private struct SidebarShortcutRow: View {
     let shortcut: LibraryShortcut
     @Environment(AppModel.self) private var model
 
@@ -106,11 +102,11 @@ private struct SidebarShortcutTile: View {
         let title = shortcut.tileTitle(appName: name)
         let help = shortcut.help(appName: name)
         Button { model.run(shortcut) } label: {
-            SidebarTileLabel(title: title) {
-                ShortcutGlyph(shortcut: shortcut, side: DS.Library.shortcutTileGlyph, chip: true)
+            SidebarRowLabel(title: title) {
+                ShortcutGlyph(shortcut: shortcut, side: DS.Library.shortcutRowGlyph, symbolSize: 15, isListSign: true)
             }
         }
-        .buttonStyle(SidebarTileStyle())
+        .buttonStyle(SidebarRowStyle())
         .disabled(!model.isAvailable(shortcut))
         .help(help)
         .contextMenu { ShortcutContextMenu(shortcut: shortcut, place: .sidebar) }
@@ -119,7 +115,7 @@ private struct SidebarShortcutTile: View {
     }
 }
 
-private struct SidebarMoreTile: View {
+private struct SidebarMoreRow: View {
     let folded: [LibraryShortcut]
 
     var body: some View {
@@ -128,49 +124,45 @@ private struct SidebarMoreTile: View {
                 FoldedShortcutItem(shortcut: shortcut)
             }
         } label: {
-            SidebarTileLabel(title: String(localized: "More…")) {
+            SidebarRowLabel(title: String(localized: "More…")) {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(DS.Color.secondaryText)
-                    .frame(width: DS.Library.shortcutTileGlyph, height: DS.Library.shortcutTileGlyph)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous).fill(DS.Palette.pillFillHover))
+                    .frame(width: DS.Library.shortcutRowGlyph, height: DS.Library.shortcutRowGlyph)
             }
         }
         .menuIndicator(.hidden)
         .menuStyle(.button)
-        .buttonStyle(SidebarTileStyle())
-        .help("More Shortcuts")
-        .accessibilityLabel("More Shortcuts")
+        .buttonStyle(SidebarRowStyle())
+        .help("More Quick Actions")
+        .accessibilityLabel("More Quick Actions")
         .axLeaf("Shortcuts.More")
     }
 }
 
-private struct SidebarTileLabel<Glyph: View>: View {
+/// The sign and the name at the places the list's own rows give theirs.
+private struct SidebarRowLabel<Glyph: View>: View {
     let title: String
     @ViewBuilder let glyph: Glyph
     @Environment(\.controlActiveState) private var controlActiveState
 
     private var isKey: Bool { controlActiveState == .key }
 
-    /// Two lines of the label fit under the glyph (8 + 18 + 4 + 28 + 8 = 66), and first lines line up across a row in Italian. The narrow trailing side leaves "Warteschlange" its line at the sidebar's least width.
     var body: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.tight) {
-            glyph
+        HStack(spacing: DS.Spacing.snug) {
+            SidebarIcon { glyph }
                 .opacity(isKey ? 1 : 0.55)
             Text(verbatim: title)
-                .font(DS.Font.caption)
+                .font(DS.Font.body)
                 .foregroundStyle(isKey ? DS.Color.primaryText : DS.Color.secondaryText)
-                .lineLimit(2)
-                .allowsTightening(true)
-                .multilineTextAlignment(.leading)
+                .lineLimit(1)
         }
-        .padding([.vertical, .leading], DS.Spacing.small)
-        .padding(.trailing, DS.Spacing.tight)
-        .frame(maxWidth: .infinity, minHeight: SidebarShortcuts.tileHeight, maxHeight: SidebarShortcuts.tileHeight, alignment: .topLeading)
+        .padding(.horizontal, DS.Spacing.snug)
+        .frame(maxWidth: .infinity, minHeight: SidebarShortcuts.rowHeight, maxHeight: SidebarShortcuts.rowHeight, alignment: .leading)
     }
 }
 
-private struct SidebarTileStyle: ButtonStyle {
+private struct SidebarRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Chrome(configuration: configuration)
     }
@@ -178,23 +170,17 @@ private struct SidebarTileStyle: ButtonStyle {
     private struct Chrome: View {
         let configuration: Configuration
         @Environment(\.isEnabled) private var isEnabled
-        @Environment(\.colorSchemeContrast) private var contrast
         @State private var hovering = false
 
         private var fill: Color {
             if configuration.isPressed { return DS.Palette.pillFillHover }
-            return hovering && isEnabled ? DS.Palette.pillFill : DS.Palette.subtleFill
+            return hovering && isEnabled ? DS.Palette.pillFill : .clear
         }
 
         var body: some View {
-            let shape = RoundedRectangle(cornerRadius: DS.Radius.regular, style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: DS.Radius.small, style: .continuous)
             configuration.label
                 .background(shape.fill(fill))
-                .overlay {
-                    if contrast == .increased {
-                        shape.strokeBorder(DS.Palette.divider, lineWidth: 0.5)
-                    }
-                }
                 .contentShape(shape)
                 .opacity(isEnabled ? 1 : DS.Opacity.disabled)
                 .onHover { hovering = $0 }
@@ -202,7 +188,7 @@ private struct SidebarTileStyle: ButtonStyle {
     }
 }
 
-/// The sidebar's list with the tiles under it; the short-window flag lives here, so crossing it redraws the tiles and not the list's own pass.
+/// The sidebar's list with the quick actions under it; the short-window flag lives here, so crossing it redraws them and not the list's own pass.
 struct SidebarShortcutsHost<Content: View>: View {
     @Environment(AppModel.self) private var model
     @ViewBuilder let content: Content

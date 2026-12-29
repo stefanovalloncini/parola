@@ -63,7 +63,7 @@ struct MenuAccessibilityParityTests {
         let menu = menuTitles(ShortcutContextMenu(shortcut: first, place: .libraryPage).environment(model))
         let rotor = actions(of: element.shortcutAccessibility(first, title: "tile", help: "", place: .libraryPage, model: model))
         #expect(!menu.contains("Move Left"))
-        #expect(menu.contains("Edit Shortcuts…"))
+        #expect(menu.contains("Edit Quick Actions…"))
         #expect(rotor == menu)
     }
 

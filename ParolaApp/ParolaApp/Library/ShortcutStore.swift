@@ -31,7 +31,7 @@ final class ShortcutStore {
     private(set) var appNames: [String: String] = [:]
     private var stored: [LibraryShortcut]?
     private(set) var inSidebar = true
-    private(set) var libraryPage = LibraryPageShortcuts.whenSidebarHidden
+    private(set) var libraryPage = LibraryPageShortcuts.never
     private(set) var collapsedChoice: Bool?
     /// Bundle IDs the user took off the Record an App lists, in the order they were hidden.
     private(set) var hiddenApps: [String] = []
@@ -56,7 +56,9 @@ final class ShortcutStore {
     func reload() {
         stored = defaults.string(forKey: SettingKey.libraryShortcuts.rawValue).flatMap(LibraryShortcut.decode)
         inSidebar = defaults.bool(.shortcutsInSidebar)
-        libraryPage = LibraryPageShortcuts(rawValue: defaults.string(.shortcutsOnLibraryPage)) ?? .whenSidebarHidden
+        // Up to 1.2.1 the page had them by default while the sidebar didn't; whoever took them out of the sidebar has them there and never chose it.
+        let isOnPageByDefault = !inSidebar && defaults.object(forKey: Self.libraryPageKey) == nil
+        libraryPage = isOnPageByDefault ? .whenSidebarHidden : LibraryPageShortcuts(rawValue: defaults.string(.shortcutsOnLibraryPage)) ?? .never
         collapsedChoice = defaults.object(forKey: SettingKey.shortcutsSidebarCollapsed.rawValue) as? Bool
         hiddenApps = defaults.string(.hiddenRecordApps).split(separator: ",").map(String.init)
     }
@@ -170,6 +172,7 @@ final class ShortcutStore {
         guard shown != inSidebar else { return }
         inSidebar = shown
         defaults.set(shown, for: .shortcutsInSidebar)
+        defaults.set(libraryPage.rawValue, for: .shortcutsOnLibraryPage)
     }
 
     func setLibraryPage(_ placement: LibraryPageShortcuts) {

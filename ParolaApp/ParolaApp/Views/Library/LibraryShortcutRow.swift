@@ -70,7 +70,7 @@ struct LibraryShortcutRow: View {
         .background(alignment: .leading) { measuringCopy(items) }
         .axBranch("Shortcuts")
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Shortcuts")
+        .accessibilityLabel("Quick Actions")
         .axLeaf("Shortcuts")
     }
 
@@ -105,8 +105,8 @@ struct LibraryShortcutRow: View {
         .menuStyle(.button)
         .buttonStyle(QuietButtonStyle(reach: .zero))
         .fixedSize()
-        .help("More Shortcuts")
-        .accessibilityLabel("More Shortcuts")
+        .help("More Quick Actions")
+        .accessibilityLabel("More Quick Actions")
         .axLeaf("More")
     }
 }
