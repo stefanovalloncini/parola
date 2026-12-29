@@ -140,7 +140,7 @@ struct StorageView: View {
     }
 
     private func name(of entry: LibraryEntry) -> String {
-        model.openings.title(for: entry) ?? LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+        model.openings.name(of: entry)
     }
 
     private func facts(_ item: RecordingStorage.Item, _ hold: RecordingStorage.Hold?) -> String {
