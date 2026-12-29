@@ -150,7 +150,8 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Detect speakers** once the text is saved, and give each one a name.
 - **Correct a line** while you listen to it, and undo with a shake.
 - **Find and replace** a word, one by one or everywhere, and **split or join lines**.
-- **Listen** with the screen off, by chapter, at another speed or without the pauses.
+- **Listen** with the screen off, by chapter, at another speed or without the pauses, and go on where you stopped.
+- **Drag along the sound** to see who speaks at each place and what they say.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
 - **Share** a transcript or a part of it as text, Word, PDF, Markdown or subtitles, or share the sound.
 - **Translate** a transcript line by line on the device, and read it under the original or in its place.

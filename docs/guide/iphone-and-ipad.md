@@ -28,6 +28,12 @@ If a transcription is long, keep an eye on the battery: when it's low, iOS may s
 
 Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
 
+While a recording plays, the page goes along with it. Scroll to read ahead and the page stays where you are; **Go on at 2:05**, above the player, takes you back to the line being spoken.
+
+When you open a recording from a search, it opens at the sentence that was found, and the arrows beside the word go to the next one.
+
+A recording without a name is called by its first words. To name it, tap its title.
+
 To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. While Parola is writing the text of a recording, its lines can't be edited.
 
 When two people ended up in one line, open **Edit Text…**, put the cursor where the second one begins and tap **Split at the Cursor**. Parola shows both lines, and you can choose who says the second. To make two lines one again, hold the lower one and choose **Join with Line Above**. The joined line keeps the speaker of the upper one.
@@ -52,9 +58,11 @@ The first time, Parola downloads the models for it, 11 MB. On mobile data it wai
 
 ## Listen
 
-A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. Within half a minute of the end, it starts from the beginning again.
 
-**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+To find a place, drag along the sound. A card over your finger shows the time, who is speaking and how the line begins. The speed is at the right of the player.
+
+**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. Parola remembers it, and the speed too. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
 
 ## Trim a recording
 
@@ -76,7 +84,7 @@ To share, label, pin or delete several recordings at once, choose **Select** the
 
 **Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
 
-To share a part, hold its first line, choose **Share from Here…** and tap the last line you want.
+To share a part, choose **Part of It…** there, and tap the first and the last line you want. You can also hold a line and choose **Share from Here…**.
 
 ## What it doesn't do
 
