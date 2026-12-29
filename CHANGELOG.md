@@ -30,6 +30,12 @@
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
+- A recording has the same colour and shape everywhere: in the library, the player and the widgets, on the Lock Screen and while its text is written. In the dark it is brighter.
+- The recording page shows the sound larger, and stands still when you mark a moment or write a note.
+- The Dynamic Island shows the whole time and the sound as it comes in.
+- A marked moment is a star everywhere, also in the player.
+- Buttons come in two sizes, and Stop and Undo in messages are easier to hit.
+- The library draws the sound of the top recordings first.
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
 - Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. If you want to see the words while you record, choose that in Settings, which says what it costs.
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
