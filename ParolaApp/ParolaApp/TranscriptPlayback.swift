@@ -174,7 +174,8 @@ final class TranscriptPlayback {
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .spectral
         let resumes = player.timeControlStatus != .paused
-        let position = player.currentTime()
+        // A seek the first item hasn't finished isn't in its time yet.
+        let position = hasPlace ? CMTime(seconds: currentTime, preferredTimescale: 600) : player.currentTime()
         player.replaceCurrentItem(with: item)
         playingCopy = copy
         if CMTimeGetSeconds(position) > 0 { player.seek(to: position, toleranceBefore: .zero, toleranceAfter: .zero) }

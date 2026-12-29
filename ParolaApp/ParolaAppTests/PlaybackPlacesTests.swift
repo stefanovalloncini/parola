@@ -112,6 +112,23 @@ struct PlaybackPlacesTests {
         model.playback.pauseIfPlaying()
     }
 
+    @Test("a file played from a copy goes on where the recording was left")
+    func throughACopy() async throws {
+        let audio = try TrimEntryTests.wav(seconds: 60), copy = try TrimEntryTests.wav(seconds: 60)
+        defer { [audio, copy].forEach { try? FileManager.default.removeItem(at: $0) } }
+        let playback = TranscriptPlayback()
+        playback.playableCopy = { _ in copy }
+        playback.places = places()
+        playback.places?.keep(20, of: "talk", duration: 60)
+        playback.segments = Self.lines
+        playback.install(url: audio, of: "talk")
+        await waitUntil { playback.playingCopy != nil && playback.player?.currentItem?.status == .readyToPlay }
+        await waitUntil { abs((playback.player?.currentTime().seconds ?? 0) - 20) < 0.1 }
+        #expect(playback.playingCopy != nil)
+        #expect(abs((playback.player?.currentTime().seconds ?? 0) - 20) < 0.1)
+        #expect(playback.currentTime == 20 && playback.standsWhereLeft)
+    }
+
     @Test("a recording trimmed in the library goes on at the same words, and its original starts from the top")
     func trimInTheLibrary() async throws {
         let audio = try TrimEntryTests.wav(seconds: 60)
