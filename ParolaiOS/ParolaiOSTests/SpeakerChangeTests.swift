@@ -204,6 +204,55 @@ struct SpeakerChangeTests {
         #expect(rig.edits.failure == nil)
     }
 
+    /// The meeting as the voices were first told apart.
+    private static let numbered = Rig.meeting.renamingSpeakers(["Sam Carter": "Speaker 1", "Giulia Rossi": "Speaker 2", "Tom": "Speaker 3"])
+
+    @Test("a name isn't taken back once the voices were looked for again and its number is somebody else's", arguments: [
+        // Somebody else is heard first now, so the numbers move on.
+        (isOneTurn: false, anew: ["Speaker 1", "Giulia Rossi", "Speaker 2", "Speaker 3", "Speaker 2"]),
+        (isOneTurn: true, anew: ["Speaker 2", "Speaker 3", "Speaker 3", "Speaker 1", "Speaker 1"]),
+    ])
+    func detectedAgain(isOneTurn: Bool, anew: [String]) async throws {
+        let rig = try await Rig(Self.numbered)
+        if isOneTurn {
+            _ = try await rig.edits.nameTurn(at: Self.numbered.segments[2], "Speaker 2")
+        } else {
+            _ = try await rig.edits.rename(["Speaker 2": "Giulia Rossi"])
+        }
+        try await rig.change { stored in
+            for (id, speaker) in anew.enumerated() { stored = stored.assigningSpeaker(speaker, toSegments: [id]) }
+        }
+        await rig.goBack()
+        #expect(try await rig.stored().segments.map(\.speaker) == anew)
+        #expect(rig.edits.failure != nil && !rig.edits.canUndo)
+    }
+
+    @Test("a number that went to a part of a line cut since is somebody else's too")
+    func detectedInParts() async throws {
+        let rig = try await Rig(Self.numbered)
+        _ = try await rig.edits.rename(["Speaker 2": "Giulia Rossi"])
+        try await rig.change { stored in
+            var part = stored.segments[4]
+            part.id = 9
+            part.start += 2
+            part.speaker = "Speaker 2"
+            stored.segments.append(part)
+        }
+        let anew = try await rig.stored()
+        await rig.goBack()
+        #expect(try await rig.stored() == anew && rig.edits.failure != nil)
+    }
+
+    @Test("a name goes back where the voices were looked for again and its number stayed theirs, also with a line more")
+    func detectedAgainAlike() async throws {
+        let rig = try await Rig(Self.numbered)
+        _ = try await rig.edits.nameTurn(at: Self.numbered.segments[2], "Ada")
+        try await rig.change { $0 = $0.assigningSpeaker("Speaker 1", toSegments: [3]) }
+        await rig.goBack()
+        #expect(try await rig.stored().segments.map(\.speaker) == ["Speaker 1", "Speaker 2", "Speaker 1", "Speaker 1", "Speaker 1"])
+        #expect(rig.edits.failure == nil)
+    }
+
     @Test("a name in other letters is the speaker of the recording, unless it is only a new spelling of their own")
     func spelling() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("parola-names-\(UUID().uuidString)", isDirectory: true)

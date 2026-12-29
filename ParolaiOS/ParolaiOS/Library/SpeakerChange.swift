@@ -45,6 +45,11 @@ struct SpeakerChange: Equatable, Sendable {
         return back
     }
 
+    /// The names the change puts on lines that had others.
+    var given: Set<String> {
+        Set(lines.flatMap { zip($0.old.voices, $0.new.voices).filter { $0 != $1 }.compactMap(\.1) })
+    }
+
     /// The same change among speakers who go by other names by now.
     func renamingSpeakers(_ names: [String: String]) -> SpeakerChange {
         func renamed(_ line: TranscriptSegment) -> TranscriptSegment {
@@ -84,6 +89,45 @@ struct SpeakerChange: Equatable, Sendable {
             return ActionItem(id: item.id, assignee: owned.new, task: item.task, dueDate: item.dueDate)
         }
         return others
+    }
+}
+
+/// What became of the speakers between two edits, other than by one of them, as when the voices were looked for again.
+struct SpeakersElsewhere: Equatable, Sendable {
+    /// The name all lines of a speaker go by now, as far as they are still there. One whose lines went to several isn't in it.
+    let names: [String: String]
+    /// The names that lines of somebody else, or of nobody, got.
+    let taken: Set<String>
+
+    /// Nil where everybody still says their lines.
+    init?(from old: Transcript, to new: Transcript) {
+        let now = Dictionary(new.segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let before = Dictionary(old.segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var names: [String: Set<String?>] = [:]
+        for line in old.segments {
+            guard let speaker = line.speaker, let same = now[line.id], same.start == line.start else { continue }
+            names[speaker, default: []].insert(same.speaker)
+        }
+        self.names = names.compactMapValues { $0.count == 1 ? $0.first ?? nil : nil }
+        taken = Set(new.segments.compactMap { line in
+            let same = before[line.id].flatMap { $0.start == line.start ? $0 : nil }
+            // A line that was cut has a part under a new number.
+            let was = same ?? old.segments.last { $0.start <= line.start }
+            return line.speaker == was?.speaker ? nil : line.speaker
+        })
+        if taken.isEmpty { return nil }
+    }
+}
+
+extension LineChange {
+    /// The same change among speakers who go by other names by now. Nil where a name it gives back is somebody else's since: two people would become one.
+    func following(_ elsewhere: ArraySlice<SpeakersElsewhere>) -> LineChange? {
+        var change = self
+        for since in elsewhere {
+            if case .speakers(let speakers) = change, speakers.given.contains(where: { since.names[$0] == nil && since.taken.contains($0) }) { return nil }
+            change = change.renamingSpeakers(since.names)
+        }
+        return change
     }
 }
 

@@ -97,8 +97,8 @@ final class LineEdits {
     @ObservationIgnored let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
-    /// The names speakers got since the first of these edits other than by one of them, in the order they got them.
-    @ObservationIgnored private var renames: [[String: String]] = []
+    /// What became of the speakers since the first of these edits other than by one of them, in that order.
+    @ObservationIgnored private var elsewhere: [SpeakersElsewhere] = []
     /// What the library held after the last of these edits. A speaker who goes by another name there got it elsewhere: an undone name is no new one.
     @ObservationIgnored private var left: Transcript?
     @ObservationIgnored private var writing: Task<Void, Never>?
@@ -163,7 +163,7 @@ final class LineEdits {
     func forget() {
         undoManager.removeAllActions(withTarget: self)
         deletedNote = nil
-        renames = []
+        elsewhere = []
         left = nil
         depth = 0
         canUndo = false
@@ -177,9 +177,9 @@ final class LineEdits {
         isClosed = true
     }
 
-    private func register(_ change: LineChange) {
-        let known = renames.count
-        register(named: change.name) { edits in edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
+    /// `known` is how much had become of the speakers elsewhere when the change was made.
+    private func register(_ change: LineChange, since known: Int) {
+        register(named: change.name) { $0.revert(change, since: known) }
     }
 
     private func register(named name: String, _ takeBack: @escaping @MainActor (LineEdits) -> Void) {
@@ -193,17 +193,17 @@ final class LineEdits {
         nameSteps()
     }
 
-    private func revert(_ change: LineChange) {
-        let back = change.reversed, known = renames.count
+    private func revert(_ change: LineChange, since known: Int) {
+        let back = change.reversed
         // While the undo manager is undoing, this is what a redo takes back.
-        register(back)
+        register(back, since: known)
         let earlier = reverting
         reverting = Task {
             await earlier?.value
             let isPartial = OSAllocatedUnfairLock(initialState: false)
             do {
-                let made = try await write { stored, names in
-                    let back = names.dropFirst(known).reduce(back) { $0.renamingSpeakers($1) }
+                let made = try await write { stored, elsewhere in
+                    guard let back = back.following(elsewhere.dropFirst(known)) else { return nil }
                     guard case .speakers(let speakers) = back else { return stored.make(back) ? back : nil }
                     let others = speakers.make(in: &stored)
                     isPartial.withLock { $0 = others > 0 }
@@ -235,26 +235,25 @@ final class LineEdits {
         try await write(canBeUndone: true) { stored, _ in edit(&stored) }
     }
 
-    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil. It gets the names given elsewhere, up to this moment.
+    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil. It gets what became of the speakers elsewhere, up to this moment.
     private func write(
-        canBeUndone: Bool = false, _ edit: @escaping @Sendable (inout Transcript, [[String: String]]) -> LineChange?
+        canBeUndone: Bool = false, _ edit: @escaping @Sendable (inout Transcript, [SpeakersElsewhere]) -> LineChange?
     ) async throws -> (change: LineChange?, stored: Transcript) {
         let earlier = writing
         let task = Task {
             await earlier?.value
-            let made = OSAllocatedUnfairLock<(change: LineChange, renames: [[String: String]])?>(initialState: nil)
-            let stored = try await library.mutateTranscript(for: entryID) { [left, renames] stored in
-                let names = left.map { stored.newNames(since: $0) } ?? [:]
-                let known = names.isEmpty ? renames : renames + [names]
+            let made = OSAllocatedUnfairLock<(change: LineChange, elsewhere: [SpeakersElsewhere])?>(initialState: nil)
+            let stored = try await library.mutateTranscript(for: entryID) { [left, elsewhere] stored in
+                let known = elsewhere + [left.flatMap { SpeakersElsewhere(from: $0, to: stored) }].compactMap(\.self)
                 var edited = stored
                 guard let change = edit(&edited, known) else { return }
                 stored = edited
                 made.withLock { $0 = (change, known) }
             }
             guard let made = made.withLock(\.self) else { return (change: LineChange?.none, stored: stored) }
-            renames = made.renames
+            elsewhere = made.elsewhere
             left = stored
-            if canBeUndone { register(made.change) }
+            if canBeUndone { register(made.change, since: elsewhere.count) }
             return (made.change, stored)
         }
         writing = Task { _ = await task.result }
@@ -286,17 +285,6 @@ extension TranscriptSegment {
 }
 
 extension Transcript {
-    /// The new name of each speaker of `old` whose lines are all under that one name by now, as far as they are still there.
-    fileprivate func newNames(since old: Transcript) -> [String: String] {
-        let now = Dictionary(segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var names: [String: Set<String?>] = [:]
-        for line in old.segments {
-            guard let speaker = line.speaker, let same = now[line.id], same.start == line.start else { continue }
-            names[speaker, default: []].insert(same.speaker)
-        }
-        return names.compactMapValues { $0.count == 1 ? $0.first ?? nil : nil }.filter { $0.key != $0.value }
-    }
-
     func position(of line: TranscriptSegment) -> Int? {
         segments.firstIndex { $0.isStill(line) }
     }
