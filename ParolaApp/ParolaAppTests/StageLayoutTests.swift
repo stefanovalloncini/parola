@@ -125,13 +125,12 @@ struct StageLayoutTests {
 
     /// What can be up under the page when a take starts, each with a control that only its strip draws.
     enum PendingStrip: String, CaseIterable, Sendable {
-        case takeSavedElsewhere, failureNotice, takeSavedOnItsStage, watchedFileRunning
+        case takeSavedElsewhere, failureNotice, watchedFileRunning
 
         var control: String {
             switch self {
             case .takeSavedElsewhere: "Arrival.Button.Open"
             case .failureNotice: "ExportNotice.Button.Dismiss"
-            case .takeSavedOnItsStage: "TakeSaved.Button.Copy"
             case .watchedFileRunning: "Arrival.Button.Stop"
             }
         }
@@ -149,21 +148,14 @@ struct StageLayoutTests {
                     message: "Auto-export couldn't write to its folder: \(title).txt couldn't be saved.",
                     failures: [], folder: nil, tone: .failure
                 )
-            case .takeSavedOnItsStage:
-                model.takeSavedNotice = TakeSavedNotice(entryID: "saved", title: "Weekly sync", category: .transcription)
             case .watchedFileRunning:
                 model.runningArrivalNotice = ArrivalNotice(running: URL(fileURLWithPath: "/tmp/\(title).m4a"))
             }
         }
 
-        /// The page after the Stage: a saved take's toast shows under that take's own transcript.
+        /// The page after the Stage.
         @MainActor
         func showPageAfterStage(on model: AppModel) {
-            if self == .takeSavedOnItsStage {
-                model.transcript = Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Saved words.")], language: "en", modelName: "stub")
-                model.selectedEntryID = "saved"
-                model.phase = .ready
-            }
             model.route = .transcript
         }
     }

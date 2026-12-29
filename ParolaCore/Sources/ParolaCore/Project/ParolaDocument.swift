@@ -88,6 +88,8 @@ public struct ParolaDocument: Sendable {
         public var liveText: LiveTextStamp?
         /// When a recording began. Absent on everything else, and on bundles written before it was kept.
         public var startedAt: Date?
+        /// Why the last run over a recording with no text failed, in the words the person was told. Nil once it has a transcript.
+        public var transcriptionFailure: String?
 
         public init(
             version: Int = Manifest.currentVersion,
@@ -133,7 +135,8 @@ public struct ParolaDocument: Sendable {
             takeNotes: [TakeNote]? = nil,
             fullTranscriptionWords: Int? = nil,
             liveText: LiveTextStamp? = nil,
-            startedAt: Date? = nil
+            startedAt: Date? = nil,
+            transcriptionFailure: String? = nil
         ) {
             self.version = version
             self.createdAt = createdAt
@@ -179,6 +182,7 @@ public struct ParolaDocument: Sendable {
             self.fullTranscriptionWords = fullTranscriptionWords
             self.liveText = liveText
             self.startedAt = startedAt
+            self.transcriptionFailure = transcriptionFailure
         }
 
         /// The most a length or a word count may say, well past any recording, so the library's totals stay in range.
@@ -244,6 +248,7 @@ public struct ParolaDocument: Sendable {
             case fullTranscriptionWords
             case liveText
             case startedAt
+            case transcriptionFailure
         }
 
         public init(from decoder: any Decoder) throws {
@@ -294,6 +299,7 @@ public struct ParolaDocument: Sendable {
             fullTranscriptionWords = try? c.decodeIfPresent(Int.self, forKey: .fullTranscriptionWords)
             liveText = try? c.decodeIfPresent(LiveTextStamp.self, forKey: .liveText)
             startedAt = try? c.decodeIfPresent(Date.self, forKey: .startedAt)
+            transcriptionFailure = try? c.decodeIfPresent(String.self, forKey: .transcriptionFailure)
         }
 
         public func encode(to encoder: any Encoder) throws {
@@ -360,6 +366,7 @@ public struct ParolaDocument: Sendable {
             try c.encodeIfPresent(fullTranscriptionWords, forKey: .fullTranscriptionWords)
             try c.encodeIfPresent(liveText, forKey: .liveText)
             try c.encodeIfPresent(startedAt, forKey: .startedAt)
+            try c.encodeIfPresent(transcriptionFailure, forKey: .transcriptionFailure)
         }
     }
 

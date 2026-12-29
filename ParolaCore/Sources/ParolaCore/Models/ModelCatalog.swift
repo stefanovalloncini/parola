@@ -648,14 +648,21 @@ public enum ModelCatalog {
         return Array((speaking.filter { isInstalled($0.id) } + speaking.filter { !isInstalled($0.id) }).prefix(2))
     }
 
+    /// With `recommended`, the first group is that model alone, and the others the catalog would put there go by what they are best at.
     public static func groupedForPicker(
+        recommending recommended: String? = nil,
         configuration: ManagedConfiguration = .shared,
         isInstalled: (String) -> Bool = { ModelStore.shared.isInstalled($0) },
         memory: UInt64? = ModelCatalog.deviceMemory,
         added: [ModelVariant] = ModelCatalog.added
     ) -> [(ModelCategory, [ModelVariant])] {
         let listed = listedVariants(configuration: configuration, isInstalled: isInstalled, memory: memory, added: added)
-        let grouped = Dictionary(grouping: listed) { $0.category }
+        let grouped = Dictionary(grouping: listed) { variant in
+            guard let recommended else { return variant.category }
+            if variant.id == recommended { return .recommended }
+            guard variant.category == .recommended else { return variant.category }
+            return variant.speedTier == .fastest ? .fastest : .mostAccurate
+        }
         return ModelCategory.allCases
             .compactMap { category in
                 guard let variants = grouped[category], !variants.isEmpty else { return nil }

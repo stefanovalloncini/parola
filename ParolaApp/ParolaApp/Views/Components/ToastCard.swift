@@ -188,7 +188,6 @@ extension View {
 
 /// What the host can show; one at a time.
 enum ToastItem: Equatable {
-    case takeSaved(TakeSavedNotice)
     case export(ExportNotice)
     case work(SideWork.Job)
     case arrival(ArrivalNotice)
@@ -197,7 +196,6 @@ enum ToastItem: Equatable {
 
     var id: String {
         switch self {
-        case .takeSaved(let notice): "saved-\(notice.id)"
         case .export(let notice): "export-\(notice.id)"
         case .work(let job): "work-\(job.id)"
         case .arrival(let notice): "arrival-\(notice.id)"
@@ -209,7 +207,7 @@ enum ToastItem: Equatable {
     /// Needs the user: a failure, or work that stopped and waits for a Retry.
     var needsAttention: Bool {
         switch self {
-        case .takeSaved, .work: false
+        case .work: false
         case .export(let notice): notice.tone == .failure
         case .arrival(let notice):
             switch notice.state {
@@ -223,12 +221,11 @@ enum ToastItem: Equatable {
         }
     }
 
-    /// Failures first; otherwise the one the user's own action raised last, a take that just landed before the work behind it.
+    /// Failures first; otherwise the one the user's own action raised last.
     @MainActor
     static func current(in model: AppModel) -> ToastItem? {
         guard !model.noticesWaitForStage else { return nil }
         var candidates: [ToastItem] = []
-        if let saved = model.takeSavedNotice, model.takeSavedToastIsOnItsTake { candidates.append(.takeSaved(saved)) }
         if let notice = model.exportNotice { candidates.append(.export(notice)) }
         if let job = model.sideWork.shown.last { candidates.append(.work(job)) }
         if let notice = model.arrivalNotice ?? model.runningArrivalNotice { candidates.append(.arrival(notice)) }
@@ -258,6 +255,12 @@ struct ToastHost: View {
             }
         }
         .animation(reduceMotion ? DS.Motion.toastOut : DS.Motion.toastIn, value: item?.id)
+        .background {
+            // On its own page a saved take needs no toast: it has been seen.
+            if let saved = model.takeSavedNotice, model.takeSavedIsOnItsPage {
+                WindowShownReader { if $0 { model.takeSavedCameOnScreen() } }.id(saved.id)
+            }
+        }
     }
 
     nonisolated static func transition(reduceMotion: Bool) -> AnyTransition {
@@ -271,7 +274,6 @@ struct ToastHost: View {
     @ViewBuilder
     private func card(for item: ToastItem) -> some View {
         switch item {
-        case .takeSaved(let notice): TakeSavedToast(notice: notice)
         case .export(let notice): ExportNoticeStrip(notice: notice)
         case .work(let job): SideWorkToast(job: job)
         case .arrival(let notice): ArrivalToast(notice: notice)

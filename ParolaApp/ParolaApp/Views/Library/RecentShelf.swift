@@ -163,13 +163,13 @@ struct RecentTile: View {
                     .foregroundStyle(secondaryInk)
                     .lineLimit(1)
                 LabelDots(names: row.labels, onAccent: onAccent)
-                if let state = row.takeState {
+                if let state = row.takeState, !state.hintsTranscribing {
                     TakeStateChip(state: state, onAccent: onAccent)
                 }
             }
             .padding(.top, DS.Spacing.tight)
             // Its ideal width is 0, so only the title decides whether the first candidate fits.
-            Text(verbatim: excerpt)
+            excerptText
                 .font(DS.Font.excerpt)
                 .lineSpacing(2)
                 .foregroundStyle(hasExcerpt ? excerptInk : secondaryInk)
@@ -177,6 +177,13 @@ struct RecentTile: View {
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.top, DS.Spacing.small)
         }
+    }
+
+    /// A recording with no text says why there is none where its text would be, so nothing cuts its date.
+    private var excerptText: Text {
+        guard !hasExcerpt, let state = row.takeState, state.hintsTranscribing else { return Text(verbatim: excerpt) }
+        let ink = onAccent ? DS.Color.onAccent : DS.Color.warningChip.text
+        return Text("\(Text(state.chipTitle).foregroundStyle(ink))\n\(Text(verbatim: excerpt))")
     }
 
     private var hasExcerpt: Bool { !(row.excerpt ?? "").isEmpty }

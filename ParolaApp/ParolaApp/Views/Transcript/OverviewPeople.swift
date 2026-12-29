@@ -4,13 +4,13 @@ import ParolaCore
 /// Who spoke. A row only asks for something when its speaker isn't anyone yet.
 struct OverviewPeople: View {
     @Environment(AppModel.self) private var model
-    @State private var speakerRows: [(label: String, count: Int)] = []
+    @State private var speakerRows: [(label: String, seconds: Double, count: Int)] = []
     @State private var firstLines: [String: TranscriptSegment] = [:]
 
     var body: some View {
         OverviewSection(title: Text("People"), menu: SectionMenu(label: "People Options", leaf: "Inspector.Menu.People")) {
             ForEach(speakerRows, id: \.label) { row in
-                SpeakerPersonRow(label: row.label, segmentCount: row.count, firstLine: firstLines[row.label])
+                SpeakerPersonRow(label: row.label, seconds: row.seconds, segmentCount: row.count, firstLine: firstLines[row.label])
             }
             NameSuggestionStatus()
         } actions: {
@@ -19,7 +19,7 @@ struct OverviewPeople: View {
         // Counting walks every segment; the body re-runs on the favourites toggle and on translation
         // progress, neither of which can change the count.
         .task(id: model.transcriptVersion) {
-            speakerRows = model.peopleController.speakerSegmentCounts
+            speakerRows = model.peopleController.speakerShares
             firstLines = SpeakerFirstLine.lines(in: model.transcript?.segments ?? [])
         }
     }
@@ -118,6 +118,7 @@ enum SpeakerRowState: Equatable {
 /// One speaker in this transcript, as a row of its well: its circle, its name and how much of it there is. An assigned row opens the same menu on click.
 struct SpeakerPersonRow: View {
     let label: String
+    var seconds: Double = 0
     let segmentCount: Int
     var firstLine: TranscriptSegment?
 
@@ -128,6 +129,15 @@ struct SpeakerPersonRow: View {
 
     private var person: Person? { model.peopleController.person(forSpeaker: label) }
     private var state: SpeakerRowState { SpeakerRowState.of(person: person, label: label) }
+    /// How long they talk, or in how many segments where the lines have no length.
+    private var share: String {
+        LibraryRowFormat.duration(seconds) ?? SegmentCount.label(segmentCount)
+    }
+
+    private var spokenShare: String {
+        LibraryRowFormat.spokenDuration(seconds) ?? SegmentCount.label(segmentCount)
+    }
+
     private var playsFirstLine: Bool { firstLine != nil && model.player != nil }
 
     /// The person whose name Parola gave this speaker by voice, while the user hasn't answered.
@@ -206,16 +216,16 @@ struct SpeakerPersonRow: View {
         }
     }
 
-    /// The label, the person when the label doesn't already say it, and the count in words.
+    /// The label, the person when the label doesn't already say it, and how much they say.
     private var spokenName: String {
         var parts = [label]
         if case .person(let name) = state { parts.append(name) }
         if voiceNamed != nil { parts.append(VoiceNameAnswers.spokenMark) }
-        parts.append(SegmentCount.label(segmentCount))
+        parts.append(spokenShare)
         return parts.joined(separator: ", ")
     }
 
-    /// The count stays at the trailing edge on every row, so `accessory` goes between the name and it.
+    /// The time stays at the trailing edge on every row, so `accessory` goes between the name and it.
     private func identity<Accessory: View>(@ViewBuilder accessory: () -> Accessory) -> some View {
         let photo = person.flatMap { model.peopleController.personPhotos[$0.id] }
         let tint = model.peopleController.speakerTint(for: label)
@@ -238,11 +248,13 @@ struct SpeakerPersonRow: View {
             }
             Spacer(minLength: DS.Spacing.small)
             accessory()
-            Text(verbatim: AppFormat.integer(segmentCount))
+            Text(verbatim: share)
                 .font(DS.Font.secondaryDigits)
                 .foregroundStyle(DS.Color.secondaryText)
+                .lineLimit(1)
+                .fixedSize()
                 .help(Text(verbatim: SegmentCount.label(segmentCount)))
-                .accessibilityLabel(Text(verbatim: SegmentCount.label(segmentCount)))
+                .accessibilityLabel(Text(verbatim: spokenShare))
         }
     }
 

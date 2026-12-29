@@ -96,6 +96,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Send to** Apple Notes, Bear, Notion, Obsidian or a webhook, by hand or for every new transcript.
 - **Hide personal data.** Puts placeholders in place of names, numbers and addresses. It can miss some.
 - **Copy, print and mail** the text, or export only the audio.
+- **A part of a recording,** as text or as sound: the lines you choose, with their times.
 - **Parola documents** carry text and sound to another Mac, an iPhone or an iPad.
 
 ## The library

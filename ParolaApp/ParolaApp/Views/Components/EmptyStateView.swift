@@ -7,6 +7,8 @@ struct EmptyStateView<Actions: View>: View {
     var message: LocalizedStringKey?
     /// A quieter second line, for what matters after the message.
     var note: LocalizedStringKey?
+    /// In place of a message, words that come as they are: why something failed.
+    var reason: String?
     @ViewBuilder let actions: Actions
     private let hasActions: Bool
 
@@ -15,12 +17,14 @@ struct EmptyStateView<Actions: View>: View {
         title: LocalizedStringKey?,
         message: LocalizedStringKey? = nil,
         note: LocalizedStringKey? = nil,
+        reason: String? = nil,
         @ViewBuilder actions: () -> Actions
     ) {
         self.systemImage = systemImage
         self.title = title
         self.message = message
         self.note = note
+        self.reason = reason
         self.actions = actions()
         self.hasActions = Actions.self != EmptyView.self
     }
@@ -39,7 +43,11 @@ struct EmptyStateView<Actions: View>: View {
                         .accessibilityHidden(true)
                 }
             } description: {
-                if let message {
+                if let reason {
+                    Text(verbatim: reason)
+                        .foregroundStyle(DS.Color.secondaryText)
+                        .textSelection(.enabled)
+                } else if let message {
                     Text(message)
                         .foregroundStyle(DS.Color.secondaryText)
                 }

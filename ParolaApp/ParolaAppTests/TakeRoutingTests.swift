@@ -264,7 +264,7 @@ struct TakeRoutingTests {
         #expect(announced)
         let notice = try #require(model.arrivalNotice)
         #expect(notice.origin == .take)
-        #expect(notice.savedTitle() == "Saved “\(notice.name)” to Transcriptions")
+        #expect(notice.title() == "Saved “\(notice.name)” to Transcriptions")
         #expect(notice.name.hasPrefix("Recording "))
     }
 

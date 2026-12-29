@@ -262,7 +262,7 @@ struct TranscriptInspectorTests {
         }
     }
 
-    @Test("a speaker who isn't anyone yet is the only row that asks, and every count reads as segments")
+    @Test("a speaker who isn't anyone yet is the only row that asks, and every share reads as time")
     func peopleAskOnlyWhereNeeded() async throws {
         try await withIsolatedDefaults { defaults in
             let model = makeModel(defaults)
@@ -280,10 +280,10 @@ struct TranscriptInspectorTests {
             #expect(row.frame.insetBy(dx: -0.5, dy: -0.5).contains(assign.frame), "Assign… sits outside the unassigned row")
             #expect(spoken(assign) == "Assign SPEAKER_01…")
             let person = try #require(element("Inspector.Menu.Person", in: hosted))
-            #expect(spoken(person) == "Ada, 2 segments")
+            #expect(spoken(person) == "Ada, 50 seconds")
             let words = inspector(hosted).flatMap(\.words)
             #expect(!words.contains("Assigned") && !words.contains("Unassigned"))
-            #expect(words.contains("1 segment"), "the count reads in words")
+            #expect(words.contains("20 seconds"), "\(words)")
             #expect(!words.contains("1"), "no bare count")
         }
     }

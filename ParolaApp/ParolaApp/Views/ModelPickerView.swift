@@ -52,7 +52,7 @@ struct ModelPickerView: View {
 
     private var installedGroups: [(ModelCategory, [ModelVariant])] {
         let installed = Set(model.availableModels.filter(\.isInstalled).map(\.name))
-        return ModelCatalog.groupedForPicker(isInstalled: { installed.contains($0) }).compactMap { category, variants in
+        return ModelCatalog.groupedForPicker(recommending: model.modelDownload.offeredID, isInstalled: { installed.contains($0) }).compactMap { category, variants in
             let kept = variants.filter { installed.contains($0.id) }
             return kept.isEmpty ? nil : (category, kept)
         }
@@ -96,7 +96,9 @@ struct ModelPickerPopover: View {
 
     private var groups: [(ModelCategory, [ModelVariant])] {
         let installed = Set(model.availableModels.filter(\.isInstalled).map(\.name))
-        return ModelCatalog.groupedForPicker(isInstalled: { installed.contains($0) }, memory: model.physicalMemoryBytes)
+        return ModelCatalog.groupedForPicker(
+            recommending: model.modelDownload.offeredID, isInstalled: { installed.contains($0) }, memory: model.physicalMemoryBytes
+        )
     }
 
     var body: some View {
@@ -177,10 +179,11 @@ struct ModelPickerPopover: View {
     }
 
     private func row(for variant: ModelVariant) -> some View {
-        PillPopoverRow(
+        let subtitle = subtitle(for: variant)
+        return PillPopoverRow(
             title: variant.displayName,
-            subtitle: subtitle(for: variant),
-            badge: Self.scopeBadge(for: variant),
+            subtitle: subtitle,
+            badge: Self.scopeBadge(for: variant, under: subtitle),
             isSelected: variant.id == model.settings.selectedModel && !servicePicked,
             leading: .tile(ModelEngineIcon.symbol(for: variant.engineID), tint: ModelEngineIcon.tint(for: variant.engineID)),
             trailing: Self.trailing(
@@ -238,8 +241,9 @@ struct ModelPickerPopover: View {
     }
 
     /// A restricted language scope narrows the language picker, and the badge says so before the pick.
-    static func scopeBadge(for variant: ModelVariant) -> String? {
-        guard case .some(.only(let codes)) = variant.languageScope else { return nil }
+    /// Under a tagline that has already said how many, it says nothing.
+    static func scopeBadge(for variant: ModelVariant, under subtitle: String = "") -> String? {
+        guard case .some(.only(let codes)) = variant.languageScope, !subtitle.contains("\(codes.count)") else { return nil }
         if codes == ["en"] { return String(localized: "English only") }
         return String(localized: "\(codes.count) languages")
     }

@@ -772,8 +772,8 @@ struct StageStateTests {
     @MainActor
     @Test("the saved toast names the place the take went, and stays five seconds")
     func toast() {
-        #expect(TakeSavedToast.message(title: "Weekly sync", category: .meeting) == "Saved “Weekly sync” to Meetings")
-        #expect(TakeSavedToast.message(title: "Weekly sync", category: .transcription) == "Saved “Weekly sync” to Transcriptions")
+        #expect(TakeSavedNotice.message(title: "Weekly sync", category: .meeting) == "Saved “Weekly sync” to Meetings")
+        #expect(TakeSavedNotice.message(title: "Weekly sync", category: .transcription) == "Saved “Weekly sync” to Transcriptions")
         #expect(TakeSavedNotice.lifetime == .seconds(5))
     }
 
@@ -788,8 +788,8 @@ struct StageStateTests {
         #expect(StageFacts.transcribingLine(stage: .checkingLanguages, progress: 0.42, bundle: it) == "Cerco altre lingue… · 42%")
         #expect(StageFacts.transcribingLine(stage: .checkingSignOffs, progress: 0.42, bundle: it) == "Controllo i finali… · 42%")
         #expect(StageFacts.transcribingLine(stage: .preparingAudio, progress: nil, preparing: 0.37, bundle: it) == "Preparazione dell'audio… · 37%")
-        #expect(TakeSavedToast.message(title: "Sync", category: .meeting, bundle: it) == "“Sync” salvata in Riunioni")
-        #expect(TakeSavedToast.message(title: "Sync", category: .transcription, bundle: it) == "“Sync” salvata in Trascrizioni")
+        #expect(TakeSavedNotice.message(title: "Sync", category: .meeting, bundle: it) == "“Sync” salvata in Riunioni")
+        #expect(TakeSavedNotice.message(title: "Sync", category: .transcription, bundle: it) == "“Sync” salvata in Trascrizioni")
         #expect(String(localized: "PAUSED", bundle: it) == "IN PAUSA")
         #expect(String(localized: "Finishing…", bundle: it) == "Chiusura in corso…")
         #expect(String(localized: "Finishing the recording", bundle: it) == "Chiusura della registrazione in corso")
@@ -1238,33 +1238,6 @@ extension TranscriberMockSuites {
             }
         }
 
-        @Test("the saved toast offers Summarize only while a summary can be written, and Summarize shows one")
-        func savedTakeSummarize() async throws {
-            let model = await makeModel("stage-saved-summary")
-            model.aiUnavailableReason = "Apple Intelligence is turned off."
-            #expect(!TakeSavedToast.offersSummary(model))
-            model.aiUnavailableReason = nil
-            #expect(TakeSavedToast.offersSummary(model))
-
-            let words = Transcript(
-                segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "a take worth a summary")], language: "en", modelName: "stub"
-            )
-            let entry = try await model.library.add(transcript: words, audioSource: nil, category: .meeting)
-            model.selectedEntryID = entry.id
-            model.transcript = words
-            model.summariseOperation = { _, _ in Summary(text: "the gist") }
-            model.takeSavedNotice = TakeSavedNotice(entryID: entry.id, title: "Weekly sync", category: .meeting)
-            model.route = .statistics
-
-            model.summarizeSavedTake(entry.id)
-
-            let summarized = await waitUntil { model.transcript?.summary?.text == "the gist" }
-            #expect(summarized)
-            #expect(model.route == .transcript, "the summary is written where it can be seen")
-            #expect(model.transcriptPaneMode == .summary)
-            #expect(model.takeSavedNotice == nil)
-        }
-
         enum FinishingCancel: String, CaseIterable, Sendable {
             case cancel
             case bridgeCancel
@@ -1527,7 +1500,13 @@ extension TranscriberMockSuites {
             model.takeSavedLifetime = .milliseconds(50)
             let notice = TakeSavedNotice(entryID: "E", title: "Weekly sync", category: .transcription)
             model.takeSavedNotice = notice
-            let hosted = HostedWindow(TakeSavedToast(notice: notice).environment(model), width: 600, height: 120)
+            model.transcript = Transcript(
+                segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Weekly numbers.")], language: "en", modelName: "stub"
+            )
+            model.selectedEntryID = "E"
+            model.phase = .ready
+            model.route = .transcript
+            let hosted = HostedWindow(ToastHost().environment(model), width: 600, height: 120)
             defer { hosted.close() }
             func reader(in view: NSView) -> WindowShownReader.ReaderView? {
                 view as? WindowShownReader.ReaderView ?? view.subviews.lazy.compactMap(reader(in:)).first
@@ -1597,7 +1576,7 @@ extension TranscriberMockSuites {
 
             model.route = .transcript
             #expect(!model.noticesWaitForStage)
-            #expect(model.takeSavedToastIsOnItsTake)
+            #expect(model.takeSavedIsOnItsPage)
             await settle(for: .milliseconds(300))
             #expect(model.takeSavedNotice == notice, "its time waits until it is back in view")
 

@@ -92,7 +92,7 @@ extension TranscriberMockSuites {
                 "the run keeps its own audio"
             )
             #expect(model.arrivalNotice?.state == .saved(run.id))
-            let title = model.arrivalNotice?.savedTitle()
+            let title = model.arrivalNotice?.title()
             #expect(title == "Saved “\(LibraryEntryDisplay.title(for: run))” to Transcriptions")
             return run
         }

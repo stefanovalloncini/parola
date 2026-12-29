@@ -174,23 +174,27 @@ struct ArrivalNotice: Equatable, Identifiable {
         category = entry.category
     }
 
-    /// A take or a run says it as the saved take's toast does; a watched file also says where it came from.
+    /// A take or a run says it as the floating panel does; a watched file also says where it came from.
     static func savedTitle(name: String, origin: Origin, category: EntryCategory, bundle: Bundle = .main) -> String {
         switch origin {
-        case .take, .run: TakeSavedToast.message(title: name, category: category, bundle: bundle)
+        case .take, .run: TakeSavedNotice.message(title: name, category: category, bundle: bundle)
         case .watchedFolder: String(localized: "Transcribed \(name) from a watched folder", bundle: bundle)
         }
     }
 
-    func savedTitle(bundle: Bundle = .main) -> String {
-        Self.savedTitle(name: name, origin: origin, category: category ?? .transcription, bundle: bundle)
+    private func savedTitle(_ current: String?, bundle: Bundle) -> String {
+        Self.savedTitle(name: current ?? name, origin: origin, category: category ?? .transcription, bundle: bundle)
     }
 
-    /// What the toast says, by where the file stands.
-    func title(bundle: Bundle = .main) -> String {
+    var savedEntryID: LibraryEntry.ID? {
+        if case .saved(let id) = state { id } else { nil }
+    }
+
+    /// What the toast says, by where the file stands. `current` is what the library calls a saved recording now: its title can come seconds after it.
+    func title(current: String? = nil, bundle: Bundle = .main) -> String {
         switch state {
         case .running: String(localized: "Transcribing \(name) from a watched folder", bundle: bundle)
-        case .saved: savedTitle(bundle: bundle)
+        case .saved: savedTitle(current, bundle: bundle)
         case .failed, .paused: String(localized: "Couldn't transcribe \(name)", bundle: bundle)
         case .unsaved: String(localized: "Couldn't save \(name) to your library", bundle: bundle)
         case .queued(let count):

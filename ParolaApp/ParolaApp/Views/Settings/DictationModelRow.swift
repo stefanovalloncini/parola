@@ -56,7 +56,7 @@ struct DictationModelRow: View {
 
     private var installedGroups: [(ModelCategory, [ModelVariant])] {
         let installed = Set(model.availableModels.filter(\.isInstalled).map(\.name))
-        return ModelCatalog.groupedForPicker(isInstalled: { installed.contains($0) }).compactMap { category, variants in
+        return ModelCatalog.groupedForPicker(recommending: model.modelDownload.offeredID, isInstalled: { installed.contains($0) }).compactMap { category, variants in
             let kept = variants.filter { installed.contains($0.id) && ModelCatalog.canStream(id: $0.id, for: .dictation) }
             return kept.isEmpty ? nil : (category, kept)
         }

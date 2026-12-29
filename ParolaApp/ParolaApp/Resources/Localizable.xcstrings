@@ -461,6 +461,34 @@
         }
       }
     },
+    "One after another, on the Queue page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nacheinander, auf der Seite „Warteschlange“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno tras otro, en la página Cola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'un après l'autre, sur la page File d'attente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno dopo l'altro, nella pagina Coda"
+          }
+        }
+      }
+    },
     "Parola can't cut a part out of this recording. You can still export the whole recording.": {
       "localizations": {
         "de": {
@@ -541,6 +569,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "tempo reale"
+          }
+        }
+      }
+    },
+    "Save to Dictations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Diktate“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Dictados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Dictées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Dettature"
+          }
+        }
+      }
+    },
+    "Save to Meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Meetings“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Réunions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Riunioni"
+          }
+        }
+      }
+    },
+    "Save to Transcriptions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Transkriptionen“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Transcripciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Transcriptions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Trascrizioni"
           }
         }
       }
@@ -1004,6 +1116,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la trascrizione più recente si eliminano: %@."
+          }
+        }
+      }
+    },
+    "The recording is in your library. You can also try another model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist in der Mediathek. Du kannst auch ein anderes Modell versuchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está en tu biblioteca. También puedes probar con otro modelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est dans votre bibliothèque. Vous pouvez aussi essayer un autre modèle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è nella libreria. Puoi anche provare un altro modello."
           }
         }
       }
@@ -78323,35 +78463,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trascrivilo di nuovo"
-          }
-        }
-      }
-    },
-    "Transcribe later": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später transkribieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribir más tarde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcrire plus tard"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrivi più tardi"
           }
         }
       }

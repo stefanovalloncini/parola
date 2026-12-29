@@ -173,16 +173,14 @@ private struct LiveTranscriptSaved: View {
                 .font(.system(size: 28))
                 .foregroundStyle(DS.Color.successText)
                 .accessibilityHidden(true)
-            Text(verbatim: TakeSavedToast.message(title: notice.title, category: notice.category, folder: notice.folderName))
+            Text(verbatim: TakeSavedNotice.message(
+                title: model.shownTitle(of: notice.entryID) ?? notice.title, category: notice.category, folder: notice.folderName
+            ))
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.primaryText)
                 .multilineTextAlignment(.center)
             HStack(spacing: DS.Spacing.small) {
-                Button("Open") {
-                    model.bringMainWindowForward()
-                    if model.libraryEntry(id: notice.entryID) != nil { _ = model.loadEntry(notice.entryID) } else { model.goHome() }
-                    model.dismissTakeSaved()
-                }
+                Button("Open") { model.openSavedTake(notice.entryID) }
                 .buttonStyle(DSPillButtonStyle(kind: .secondary, size: .compact))
                 .axLeaf("Button.Open")
                 Button("Copy") { Task { await model.copySavedTake(notice.entryID) } }

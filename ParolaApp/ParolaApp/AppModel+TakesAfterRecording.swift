@@ -187,6 +187,7 @@ extension AppModel {
 
     private func reportTakeAfterRecordingFailure(_ id: LibraryEntry.ID, _ error: any Error) {
         ParolaLog.error(.library, "a take that waited for a recording failed to transcribe", [.error: .error(error)])
+        keepTranscriptionFailure(error, of: id)
         exportNotice = ExportNotice(
             message: Self.transcriptionFailureMessage(for: error) + " " + String(localized: "The audio was saved to your library."),
             failures: [], folder: nil, tone: .failure,

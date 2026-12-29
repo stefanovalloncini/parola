@@ -1379,6 +1379,7 @@ public actor LibraryStore {
             manifest.language = transcript.language
             manifest.transcribedAt = transcribedAt
             manifest.previousTranscript = stamp
+            manifest.transcriptionFailure = nil
         }
         try recacheEntry(at: bundleURL)
     }
@@ -1996,6 +1997,16 @@ public actor LibraryStore {
         try ParolaDocument.updateManifest(at: bundleURL) { manifest in
             manifest.durationSeconds = seconds
         }
+        try recacheEntry(at: bundleURL)
+    }
+
+    /// Keeps why a recording has no text, for whoever opens it later. A transcript that comes after takes it away.
+    public func setTranscriptionFailure(_ reason: String, for id: LibraryEntry.ID) throws {
+        let bundleURL = try bundle(id)
+        guard FileManager.default.fileExists(atPath: bundleURL.path) else {
+            throw LibraryError.notFound(id)
+        }
+        try ParolaDocument.updateManifest(at: bundleURL) { $0.transcriptionFailure = reason }
         try recacheEntry(at: bundleURL)
     }
 

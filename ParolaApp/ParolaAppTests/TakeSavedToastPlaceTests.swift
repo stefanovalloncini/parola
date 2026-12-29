@@ -7,7 +7,7 @@ import ParolaCore
 import ParolaTestSupport
 
 @MainActor
-@Suite("Saved take toast: which take, and where", .serialized)
+@Suite("Saved take notice: which take, and where", .serialized)
 struct TakeSavedToastPlaceTests {
     private func makeModel() -> AppModel {
         let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("take-saved-place"))
@@ -38,9 +38,9 @@ struct TakeSavedToastPlaceTests {
 
     @Test("the toast names the take and the page it went to")
     func namesTheTake() throws {
-        #expect(TakeSavedToast.message(title: "Weekly sync", category: .meeting) == "Saved “Weekly sync” to Meetings")
-        #expect(TakeSavedToast.message(title: "Notes", category: .transcription) == "Saved “Notes” to Transcriptions")
-        #expect(TakeSavedToast.message(title: "Weekly sync", category: .meeting, bundle: try italian()) == "“Weekly sync” salvata in Riunioni")
+        #expect(TakeSavedNotice.message(title: "Weekly sync", category: .meeting) == "Saved “Weekly sync” to Meetings")
+        #expect(TakeSavedNotice.message(title: "Notes", category: .transcription) == "Saved “Notes” to Transcriptions")
+        #expect(TakeSavedNotice.message(title: "Weekly sync", category: .meeting, bundle: try italian()) == "“Weekly sync” salvata in Riunioni")
     }
 
     @Test("a take or run saved out of sight says it in the same words; a watched file still says where it came from")
@@ -52,33 +52,30 @@ struct TakeSavedToastPlaceTests {
         #expect(ArrivalNotice(landed: meeting, origin: .take).title(bundle: try italian()) == "“Weekly sync” salvata in Riunioni")
     }
 
-    @Test("the toast shows under its own take's transcript only")
-    func showsOnItsTake() {
+    @Test("the take's own page is the one with its transcript")
+    func knowsItsPage() {
         let model = makeModel()
         show("E", on: model)
         model.takeSavedNotice = TakeSavedNotice(entryID: "E", title: "Weekly sync", category: .meeting)
-        #expect(model.takeSavedToastIsOnItsTake)
+        #expect(model.takeSavedIsOnItsPage)
 
         model.takeSavedNotice = TakeSavedNotice(entryID: "F", title: "Other", category: .meeting)
-        #expect(!model.takeSavedToastIsOnItsTake)
+        #expect(!model.takeSavedIsOnItsPage)
     }
 
-    @Test("under another transcript the window draws no Summarize or Copy for the take")
-    func notDrawnUnderAnotherTranscript() async {
+    @Test("a take's own page shows it without a notice, and one saved out of sight is called what the library calls it now")
+    func ownPageAndLaterTitle() async throws {
         let model = makeModel()
         show("E", on: model)
-        model.takeSavedNotice = TakeSavedNotice(entryID: "F", title: "Other", category: .meeting)
-        let hosted = HostedWindow(ContentView().environment(model), width: MainWindowLayout.minimumWidth, height: MainWindowLayout.minimumHeight)
-        defer { hosted.close() }
-        func drawsCopy() -> Bool {
-            HostedAccessibility.elements(in: hosted.host).contains { $0.identifier?.hasSuffix("TakeSaved.Button.Copy") == true }
-        }
-        await settle(for: .milliseconds(300))
-        #expect(!drawsCopy())
-
         model.takeSavedNotice = TakeSavedNotice(entryID: "E", title: "Weekly sync", category: .meeting)
-        let drawn = await waitUntil { drawsCopy() }
-        #expect(drawn)
+        #expect(ToastItem.current(in: model) == nil)
+
+        let words = Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "The lamp room.")], language: "en", modelName: "stub")
+        let entry = try await model.library.add(transcript: words, audioSource: nil, category: .meeting, title: "Meeting 29 Dec 2026 at 1:52")
+        await model.refreshLibraryAndWait()
+        let notice = ArrivalNotice(landed: entry, origin: .take)
+        model.patchLibraryEntry(id: entry.id) { $0.title = "Lamp Room Update" }
+        #expect(notice.title(current: notice.savedEntryID.flatMap(model.shownTitle)) == "Saved “Lamp Room Update” to Meetings")
     }
 
     @Test("once seen, the toast goes when you open another page or another entry")

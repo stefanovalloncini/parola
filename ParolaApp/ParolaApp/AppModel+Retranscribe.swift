@@ -477,9 +477,21 @@ extension AppModel {
 
     /// The entry on screen is whole after a failed run, so it stays open with a notice; a broken model keeps the error card's Download Again.
     /// A run whose entry isn't open leaves the page alone, and its notice names the entry; one deleted meanwhile has nothing to say.
+    /// Why a recording has no text stays with it: its page says so to whoever opens it later.
+    func keepTranscriptionFailure(_ error: any Error, of id: LibraryEntry.ID) {
+        let reason = Self.errorDetail(from: Self.transcriptionFailureMessage(for: error))
+        Task { [library] in
+            guard (try? await library.setTranscriptionFailure(reason, for: id)) != nil else { return }
+            patchLibraryEntry(id: id) { $0.transcriptionFailure = reason }
+            refreshLibrary()
+        }
+    }
+
     private func noteRetranscriptionFailure(_ error: any Error, of rerun: DeferredRerun) {
         let entryID = rerun.entryID
         let cancelled = error is CancellationError || Task.isCancelled
+        let hadNoText = libraryEntry(id: entryID)?.modelName.isEmpty == true
+        if hadNoText, !cancelled { keepTranscriptionFailure(error, of: entryID) }
         guard cancelled || selectedEntryID == entryID else {
             leaveRunPhase()
             guard let entry = libraryEntry(id: entryID) else { return }
@@ -492,6 +504,12 @@ extension AppModel {
             return
         }
         phase = .ready
+        // Its page says why, beside Try Again.
+        guard !hadNoText else {
+            return tellOutOfSight(.runFailed(
+                name: transcriptHeaderTitle, reason: Self.errorDetail(from: Self.transcriptionFailureMessage(for: error))
+            ))
+        }
         reportRunFailure(error, name: transcriptHeaderTitle, retry: nil, keepsEarlierTranscript: true)
     }
 

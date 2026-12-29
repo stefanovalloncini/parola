@@ -855,7 +855,7 @@ struct StageCategoryMenu: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            StageMenuLabel(name: TakeCategoryPicker.title(for: take.category))
+            StageMenuLabel(name: TakeCategoryPicker.destination(for: take.category))
         }
         .stageMenu()
         .fixedSize()
