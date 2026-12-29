@@ -121,7 +121,7 @@ It has fewer [speech models](speech-models.md) to choose from than the Mac, and 
 - **Whisper Large v3 Turbo (compact)**, also 630 MB, for other languages, on an iPhone 13 Pro, an iPhone 14 or a newer one.
 - **Whisper Small** on the other phones, such as an iPhone 12 or 13.
 
-**Cohere Transcribe 2.0 Nano** is for people far from the microphone. It can't write while you record, so another model does that, and Cohere reads the recording again after Stop.
+**Cohere Transcribe 2.0 Nano** is for people far from the microphone. It reads a recording once you stop. If you chose **While I record**, another model writes the live words, and Cohere reads the recording again after Stop.
 
 Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared six recordings on an iPhone 12 Pro Max. Do the first download on Wi-Fi. After it the model gets ready, for half a minute to a minute; what you record meanwhile gets its text a little later.
 
