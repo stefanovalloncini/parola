@@ -70,6 +70,10 @@ final class TranscriptPlayback {
     @ObservationIgnored private var layoutAnchor: (entryID: LibraryEntry.ID?, segmentID: TranscriptSegment.ID)?
     @ObservationIgnored private var layoutSelection: (entryID: LibraryEntry.ID?, segmentIDs: [TranscriptSegment.ID])?
     @ObservationIgnored private var scrubState: Scrub?
+    /// Whether anyone has played or sought since the file came.
+    @ObservationIgnored private var hasMoved = false
+    /// Where a player that isn't here yet is to stand.
+    @ObservationIgnored private var placeOnInstall: Double?
     @ObservationIgnored private var copyTask: Task<Void, Never>?
     @ObservationIgnored private var lineEnd: Double?
     @ObservationIgnored private var lineEndObserver: Any?
@@ -118,7 +122,11 @@ final class TranscriptPlayback {
         let interval = CMTime(seconds: 0.2, preferredTimescale: 600)
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             let seconds = CMTimeGetSeconds(time)
-            MainActor.assumeIsolated { self?.tick(to: seconds) }
+            MainActor.assumeIsolated {
+                // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
+                guard let self, self.hasMoved else { return }
+                self.tick(to: seconds)
+            }
         }
         statusObserver = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             Task { @MainActor in
@@ -128,6 +136,10 @@ final class TranscriptPlayback {
                 guard self.isPlaying != playing else { return }
                 self.isPlaying = playing
             }
+        }
+        if let place = placeOnInstall {
+            placeOnInstall = nil
+            stand(at: place)
         }
         copyTask = Task { [weak self, playableCopy] in
             guard let copy = await playableCopy(url) else { return }
@@ -165,6 +177,7 @@ final class TranscriptPlayback {
         scrubState = nil
         installedURL = nil
         isPlaying = false
+        hasMoved = false
     }
 
     /// Back to the start with nothing selected, for a window that is about to load another file.
@@ -173,6 +186,7 @@ final class TranscriptPlayback {
         currentSegmentID = nil
         pendingRevealSegmentID = nil
         currentWordID = nil
+        placeOnInstall = nil
     }
 
     /// `moved` runs after every move of the clock or of the spoken word, outside SwiftUI: for what follows the playhead as it draws.
@@ -218,14 +232,31 @@ final class TranscriptPlayback {
     }
 
     func play() {
+        hasMoved = true
         player?.play()
         player?.rate = Float(rate)
+    }
+
+    /// Puts the paused player at a line the page is about to show, so Play begins there. The page marks the line itself.
+    func stand(at seconds: Double) {
+        guard seconds.isFinite, !isPlaying else { return }
+        guard player != nil else {
+            placeOnInstall = seconds
+            return
+        }
+        let revealed = pendingRevealSegmentID, current = currentSegmentID
+        seek(to: seconds)
+        if let revealed {
+            pendingRevealSegmentID = revealed
+            currentSegmentID = current
+        }
     }
 
     /// Every seek lands here and ends a reveal first; `precise: false` leaves the landing spot to AVPlayer's own tolerance.
     func seek(to seconds: Double, precise: Bool = true) {
         guard seconds.isFinite else { return }
         forgetLine()
+        hasMoved = true
         let target = clamped(seconds)
         pendingRevealSegmentID = nil
         currentTime = target
@@ -249,6 +280,7 @@ final class TranscriptPlayback {
             player.pause()
             resumeFollowing()
         }
+        hasMoved = true
         let target = clamped(seconds)
         pendingRevealSegmentID = nil
         currentTime = target

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
+
 ## 1.2.0 — 2026-12-28
 
 - Chat with Apple Intelligence answers sooner in recordings short enough to be read whole, up to about 20 minutes: it reads the transcript when you open Chat, and once instead of at every question.

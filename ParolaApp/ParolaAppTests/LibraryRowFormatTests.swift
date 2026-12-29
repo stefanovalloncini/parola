@@ -70,6 +70,8 @@ struct LibraryRowFormatTests {
         let friday = date(2026, 9, 25, 16, 40)
         #expect(LibraryRowFormat.when(friday, under: .previousWeek, now: now, calendar: calendar, locale: english)
             .hasPrefix("Fri"))
+        let sameWeekday = date(2026, 9, 23, 10, 2)
+        #expect(LibraryRowFormat.when(sameWeekday, under: .previousWeek, now: now, calendar: calendar, locale: english) == "Sep 23")
         let pinned = date(2026, 9, 29, 18, 0)
         #expect(LibraryRowFormat.when(pinned, under: nil, now: now, calendar: calendar, locale: english)
             .hasPrefix("Yesterday"))

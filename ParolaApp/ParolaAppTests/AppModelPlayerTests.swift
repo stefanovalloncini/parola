@@ -338,6 +338,26 @@ struct AppModelPlayerTests {
         #expect(Self.playedURL(playback) == second)
     }
 
+    @Test("a sentence found by a search keeps its mark, and Play begins there, also in a player that comes later")
+    func playBeginsAtTheFoundSentence() {
+        let playback = TranscriptPlayback()
+        playback.playableCopy = { _ in nil }
+        playback.currentSegmentID = 3
+        playback.pendingRevealSegmentID = 3
+        playback.stand(at: 17)
+        #expect(playback.currentTime == 0)
+
+        playback.install(url: Self.makeURL())
+        #expect(playback.currentTime == 17)
+        #expect(playback.currentSegmentID == 3)
+        #expect(playback.pendingRevealSegmentID == 3)
+
+        playback.tearDown()
+        playback.resetPosition()
+        playback.install(url: Self.makeURL())
+        #expect(playback.currentTime == 0)
+    }
+
     @Test("seek without a player is a no-op")
     func seekSegmentWithoutPlayer() {
         let model = makeModel()
