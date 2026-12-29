@@ -4,13 +4,10 @@ import ParolaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.verticalSizeClass) private var vSize
-    /// A large iPhone on its side is wide enough for two columns and too low to read in either.
-    private var room: UserInterfaceSizeClass? { vSize == .compact ? .compact : hSize }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Follows `room`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
-    @State private var layoutSize: UserInterfaceSizeClass?
     @State private var selectedEntry: LibraryEntry.ID?
+    /// What a narrow iPad window shows of the two columns.
+    @State private var narrowColumn = NavigationSplitViewColumn.sidebar
     /// While a page is over the library, and a moment before it comes.
     @State private var isFootAway = false
     @State private var category: EntryCategory?
@@ -27,18 +24,18 @@ struct RootView: View {
     @State private var searchText = ""
     @FocusState private var isTyping: Bool
 
+    /// One layout for each device, whatever the size of its window: another one would be other views, which close their sheets and lose what was typed. A large iPhone on its side is wide enough for two columns and too low to read in either.
+    private static let hasColumns = UIDevice.current.userInterfaceIdiom == .pad
+
+    private var isBesideList: Bool { Self.hasColumns && hSize == .regular }
+
     var body: some View {
         ZStack {
-            if (layoutSize ?? room) == .regular {
-                splitView
-            } else {
-                stackView
-            }
+            if Self.hasColumns { splitView } else { stackView }
         }
-        .onChange(of: room, initial: true) { _, _ in followWidth() }
         .onChange(of: selectedEntry) { _, id in
             isFootAway = id != nil
-            followWidth()
+            narrowColumn = id == nil ? .sidebar : .detail
             forgetOpenedRun()
             model.recordingPage.opensWhenSaved = false
         }
@@ -110,15 +107,6 @@ struct RootView: View {
         }
     }
 
-    private func followWidth() {
-        guard layoutSize != room else { return }
-        if selectedEntry != nil {
-            if layoutSize == .compact { return }
-            model.playback.keepPlace()
-        }
-        layoutSize = room
-    }
-
     private var isRecording: Bool { model.coordinator.takePhase.isBusy }
 
     private func openPendingEntry() {
@@ -136,7 +124,7 @@ struct RootView: View {
     /// Opens a recording over the library. The bar at the foot belongs to the whole stack and would lie over the page, the player's buttons under it, until it has come in: so it goes first.
     private func show(_ id: LibraryEntry.ID) {
         // Under the recording page nobody sees it, and a search takes its field away with the keyboard.
-        guard layoutSize == .compact, selectedEntry == nil, !isTyping, !model.recordingPage.isOpen else { return selectedEntry = id }
+        guard !isBesideList, selectedEntry == nil, !isTyping, !model.recordingPage.isOpen else { return selectedEntry = id }
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { isFootAway = true }
@@ -154,8 +142,9 @@ struct RootView: View {
 
     private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
-    private func libraryColumn(isSidebar: Bool) -> some View {
-        LibraryListView(
+    private var libraryColumn: some View {
+        let isSidebar = isBesideList
+        return LibraryListView(
             selection: Binding(get: { selectedEntry }, set: { if let id = $0 { show(id) } else { selectedEntry = nil } }),
             category: $category,
             span: $span,
@@ -187,8 +176,8 @@ struct RootView: View {
         .searchable(
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
-            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
+            // The library loads after the first draw, and an iPad shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
+            placement: Self.hasColumns ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
         .searchFocused($isTyping)
@@ -292,7 +281,7 @@ struct RootView: View {
 
     private var stackView: some View {
         NavigationStack {
-            libraryColumn(isSidebar: false)
+            libraryColumn
                 .navigationDestination(item: $selectedEntry) { id in
                     TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                         .id(id)
@@ -302,14 +291,15 @@ struct RootView: View {
     }
 
     private var splitView: some View {
-        NavigationSplitView {
-            libraryColumn(isSidebar: true)
+        NavigationSplitView(preferredCompactColumn: $narrowColumn) {
+            libraryColumn
                 // At the system's own width the title is cut in German and French.
                 .navigationSplitViewColumnWidth(min: 360, ideal: 380, max: 420)
         } detail: {
             if let id = selectedEntry {
                 TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                     .id(id)
+                    .toolbarVisibility(.hidden, for: .bottomBar)
             } else {
                 StartPage(
                     canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
@@ -317,6 +307,9 @@ struct RootView: View {
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
             }
+        }
+        .onChange(of: narrowColumn) { _, column in
+            if column == .sidebar, hSize == .compact { selectedEntry = nil }
         }
     }
 
@@ -342,7 +335,7 @@ struct RootView: View {
         }
         // An iPhone's empty library has both buttons on its page.
         if !isRecording, isSidebar || !model.libraryEntries.isEmpty {
-            if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+            if !Self.hasColumns { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Import File…", systemImage: "plus") { showingImporter = true }
@@ -355,6 +348,8 @@ struct RootView: View {
                     .padding(.vertical, hasBarGlass ? -5 : 0)
             }
             .sharedBackgroundVisibility(hasBarGlass ? .automatic : .hidden)
+            // In the middle: a window is made larger and smaller by its corner.
+            if Self.hasColumns, !isSidebar { ToolbarSpacer(.flexible, placement: .bottomBar) }
         }
     }
 

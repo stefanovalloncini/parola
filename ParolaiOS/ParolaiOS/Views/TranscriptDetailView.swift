@@ -1393,6 +1393,7 @@ private struct TranscriptScrollView<Header: View>: View {
             .onScrollTargetVisibilityChange(idType: TranscriptSegment.ID.self, threshold: 0.2) { following.saw($0) }
             .onScrollPhaseChange { _, phase in following.scrolled(phase) }
             .keepsPlace(as: showSpeaker, in: segments.lazy.map(\.id), proxy: proxy)
+            .keepsPlaceAcrossWidths(firstSeen: { titleVisible ? following.firstSeen?.id : nil }, proxy: proxy)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 56
             } action: { _, visible in
