@@ -113,6 +113,28 @@ struct WrittenLanguageTests {
         #expect(try await card([Self.chineseCard], prompts: .init(title: "a title in Chinese")).0.title == "温泉旅行与礼物", "a prompt of one's own decides")
     }
 
+    @Test("tasks are asked for in the transcript's language, and an answer in English is asked for again")
+    func tasksAreAskedAgain() async throws {
+        let prompt = try #require(Prompt.builtIns.first { $0.name == "Action items" })
+        func run(_ prompt: Prompt, _ replies: [String]) async throws -> (String, [String]) {
+            let model = Model(replies)
+            let answer = try await PromptRunner.answer(prompt, on: transcript(Self.japanese, "ja"), budget: TokenBudget(tokens: 8_000), features: .all) {
+                model.note($0)
+                return model
+            }
+            return (answer.text, model.asked)
+        }
+        let english = "- Anna should send the information about the travel plans to the group by Thursday."
+        let (text, asked) = try await run(prompt, [english, "- 伊豆の宿を調べる"])
+        #expect(text == "- 伊豆の宿を調べる")
+        #expect(asked.count == 3 && asked[0].contains("Write every item in Japanese.") && asked[2].contains("no other language"))
+        #expect(try await run(prompt, [english]).0 == english, "an answer is never thrown away")
+
+        let toEnglish = try #require(Prompt.builtIns.first { $0.name == "Translate to English" })
+        #expect(try await run(toEnglish, [english]).1.count == 2, "a translation is taken as it comes")
+        #expect(try await run(Prompt(name: "Mine", instructions: "Say it in English."), [english]).1.count == 2, "and so is somebody's own prompt")
+    }
+
     @Test("a summary in the wrong language is asked for again; the first stays when the second is no better")
     func summaryIsAskedAgain() async throws {
         let wrong = "SUMMARY:\n本次温泉旅行让全家人感到很开心，住的山里小旅馆有露天温泉和当地美食。\n\nCHAPTERS:\n00:00 温泉旅行回忆"

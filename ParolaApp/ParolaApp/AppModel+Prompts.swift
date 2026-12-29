@@ -142,7 +142,7 @@ extension AppModel {
 
     func extractActionItems(with picked: LanguageModelProviderChoice? = nil) {
         guard features.isEnabled(.ai), let transcript else { return }
-        guard let prompt = Prompt.builtIns.first(where: { $0.name == "Action items" }) else { return }
+        guard let prompt = Prompt.builtIns.first(where: { $0.name == "Action items" })?.namingLanguage(of: transcript) else { return }
         let asked = picked ?? resolvedLanguageModelChoice(for: .prompts)
         let entryID = selectedEntryID
         let artifacts = derivedArtifactsGeneration

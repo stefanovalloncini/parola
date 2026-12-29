@@ -86,6 +86,7 @@ public struct Prompt: Codable, Sendable, Identifiable, Hashable {
 public extension Prompt {
     /// For a prompt that only rewords: a small model asked to turn "quarter to five" into digits often gets them wrong.
     private static let copiesFigures = "Copy every number, time, date, amount and name exactly as it is written: words stay words, digits stay digits."
+    private static let taskExample = ", as in '- Anna should send the slides by Friday'"
     private static let addsNone = copiesFigures + " Add no date, currency or name that isn't there."
     private static let copiesFacts = copiesFigures + " Keep every condition, every question, every \"not\" and who does what."
 
@@ -133,9 +134,11 @@ public extension Prompt {
         Prompt(
             id: UUID(uuidString: "00000000-0000-0000-0000-000000000006")!,
             name: "Action items",
-            instructions: "Extract concrete action items from the transcript below. One per line, starting with '- ': who should do what, and by when if somebody says so, as in '- Anna should send the slides by Friday'. Skip what is already done and items without a clear action.",
+            instructions: "Extract concrete action items from the transcript below. One per line, starting with '- ': who should do what, and by when if somebody says so\(taskExample). Skip what is already done and items without a clear action.",
             isBuiltIn: true,
-            version: 1
+            version: 1,
+            promise: .nothing,
+            languageLine: "Write every item in %@."
         ),
         Prompt(
             id: casualID,
@@ -283,17 +286,32 @@ public extension Prompt {
 
     /// The same prompt with the language of its text named: a small model told what to do in English tends to answer in English.
     func naming(language: String?) -> Prompt {
-        guard let languageLine, let language, let name = Locale(identifier: "en").localizedString(forLanguageCode: language) else { return self }
+        guard let languageLine, let language, let name = TranscriptLanguageName.known(language) else { return self }
         var copy = self
         copy.instructions += "\n\n" + languageLine.replacingOccurrences(of: "%@", with: name)
         return copy
     }
 
     /// The same for a transcript. Cleanup and Split into paragraphs keep each line of a meeting in two languages in its own.
-    internal func namingLanguage(of transcript: Transcript) -> Prompt {
+    func namingLanguage(of transcript: Transcript) -> Prompt {
         guard id != Self.cleanupID, id != Self.splitID else { return self }
+        let written = WrittenLanguage.of(transcript)
+        if let written, WrittenLanguage.isToldByScript(written) {
+            // Over a text without names the model gives the example's Anna every task.
+            var copy = naming(language: written)
+            copy.instructions = copy.instructions.replacingOccurrences(of: Self.taskExample, with: "")
+            return copy
+        }
         let language = StatedFacts.language(of: String(transcript.text.prefix(2000)), expecting: transcript.language)
         return promise == .everyFact && language == "en" ? self : naming(language: language)
+    }
+
+    /// What its answer about `transcript` has to be in; nil for one that translates, one that keeps every line of a meeting in its own language, and
+    /// one somebody wrote, which may ask for anything.
+    internal func answerLanguage(for transcript: Transcript) -> String? {
+        guard isBuiltIn, id != Self.cleanupID, id != Self.splitID else { return nil }
+        if case .numbers = promise { return nil }
+        return WrittenLanguage.of(transcript)
     }
 
     /// The same prompt after a reply that got something wrong. It doesn't speak of that reply: a small model told of one writes about it.

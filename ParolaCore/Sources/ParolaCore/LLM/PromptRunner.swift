@@ -25,13 +25,22 @@ public enum PromptRunner {
     ) async throws -> String {
         try features.require(.ai)
         let windows = await windows(of: transcript, for: prompt, budget: budget, answer: answer ?? prompt.answerLength)
-        return try await joinedAnswer(prompt, about: windows, model: model).text
+        return try await joinedAnswer(prompt, about: windows, in: prompt.answerLanguage(for: transcript), model: model).text
     }
 
     /// The answers about each window, in order. A window whose answer runs on is asked about in halves.
-    private static func joinedAnswer(_ prompt: Prompt, about windows: [TranscriptWindows.Window], model: any LanguageModel) async throws -> Answer {
-        let found = try await TranscriptWindows.answers(about: windows) {
-            try await model.respond(to: buildUserMessage(for: prompt, text: $0.promptText))
+    /// One in another language than `language` is asked for once more, and stays when the second is no better.
+    private static func joinedAnswer(
+        _ prompt: Prompt, about windows: [TranscriptWindows.Window], in language: String?, model: any LanguageModel
+    ) async throws -> Answer {
+        let found = try await TranscriptWindows.answers(about: windows) { part in
+            let message = buildUserMessage(for: prompt, text: part.promptText)
+            let answer = try await model.respond(to: message)
+            guard let language, WrittenLanguage.isOther(answer, than: language) else { return answer }
+            ParolaLog.notice(.ai, "a prompt was answered in another language, asking again", [.language: .safe(LanguageToken(language))])
+            let again = try? await model.respond(to: message + "\n\n" + WrittenLanguage.reminder(language))
+            try Task.checkCancellation()
+            return again.map { WrittenLanguage.isOther($0, than: language) || $0.isEmpty ? answer : $0 } ?? answer
         }
         guard found.given.count > 1 else { return Answer(text: found.given.first ?? "", leftOut: found.leftOut) }
         let texts = found.given.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
@@ -117,7 +126,7 @@ public enum PromptRunner {
         try features.require(.ai)
         let model = try await makeModel(prompt.instructions)
         let windows = await windows(of: transcript, for: prompt, budget: budget, answer: prompt.answerLength)
-        let whole = try await joinedAnswer(prompt, about: windows, model: model)
+        let whole = try await joinedAnswer(prompt, about: windows, in: prompt.answerLanguage(for: transcript), model: model)
         guard prompt.id == Prompt.followUpEmailID, EmailDraft.subjectLineCount(in: whole.text) > 1 else { return whole }
         let merge = Prompt.followUpEmailMerge
         do {
