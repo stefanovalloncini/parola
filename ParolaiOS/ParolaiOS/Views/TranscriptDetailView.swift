@@ -725,7 +725,11 @@ struct TranscriptDetailView: View {
     }
 
     private func openPanel(_ shown: PagePanel) {
-        if shown != .notes { focusedNote = nil }
+        if shown != .notes {
+            focusedNote = nil
+            // Asked for once: the notes would take the keyboard again when somebody comes back to read them.
+            writeRequest = 0
+        }
         withAnimation(DS.Motion.crossfade) { panel = shown }
         if PadLayout.isPad, shown != .speakers { model.pad.showsPanel = true }
     }
