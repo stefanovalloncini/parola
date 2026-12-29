@@ -23,6 +23,8 @@ struct PlayerBar: View {
     @State private var isScrubbing = false
     @State private var peaks: LoudnessPeaks?
     @State private var isLate = false
+    /// Play was tapped before the sound was there.
+    @State private var playsOnceReady = false
     @Environment(\.verticalSizeClass) private var vSize
 
     private var playSide: CGFloat { vSize == .compact ? 40 : 52 }
@@ -49,13 +51,17 @@ struct PlayerBar: View {
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.top, vSize == .compact ? 0 : DS.Spacing.small)
         .padding(.bottom, vSize == .compact ? 0 : DS.Spacing.snug)
-        .allowsHitTesting(!isLoading)
         .disabled(isLoading && isLate)
         .opacity(isLoading && isLate ? DS.Opacity.disabled : 1)
         .task(id: isLoading) {
             isLate = false
             guard isLoading else { return }
             isLate = (try? await Task.sleep(for: Self.patience)) != nil
+        }
+        .onChange(of: isLoading) { _, isLoading in
+            guard !isLoading, playsOnceReady else { return }
+            playsOnceReady = false
+            playback.play()
         }
         .onChange(of: isScrubbing) { _, isHeld in onHold(isHeld) }
         .task(id: audioURL) {
@@ -159,6 +165,7 @@ struct PlayerBar: View {
         .accessibilityLabel(Text("Playback position"))
         .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(duration))"))
         .accessibilityAdjustableAction { direction in
+            guard !isLoading else { return }
             switch direction {
             case .increment: playback.skip(by: 5)
             case .decrement: playback.skip(by: -5)
@@ -171,10 +178,12 @@ struct PlayerBar: View {
         ScrubbingFinger(
             time: shownTime, duration: duration, isHeld: isScrubbing, slots: speakerSlots,
             onScrub: { time in
+                guard !isLoading else { return }
                 if !isScrubbing { isScrubbing = true }
                 scrubValue = time
             },
             onCommit: { time in
+                guard !isLoading else { return }
                 playback.seek(to: time)
                 isScrubbing = false
             },
@@ -183,7 +192,7 @@ struct PlayerBar: View {
     }
 
     private func skipButton(seconds: Double, symbol: String, label: LocalizedStringKey) -> some View {
-        Button { playback.skip(by: seconds) } label: {
+        Button { if !isLoading { playback.skip(by: seconds) } } label: {
             Image(systemName: symbol)
                 .font(.title3)
                 .foregroundStyle(DS.Color.accentInk)
@@ -194,7 +203,8 @@ struct PlayerBar: View {
     }
 
     private var playButton: some View {
-        Button { playback.toggle() } label: {
+        let isPlaying = isPlaying || playsOnceReady && !isLate
+        return Button { isLoading ? playsOnceReady.toggle() : playback.toggle() } label: {
             Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                 .font(.system(size: playSide * 0.42, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)

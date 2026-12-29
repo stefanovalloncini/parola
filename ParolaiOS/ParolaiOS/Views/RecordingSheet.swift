@@ -192,6 +192,8 @@ struct RecordingSheet: View {
         // Its page comes in under this one, and is there once this one goes.
         Task {
             try? await Task.sleep(for: .milliseconds(200))
+            // The Action button may have started the next one meanwhile, and this page is its own now.
+            guard coordinator.takePhase == .idle else { return hasEnded = false }
             dismiss()
         }
     }

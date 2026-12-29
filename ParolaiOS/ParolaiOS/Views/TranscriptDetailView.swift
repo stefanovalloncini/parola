@@ -405,7 +405,7 @@ struct TranscriptDetailView: View {
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
             missesWords: (loaded.entry.holdsLiveText || loaded.document.transcript.skippedAudio != nil) && model.coordinator.transcribingEntryID != entryID && !awaitsText,
-            onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = true },
+            onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = isRead },
             transcript: loaded.document.transcript,
             speakerCount: speakerCount,
             speakers: speakers,
@@ -594,7 +594,7 @@ struct TranscriptDetailView: View {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareMenu(formats: formats, share: { format in
                     sharing.share(format, of: entryID, from: model.library) { model.lastError = FailureText.message(for: $0) }
-                }, sharePart: transcriptIsEmpty ? nil : { sharingFrom = following.firstSeen ?? filtered.first }) {
+                }, sharePart: !isRead || transcriptIsEmpty ? nil : { sharingFrom = following.firstSeen ?? filtered.first }) {
                     ShareSymbol(isSlow: sharing.isSlow)
                 }
                 .accessibilityLabel(Text("Share"))
@@ -904,6 +904,8 @@ struct TranscriptDetailView: View {
     }
 
     private func endFinding() {
+        // The text isn't here yet: forgetting the words keeps it from opening at them.
+        guard isRead else { return _ = model.searchHits.take(for: entryID) }
         if isFromSearch, !playback.isPlaying, let line = filtered.first(where: { $0.id == find.targetMatchID }) { stand(at: line) }
         isFromSearch = false
         query = ""
@@ -1377,7 +1379,13 @@ private struct TranscriptScrollView<Header: View>: View {
             }
             .overlay(alignment: .top) {
                 ZStack {
-                    if isOnItsWay { column { standIn }.allowsHitTesting(false) }
+                    if isOnItsWay {
+                        column {
+                            standIn
+                            if !isRead { LateSpinner().frame(maxWidth: .infinity, minHeight: 280) }
+                        }
+                        .allowsHitTesting(false)
+                    }
                 }
                 .animation(DS.Motion.crossfade, value: isOnItsWay)
             }
