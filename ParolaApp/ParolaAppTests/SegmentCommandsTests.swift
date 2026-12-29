@@ -195,6 +195,34 @@ struct SegmentCommandsTests {
         #expect(model.playback.following)
     }
 
+    @Test("a line whose field closes because another one's opens leaves the cards to that one")
+    func secondLineOverParagraphs() {
+        let playback = TranscriptPlayback()
+        let edit = LineEditing(playback: playback)
+        edit.ask(for: 1, caret: .end, overParagraphs: true)
+        #expect(edit.isUnderWay && !playback.following)
+        edit.opened(1)
+
+        // Add Segment Below on another card: that one opens first, then the first loses the keys.
+        edit.ask(for: 7, caret: .all, overParagraphs: true)
+        edit.opened(7)
+        edit.ended(1)
+        #expect(edit.lineOverParagraphs == 7 && edit.isUnderWay)
+
+        // The other way round.
+        edit.ask(for: 8, caret: .all, overParagraphs: true)
+        edit.ended(7)
+        #expect(edit.lineOverParagraphs == 8 && edit.pendingID == 8 && edit.caret == .all)
+        edit.opened(8)
+
+        // A double click asks for nothing.
+        edit.opened(2)
+        edit.ended(8)
+        #expect(edit.lineOverParagraphs != nil && edit.isUnderWay && !playback.following)
+        edit.ended(2)
+        #expect(edit.lineOverParagraphs == nil && !edit.isUnderWay && playback.following)
+    }
+
     @Test("the caret's place counts from the line's first letter, and stays inside a line that got shorter")
     func caretPlaces() {
         func offset(_ caret: LineEditing.Caret, _ text: String) -> Int? {

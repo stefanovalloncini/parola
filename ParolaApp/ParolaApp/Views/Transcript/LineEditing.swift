@@ -18,12 +18,13 @@ final class LineEditing {
     /// The line whose card opens its field when it shows, then clears this.
     var pendingID: TranscriptSegment.ID? {
         // Let go before its card opened: the page has nothing to wait for.
-        didSet { if pendingID == nil, !isOpen { leave() } }
+        didSet { if !isUnderWay { leave() } }
     }
     private(set) var caret = Caret.end
     /// Set while a line of Paragraphs is corrected.
     private(set) var lineOverParagraphs: TranscriptSegment.ID?
-    @ObservationIgnored private var isOpen = false
+    /// The line whose field is open.
+    @ObservationIgnored private var openID: TranscriptSegment.ID?
     @ObservationIgnored private var followedBefore = false
     @ObservationIgnored private let playback: TranscriptPlayback
     @ObservationIgnored var layoutWillSwap: @MainActor () -> Void = {}
@@ -32,23 +33,30 @@ final class LineEditing {
         self.playback = playback
     }
 
+    /// A line is being corrected, or its field is about to open.
+    var isUnderWay: Bool { openID != nil || pendingID != nil }
+
     func ask(for id: TranscriptSegment.ID, caret: Caret, overParagraphs: Bool) {
         self.caret = caret
         // The cards would scroll away from the field with the next line that is spoken.
-        followedBefore = playback.following
+        if !isUnderWay { followedBefore = playback.following }
         playback.suspendFollowing()
         if overParagraphs, lineOverParagraphs == nil { layoutWillSwap() }
         lineOverParagraphs = overParagraphs ? id : nil
         pendingID = id
     }
 
-    func opened() {
-        isOpen = true
+    func opened(_ id: TranscriptSegment.ID) {
+        openID = id
+        playback.suspendFollowing()
         pendingID = nil
     }
 
-    func ended() {
-        isOpen = false
+    /// A field that closes because another line's opened, or is about to, leaves the cards to that one.
+    func ended(_ id: TranscriptSegment.ID) {
+        guard openID == id else { return }
+        openID = nil
+        guard pendingID == nil else { return }
         caret = .end
         leave()
     }
@@ -93,12 +101,17 @@ struct FieldCaret: NSViewRepresentable {
         }
 
         private func set(_ place: Int) -> Bool {
-            guard let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor, editor.isEditable else { return false }
+            guard let editor = window?.firstResponder as? NSTextView, editor.isFieldEditor, editor.isEditable, isBehind(editor) else { return false }
             let caret = NSRange(location: min(place, editor.string.utf16.count), length: 0)
             editor.setSelectedRange(caret)
             editor.scrollRangeToVisible(caret)
             self.place = nil
             return true
+        }
+
+        /// Find's field, or another line's, can still have the keys while this one opens.
+        private func isBehind(_ editor: NSTextView) -> Bool {
+            convert(bounds, to: nil).insetBy(dx: -6, dy: -6).contains(editor.convert(editor.visibleRect, to: nil))
         }
     }
 

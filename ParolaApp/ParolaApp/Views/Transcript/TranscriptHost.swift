@@ -201,6 +201,12 @@ enum TranscriptHost {
         }
     }
 
+    /// A line of this transcript is being corrected, or is about to be: the page stays with it.
+    var isCorrectingLine: Bool {
+        if case .main(let model) = self { return model.lineEdit.isUnderWay }
+        return false
+    }
+
     func requestEditHint() {
         if case .viewer(let session) = self { session.requestEditHint() }
     }

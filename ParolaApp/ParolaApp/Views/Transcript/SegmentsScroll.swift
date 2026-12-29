@@ -67,10 +67,12 @@ struct SegmentsScroll: View {
         Binding(get: { speakerFilter }, set: { host.speakerFilter = $0 })
     }
 
-    /// Paragraphs shows every speaker, so the line it asks for is there whatever the cards were last narrowed to.
+    /// The line Paragraphs asks for is there whatever the cards were last narrowed to.
     private var speakerFilter: SpeakerFilter? {
         corrected == nil ? host.speakerFilter : nil
     }
+
+    private var favoritesOnly: Bool { corrected == nil && host.favoritesOnly }
 
     var body: some View {
         let speakers = host.speakers
@@ -312,10 +314,10 @@ struct SegmentsScroll: View {
             transcriptVersion: host.version,
             entryID: host.entryID,
             shownSpeakers: speakerFilter?.shownSpeakers(unnamed: host.unnamedSpeakers),
-            favoritesOnly: host.favoritesOnly,
+            favoritesOnly: favoritesOnly,
             // With the filter off the set cannot change the result, and carrying it would re-derive
             // the whole transcript on every star click.
-            favorites: host.favoritesOnly ? host.favorites : [],
+            favorites: favoritesOnly ? host.favorites : [],
             chapters: ContinuousChunks.chapterStarts(host.chapters)
         )
     }

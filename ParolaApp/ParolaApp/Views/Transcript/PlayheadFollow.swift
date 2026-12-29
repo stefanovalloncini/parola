@@ -117,7 +117,7 @@ private struct PlayheadFollower: View {
 
     private func driftBack() {
         let playback = host.playback
-        guard playback.isPlaying, !playback.following, !metrics.userScrolling, let rect = metrics.sentence else { return }
+        guard playback.isPlaying, !playback.following, !metrics.userScrolling, !host.isCorrectingLine, let rect = metrics.sentence else { return }
         if !ReadingFollowRules.needsScroll(sentence: rect, viewport: metrics.viewport, topInset: metrics.topInset) {
             playback.resumeFollowing()
         }

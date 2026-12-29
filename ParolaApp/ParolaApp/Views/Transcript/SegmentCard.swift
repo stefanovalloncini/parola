@@ -630,7 +630,9 @@ struct SegmentCard: View {
         start += MarkMenuItems.items(at: segment, hasEntry: !libraryOnly, model: model, leafPrefix: "Card")
         let edit = [
             MenuActionItem(id: "edit", title: Text("Edit Segment"), symbol: "pencil", leaf: "Card.MenuItem.Edit") {
-                beginEditing(caret: before.map(LineEditing.Caret.after) ?? .end)
+                let caret = before.map(LineEditing.Caret.after) ?? .end
+                // The click that opened the menu can have ended another line's edit, and the cards with it.
+                if model.settings.transcriptDisplayMode == .transcript { model.beginEditing(segment, caret: caret) } else { beginEditing(caret: caret) }
             },
             MenuActionItem(
                 id: "note", title: note?.isEmpty == false ? Text("Edit Note…") : Text("Add Note…"), symbol: "note.text",
@@ -721,11 +723,13 @@ struct SegmentCard: View {
     }
 
     private func beginEditing(caret: LineEditing.Caret = .end) {
+        // Asked for again while its field is open: what was typed so far stays.
+        guard !isEditing else { return model.lineEdit.opened(segment.id) }
         draftText = segment.text
         editedLine = EditedLine(transcript: model.openTranscriptID, segment: segment)
         caretPlace = LineEditing.place(of: caret, in: draftText).map { draftText.utf16.distance(from: draftText.startIndex, to: $0) }
         inlineEdit.begin()
-        model.lineEdit.opened()
+        model.lineEdit.opened(segment.id)
         Task { @MainActor in editingFocus = true }
     }
 
@@ -767,7 +771,7 @@ struct SegmentCard: View {
         if let text = inlineEdit.end(ending, draft: draftText, original: line.segment.text) {
             model.editSegment(id: line.segment.id, newText: text, openedOn: line.transcript)
         }
-        model.lineEdit.ended()
+        model.lineEdit.ended(line.segment.id)
     }
 
     nonisolated static func syntheticKaraokeTokens(_ text: String) -> [String] {
