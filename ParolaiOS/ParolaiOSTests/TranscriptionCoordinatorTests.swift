@@ -311,8 +311,8 @@ struct TranscriptionCoordinatorTests {
         }
         let folder = FileManager.default.temporaryDirectory.appending(path: "parola-several-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let names = ["Interview", "Gone", "Memo"]
-        for (index, name) in names.enumerated() where name != "Gone" {
+        let names = ["Gone", "Interview", "Missing", "Memo"]
+        for (index, name) in names.enumerated() where !["Gone", "Missing"].contains(name) {
             try FileManager.default.moveItem(at: TestAudio.writeWav(samples: 16_000 + index * 800, named: "\(UUID().uuidString).wav"), to: folder.appending(path: "\(name).wav"))
         }
 
@@ -323,7 +323,7 @@ struct TranscriptionCoordinatorTests {
         }
 
         #expect(await Set(library.list().map(\.title)) == ["Interview", "Memo"])
-        #expect(failures.count == 1 || { if case .failed = coord.filePhase { true } else { false } }(), "the missing file is told")
+        #expect(failures.count == 2, "each missing file is told, the first one too")
         #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Memo.wav").path), "the chosen files stay where they were")
     }
 

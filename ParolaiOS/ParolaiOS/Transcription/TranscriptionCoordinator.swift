@@ -359,6 +359,9 @@ final class TranscriptionCoordinator {
             for file in files {
                 do {
                     runTranscription(audio: try await bringIn(file))
+                } catch where files.count > 1 {
+                    // As a phase, the next file's run would take its place at once.
+                    onFileFailure?(FailureText.message(for: error))
                 } catch {
                     reportFileImportFailure(error)
                 }
