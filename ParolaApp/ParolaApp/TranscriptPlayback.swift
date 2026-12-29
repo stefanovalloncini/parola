@@ -48,7 +48,7 @@ final class TranscriptPlayback {
     private(set) var following = true
     /// Whether anyone has played or sought since the file came, or the player was put at a place.
     private(set) var hasPlace = false
-    /// The player waits where the recording was left and the page stays at its top: the capsule leads there.
+    /// The player waits where the recording was left and the page stays at its top: the capsule leads there, and until then no line is current.
     private(set) var standsWhereLeft = false
     /// Goes up when somebody asks for the player's line while nothing plays.
     private(set) var calls = 0
@@ -158,8 +158,7 @@ final class TranscriptPlayback {
             placeOnInstall = nil
             stand(at: place)
         } else if let left = entryID.flatMap({ places?[$0] }) {
-            stand(at: left)
-            standsWhereLeft = true
+            stand(at: left, asLeft: true)
         }
         copyTask = Task { [weak self, playableCopy] in
             guard let copy = await playableCopy(url) else { return }
@@ -290,21 +289,28 @@ final class TranscriptPlayback {
     }
 
     func play() {
+        let waited = standsWhereLeft
         touched()
+        if waited { updateCurrentSegment(time: currentTime) }
         player?.play()
         player?.rate = Float(rate)
     }
 
     /// Puts the paused player at a line the page is about to show, so Play begins there. The page marks the line itself.
-    func stand(at seconds: Double) {
+    /// `asLeft`: where the recording was left instead, which the page doesn't show, so no line there is the one a command changes.
+    func stand(at seconds: Double, asLeft: Bool = false) {
         guard seconds.isFinite, !isPlaying else { return }
         guard player != nil else {
             placeOnInstall = seconds
             return
         }
         let revealed = pendingRevealSegmentID, current = currentSegmentID
-        standsWhereLeft = false
+        standsWhereLeft = asLeft
         hasPlace = true
+        if asLeft {
+            currentSegmentID = nil
+            currentWordID = nil
+        }
         move(to: seconds, precise: true)
         if let revealed {
             pendingRevealSegmentID = revealed
@@ -405,7 +411,7 @@ final class TranscriptPlayback {
 
     /// The player's own clock, finer than `currentTime`, which moves in ticks.
     var playerTime: Double {
-        guard let player else { return currentTime }
+        guard let player, !standsWhereLeft else { return currentTime }
         let seconds = CMTimeGetSeconds(player.currentTime())
         return seconds.isFinite ? seconds : currentTime
     }
@@ -459,7 +465,8 @@ final class TranscriptPlayback {
     /// Next or previous from the playing segment; past either end, or with none playing, it starts from the first.
     func step(forward: Bool) {
         guard player != nil, let first = segments.first else { return }
-        guard let current = currentSegmentID, let index = segments.firstIndex(where: { $0.id == current }) else {
+        let current = currentSegmentID ?? (standsWhereLeft ? lineID : nil)
+        guard let current, let index = segments.firstIndex(where: { $0.id == current }) else {
             jump(to: first)
             return
         }
@@ -574,6 +581,10 @@ final class TranscriptPlayback {
             guard player?.timeControlStatus == .playing else { return }
             pendingRevealSegmentID = nil
         }
+        guard !standsWhereLeft else {
+            noteLine(segments.binarySearchSegmentIndex(coveringTime: time).map { segments[$0] }, at: time)
+            return
+        }
         let matchIndex = cachedOrSearchedIndex(coveringTime: time)
         currentSegmentIndex = matchIndex
         let match = matchIndex.map { segments[$0] }
@@ -609,7 +620,7 @@ final class TranscriptPlayback {
         }
         guard let current = currentSegmentID, !segments.contains(where: { $0.id == current }) else { return }
         // The last to start, so a clock parked on a shared boundary keeps the later segment a click chose.
-        let match = segments.last { $0.start <= currentTime && currentTime <= $0.end }
+        let match = standsWhereLeft ? nil : segments.last { $0.start <= currentTime && currentTime <= $0.end }
         currentSegmentID = match?.id
         currentWordID = match?.word(at: currentTime)?.id
     }

@@ -438,10 +438,12 @@ enum ScrollBench {
                     pump(seconds: 6.0 / 144)
                 }
             case let .play(name, frames):
+                model.playback.seek(to: mediaTime)
                 model.playback.isPlaying = true
                 model.playback.resumeFollowing()
                 for index in 0..<frames { frame(scenario: name, index: index, to: nil, clock: true) }
             case let .playWheel(name, ticks, everyFrames):
+                model.playback.seek(to: mediaTime)
                 model.playback.isPlaying = true
                 model.playback.suspendFollowing()
                 wheel(name: name, ticks: ticks, everyFrames: everyFrames, delta: { 30 + CGFloat($0) * 1.5 }, down: true, clock: true)

@@ -171,7 +171,8 @@ extension AppModel {
 
     /// The same audio at a new path: where the listener was, and whether it was playing, carry over.
     func movePlayback(to url: URL) {
-        let position = currentTimeSeconds
+        // A player that waits where the recording was left does so again on its own.
+        let position = playback.standsWhereLeft ? 0 : currentTimeSeconds
         let wasPlaying = isPlaying
         let matchedMedia = transcriptMatchesLoadedMedia
         sourceFileURL = url

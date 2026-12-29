@@ -8,12 +8,7 @@ import ParolaTestSupport
 @MainActor
 @Suite("Where a recording was left")
 struct PlaybackPlacesTests {
-    private func places(_ name: String = #function) -> PlaybackPlaces {
-        let suite = "PlaybackPlacesTests.\(name)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        return PlaybackPlaces(defaults: defaults)
-    }
+    private func places() -> PlaybackPlaces { PlaybackPlaces(defaults: temporaryDefaults()) }
 
     private static let lines = [
         TranscriptSegment(id: 0, start: 0, end: 5, text: "Good morning."),
@@ -23,9 +18,7 @@ struct PlaybackPlacesTests {
 
     @Test("a place is there after a restart, and the end counts as heard")
     func keeps() {
-        let suite = "PlaybackPlacesTests.keeps"
-        let defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
+        let defaults = temporaryDefaults()
         let places = PlaybackPlaces(defaults: defaults)
         places.keep(751, of: "lecture", duration: 4325)
         #expect(PlaybackPlaces(defaults: defaults)["lecture"] == 751)
@@ -79,6 +72,44 @@ struct PlaybackPlacesTests {
         #expect(!playback.standsWhereLeft && playback.currentTime == 20)
         playback.tearDown()
         #expect(playback.places?["second"] == 20)
+    }
+
+    @Test("the line a recording was left at is no command's target until somebody goes there: Delete then changes nothing")
+    func unseenLineIsNoTarget() async throws {
+        let audio = try TrimEntryTests.wav(seconds: 60)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("places-target"))
+        let words = Transcript(segments: Self.lines, language: "en", modelName: "stub", durationSeconds: 60)
+        let entry = try await model.library.add(transcript: words, audioSource: audio, title: "Lamp room")
+        await model.refreshLibraryAndWait()
+        model.playback.places?.keep(25, of: entry.id, duration: 60)
+
+        func open() async throws {
+            _ = try await model.openEntry(entry.id)
+            await waitUntil { model.player?.currentItem?.status == .readyToPlay }
+            // What the player reports as it loads.
+            model.playback.tick(to: 25)
+        }
+        try await open()
+        #expect(model.playback.standsWhereLeft && model.playback.lineID == 2)
+        #expect(model.currentSegmentID == nil && model.currentWordID == nil)
+        #expect(!model.hasCurrentSegment && model.focusedSegmentIDForCommands == nil && model.favoriteTargetSegmentID == nil)
+        model.deleteFocusedSegment()
+        model.splitFocusedSegment()
+        model.mergeFocusedSegmentWithNext()
+        model.editFocusedSegment()
+        #expect(model.transcript?.segments == Self.lines && model.pendingSegmentEditID == nil)
+
+        model.playback.goOn()
+        #expect(model.currentSegmentID == 2 && model.focusedSegmentIDForCommands == 2)
+
+        model.clearLoadedEntry()
+        try await open()
+        #expect(model.currentSegmentID == nil)
+        model.player?.isMuted = true
+        model.playback.play()
+        #expect(model.currentSegmentID == 2 && !model.playback.standsWhereLeft)
+        model.playback.pauseIfPlaying()
     }
 
     @Test("a recording trimmed in the library goes on at the same words, and its original starts from the top")

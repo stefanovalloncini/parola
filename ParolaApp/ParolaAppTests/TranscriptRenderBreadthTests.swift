@@ -235,8 +235,7 @@ struct TranscriptRenderBreadthTests {
             #expect(drawn)
             model.playback.isPlaying = true
             model.playback.suspendFollowing()
-            model.playback.currentTime = 2001
-            model.playback.updateCurrentSegment(time: 2001)
+            model.playback.seek(to: 2001)
             await Self.update(hosted)
 
             BodyProbe.reset(for: model)
