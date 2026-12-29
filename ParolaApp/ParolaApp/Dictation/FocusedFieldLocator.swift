@@ -214,14 +214,7 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         var settable: DarwinBoolean = false
         let editable = AXUIElementIsAttributeSettable(element, kAXSelectedTextRangeAttribute as CFString, &settable) == .success
             && settable.boolValue
-        return refusesText(role: role, editable: editable, bundleID: bundleID) && !isInChromium(element)
-    }
-
-    /// Chrome and Electron name what has focus only once `readingOnceAwake` has woken them, and their pages can take keys where no field is.
-    private static func isInChromium(_ element: AXUIElement) -> Bool {
-        var names: CFArray?
-        guard AXUIElementCopyAttributeNames(element, &names) == .success else { return false }
-        return (names as? [String])?.contains("ChromeAXNodeId") == true
+        return refusesText(role: role, editable: editable, bundleID: bundleID) && !mayBeInWokenPage(element)
     }
 
     /// Chrome, Electron and Firefox name what has focus only once `readingOnceAwake` has woken them. Their pages can take keys where no field is, and what they say of a selection isn't what ⌘C copies.
