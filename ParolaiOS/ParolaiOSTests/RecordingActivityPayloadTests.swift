@@ -40,6 +40,13 @@ struct RecordingActivityPayloadTests {
         #expect(levels.dropFirst().allSatisfy { $0 == 0 })
     }
 
+    @Test("a voice from across the room still moves the bars")
+    func quietVoice() {
+        // The meter's level for −44 dBFS.
+        let levels = RecordingActivityPayload.levels([Float](repeating: 0.2, count: 40))
+        #expect(levels.allSatisfy { $0 > 60 && $0 < 160 })
+    }
+
     @Test("fewer samples than bars fill from the right")
     func shortHistory() {
         let levels = RecordingActivityPayload.levels([1, 1])

@@ -49,6 +49,7 @@
 - The recording page says how much room is left when the device is nearly full. Discarding asks in the middle of the screen and says how long the recording is, and a pause keeps the sound on screen.
 - After Wait for Wi-Fi, the text of an older recording comes once the model is here. It never did.
 - If Parola closes unexpectedly while it records, a notification says so within about a minute. The recording up to then is in the library, as before.
+- The Lock Screen draws the sound of a quiet recording too. It used to stay a flat line unless someone spoke close to the device.
 - Scroll ahead while a recording plays and the page stays with you; Go on at 2:05 takes you back. Parola remembers where you stopped in each recording.
 - A search result opens at the sentence that was found.
 - Transcripts are set in paragraphs, with a name where the speaker changes and times for a single voice.

@@ -19,7 +19,7 @@ struct RecordingLiveActivity: Widget {
                     RecordingClock(state: context.shownState).font(.title3.weight(.medium))
                 }
                 DynamicIslandExpandedRegion(.center) {
-                    RecordingLevelStrip(levels: context.shownState.levels, height: 16)
+                    RecordingLevelStrip(state: context.shownState, height: 18)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
@@ -68,7 +68,7 @@ private struct RecordingLockScreenView: View {
                 Spacer()
                 RecordingClock(state: state).font(.title2.weight(.medium))
             }
-            RecordingLevelStrip(levels: state.levels, height: 20)
+            RecordingLevelStrip(state: state, height: 26)
             if let line = state.line {
                 RecordingLastLine(line: line)
             }
@@ -90,21 +90,23 @@ private struct RecordingLastLine: View {
     }
 }
 
+/// The last seconds of the sound, drawn as the recording page draws them. A pause holds them at half strength.
 private struct RecordingLevelStrip: View {
-    let levels: [UInt8]?
+    let state: ActivityState
     let height: CGFloat
 
     var body: some View {
-        if let levels, !levels.isEmpty {
+        if let levels = state.levels, !levels.isEmpty {
             HStack(alignment: .center, spacing: 2) {
                 ForEach(levels.indices, id: \.self) { index in
                     Capsule()
-                        .fill(Color.red)
+                        .fill(Color(BrandPalette.KindTile.audio).mix(with: .white, by: 0.3))
                         .frame(maxWidth: .infinity)
                         .frame(height: 2 + (height - 2) * CGFloat(levels[index]) / 255)
                 }
             }
             .frame(height: height)
+            .opacity(state.phase == .paused ? 0.5 : 1)
             .accessibilityHidden(true)
         }
     }

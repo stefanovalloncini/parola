@@ -77,7 +77,7 @@ enum RecordingActivityPayload {
         } else {
             buckets = Array(repeating: 0, count: levelCount - samples.count) + samples
         }
-        return buckets.map { UInt8((LevelBars.fraction(for: $0) * 255).rounded()) }
+        return buckets.map { UInt8((WaveformHistory.share(of: $0) * 255).rounded()) }
     }
 }
 

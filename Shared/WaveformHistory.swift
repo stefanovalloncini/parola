@@ -177,10 +177,13 @@ struct WaveformHistory: View {
         }
     }
 
+    /// How much of its height a bar takes for a level, a quiet voice included.
+    nonisolated static func share(of level: Float) -> CGFloat {
+        level.isFinite ? CGFloat(pow(min(1, max(0, level)), 0.6)) : 0
+    }
+
     private func barHeight(_ value: Float) -> CGFloat {
-        let shaped = pow(value, 0.6)
-        let scaled = min(1, max(0, CGFloat(shaped)))
-        return idleHeight + (maxHeight - idleHeight) * scaled
+        idleHeight + (maxHeight - idleHeight) * Self.share(of: value)
     }
 }
 
