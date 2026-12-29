@@ -5,6 +5,10 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingReset = false
+    @State private var width: CGFloat = 0
+
+    /// In a page as wide as an iPad's, a row's name and its value would stand too far apart to be read as one.
+    private static let widestRow: CGFloat = 600
 
     var body: some View {
         NavigationStack {
@@ -13,9 +17,12 @@ struct SettingsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
                 }
             }
         }
+        .contentMargins(.horizontal, width > Self.widestRow + 80 ? (width - Self.widestRow) / 2 : nil, for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var formBody: some View {

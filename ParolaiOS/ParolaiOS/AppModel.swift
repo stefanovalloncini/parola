@@ -31,6 +31,7 @@ final class AppModel {
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
     let recordingPage = RecordingPage()
     let menu = MenuTargets()
+    let pad: PadLayout
     let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?
@@ -172,6 +173,7 @@ final class AppModel {
         translations = Translations(library: store, defaults: defaults)
         trims = AudioTrims(library: store)
         places = PlaybackPlaces(defaults: defaults)
+        pad = PadLayout(defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)

@@ -79,32 +79,39 @@ struct FilterChipRow<Value: Hashable>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            menu
-        } else {
+        if !typeSize.isAccessibilitySize {
             chips
+        } else if PadLayout.isPad {
+            ViewThatFits(in: .horizontal) {
+                row.fixedSize().padding(.horizontal, margin).frame(maxWidth: .infinity, alignment: .leading)
+                menu
+            }
+        } else {
+            menu
         }
+    }
+
+    private var row: some View {
+        HStack(spacing: DS.Spacing.small) {
+            ForEach(items) { item in
+                FilterChip(
+                    title: item.title,
+                    isSelected: selection == item.value,
+                    tint: item.tint,
+                    showsClear: true,
+                    clearHint: clearHint
+                ) {
+                    selection = selection == item.value ? nil : item.value
+                }
+                .id(item.value)
+            }
+        }
+        .padding(.vertical, DS.Spacing.hair)
     }
 
     private var chips: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.small) {
-                    ForEach(items) { item in
-                        FilterChip(
-                            title: item.title,
-                            isSelected: selection == item.value,
-                            tint: item.tint,
-                            showsClear: true,
-                            clearHint: clearHint
-                        ) {
-                            selection = selection == item.value ? nil : item.value
-                        }
-                        .id(item.value)
-                    }
-                }
-                .padding(.vertical, DS.Spacing.hair)
-            }
+            ScrollView(.horizontal, showsIndicators: false) { row }
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .sensoryFeedback(.selection, trigger: selection)
             .onChange(of: selection) { _, value in

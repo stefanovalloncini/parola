@@ -65,6 +65,11 @@ struct TranscriptDetailView: View {
     @State private var writeRequest = 0
     @FocusState private var focusedNote: TakeNote.ID?
     @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.isBesideList) private var isBesideList
+    /// What the bars and the keyboard leave of the window.
+    @State private var room = CGSize.zero
+    /// How often the player had been used when the library's search opened Find.
+    @State private var callsAtSearch = 0
 
     var body: some View {
         Group {
@@ -432,6 +437,7 @@ struct TranscriptDetailView: View {
         part = .transcript
         selectedSpeaker = nil
         isFromSearch = true
+        callsAtSearch = playback.calls
         isFinding = true
         find.open(at: search.line)
         query = search.words
@@ -534,15 +540,19 @@ struct TranscriptDetailView: View {
             }
         }
         .safeAreaBar(edge: .bottom) {
-            if isFinding || !isRead && searchLeadsHere {
+            let finds = isFinding || !isRead && searchLeadsHere
+            if finds {
                 FindBar(
                     query: isRead ? $query : .constant(model.searchHits.opened?.query ?? ""), find: find,
                     replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !searchLeadsHere,
                     undo: { lineEdits?.undo() }, close: endFinding
                 )
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .transition(listensWhileFinding ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+            if finds, !listensWhileFinding {
+                EmptyView()
             } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
-                TakeBar(replacesPlayer: hasPlayer, isBesideAnother: hSize == .regular && vSize == .regular).barBackdrop()
+                TakeBar(replacesPlayer: hasPlayer, isBesideAnother: isBesideList).barBackdrop()
             } else if hasPlayer, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,
@@ -556,7 +566,8 @@ struct TranscriptDetailView: View {
                     // The page of a recording without text draws its sound large.
                     showsSound: hasWords(loaded) || part != .transcript || vSize == .compact,
                     isReady: isRead,
-                    expected: .init(time: model.places[entryID] ?? 0, duration: loaded.entry.durationSeconds ?? 0)
+                    expected: .init(time: model.places[entryID] ?? 0, duration: loaded.entry.durationSeconds ?? 0),
+                    isLow: isLow
                 )
                 .barBackdrop()
             }
@@ -564,6 +575,23 @@ struct TranscriptDetailView: View {
         // Soft, the lines run behind the clock and through the bars.
         .scrollEdgeEffectStyle(.hard, for: [.top, .bottom])
         .animation(.easeInOut(duration: 0.25), value: isFinding)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { room = $0 }
+        .onChange(of: find.targetMatchID) { _, _ in
+            if listensWhileFinding { standAtMatch() }
+        }
+    }
+
+    /// The on-screen keyboard leaves an iPad on its side no more height than a phone on its side has.
+    private var isLow: Bool { PadLayout.isPad && room.height > 0 && room.height < 420 }
+
+    /// Where there is room for both, what is found can be heard.
+    private var listensWhileFinding: Bool { PadLayout.isPad && hSize == .regular && !isLow }
+
+    /// The player goes along to what the library's search found, until somebody takes it elsewhere.
+    private func standAtMatch() {
+        guard isFromSearch, !playback.isPlaying, !listensWhileFinding || playback.calls == callsAtSearch,
+              let line = filtered.first(where: { $0.id == find.targetMatchID }) else { return }
+        stand(at: line)
     }
 
     /// A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
@@ -577,7 +605,7 @@ struct TranscriptDetailView: View {
 
     /// The keyboard leaves too little height for the player and a line of notes both.
     private var writingNeedsTheRoom: Bool {
-        focusedNote != nil && (vSize == .compact || typeSize.isAccessibilitySize)
+        focusedNote != nil && (vSize == .compact || typeSize.isAccessibilitySize || isLow && room.width < 560)
     }
 
     private func transcript(
@@ -973,7 +1001,7 @@ struct TranscriptDetailView: View {
     private func endFinding() {
         // The text isn't here yet: forgetting the words keeps it from opening at them.
         guard isRead else { return _ = model.searchHits.take(for: entryID) }
-        if isFromSearch, !playback.isPlaying, let line = filtered.first(where: { $0.id == find.targetMatchID }) { stand(at: line) }
+        standAtMatch()
         isFromSearch = false
         query = ""
         isFinding = false
@@ -1290,20 +1318,28 @@ private struct TranscriptHeader: View {
         }
     }
 
-    /// In one line where it fits, else when and how long over who and in what language. In the largest sizes each fact has its own line.
+    /// In one line where it fits, else when and how long over who and in what language. In the largest sizes a phone gives each fact its own line.
     @ViewBuilder
     private var facts: some View {
         let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)].compactMap(\.self)
         let who = speakerCount.map { count in
             [count >= 2 ? String(localized: "\(count) speakers") : nil, LanguageDisplay.name(for: entry.language)].compactMap(\.self)
         } ?? []
-        if typeSize.isAccessibilitySize {
-            Text(verbatim: (when + who).joined(separator: "\n"))
-        } else {
+        let inOne = (when + who).joined(separator: " · "), inTwo = [when, who].filter { !$0.isEmpty }.map { $0.joined(separator: " · ") }.joined(separator: "\n")
+        let apart = Text(verbatim: (when + who).joined(separator: "\n"))
+        if !typeSize.isAccessibilitySize {
             ViewThatFits(in: .horizontal) {
-                Text(verbatim: (when + who).joined(separator: " · ")).lineLimit(1)
-                Text(verbatim: [when, who].filter { !$0.isEmpty }.map { $0.joined(separator: " · ") }.joined(separator: "\n"))
+                Text(verbatim: inOne).lineLimit(1)
+                Text(verbatim: inTwo)
             }
+        } else if PadLayout.isPad {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: inOne).lineLimit(1)
+                Text(verbatim: inTwo).fixedSize()
+                apart
+            }
+        } else {
+            apart
         }
     }
 }

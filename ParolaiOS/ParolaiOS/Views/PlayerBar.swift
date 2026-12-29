@@ -17,6 +17,8 @@ struct PlayerBar: View {
     /// Whether the player has this page's audio, and not still that of the page before. Until then the bar stands there with what the library knows.
     var isReady = true
     var expected = Expected(time: 0, duration: 0)
+    /// Whether the page is too low for two rows, whatever the device.
+    var isLow = false
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
@@ -27,7 +29,8 @@ struct PlayerBar: View {
     @State private var playsOnceReady = false
     @Environment(\.verticalSizeClass) private var vSize
 
-    private var playSide: CGFloat { vSize == .compact ? 40 : 52 }
+    private var isOneRow: Bool { vSize == .compact || isLow }
+    private var playSide: CGFloat { isOneRow ? 40 : 52 }
 
     struct Expected: Equatable {
         let time: Double
@@ -44,13 +47,13 @@ struct PlayerBar: View {
 
     var body: some View {
         Group {
-            if vSize == .compact { oneRow } else if showsSound { twoRows } else { transport.frame(maxWidth: .infinity) }
+            if isOneRow { oneRow } else if showsSound { twoRows } else { transport.frame(maxWidth: .infinity) }
         }
         // Any larger and the times run into the buttons.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.top, vSize == .compact ? 0 : DS.Spacing.small)
-        .padding(.bottom, vSize == .compact ? 0 : DS.Spacing.snug)
+        .padding(.top, isOneRow ? 0 : DS.Spacing.small)
+        .padding(.bottom, isOneRow ? 0 : DS.Spacing.snug)
         .disabled(isLoading && isLate)
         .opacity(isLoading && isLate ? DS.Opacity.disabled : 1)
         .task(id: isLoading) {
@@ -111,13 +114,13 @@ struct PlayerBar: View {
 
     private func time(_ text: String) -> some View {
         Text(text)
-            .font(vSize == .compact ? .footnote.monospacedDigit() : .caption.monospacedDigit())
+            .font(isOneRow ? .footnote.monospacedDigit() : .caption.monospacedDigit())
             .foregroundStyle(.secondary)
             .accessibilityHidden(true)
     }
 
     private var transport: some View {
-        HStack(spacing: vSize == .compact ? DS.Spacing.small : 28) {
+        HStack(spacing: isOneRow ? DS.Spacing.small : 28) {
             skipButton(seconds: -5, symbol: "gobackward.5", label: "Back 5 seconds")
             playButton
             skipButton(seconds: 5, symbol: "goforward.5", label: "Forward 5 seconds")

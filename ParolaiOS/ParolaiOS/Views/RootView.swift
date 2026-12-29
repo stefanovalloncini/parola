@@ -8,6 +8,11 @@ struct RootView: View {
     @State private var selectedEntry: LibraryEntry.ID?
     /// What a narrow iPad window shows of the two columns.
     @State private var narrowColumn = NavigationSplitViewColumn.sidebar
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var width: CGFloat = 0
+    /// Whether the recording open when the app was left is open again.
+    @State private var hasReturned = false
+    @State private var isKeyboardOnScreen = false
     /// While a page is over the library, and a moment before it comes.
     @State private var isFootAway = false
     @State private var category: EntryCategory?
@@ -25,7 +30,7 @@ struct RootView: View {
     @FocusState private var isTyping: Bool
 
     /// One layout for each device, whatever the size of its window: another one would be other views, which close their sheets and lose what was typed. A large iPhone on its side is wide enough for two columns and too low to read in either.
-    private static let hasColumns = UIDevice.current.userInterfaceIdiom == .pad
+    private static let hasColumns = PadLayout.isPad
 
     private var isBesideList: Bool { Self.hasColumns && hSize == .regular }
 
@@ -36,8 +41,17 @@ struct RootView: View {
         .onChange(of: selectedEntry) { _, id in
             isFootAway = id != nil
             narrowColumn = id == nil ? .sidebar : .detail
+            if Self.hasColumns, hasReturned { model.pad.openRecording = id }
+            arrangeColumns()
             forgetOpenedRun()
             model.recordingPage.opensWhenSaved = false
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onChange(of: isRoomy) { _, _ in arrangeColumns() }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { note in
+            // A keyboard that is attached leaves only its row of shortcuts on screen.
+            let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
+            isKeyboardOnScreen = frame.height > 160
         }
         .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
         .onChange(of: FileRuns(model.coordinator)) { before, now in
@@ -50,6 +64,7 @@ struct RootView: View {
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
                 .presentationDetents([.large])
+                .presentationSizing(.page)
                 .pageMessages()
         }
         .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
@@ -87,6 +102,7 @@ struct RootView: View {
         .onAppear {
             showingLiveCaptions = model.widgets.liveCaptionsOpen
             openPendingEntry()
+            goBackToOpenRecording()
         }
         .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
         .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
@@ -98,6 +114,7 @@ struct RootView: View {
         .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
         .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
         .onChange(of: model.libraryRevision) { _, _ in
+            goBackToOpenRecording()
             if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
             if model.libraryEntries.isEmpty {
                 searchText = ""
@@ -109,6 +126,41 @@ struct RootView: View {
     }
 
     private var isRecording: Bool { model.coordinator.takePhase.isBusy }
+
+    /// Whether a text beside the list still has the width it is best read at.
+    private var isRoomy: Bool { width - Self.listWidth >= DS.Layout.readingMeasure(.large) }
+
+    private static let listWidth: CGFloat = 380
+
+    private func arrangeColumns() {
+        guard isBesideList, width > 0 else { return }
+        let shows = model.pad.showsList(isRoomy: isRoomy, isReading: selectedEntry != nil)
+        guard shows != (columns != .detailOnly) else { return }
+        withAnimation(reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
+    }
+
+    /// Hidden or brought back by hand, the list stays so.
+    private var chosenColumns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { columns }, set: { chosen in
+            guard chosen != columns else { return }
+            let isShown = chosen != .detailOnly, wasShown = columns != .detailOnly
+            columns = chosen
+            if isShown != wasShown, isBesideList, selectedEntry != nil { model.pad.chooseList(isShown, isRoomy: isRoomy) }
+        })
+    }
+
+    /// An iPad opens on the recording it was left on.
+    private func goBackToOpenRecording() {
+        guard Self.hasColumns, !hasReturned, model.libraryRevision > 0 else { return }
+        hasReturned = true
+        if let id = model.pad.openRecording, selectedEntry == nil, model.pendingOpenEntryID == nil, model.libraryEntries.contains(where: { $0.id == id }) { selectedEntry = id }
+    }
+
+    private var lastRead: StartPage.Last? {
+        let opened = model.libraryEntries.filter { $0.lastOpenedAt != nil && model.places[$0.id] != nil }
+        guard let entry = opened.max(by: { ($0.lastOpenedAt ?? .distantPast) < ($1.lastOpenedAt ?? .distantPast) }), let place = model.places[entry.id] else { return nil }
+        return .init(title: model.openings.name(of: entry), kind: EntrySourceKind(entry: entry), place: place) { show(entry.id) }
+    }
 
     private func openPendingEntry() {
         guard let id = model.pendingOpenEntryID else { return }
@@ -161,7 +213,12 @@ struct RootView: View {
     private var libraryColumn: some View {
         let isSidebar = isBesideList
         return LibraryListView(
-            selection: Binding(get: { selectedEntry }, set: { if let id = $0 { show(id) } else { selectedEntry = nil } }),
+            selection: Binding(get: { selectedEntry }, set: { id in
+                guard let id else { return selectedEntry = nil }
+                // Beside the list the field stays, and its keyboard would cover what was found. Someone at a real keyboard goes on typing.
+                if isBesideList, isKeyboardOnScreen { isTyping = false }
+                show(id)
+            }),
             category: $category,
             span: $span,
             sort: sort,
@@ -203,7 +260,15 @@ struct RootView: View {
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
         .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty))
         .safeAreaBar(edge: .bottom) {
-            if isRecording { TakeBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if isRecording {
+                // Beside the recording's own page on an iPad there would be two clocks. It keeps its place, or the rows would jump.
+                let isDouble = Self.hasColumns && model.recordingPage.isOpen
+                TakeBar()
+                    .opacity(isDouble ? 0 : 1)
+                    .accessibilityHidden(isDouble)
+                    .animation(DS.Motion.crossfade, value: isDouble)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
     }
 
@@ -307,18 +372,19 @@ struct RootView: View {
     }
 
     private var splitView: some View {
-        NavigationSplitView(preferredCompactColumn: $narrowColumn) {
+        NavigationSplitView(columnVisibility: chosenColumns, preferredCompactColumn: $narrowColumn) {
             libraryColumn
                 // At the system's own width the title is cut in German and French.
-                .navigationSplitViewColumnWidth(min: 360, ideal: 380, max: 420)
+                .navigationSplitViewColumnWidth(min: 360, ideal: Self.listWidth, max: 420)
         } detail: {
             if let id = selectedEntry {
                 TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                     .id(id)
                     .toolbarVisibility(.hidden, for: .bottomBar)
+                    .environment(\.isBesideList, isBesideList && columns != .detailOnly)
             } else {
                 StartPage(
-                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
+                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording, last: lastRead,
                     record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
@@ -334,7 +400,6 @@ struct RootView: View {
 
     @ToolbarContentBuilder
     private func toolbarItems(isSidebar: Bool) -> some ToolbarContent {
-        let hasBarGlass = Self.needsBarGlass && !isSidebar
         ToolbarItem(placement: .topBarLeading) {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
@@ -361,9 +426,10 @@ struct RootView: View {
                 recordButton(side: isSidebar ? 36 : 56)
                     // A bar's item brings five points of its own on each side. Without them the bar's glass is as large as the button and lies hidden behind it.
                     .padding(.horizontal, isSidebar ? 0 : -5)
-                    .padding(.vertical, hasBarGlass ? -5 : 0)
+                    .padding(.vertical, Self.needsBarGlass && !isSidebar ? -5 : 0)
             }
-            .sharedBackgroundVisibility(hasBarGlass ? .automatic : .hidden)
+            // The same at every width: an item that changes this is gone from the bar.
+            .sharedBackgroundVisibility(Self.needsBarGlass ? .automatic : .hidden)
             // In the middle: a window is made larger and smaller by its corner.
             if Self.hasColumns, !isSidebar { ToolbarSpacer(.flexible, placement: .bottomBar) }
         }
@@ -450,6 +516,11 @@ struct RootView: View {
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Record"))
     }
+}
+
+extension EnvironmentValues {
+    /// Whether the library stands beside the page, with a bar of its own for a recording that runs.
+    @Entry var isBesideList = false
 }
 
 /// Watched as one: a run that ends and the recording it leaves come in the same moment, and the page of the first turns into the second.
