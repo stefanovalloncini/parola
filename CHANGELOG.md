@@ -19,6 +19,14 @@
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
+- Parola remembers where you stopped in each recording. It opens at the top, and Go on at 25:12 takes you there.
+- Correcting a line leaves the page as it was, with the cursor where you clicked.
+- Each row in the Library shows the recording's sound, in the colours of the people who speak.
+- Export the part you choose, as text or as sound: select its segments, or right-click a selection.
+- A recording whose transcription failed says why when you open it later, and offers Try Again.
+- The notice after a recording uses its current title, and no longer covers the recording's own page.
+- The model list recommends one model, the same as Settings, and People shows how long each person talks.
+- Dark mode has the same black on every page.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
