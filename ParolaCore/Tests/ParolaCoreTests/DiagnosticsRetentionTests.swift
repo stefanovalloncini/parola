@@ -262,19 +262,20 @@ struct DiagnosticsRetentionTests {
         ))
         await sink.flush()
 
-        let notice = try #require(await overBudgetNotice(in: capture))
+        let notice = try #require(await overBudgetNotice(in: capture, rotations: "1"))
         #expect(notice.fields[.count]?.text == "1")
-        #expect(notice.fields[.rotations]?.text == "1")
     }
 
+    /// The log is the whole process's, so another suite's sink can say the same with no rotation of its own.
     private func overBudgetNotice(
         in capture: CapturingDiagnosticsSink,
+        rotations: String,
         timeout: Duration = .seconds(120)
     ) async -> LogRecord? {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {
             let found = capture.records.first {
-                $0.message.rendered == "diagnostics sweep finished over budget"
+                $0.message.rendered == "diagnostics sweep finished over budget" && $0.fields[.rotations]?.text == rotations
             }
             if let found { return found }
             try? await Task.sleep(for: .milliseconds(10))
