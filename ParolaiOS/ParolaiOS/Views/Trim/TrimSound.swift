@@ -16,9 +16,9 @@ struct TrimSound {
         self.duration = duration
     }
 
-    init(peaks: LoudnessPeaks, spans: [SpeakerSpan], duration: Double, count: Int) {
-        heights = peaks.barHeights(count: count, duration: duration)
-        speakers = spans.isEmpty ? [] : SpeakerTimeline.speakers(in: spans, duration: duration, count: count)
+    init(heights: [Double], spans: [SpeakerSpan], duration: Double) {
+        self.heights = heights
+        speakers = spans.isEmpty ? [] : SpeakerTimeline.speakers(in: spans, duration: duration, count: heights.count)
         self.duration = duration
     }
 

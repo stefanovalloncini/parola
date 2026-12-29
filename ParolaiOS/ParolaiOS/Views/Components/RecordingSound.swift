@@ -25,10 +25,10 @@ struct RowSound: View {
     private func colors(_ picture: SoundPicture) -> [Color] {
         if let work {
             let written = work == .writing ? model.coordinator.progress.written : 0
-            return SoundFill.colors(count: picture.heights.count, part: written, own: DS.KindTile.foot(of: kind))
+            return SoundFill.colors(count: picture.heights.count, part: written, ink: DS.KindSound.ink(of: kind))
         }
-        guard picture.speakers.contains(where: { $0 != nil }) else { return picture.heights.map { _ in DS.KindTile.foot(of: kind) } }
+        guard picture.speakers.contains(where: { $0 != nil }) else { return picture.heights.map { _ in DS.KindSound.color(of: kind) } }
         let slots = DS.speakerSlots(labels: picture.labels)
-        return picture.speakers.map { $0.map { DS.speakerColor(for: $0, slots: slots) } ?? SoundFill.blank }
+        return picture.speakers.map { $0.map { DS.speakerColor(for: $0, slots: slots) } ?? SoundInk.nobody.ahead }
     }
 }

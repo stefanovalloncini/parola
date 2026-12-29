@@ -75,4 +75,13 @@ enum BrandPalette {
         static let video = Pair(light: Shade(0.55, 0.32, 0.80), dark: Shade(0.60, 0.38, 0.85))
         static let web = Pair(light: Shade(0.20, 0.50, 0.78), dark: Shade(0.22, 0.50, 0.80))
     }
+
+    /// Each kind as bars and signs on the page itself. On black they clear 8.4:1, as the speakers do; a tile's colours are made to lie under white.
+    enum KindSound {
+        static let audio = Pair(light: KindTile.audio.light, dark: Shade(0.33, 0.70, 0.70))
+        static let meeting = Pair(light: KindTile.meeting.light, dark: Shade(0.60, 0.63, 0.97))
+        static let dictation = Pair(light: KindTile.dictation.light, dark: Shade(0.87, 0.58, 0.32))
+        static let video = Pair(light: KindTile.video.light, dark: Shade(0.76, 0.58, 0.95))
+        static let web = Pair(light: KindTile.web.light, dark: Shade(0.43, 0.66, 0.93))
+    }
 }

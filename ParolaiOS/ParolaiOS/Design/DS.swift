@@ -118,13 +118,30 @@ enum DS {
         }
     }
 
+    enum KindSound {
+        static func ink(of kind: EntrySourceKind) -> SoundInk {
+            switch kind {
+            case .audio: .audio
+            case .meeting: .meeting
+            case .dictation: .dictation
+            case .video: .video
+            case .web: .web
+            }
+        }
+
+        static func color(of kind: EntrySourceKind) -> SwiftUI.Color { ink(of: kind).full }
+    }
+
     static func speakerSlots(labels: [String]) -> [String: Int] {
         SpeakerColorSlots.indices(labels: labels, assigned: [:])
     }
 
     static func speakerColor(for label: String, slots: [String: Int]) -> SwiftUI.Color {
-        let index = slots[label] ?? speakerHashIndex(for: label)
-        return Color.dynamic(BrandPalette.speakerTints[index])
+        speakerInk(for: label, slots: slots).full
+    }
+
+    static func speakerInk(for label: String, slots: [String: Int]) -> SoundInk {
+        .speaker(slots[label] ?? speakerHashIndex(for: label))
     }
 
     private static func speakerHashIndex(for label: String) -> Int {

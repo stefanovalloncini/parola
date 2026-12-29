@@ -450,6 +450,7 @@ struct TranscriptDetailView: View {
             } else if playback.hasAudio, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,
+                    kind: EntrySourceKind(entry: loaded.entry),
                     favoriteTimes: loaded.document.transcript.segments.filter { favorites.contains($0.id) }.map(\.start),
                     speakerSpans: speakerSpans,
                     speakerSlots: DS.speakerSlots(labels: speakers),

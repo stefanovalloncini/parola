@@ -296,17 +296,17 @@ struct WidgetSound: View {
     }
 
     private var colors: [Color] {
-        guard let speakers = sound.speakers, speakers.contains(where: { $0 >= 0 }) else { return sound.heights.map { _ in kind } }
-        return speakers.map { $0 < 0 ? .primary.opacity(0.2) : Color(BrandPalette.speakerTints[$0 % BrandPalette.speakerTints.count]) }
+        guard let speakers = sound.speakers, speakers.contains(where: { $0 >= 0 }) else { return sound.heights.map { _ in kind.full } }
+        return speakers.map { $0 < 0 ? SoundInk.nobody.ahead : SoundInk.speaker($0).full }
     }
 
-    private var kind: Color {
+    private var kind: SoundInk {
         switch sound.kind {
-        case "meeting": Color(BrandPalette.KindTile.meeting)
-        case "video": Color(BrandPalette.KindTile.video)
-        case "web": Color(BrandPalette.KindTile.web)
-        case "dictation": Color(BrandPalette.KindTile.dictation)
-        default: Color(BrandPalette.KindTile.audio)
+        case "meeting": .meeting
+        case "video": .video
+        case "web": .web
+        case "dictation": .dictation
+        default: .audio
         }
     }
 }

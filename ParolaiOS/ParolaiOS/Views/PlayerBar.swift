@@ -3,6 +3,7 @@ import ParolaCore
 
 struct PlayerBar: View {
     var audioURL: URL?
+    var kind = EntrySourceKind.audio
     var favoriteTimes: [Double] = []
     var speakerSpans: [SpeakerSpan] = []
     var speakerSlots: [String: Int] = [:]
@@ -121,6 +122,7 @@ struct PlayerBar: View {
             favoriteTimes: favoriteTimes,
             spans: speakerSpans,
             slots: speakerSlots,
+            ink: DS.KindSound.ink(of: kind),
             chapterTimes: chapters.map(\.start),
             silences: model.settings.skipSilences ? silences : []
         )
@@ -281,88 +283,74 @@ private struct LoudnessScrubber: View {
     let favoriteTimes: [Double]
     let spans: [SpeakerSpan]
     let slots: [String: Int]
+    /// The recording's own, for a sound with one voice.
+    let ink: SoundInk
     let chapterTimes: [Double]
     let silences: [Range<Double>]
 
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
-    @State private var heights: [Double] = []
-    /// Who speaks in each bar; nil in a pause, and everywhere when one voice was told apart.
-    @State private var speakers: [String?] = []
-    /// The bars that lie in a pause nobody hears.
-    @State private var skipped: [Bool] = []
+    @State private var line = SoundLine()
     @State private var width: CGFloat = 0
 
     private static let barWidth: CGFloat = 2
     private static let barGap: CGFloat = 1.5
     private static let tallest: CGFloat = 24
-    /// The bars, the stars over them and the band of the speakers under them.
-    static let height: CGFloat = 34
-    private static let dot: CGFloat = 2
-    private static let tick: CGFloat = 4
+    private static let star: CGFloat = 7
+    /// The stars over the bars, the bars, and the band of the speakers under them.
+    static let height = star + 2 + tallest + 5
 
     private var ratio: Double { duration > 0 ? min(1, max(0, time / duration)) : 0 }
 
     var body: some View {
-        Canvas { [heights, speakers, skipped, ratio, isHeld, favoriteRatios, chapterRatios, grey, voices, silence] context, size in
-            let middle = size.height / 2
-            let count = heights.count
+        Canvas { [line, ratio, isHeld, favoriteRatios, chapterRatios, voices, others = spans.isEmpty ? ink : .nobody] context, size in
+            let middle = Self.star + 2 + Self.tallest / 2
+            let count = line.heights.count
             guard count > 0 else { return }
             let step = size.width / CGFloat(count)
             let playedX = size.width * ratio
             let openings = Set(chapterRatios.map { min(count - 1, Int($0 * Double(count))) })
             // As on the Mac, a chapter opens with a gap: the bar at its start is left out.
-            for (index, share) in heights.enumerated() where !openings.contains(index) {
+            for (index, share) in line.heights.enumerated() where !openings.contains(index) {
                 let x = step * (CGFloat(index) + 0.5)
-                let height = share <= 0 ? Self.dot : max(Self.dot + 1, Self.dot + CGFloat(share) * (Self.tallest - Self.dot))
+                let height = SoundBars.height(of: share, width: Self.barWidth, full: Self.tallest)
                 let rect = CGRect(x: x - Self.barWidth / 2, y: middle - height / 2, width: Self.barWidth, height: height)
-                let voice = speakers.indices.contains(index) ? speakers[index].flatMap { voices[$0] } : nil
-                context.opacity = skipped.indices.contains(index) && skipped[index] ? 0.35 : 1
-                context.fill(
-                    Path(roundedRect: rect, cornerRadius: Self.barWidth / 2),
-                    with: .color(x <= playedX ? voice?.played ?? silence : voice?.ahead ?? grey)
-                )
+                let ink = line.speakers.indices.contains(index) ? line.speakers[index].flatMap { voices[$0] } ?? others : others
+                context.opacity = line.skipped.indices.contains(index) && line.skipped[index] ? 0.35 : 1
+                context.fill(Path(roundedRect: rect, cornerRadius: Self.barWidth / 2), with: .color(x <= playedX ? ink.full : ink.ahead))
             }
             context.opacity = 1
-            for favorite in favoriteRatios {
-                let x = (size.width * favorite).rounded()
-                let rect = CGRect(x: x - Self.tick / 2, y: middle - Self.tallest / 2 - Self.tick - 1, width: Self.tick, height: Self.tick)
-                context.fill(Path(ellipseIn: rect), with: .color(DS.Color.accentInk))
+            if !favoriteRatios.isEmpty {
+                let star = context.resolve(Text(Image(systemName: "star.fill")).font(.system(size: Self.star)).foregroundStyle(DS.Color.accentInk))
+                for favorite in favoriteRatios {
+                    context.draw(star, at: CGPoint(x: min(max(Self.star / 2, size.width * favorite), size.width - Self.star / 2), y: Self.star / 2 + 0.5))
+                }
             }
             let stands: CGFloat = isHeld ? 3 : 2
-            let line = CGRect(x: min(max(0, playedX - stands / 2), size.width - stands), y: middle - Self.tallest / 2 - 2, width: stands, height: Self.tallest + 4)
-            context.fill(Path(roundedRect: line, cornerRadius: stands / 2), with: .color(.primary))
+            let playhead = CGRect(x: min(max(0, playedX - stands / 2), size.width - stands), y: middle - Self.tallest / 2 - 2, width: stands, height: Self.tallest + 4)
+            context.fill(Path(roundedRect: playhead, cornerRadius: stands / 2), with: .color(.primary))
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .task(id: Layout(width: width, duration: duration, peaks: peaks, spans: spans, silences: silences)) {
-            heights = Self.heights(peaks: peaks, duration: duration, width: width)
-            speakers = SpeakerTimeline.speakers(in: spans, duration: duration, count: heights.count)
-            skipped = Self.skipped(silences, duration: duration, count: heights.count)
+        .task(id: Layout(count: count, duration: duration, peaks: peaks, spans: spans, silences: silences)) {
+            if line.heights.count != count { line = SoundLine(heights: Array(repeating: 0, count: count)) }
+            guard count > 0, duration > 0 else { return }
+            let drawn = await Task.detached(priority: .userInitiated) { [peaks, duration, spans, silences, count] in
+                SoundLine(peaks: peaks, duration: duration, spans: spans, silences: silences, count: count)
+            }.value
+            if !Task.isCancelled { line = drawn }
         }
     }
 
+    private var count: Int { max(0, Int((width + Self.barGap) / (Self.barWidth + Self.barGap))) }
+
     private struct Layout: Equatable {
-        let width: CGFloat
+        let count: Int
         let duration: Double
         let peaks: LoudnessPeaks?
         let spans: [SpeakerSpan]
         let silences: [Range<Double>]
     }
 
-    private var voices: [String: (played: Color, ahead: Color)] {
-        Set(speakers.compactMap(\.self)).reduce(into: [:]) { voices, speaker in
-            let color = DS.speakerColor(for: speaker, slots: slots)
-            voices[speaker] = (color, color.opacity(contrast == .increased ? 0.6 : scheme == .dark ? 0.45 : 0.35))
-        }
-    }
-
-    /// What has been played and is nobody's: the accent when there is one voice, a darker grey between several.
-    private var silence: Color {
-        spans.isEmpty ? DS.Color.accentFill : Color.primary.opacity(contrast == .increased ? 0.7 : 0.5)
-    }
-
-    private var grey: Color {
-        Color.primary.opacity(contrast == .increased ? 0.35 : scheme == .dark ? 0.28 : 0.2)
+    private var voices: [String: SoundInk] {
+        Set(line.speakers.compactMap(\.self)).reduce(into: [:]) { $0[$1] = DS.speakerInk(for: $1, slots: slots) }
     }
 
     private var favoriteRatios: [Double] {
@@ -375,19 +363,26 @@ private struct LoudnessScrubber: View {
         guard duration > 0 else { return [] }
         return chapterTimes.map { $0 / duration }.filter { $0 > 0.002 && $0 < 0.998 }
     }
+}
 
-    static func skipped(_ silences: [Range<Double>], duration: Double, count: Int) -> [Bool] {
-        guard count > 0, duration > 0, !silences.isEmpty else { return [] }
+/// The player's line, bar by bar. Going through an hour of sound is too much for a frame, so it is done once for each width.
+nonisolated private struct SoundLine: Sendable {
+    var heights: [Double] = []
+    /// Who speaks in each bar; nil in a pause, and everywhere when one voice was told apart.
+    var speakers: [String?] = []
+    /// The bars that lie in a pause nobody hears.
+    var skipped: [Bool] = []
+}
+
+nonisolated extension SoundLine {
+    init(peaks: LoudnessPeaks?, duration: Double, spans: [SpeakerSpan], silences: [Range<Double>], count: Int) {
+        heights = peaks.map { SoundPicture.heights(of: $0, duration: duration, count: count) } ?? Array(repeating: 0, count: count)
+        speakers = SpeakerTimeline.speakers(in: spans, duration: duration, count: count)
+        guard !silences.isEmpty else { return }
         let stretch = duration / Double(count)
-        return (0..<count).map { index in
+        skipped = (0..<count).map { index in
             let from = Double(index) * stretch
             return silences.contains { $0.lowerBound <= from && from + stretch <= $0.upperBound }
         }
-    }
-
-    static func heights(peaks: LoudnessPeaks?, duration: Double, width: CGFloat) -> [Double] {
-        let count = max(0, Int((width + barGap) / (barWidth + barGap)))
-        guard let peaks, duration > 0 else { return Array(repeating: 0, count: count) }
-        return peaks.barHeights(count: count, duration: duration)
     }
 }

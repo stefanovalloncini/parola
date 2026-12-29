@@ -329,12 +329,12 @@ struct TrimSheet: View {
         draft = TrimDraft(duration: duration, transcript: transcript, frames: frames)
         loaded = Loaded(
             transcript: transcript, flags: opened.entry.flags, takeNotes: opened.entry.takeNotes, media: media, frames: frames, spans: spans,
-            paint: TrimPaint(single: DS.KindTile.foot(of: EntrySourceKind(entry: opened.entry)), voices: voices)
+            paint: TrimPaint(single: DS.KindSound.color(of: EntrySourceKind(entry: opened.entry)), voices: voices)
         )
         guard let measured = await model.sounds.peaks(for: media) else { return }
         peaks = measured
         fine = await Task.detached(priority: .userInitiated) {
-            TrimSound(peaks: measured, spans: spans, duration: duration, count: max(1, Int((duration / TrimDial.grain).rounded())))
+            TrimSound(heights: measured.barHeights(count: max(1, Int((duration / TrimDial.grain).rounded())), duration: duration), spans: spans, duration: duration)
         }.value
     }
 

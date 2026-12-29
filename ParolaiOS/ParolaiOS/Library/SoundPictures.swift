@@ -10,7 +10,7 @@ struct SoundPicture: Equatable, Sendable {
     let labels: [String]
 
     nonisolated init(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double, count: Int) {
-        heights = Self.spread(peaks.barHeights(count: count, duration: duration))
+        heights = Self.heights(of: peaks, duration: duration, count: count)
         speakers = SpeakerTimeline.speakers(in: SpeakerTimeline.spans(of: segments), duration: duration, count: count)
         var labels: [String] = []
         for segment in segments {
@@ -19,18 +19,39 @@ struct SoundPicture: Equatable, Sendable {
         self.labels = labels
     }
 
-    /// An hour in a few bars comes out nearly level, so each picture is drawn from its own quietest bar to its own loudest. Silence stays a dot,
-    /// and a sound that is level stays so: less than `leastSpan` between its bars isn't drawn as if it were more.
-    nonisolated static func spread(_ heights: [Double]) -> [Double] {
-        let heard = heights.filter { $0 > 0 }
-        guard let low = heard.min(), let high = heard.max() else { return heights }
-        let span = max(high - low, leastSpan)
-        let foot = (high + low - span) / 2
-        return heights.map { $0 > 0 ? lowest + (1 - lowest) * ($0 - foot) / span : 0 }
+    /// The one range a finished recording is drawn in, in a row as in the player: from its own quiet bars to its own loud ones, however long it is.
+    /// One that was hardly to be heard stays low all the same.
+    nonisolated static func heights(of peaks: LoudnessPeaks, duration: Double, count: Int) -> [Double] {
+        let bars = peaks.barHeights(count: count, duration: duration)
+        let scale = LoudnessScale(levels: peaks.levels)
+        guard scale.top.isFinite, scale.top > scale.bottom else { return bars }
+        let loudness = min(1, max(0, (scale.top - faintest) / (audible - faintest)))
+        return spread(bars, leastSpan: leastDecibels / (scale.top - scale.bottom)).map { $0 * (faintestShare + (1 - faintestShare) * loudness) }
     }
 
-    nonisolated private static let leastSpan = 0.15
+    /// An hour in a few bars comes out nearly level. The 5th and the 95th of a hundred bars set the foot and the top, so that one cough doesn't.
+    /// Silence stays a dot. Bars closer together than `leastSpan` are a level sound: it isn't drawn as if it were more, and one that is low stays low.
+    nonisolated static func spread(_ heights: [Double], leastSpan: Double = 0.15) -> [Double] {
+        let heard = heights.filter { $0 > 0 }.sorted()
+        guard !heard.isEmpty else { return heights }
+        func bar(at part: Double) -> Double {
+            let place = part * Double(heard.count - 1), below = Int(place)
+            return heard[below] + (heard[min(below + 1, heard.count - 1)] - heard[below]) * (place - Double(below))
+        }
+        let low = bar(at: 0.05), high = bar(at: 0.95), middle = (low + high) / 2
+        let shape = min(1, (high - low) / leastSpan), centre = (1 + lowest) / 2
+        let stands = shape * centre + (1 - shape) * min(centre, middle)
+        let gain = (1 - lowest) / max(high - low, leastSpan)
+        return heights.map { $0 > 0 ? min(1, max(min(lowest, $0), stands + ($0 - middle) * gain)) : 0 }
+    }
+
     nonisolated private static let lowest = 0.2
+    /// What a level sound may differ from bar to bar, in decibels.
+    nonisolated private static let leastDecibels = 6.0
+    /// The loudest a recording gets, in decibels: at `faintest` it is a room where nobody spoke, from `audible` up a voice.
+    nonisolated private static let faintest = -55.0
+    nonisolated private static let audible = -45.0
+    nonisolated private static let faintestShare = 0.4
 }
 
 /// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once; an open page waits for none of them.

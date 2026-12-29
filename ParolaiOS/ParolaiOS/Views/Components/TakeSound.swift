@@ -40,14 +40,14 @@ struct TakeSoundBars: View {
                 bars(sound.held)
             }
         }
-        .opacity(isPaused ? 0.5 : 1)
+        .opacity(isPaused ? SoundInk.paused : 1)
         .accessibilityHidden(true)
     }
 
     private func bars(_ samples: [Float]) -> some View {
         WaveformHistory(
             samples: Array(samples.suffix(count)),
-            barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: barWidth, fill: DS.KindTile.foot(of: .audio)
+            barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: barWidth, fill: SoundInk.audio.full
         )
     }
 }

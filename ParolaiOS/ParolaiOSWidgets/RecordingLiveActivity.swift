@@ -95,19 +95,17 @@ private struct RecordingLevelStrip: View {
     let state: ActivityState
     let height: CGFloat
 
+    private static let bar: CGFloat = 2.5
+    private static let gap: CGFloat = 2
+
     var body: some View {
         if let levels = state.levels, !levels.isEmpty {
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(levels.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(Color(BrandPalette.KindTile.audio).mix(with: .white, by: 0.3))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 2 + (height - 2) * CGFloat(levels[index]) / 255)
-                }
+            GeometryReader { space in
+                let shown = levels.suffix(max(1, Int(space.size.width / (Self.bar + Self.gap))))
+                SoundBars(heights: shown.map { Double($0) / 255 }, colors: shown.map { _ in SoundInk.audio.full }, width: Self.bar)
             }
             .frame(height: height)
-            .opacity(state.phase == .paused ? 0.5 : 1)
-            .accessibilityHidden(true)
+            .opacity(state.phase == .paused ? SoundInk.paused : 1)
         }
     }
 }
