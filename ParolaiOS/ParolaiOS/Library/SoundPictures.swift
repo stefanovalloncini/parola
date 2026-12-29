@@ -64,12 +64,14 @@ final class SoundPictures {
         let id: LibraryEntry.ID
         let updated: Date?
         let audio: String
+        let bars: Int
 
-        init?(_ entry: LibraryEntry) {
+        init?(_ entry: LibraryEntry, bars: Int = SoundPictures.rowBars) {
             guard entry.audioDeletedAt == nil, let audio = entry.manifest.audioFilename, !audio.isEmpty else { return nil }
             id = entry.id
             updated = entry.updatedAt
             self.audio = audio
+            self.bars = bars
         }
     }
 
@@ -101,6 +103,8 @@ final class SoundPictures {
     }
 
     nonisolated static let rowBars = 24
+    /// For a recording lifted out of its row.
+    nonisolated static let cardBars = 58
     static let limit = 300
 
     private let measure: Measure
@@ -139,10 +143,14 @@ final class SoundPictures {
 
     func shown(for key: Key) -> SoundPicture? { kept[key] }
 
-    /// Nil when the sound can't be read, or the row has left the screen before its turn.
+    /// Nil when the sound can't be read, or the row has left the screen before its turn. A card is alone under a finger, and waits for no row.
     func picture(for key: Key, of entry: LibraryEntry) async -> SoundPicture? {
         if let hit = kept[key] { return hit }
         guard !unreadable.contains(key) else { return nil }
+        guard key.bars == Self.rowBars else {
+            await fill(key, of: entry)
+            return kept[key]
+        }
         let turn = Turn(key: key, entry: entry)
         await withTaskCancellationHandler {
             await withCheckedContinuation {
@@ -179,12 +187,12 @@ final class SoundPictures {
 
     private func fill(_ key: Key, of entry: LibraryEntry) async {
         guard !Task.isCancelled, kept[key] == nil, !unreadable.contains(key) else { return }
-        if let picture = await draw(entry, audio: key.audio) { keep(picture, for: key) } else if !Task.isCancelled { unreadable.insert(key) }
+        if let picture = await draw(entry, key) { keep(picture, for: key) } else if !Task.isCancelled { unreadable.insert(key) }
     }
 
-    private func draw(_ entry: LibraryEntry, audio: String) async -> SoundPicture? {
+    private func draw(_ entry: LibraryEntry, _ key: Key) async -> SoundPicture? {
         let bundle = entry.bundleURL
-        guard let peaks = await peaks(for: bundle.appendingPathComponent(audio)) else { return nil }
+        guard let peaks = await peaks(for: bundle.appendingPathComponent(key.audio)) else { return nil }
         let measured = Double(peaks.levels.count) * LoudnessPeaks.secondsPerLevel
         let duration = max(entry.durationSeconds ?? 0, measured)
         let read = await BoundedFileRead.run(deadline: FileReadDeadline.header) {
@@ -192,7 +200,7 @@ final class SoundPictures {
                 .flatMap { try? JSONDecoder().decode(Lines.self, from: $0) }?.segments ?? []
             return SoundPicture(
                 peaks: peaks, segments: lines.map { TranscriptSegment(id: 0, start: $0.start, end: $0.end, text: "", speaker: $0.speaker) },
-                duration: duration, count: Self.rowBars
+                duration: duration, count: key.bars
             )
         }
         guard case .done(let picture) = read else { return nil }

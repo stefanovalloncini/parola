@@ -556,6 +556,12 @@ struct LibraryListView: View {
             if !facts.isEmpty {
                 Text(verbatim: facts.joined(separator: Self.dot)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }
+            if let key = SoundPictures.Key(display.entry, bars: SoundPictures.cardBars) {
+                RowSound(entry: display.entry, key: key, kind: display.sourceKind, barWidth: 3)
+                    .frame(height: 40)
+                    .padding(.vertical, DS.Spacing.tight)
+                    .environment(model)
+            }
             if let summary = display.entry.shortSummary ?? display.excerpt {
                 Text(summary).font(.body).lineLimit(6)
             }

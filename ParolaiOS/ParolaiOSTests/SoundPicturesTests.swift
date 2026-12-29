@@ -83,6 +83,21 @@ struct SoundPicturesTests {
         for row in rows { #expect(await row.value != nil) }
     }
 
+    @Test("a recording lifted from its row doesn't wait for the other rows, and is drawn in more bars")
+    func cardWaitsForNoRow() async throws {
+        let row = try row("row")
+        try await pollUntil { meter.started == ["row"] }
+        let lifted = entry("lifted")
+        let key = try #require(SoundPictures.Key(lifted, bars: SoundPictures.cardBars))
+        let card = Task { await sounds.picture(for: key, of: lifted) }
+        try await pollUntil { meter.started == ["row", "lifted"] }
+        meter.finish("lifted")
+        #expect(await card.value?.heights.count == SoundPictures.cardBars)
+        #expect(sounds.shown(for: try #require(SoundPictures.Key(lifted))) == nil)
+        meter.finish("row")
+        #expect(await row.value?.heights.count == SoundPictures.rowBars)
+    }
+
     @Test("a row that leaves doesn't stop the measuring its open page waits for")
     func pageKeepsTheRun() async throws {
         let media = entry("open").bundleURL.appendingPathComponent("audio.m4a")
