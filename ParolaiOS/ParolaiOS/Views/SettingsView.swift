@@ -11,7 +11,7 @@ struct SettingsSheet: View {
 
     /// In a page as wide as an iPad's, a row's name and its value would stand too far apart to be read as one.
     private static let widestRow: CGFloat = 600
-    private var isWide: Bool { width > Self.widestRow + 80 }
+    private var isWide: Bool { PadLayout.isPad && width > Self.widestRow + 80 }
 
     var body: some View {
         NavigationStack {
