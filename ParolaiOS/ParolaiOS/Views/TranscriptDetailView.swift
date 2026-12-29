@@ -818,7 +818,7 @@ struct TranscriptDetailView: View {
             opensAtTarget: isFinding && find.isOpening,
             waitsForTarget: searchLeadsHere,
             following: following,
-            showsWayBack: isRead && playback.hasAudio && !isFinding,
+            showsWayBack: isRead && playback.hasAudio && !isFinding && lineDraft == nil,
             favorites: favorites,
             notes: loaded.entry.segmentNotes,
             measure: measure,
