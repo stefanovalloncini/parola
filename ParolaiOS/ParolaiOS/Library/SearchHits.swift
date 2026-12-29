@@ -143,6 +143,7 @@ final class SearchHits {
             if !told.isEmpty { matches.removeAll { !told.contains($0.entryID) } }
             matches = Array(matches.prefix(mostPartial))
         }
+        guard !Task.isCancelled else { return [] }
         // With one word to go by, the first line that has it is the place.
         let hits = await library.hits(for: matches.prefix(detailed).map(\.entryID), query: words.tellingQuery, limit: SearchWords(words.tellingQuery).isSingle ? 1 : nil)
         let places = await Task.detached(priority: .userInitiated) { hits.compactMapValues { words.best(of: $0.hits) } }.value
