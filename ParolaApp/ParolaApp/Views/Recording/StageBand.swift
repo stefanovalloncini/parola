@@ -1,4 +1,5 @@
 import AppKit
+import ParolaCore
 import SwiftUI
 
 /// About fifteen seconds of the take scrolling into a red playhead at 70 % of the width, its markers standing as flags; a meeting's microphone gets a lane of its own.
@@ -122,16 +123,21 @@ struct StageBand: View {
         }
     }
 
-    /// The colours the recording wears once it is in the library: its kind's, and your own on your lane.
     private var colors: LaneColors {
-        let me = model.meetingMeLabel
-        let index = model.peopleController.people.first(where: \.isMe)?.colorIndex ?? SpeakerColorSlots.indices(labels: [me], assigned: [:])[me]
-        return LaneColors(take: DS.categoryTint(for: take.category), you: DS.speakerColor(for: me, colorIndex: index))
+        LaneColors(category: take.category, me: model.peopleController.mePerson)
     }
 
+    /// The recording's kind gives its colour; your lane has yours once a person is marked as you, and until then a voice note's.
     struct LaneColors: Equatable {
         var take = DS.categoryTint(for: .transcription)
         var you = DS.categoryTint(for: .transcription)
+
+        init() {}
+
+        init(category: EntryCategory, me: Person?) {
+            take = DS.categoryTint(for: category)
+            if let me { you = DS.speakerColor(for: me.name, colorIndex: me.colorIndex) }
+        }
     }
 
     /// How often the band's body reads a live take's samples: only while VoiceOver reads the stand-in's level, and then as often as the bars move, since the layer view follows the take by itself.

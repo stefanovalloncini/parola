@@ -372,6 +372,15 @@ struct StageBandLayerTests {
         #expect(view.frame.size == landed)
     }
 
+    @Test("your lane has a voice note's colour in a meeting until a person is marked as you, then theirs")
+    func laneColors() {
+        let nobody = StageBand.LaneColors(category: .meeting, me: nil)
+        #expect(nobody.take == DS.categoryTint(for: .meeting) && nobody.you == DS.categoryTint(for: .transcription))
+        #expect(nobody.take != nobody.you)
+        let me = Person(name: "Ada", colorIndex: 4, isMe: true)
+        #expect(StageBand.LaneColors(category: .meeting, me: me).you == DS.speakerColor(for: "Ada", colorIndex: 4))
+    }
+
     @Test("a band already up follows its window from light to dark and back, the bars' ink and the flags' yellow alike")
     func followsTheAppearance() async throws {
         let tape = StageTape(levels: [0.5, 0.9], flags: [0], newest: 1, paused: false)
