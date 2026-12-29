@@ -27,6 +27,8 @@
 - The notice after a recording uses its current title, and no longer covers the recording's own page.
 - The model list recommends one model, the same as Settings, and People shows how long each person talks.
 - Dark mode has the same black on every page.
+- Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
+- A short recording gets one to three chapters, not ten.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
