@@ -77,9 +77,11 @@ struct SearchHitsTests {
     @Test("a word is marked from where it starts, and a short one only as a whole beside a longer one")
     func marks() {
         func marked(_ query: String, _ text: String) -> [String] { SearchWords(query).ranges(in: text).map { String(text[$0]) }.sorted() }
-        #expect(marked("S equals k log", "She writes: S equals k log W, so it stays") == ["S", "equals", "k", "log"])
-        #expect(marked("wrote S", "Let's see: she wrote S") == ["S", "wrote"])
+        #expect(marked("S equals k log", "She writes: S equals k log W, so it stays") == ["equals"])
         #expect(marked("altro", "Un'altra, l'altro") == ["altro"])
+        #expect(marked("the city and heat", "The heat and the city") == ["city", "heat"], "a short word isn't marked beside a longer one that was found")
+        #expect(marked("the zeppelin", "The door") == ["The"])
+        #expect(marked("\"urban heat\" and", "Urban heat and more") == ["Urban heat"])
         #expect(marked("heat", "Wheat and heated stones") == ["heat"])
         #expect(marked("me", "Some meetings, me too") == ["me", "me"])
         #expect(marked("\"urban heat\"", "Urban heat stays") == ["Urban heat"])

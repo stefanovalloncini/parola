@@ -23,17 +23,20 @@ struct SearchWords: Sendable {
         LibrarySearchQuery.compose(query.tokens, text: (telling + query.phrases.map { "\"\($0)\"" }).joined(separator: " "))
     }
 
-    /// The places of the words in `text`, each from where a word starts, as the search finds them.
+    /// The places of the words in `text`, each from where a word starts, as the search finds them. The ones that tell nothing only where no other is found.
     func ranges(in text: String) -> [Range<String.Index>] {
-        let terms = telling.map { ($0, false) } + words.filter { !telling.contains($0) }.map { ($0, true) } + query.phrases.map { ($0, false) }
-        return terms.flatMap { term, isWhole in
-            var found: [Range<String.Index>] = [], start = text.startIndex
-            while start < text.endIndex, let range = text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive], range: start..<text.endIndex) {
-                if Self.startsWord(range.lowerBound, in: text, isWhole: isWhole), !isWhole || Self.endsWord(range.upperBound, in: text) { found.append(range) }
-                start = range.upperBound
-            }
-            return found
+        let found = (telling + query.phrases).flatMap { Self.places(of: $0, in: text, isWhole: false) }
         }
+        return found.isEmpty ? words.filter { !telling.contains($0) }.flatMap { Self.places(of: $0, in: text, isWhole: true) } : found
+    }
+
+    private static func places(of term: String, in text: String, isWhole: Bool) -> [Range<String.Index>] {
+        var found: [Range<String.Index>] = [], start = text.startIndex
+        while start < text.endIndex, let range = text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive], range: start..<text.endIndex) {
+            if startsWord(range.lowerBound, in: text, isWhole: isWhole), !isWhole || endsWord(range.upperBound, in: text) { found.append(range) }
+            start = range.upperBound
+        }
+        return found
     }
 
     /// Where the words stand closest together: the line that has the most of them with the one after it. A sentence often runs over two.
