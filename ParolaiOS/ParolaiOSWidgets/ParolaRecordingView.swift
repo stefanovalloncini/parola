@@ -56,7 +56,7 @@ struct ParolaRecordingView: View {
             VStack(alignment: .leading, spacing: 4) {
                 status.font(.caption.weight(.semibold))
                 Spacer(minLength: 0)
-                TakeClock(mode: mode).font(.system(size: 44, weight: .semibold, design: .rounded)).minimumScaleFactor(0.6).lineLimit(1)
+                TakeClock(mode: mode).font(.system(size: 44, weight: .semibold)).minimumScaleFactor(0.6).lineLimit(1)
             }
             Spacer(minLength: 0)
             stopButton(side: 68)
@@ -68,7 +68,7 @@ struct ParolaRecordingView: View {
             status.font(.caption.weight(.semibold))
             Spacer(minLength: 0)
             TakeClock(mode: mode)
-                .font(.system(size: family == .systemSmall ? 34 : 56, weight: .semibold, design: .rounded))
+                .font(.system(size: family == .systemSmall ? 34 : 56, weight: .semibold))
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             stopButton()
@@ -79,7 +79,7 @@ struct ParolaRecordingView: View {
         Label {
             Text(isPaused ? "Paused" : "Recording", tableName: "RecordingActivity")
         } icon: {
-            Image(systemName: "record.circle.fill").foregroundStyle(isPaused ? Color.secondary : Color.red).widgetAccentable()
+            Image(systemName: "record.circle.fill").foregroundStyle(isPaused ? Color.secondary : Color(BrandPalette.recordingFill)).widgetAccentable()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -32,7 +32,7 @@ struct RecordingActivityPayloadTests {
 
     @Test("levels come down to a fixed count, keeping each stretch's loudest")
     func downsampling() {
-        var samples = [Float](repeating: 0, count: 400)
+        var samples = [Float](repeating: 0, count: 10 * RecordingActivityPayload.levelCount)
         samples[5] = 1
         let levels = RecordingActivityPayload.levels(samples)
         #expect(levels.count == RecordingActivityPayload.levelCount)
@@ -43,7 +43,7 @@ struct RecordingActivityPayloadTests {
     @Test("a voice from across the room still moves the bars")
     func quietVoice() {
         // The meter's level for −44 dBFS.
-        let levels = RecordingActivityPayload.levels([Float](repeating: 0.2, count: 40))
+        let levels = RecordingActivityPayload.levels([Float](repeating: 0.2, count: RecordingActivityPayload.levelCount))
         #expect(levels.allSatisfy { $0 > 60 && $0 < 160 })
     }
 
