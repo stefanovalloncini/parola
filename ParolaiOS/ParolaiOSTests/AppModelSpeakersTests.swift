@@ -147,6 +147,23 @@ struct AppModelSpeakersTests {
         #expect(try await model.library.load(entry.id).document.transcript == named)
     }
 
+    @Test("a name typed for one that somebody else has says that the two become one, and a swap doesn't")
+    func namesThatMeet() {
+        let speakers = ["Sam", "Giulia Rossi", "Tom"]
+        var drafts = SpeakerNameDrafts()
+        #expect(drafts.other(whoIs: "Sam", among: speakers) == nil)
+        drafts.rename("Sam", to: "giulia rossi ")
+        #expect(drafts.other(whoIs: "Sam", among: speakers) == "Giulia Rossi")
+        #expect(drafts.other(whoIs: "Giulia Rossi", among: speakers) == nil)
+        drafts.rename("Giulia Rossi", to: "Sam")
+        #expect(drafts.other(whoIs: "Sam", among: speakers) == nil)
+        drafts.rename("Giulia Rossi", to: "Ada")
+        drafts.rename("Tom", to: "ada")
+        #expect(drafts.other(whoIs: "Tom", among: speakers) == "Ada")
+        drafts.merge("Tom", into: "Giulia Rossi")
+        #expect(drafts.other(whoIs: "Tom", among: speakers) == nil)
+    }
+
     @Test("a speaker merged into one without a name makes no person of the label")
     func mergeMintsNobody() async throws {
         let (model, _) = try makeModel()

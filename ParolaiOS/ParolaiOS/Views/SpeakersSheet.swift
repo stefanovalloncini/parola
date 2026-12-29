@@ -133,6 +133,11 @@ struct SpeakersSheet: View {
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.words)
                     details(of: speaker)
+                    if let other = drafts.other(whoIs: speaker, among: transcript.uniqueSpeakers) {
+                        Text("Will merge into \(other)")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -221,6 +226,17 @@ struct SpeakersSheet: View {
             onApply(updated)
             close()
         }
+    }
+}
+
+extension SpeakerNameDrafts {
+    /// The name of somebody else who becomes one with `speaker` through the name typed for them.
+    func other(whoIs speaker: String, among speakers: [String]) -> String? {
+        guard renames[speaker] != nil else { return nil }
+        let own = outcome(of: speaker)
+        return speakers.lazy.map { outcome(of: $0) }.first {
+            $0.speaker != own.speaker && Person.normalizedName($0.name) == Person.normalizedName(own.name)
+        }?.name
     }
 }
 
