@@ -1,0 +1,132 @@
+import Foundation
+import os
+import Testing
+@testable import ParolaCore
+
+@Suite("The language a title and a summary are written in")
+struct WrittenLanguageTests {
+    private func transcript(_ text: String, _ language: String, detected: Bool = false) -> Transcript {
+        Transcript(
+            segments: [TranscriptSegment(id: 0, start: 0, end: 60, text: text)], language: language, modelName: "test",
+            languageDetection: detected ? .detected(language) : nil
+        )
+    }
+
+    private static let japanese = "はい、皆さんこんにちは。今日は先週の温泉旅行のお話とお土産の紹介をしたいと思います。すごく楽しかったですね。"
+    private static let simplified = "大家好，今天想和大家聊聊上周的温泉旅行，还有我们带回来的礼物。是的，这次真的很开心。"
+    private static let traditional = "大家好，今天想和大家聊聊上週的溫泉旅行，還有我們帶回來的禮物。是的，這次真的很開心。"
+    private static let korean = "안녕하세요 여러분, 오늘은 지난주에 다녀온 온천 여행 이야기와 사 온 선물을 소개해 드리려고 해요."
+
+    @Test("Japanese, both ways of writing Chinese, and Korean are told apart")
+    func eastAsian() {
+        #expect(WrittenLanguage.of(transcript(Self.japanese, "ja")) == "ja")
+        #expect(WrittenLanguage.of(transcript(Self.simplified, "zh")) == "zh-Hans")
+        #expect(WrittenLanguage.of(transcript(Self.traditional, "zh")) == "zh-Hant")
+        #expect(WrittenLanguage.of(transcript(Self.korean, "ko")) == "ko")
+        // Heard as Chinese by an engine, but written in Japanese.
+        #expect(WrittenLanguage.of(transcript(Self.japanese, "zh", detected: true)) == "ja")
+    }
+
+    @Test("a language somebody chose decides between Japanese and Chinese; one that was only detected doesn't")
+    func chosenWins() {
+        let headlines = "温泉旅行、土産紹介、唐辛子購入、離乳食準備、玩具紹介、来週予定、伊豆旅行計画、宿泊予算検討"
+        #expect(WrittenLanguage.of(transcript(headlines, "ja")) == "ja")
+        #expect(WrittenLanguage.of(transcript(headlines, "ja", detected: true))?.hasPrefix("zh") == true)
+    }
+
+    @Test("a translated run, and every language written with spaces, is told by its words as before", arguments: [
+        ("Okay everyone, let us look at the numbers for this month and decide what we do next.", "ja", "en"),
+        ("Allora, ragazzi, guardiamo insieme i numeri di questo mese e decidiamo cosa fare.", "it", "it"),
+        ("Bueno, chicos, miremos juntos los números de este mes y decidamos qué hacer.", "es", "es"),
+        ("Bon, regardons ensemble les chiffres de ce mois et décidons ce que nous allons faire.", "fr", "fr"),
+        ("Also gut, schauen wir uns zusammen die Zahlen dieses Monats an und entscheiden dann.", "de", "de"),
+    ])
+    func asBefore(text: String, tag: String, expected: String) {
+        let transcript = transcript(text, tag)
+        #expect(WrittenLanguage.of(transcript) == expected)
+        #expect(WrittenLanguage.of(transcript) == TextLanguageGuess.dominantLanguage(of: transcript.segments))
+        let name = Locale(identifier: "en_US_POSIX").localizedString(forLanguageCode: expected) ?? ""
+        #expect(WrittenLanguage.sentence("both", in: expected) == "Write both in \(name).")
+    }
+
+    @Test("an answer in another language is noticed", arguments: [
+        ("這段對話圍繞溫泉旅行，大家討論了當地的牛肉及調味料，並分享了家庭互動的樂趣。", "ja"),
+        ("本次录音讲述了一个温泉旅行经历以及介绍了一些当地的礼品。", "ja"), ("孕期輔美Q產品", "ja"), ("项目进度会议", "ja"),
+        ("温泉旅行の思い出とお土産の紹介です。", "zh-Hans"), ("這次溫泉旅行讓全家人很開心，住的山裡小旅館有露天溫泉。", "zh-Hans"),
+        ("本次温泉旅行让全家人感到很开心，住的山里小旅馆有露天温泉。", "zh-Hant"), ("温泉旅行の思い出とお土産の紹介です。", "ko"),
+        ("The family talks about last week's trip to the hot springs and the presents they brought back.", "ja"),
+        ("The team reviews the numbers for this month and decides what to do next about the budget.", "it"),
+        ("Il gruppo guarda i numeri di questo mese e decide che cosa fare con il bilancio.", "de"),
+    ])
+    func otherLanguageIsNoticed(answer: String, asked: String) {
+        #expect(WrittenLanguage.isOther(answer, than: asked))
+    }
+
+    @Test("an answer in the right language, or too short to tell, is taken", arguments: [
+        ("温泉旅行とお土産", "ja"), ("温泉旅行", "ja"), ("離乳食準備", "ja"), ("玩具紹介", "ja"), ("営業会議記録", "ja"), ("唐辛子購入", "ja"),
+        ("AirPods Proの紹介", "ja"), ("温泉旅行回忆", "zh-Hans"), ("溫泉旅行回憶", "zh-Hant"), ("温泉旅行", "zh-Hant"), ("온천 여행과 선물", "ko"),
+        ("Weekly product sync", "it"), ("Brainstorming con Marco", "it"), ("Meeting", "de"), ("Sprint-Retro", "fr"), ("iPhone 17 Pro Max", "es"),
+        ("Il gruppo guarda i numeri di questo mese e decide che cosa fare con il bilancio.", "it"),
+        ("El equipo revisa los números de este mes y decide qué hacer con el presupuesto.", "es"),
+        ("L'équipe regarde les chiffres de ce mois et décide quoi faire du budget.", "fr"),
+        ("Das Team sieht sich die Zahlen dieses Monats an und entscheidet über das Budget.", "de"),
+        ("The team reviews the numbers for this month and decides what to do next.", "en"), ("", "ja"),
+    ])
+    func rightLanguageIsTaken(answer: String, asked: String) {
+        #expect(!WrittenLanguage.isOther(answer, than: asked))
+    }
+
+    /// Gives its replies in turn and keeps what it was told.
+    private final class Model: LanguageModel {
+        private let state: OSAllocatedUnfairLock<(replies: [String], asked: [String])>
+        init(_ replies: [String]) { state = OSAllocatedUnfairLock(initialState: (replies, [])) }
+        var asked: [String] { state.withLock { $0.asked } }
+        func note(_ instructions: String) { state.withLock { $0.asked.append(instructions) } }
+        func respond(history: [ChatTurn]) async throws -> String {
+            state.withLock { state in
+                state.asked.append(history.last?.text ?? "")
+                return state.replies.count > 1 ? state.replies.removeFirst() : state.replies[0]
+            }
+        }
+    }
+
+    private static let chineseCard = "温泉旅行与礼物\n本次录音讲述了一个温泉旅行经历以及介绍了一些当地的礼品。"
+    private static let japaneseCard = "温泉旅行とお土産\n先週の温泉旅行の思い出と、お土産の紹介について話しています。"
+
+    private func card(_ replies: [String], prompts: CardMetadataPrompts = .init()) async throws -> (CardMetadata, [String]) {
+        let model = Model(replies)
+        let card = try await CardMetadataService.generate(for: transcript(Self.japanese, "ja"), prompts: prompts, features: .all) {
+            model.note($0 ?? "")
+            return model
+        }
+        return (card, model.asked)
+    }
+
+    @Test("a Chinese title for a Japanese recording is asked for again, and none is given when it stays Chinese")
+    func titleIsAskedAgain() async throws {
+        let (mended, asked) = try await card([Self.chineseCard, Self.japaneseCard])
+        #expect(mended.title == "温泉旅行とお土産")
+        #expect(asked.count == 4 && asked[0].contains("Write both in Japanese.") && asked[2].contains("no other language"))
+
+        await #expect(throws: CardMetadataService.Failure.otherLanguage) { try await card([Self.chineseCard]) }
+        #expect(try await card([Self.japaneseCard]).1.count == 2, "a right one is asked for once")
+        #expect(try await card([Self.chineseCard], prompts: .init(title: "a title in Chinese")).0.title == "温泉旅行与礼物", "a prompt of one's own decides")
+    }
+
+    @Test("a summary in the wrong language is asked for again; the first stays when the second is no better")
+    func summaryIsAskedAgain() async throws {
+        let wrong = "SUMMARY:\n本次温泉旅行让全家人感到很开心，住的山里小旅馆有露天温泉和当地美食。\n\nCHAPTERS:\n00:00 温泉旅行回忆"
+        let right = "SUMMARY:\n家族で行った温泉旅行の思い出と、お土産の紹介です。\n\nCHAPTERS:\n00:00 温泉旅行の思い出"
+        let long = transcript(String(repeating: Self.japanese, count: 3), "ja")
+        func summary(_ replies: [String], options: SummaryOptions = .default) async throws -> (Summary, Int) {
+            let model = Model(replies)
+            let summary = try await SummaryService(budget: TokenBudget(tokens: 8_000), features: .all) { _ in model }.summarise(long, options: options)
+            return (summary, model.asked.count)
+        }
+        let mended = try await summary([wrong, right])
+        #expect(mended.0.text.contains("思い出") && mended.0.chapters.first?.title == "温泉旅行の思い出" && mended.1 == 2)
+        #expect(try await summary([wrong]).0.text.contains("让全家人"))
+        #expect(try await summary([right]).1 == 1)
+        #expect(try await summary([wrong], options: SummaryOptions(customPrompt: "Write it in Chinese.")).1 == 1)
+    }
+}

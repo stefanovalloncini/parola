@@ -435,6 +435,8 @@ extension AppModel {
         switch error {
         case let failure as CardMetadataService.Failure where failure == .tooShort:
             return CardMetadataNote(entryID: id, tone: .info, text: FailureText.message(for: failure, bundle: bundle))
+        case let failure as CardMetadataService.Failure where failure == .otherLanguage:
+            return CardMetadataNote(entryID: id, tone: .problem, text: FailureText.message(for: failure, bundle: bundle))
         case let failure as LanguageModelFactory.Failure:
             return CardMetadataNote(entryID: id, tone: .problem, text: FailureText.message(for: failure, bundle: bundle))
         case let failure as CloudLLMError:

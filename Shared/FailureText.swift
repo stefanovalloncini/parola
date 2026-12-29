@@ -572,6 +572,7 @@ enum FailureText {
         switch error {
         case .tooShort: return String(localized: "This transcript is too short for a title and summary.", bundle: bundle)
         case .featureDisabled: return parola(.featureDisabled(.ai), bundle: bundle)
+        case .otherLanguage: return String(localized: "The model wrote the title in another language, so it was left out. Try again.", bundle: bundle)
         }
     }
 

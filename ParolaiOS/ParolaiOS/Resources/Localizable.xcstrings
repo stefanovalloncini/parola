@@ -5754,6 +5754,34 @@
         }
       }
     },
+    "The model wrote the title in another language, so it was left out. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell hat den Titel in einer anderen Sprache geschrieben, deshalb wurde er nicht übernommen. Versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo escribió el título en otro idioma, así que no se ha usado. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle a écrit le titre dans une autre langue, il n'a donc pas été repris. Réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello ha scritto il titolo in un'altra lingua, quindi non è stato usato. Riprova."
+          }
+        }
+      }
+    },
     "The names you gave stay with the voices they fit. A name that fits none is lost.": {
       "localizations": {
         "de": {

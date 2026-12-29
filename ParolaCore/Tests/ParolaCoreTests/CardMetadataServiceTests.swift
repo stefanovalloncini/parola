@@ -281,10 +281,11 @@ struct CardMetadataServiceTests {
     @Test("a title is asked for in the recording's language by name, unless the words and the transcript disagree")
     func languageIsNamed() {
         let words = "Una nota prima che mi dimentichi: il video si apre sulla scrivania vuota."
+        func tagged(_ language: String) -> ParolaCore.Transcript { ParolaCore.Transcript(segments: [], language: language, modelName: "test") }
 
-        #expect(CardMetadataService.writtenLanguage(of: words, heard: "it") == "it")
-        #expect(CardMetadataService.writtenLanguage(of: words, heard: "it-IT") == "it")
-        #expect(CardMetadataService.writtenLanguage(of: words, heard: "en") == nil)
+        #expect(CardMetadataService.writtenLanguage(of: words, heard: tagged("it")) == "it")
+        #expect(CardMetadataService.writtenLanguage(of: words, heard: tagged("it-IT")) == "it")
+        #expect(CardMetadataService.writtenLanguage(of: words, heard: tagged("en")) == nil)
         #expect(CardMetadataService.textInstructions(.init(), language: "it").contains("in Italian"))
         #expect(CardMetadataService.jsonInstructions(.init(), language: "it").contains("in Italian"))
     }
