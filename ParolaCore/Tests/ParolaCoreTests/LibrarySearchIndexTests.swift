@@ -99,7 +99,7 @@ final class LibrarySearchIndexTests {
     private func manifestEntries(in directory: URL) throws -> [String: String] {
         let data = try Data(contentsOf: manifestURL(in: directory))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(object["version"] as? Int == 13)
+        #expect(object["version"] as? Int == 14)
         return try #require(object["entries"] as? [String: String])
     }
 
