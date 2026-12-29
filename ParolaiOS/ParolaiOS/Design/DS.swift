@@ -93,22 +93,6 @@ enum DS {
             Color.dynamic(pair(of: kind))
         }
 
-        static func top(of kind: EntrySourceKind) -> SwiftUI.Color {
-            let pair = pair(of: kind)
-            func lightened(_ shade: BrandPalette.Shade) -> UIColor {
-                let amount = BrandPalette.KindTile.highlight
-                return UIColor(
-                    red: shade.r + (1 - shade.r) * amount,
-                    green: shade.g + (1 - shade.g) * amount,
-                    blue: shade.b + (1 - shade.b) * amount,
-                    alpha: shade.a
-                )
-            }
-            return SwiftUI.Color(uiColor: UIColor { traits in
-                lightened(traits.userInterfaceStyle == .dark ? pair.dark : pair.light)
-            })
-        }
-
         private static func pair(of kind: EntrySourceKind) -> BrandPalette.Pair {
             switch kind {
             case .audio: BrandPalette.KindTile.audio

@@ -262,12 +262,19 @@ struct LibraryListView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
                             .background {
-                                Color(.systemBackground)
-                                    .padding(.horizontal, -DS.Layout.screenMargin)
-                                    .padding(.bottom, -DS.Spacing.small)
-                                    .padding(.top, -DS.Spacing.medium)
+                                VStack(spacing: 0) {
+                                    Color(.systemBackground)
+                                    // Softly, as at the foot. It ends where the first row begins.
+                                    LinearGradient(colors: [Color(.systemBackground), Color(.systemBackground).opacity(0)], startPoint: .top, endPoint: .bottom)
+                                        .frame(height: Self.fade)
+                                }
+                                .padding(.horizontal, -DS.Layout.screenMargin)
+                                .padding(.bottom, -Self.fade)
+                                .padding(.top, -DS.Spacing.medium)
+                                .allowsHitTesting(false)
                             }
                     }
+                    .listSectionSeparator(.hidden, edges: .bottom)
                 }
             }
         }
@@ -280,14 +287,17 @@ struct LibraryListView: View {
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
 
+    private static let fade = DS.Spacing.small
+
     private func open(_ id: LibraryEntry.ID) {
         if isSearching { model.searchHits.open(id) }
         selection = id
     }
 
     private func rows(of group: LibraryDateGroups.Group) -> some View {
-        ForEach(group.rows) { display in
-            row(display)
+        let last = group.rows.last?.id
+        return ForEach(group.rows) { display in
+            row(display, endsGroup: display.id == last)
                 .tag(display.id)
                 .selectionDisabled(isLeftOut(display.id))
         }
@@ -307,15 +317,9 @@ struct LibraryListView: View {
     @ViewBuilder
     private func groupHeader(_ group: LibraryDateGroups.Group) -> some View {
         if let title = group.title {
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(Color.primary)
-                .textCase(nil)
+            Text(title).modifier(ListHeading())
         } else if isSearching {
-            Text("\(resultCount) results")
-                .font(.footnote)
-                .foregroundStyle(Color.secondary)
-                .textCase(nil)
+            Text("\(resultCount) results").modifier(ListHeading())
         }
     }
 
@@ -376,31 +380,28 @@ struct LibraryListView: View {
         }
     }
 
-    private func row(_ display: LibraryRowDisplay) -> some View {
+    private func row(_ display: LibraryRowDisplay, endsGroup: Bool) -> some View {
         let entry = display.entry
         let work = model.textWork(on: entry.id)
-        return HStack(spacing: DS.Spacing.regular) {
-            EntryTile(kind: display.sourceKind)
-                .matchedTransitionSource(id: entry.id, in: zoomNamespace)
-            VStack(alignment: .leading, spacing: 3) {
-                titleLine(display)
-                if let meta = Self.meta(for: display, isRunning: work == .writing, isWaiting: work == .waiting, isDetecting: model.coordinator.speakers.runningID == entry.id) {
-                    metaLine(meta, of: display, work: work)
-                        .font(.subheadline.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-                if work == .writing, let note = model.backgroundRuns.foregroundOnlyNote {
-                    Text(verbatim: note).font(.footnote).foregroundStyle(.secondary)
-                }
-                if !display.labels.isEmpty { LabelNames(names: display.labels) }
-                if isSearching, let snippet = display.excerpt {
-                    Text(FindHighlight.attributed(snippet, query: model.currentQuery, current: true))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                }
+        let isMarked = isSidebar && !picking.isOn && selection == entry.id
+        return EntryRow(kind: display.sourceKind) {
+            titleLine(display)
+            let facts = Self.facts(for: display, isRunning: work == .writing, isWaiting: work == .waiting, isDetecting: model.coordinator.speakers.runningID == entry.id)
+            if !facts.isEmpty {
+                factLines(facts, of: display, work: work)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            if work == .writing, let note = model.backgroundRuns.foregroundOnlyNote {
+                Text(verbatim: note).font(.footnote).foregroundStyle(.secondary)
+            }
+            if !display.labels.isEmpty { LabelNames(names: display.labels) }
+            if isSearching, let snippet = display.excerpt {
+                Text(FindHighlight.attributed(snippet, query: model.currentQuery, current: true))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
         }
         // A selected row turns its text white, for a fill this list doesn't draw.
         .foregroundStyle(Color.primary, Color.secondary)
@@ -409,8 +410,9 @@ struct LibraryListView: View {
         .opacity(isLeftOut(entry.id) ? DS.Opacity.disabled : 1)
         // Without a circle of its own the row would stand out to the left of the others.
         .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin + (isLeftOut(entry.id) ? 40 : 0), bottom: 6, trailing: DS.Layout.screenMargin))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 + DS.Spacing.regular }
-        .listRowSeparator(isSidebar && !picking.isOn && selection == entry.id ? .hidden : .automatic)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in EntryTile.indent }
+        .listRowSeparator(isMarked ? .hidden : .automatic, edges: .top)
+        .listRowSeparator(isMarked || endsGroup ? .hidden : .automatic, edges: .bottom)
         .listRowBackground(rowBackground(for: entry.id))
         .accessibilityElement(children: .combine)
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -437,23 +439,22 @@ struct LibraryListView: View {
         }
     }
 
-    /// The sound stands at the end of the line where the facts leave it the room.
+    /// On one line, or in the largest text each on its own, with the sound beside how long it is.
     @ViewBuilder
-    private func metaLine(_ meta: String, of display: LibraryRowDisplay, work: TextStage?) -> some View {
-        if let sound = SoundPictures.Key(display.entry), !typeSize.isAccessibilitySize {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 0) {
-                    Text(meta).lineLimit(1)
-                    Spacer(minLength: DS.Spacing.regular)
-                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind, work: work)
-                        .frame(width: 72, height: 20)
+    private func factLines(_ facts: [String], of display: LibraryRowDisplay, work: TextStage?) -> some View {
+        if typeSize.isAccessibilitySize {
+            let besideSound = facts.firstIndex { $0 == display.duration } ?? facts.count - 1
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(facts.enumerated()), id: \.offset) { index, fact in
+                    if index == besideSound {
+                        FactsWithSound(entry: display.entry, kind: display.sourceKind, work: work) { Text(verbatim: fact) }
+                    } else {
+                        Text(verbatim: fact)
+                    }
                 }
-                Text(meta).lineLimit(1)
             }
-        } else if typeSize.isAccessibilitySize {
-            Text(meta.replacingOccurrences(of: Self.dot, with: "\n"))
         } else {
-            Text(meta).lineLimit(1)
+            FactsWithSound(entry: display.entry, kind: display.sourceKind, work: work) { Text(verbatim: facts.joined(separator: Self.dot)).lineLimit(1) }
         }
     }
 
@@ -485,18 +486,16 @@ struct LibraryListView: View {
         }
     }
 
-    /// Between two facts on one line; the largest text gives each fact a line of its own.
     private static let dot = " · "
 
     /// Without its words a recording says so: its row is otherwise like any that has been transcribed.
-    static func meta(for display: LibraryRowDisplay, isRunning: Bool = false, isWaiting: Bool = false, isDetecting: Bool = false) -> String? {
+    static func facts(for display: LibraryRowDisplay, isRunning: Bool = false, isWaiting: Bool = false, isDetecting: Bool = false) -> [String] {
         let manifest = display.entry.manifest
         let waitsForWords = manifest.modelName.isEmpty && !manifest.originalAudioName.isEmpty
             && manifest.audioDeletedAt == nil && (manifest.wordCount ?? 0) == 0
         let text = isRunning ? String(localized: "Transcribing…") : isDetecting ? String(localized: "Detecting speakers…")
             : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
-        let parts = [display.when, display.duration, text].compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? nil : parts.joined(separator: dot)
+        return [display.when, display.duration, text].compactMap(\.self).filter { !$0.isEmpty }
     }
 
     private func shareFormats(of entry: LibraryEntry) -> [ShareFormat] {
@@ -549,9 +548,13 @@ struct LibraryListView: View {
 
     private func preview(for display: LibraryRowDisplay) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
-            Text(Openings.ownName(of: display.entry) == nil ? model.openings.name(of: display.entry) : display.displayTitle).font(.headline).lineLimit(4)
-            if let meta = Self.meta(for: display, isWaiting: model.settings.takesWaitingForText[display.entry.id] != nil) {
-                Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+            Text(Openings.ownName(of: display.entry) == nil ? model.openings.name(of: display.entry) : display.displayTitle)
+                .font(.headline)
+                .lineLimit(4)
+                .fixedSize(horizontal: false, vertical: true)
+            let facts = Self.facts(for: display, isWaiting: model.settings.takesWaitingForText[display.entry.id] != nil)
+            if !facts.isEmpty {
+                Text(verbatim: facts.joined(separator: Self.dot)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }
             if let summary = display.entry.shortSummary ?? display.excerpt {
                 Text(summary).font(.body).lineLimit(6)
@@ -559,5 +562,15 @@ struct LibraryListView: View {
         }
         .padding(DS.Spacing.medium)
         .frame(width: 320, alignment: .leading)
+    }
+}
+
+/// The line over a list, quieter than the titles under it.
+struct ListHeading: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.secondary)
+            .textCase(nil)
     }
 }

@@ -1038,6 +1038,8 @@ private struct PartPicker: View {
                 ForEach(parts, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.menu)
+            // Its words begin where the page's do: the button keeps room for a fill it doesn't have.
+            .padding(.leading, -DS.Spacing.medium)
         } else {
             PartSegments(parts: parts, part: $part)
         }
