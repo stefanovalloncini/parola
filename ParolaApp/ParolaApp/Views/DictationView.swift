@@ -26,7 +26,8 @@ struct DictationView: View {
             asks: controller.takeAsks,
             translatesInto: controller.takeTranslatesInto,
             answer: DictationAnswerCard(question: controller.question),
-            meter: controller.levelMeter,
+            // SwiftUI goes on drawing a meter in a panel that isn't on the screen.
+            meter: controller.hudIsUp ? controller.levelMeter : nil,
             clock: .running(since: startedAt),
             opacity: model.settings.dictationHudOpacity,
             onStop: onStop,
