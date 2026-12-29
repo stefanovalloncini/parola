@@ -534,7 +534,7 @@ struct TranscriptDetailView: View {
             } else if part == .notes, let notes {
                 NotesPane(
                     header: header, draft: notes, focused: $focusedNote, writeRequest: writeRequest,
-                    measure: measure, titleVisible: $titleVisible
+                    measure: measure, titleVisible: $titleVisible, delete: deleteNote
                 )
             } else {
                 transcript(loaded, header: header, standIn: standIn, showSpeaker: showSpeaker, measure: measure)
@@ -542,6 +542,15 @@ struct TranscriptDetailView: View {
         }
         .environment(\.speakerSlots, DS.speakerSlots(labels: speakers))
         .environment(\.shownTranslation, model.translations.shown(in: loaded.document.transcript, of: entryID))
+        .overlay(alignment: .top) {
+            ZStack {
+                if let note = lineEdits?.deletedNote {
+                    DeletedBanner(id: note.id, text: String(localized: "Note deleted"), undo: { lineEdits?.undo() }, dismiss: { lineEdits?.dismissDeletedNote() })
+                        .padding(.top, DS.Spacing.small)
+                }
+            }
+            .animation(DS.Motion.crossfade, value: lineEdits?.deletedNote)
+        }
         .safeAreaInset(edge: .top) {
             if let running = model.runningPrompt, running.entryID == entryID {
                 WorkCapsule(stop: { model.stopPrompt() }) { Text("Working on “\(running.name)”…") }
@@ -671,7 +680,7 @@ struct TranscriptDetailView: View {
                 case .chat: ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript, close: closePanel).environment(model)
                 case .notes:
                     if let notes {
-                        NotesPane(header: EmptyView(), draft: notes, focused: $focusedNote, writeRequest: writeRequest, measure: nil, titleVisible: .constant(false))
+                        NotesPane(header: EmptyView(), draft: notes, focused: $focusedNote, writeRequest: writeRequest, measure: nil, titleVisible: .constant(false), delete: deleteNote)
                     }
                 case .speakers:
                     SpeakersSheet(
@@ -1193,6 +1202,10 @@ struct TranscriptDetailView: View {
     private func linesChanged(_ failure: (any Error)?) async {
         await reload()
         model.entryEditEnded(failure)
+    }
+
+    private func deleteNote(_ id: TakeNote.ID) {
+        if let notes { lineEdits?.deleteNote(id, from: notes) }
     }
 
     private func startRenaming() {

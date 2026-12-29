@@ -51,6 +51,15 @@ final class NotesDraft {
         save()
     }
 
+    /// A deleted note with its words and its moment, as a new line: a field that closes late may still write to the old one.
+    func restore(_ note: TakeNote) -> TakeNote.ID {
+        let id = UUID()
+        pad.write(id, text: note.text, at: note.time)
+        pad.settle()
+        save()
+        return id
+    }
+
     /// The keyboard left a line, or the notepad closed.
     func leave() {
         pad.settle()

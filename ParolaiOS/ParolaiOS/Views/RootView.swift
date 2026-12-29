@@ -304,7 +304,7 @@ struct RootView: View {
         let fileName = model.coordinator.runName ?? ""
         return VStack(spacing: DS.Spacing.small) {
             if let offer = model.deletions.offer {
-                DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
+                DeletedBanner(id: offer.id, text: DeletedBanner.text(of: offer), undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
             }
             runBanner
         }

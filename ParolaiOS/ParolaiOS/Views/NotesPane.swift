@@ -9,6 +9,7 @@ struct NotesPane<Header: View>: View {
     let writeRequest: Int
     let measure: CGFloat?
     @Binding var titleVisible: Bool
+    let delete: (TakeNote.ID) -> Void
     @Environment(PlaybackController.self) private var playback
 
     var body: some View {
@@ -18,7 +19,7 @@ struct NotesPane<Header: View>: View {
                     header
                     NoteLines(
                         draft: draft, focused: $focused, writeRequest: writeRequest,
-                        play: playback.hasAudio ? { play(from: $0) } : nil, showsDelete: true
+                        play: playback.hasAudio ? { play(from: $0) } : nil, delete: delete
                     )
                     .id(ObjectIdentifier(draft))
                 }

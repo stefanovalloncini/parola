@@ -89,6 +89,8 @@ final class LineEdits {
     private(set) var reverts = 0
     /// Why the last one could not be.
     private(set) var failure: (any Error)?
+    /// The note deleted last, as long as that is what an undo takes back.
+    private(set) var deletedNote: TakeNote?
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let entryID: LibraryEntry.ID
     /// Its own: in the window's, what was typed in a field that is gone would be undone first, and nothing be seen of it.
@@ -130,6 +132,21 @@ final class LineEdits {
         try? await moveMarks(of: change)
     }
 
+    /// The page's notes are undone in turn with its lines.
+    func deleteNote(_ id: TakeNote.ID, from draft: NotesDraft) {
+        guard let note = draft.pad.lines.first(where: { $0.id == id }) else { return }
+        draft.delete(id)
+        guard note.text.contains(where: { !$0.isWhitespace }) else { return }
+        register(named: String(localized: "Delete Note")) { edits in
+            let id = draft.restore(note)
+            edits.register(named: String(localized: "Delete Note")) { $0.deleteNote(id, from: draft) }
+        }
+        if !isClosed { deletedNote = note }
+    }
+
+    /// The message is gone; the page's Undo stays.
+    func dismissDeletedNote() { deletedNote = nil }
+
     func undo() { if undoManager.canUndo { undoManager.undo() } }
 
     func redo() { if undoManager.canRedo { undoManager.redo() } }
@@ -145,6 +162,7 @@ final class LineEdits {
     /// The lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
+        deletedNote = nil
         renames = []
         left = nil
         depth = 0
@@ -160,12 +178,15 @@ final class LineEdits {
     }
 
     private func register(_ change: LineChange) {
-        guard !isClosed else { return }
         let known = renames.count
-        undoManager.registerUndo(withTarget: self) { edits in
-            MainActor.assumeIsolated { edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
-        }
-        undoManager.setActionName(change.name)
+        register(named: change.name) { edits in edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
+    }
+
+    private func register(named name: String, _ takeBack: @escaping @MainActor (LineEdits) -> Void) {
+        guard !isClosed else { return }
+        undoManager.registerUndo(withTarget: self) { edits in MainActor.assumeIsolated { takeBack(edits) } }
+        undoManager.setActionName(name)
+        deletedNote = nil
         depth += undoManager.isUndoing ? -1 : 1
         canUndo = depth > 0
         hasHistory = true
