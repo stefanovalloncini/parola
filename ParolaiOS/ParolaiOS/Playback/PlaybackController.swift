@@ -284,6 +284,8 @@ final class PlaybackController {
     private func observerTick(_ time: TimeInterval) {
         // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
         guard pendingSeek == nil, hasPlace else { return }
+        // A player that is slow to get elsewhere still says where it was: what lies between was not heard.
+        if !counts, abs(time - currentTime) > Self.longestStep { heardFrom = time }
         tick(to: time)
         if isPlaying, stopsAt == nil { hear(time) }
         if let stopsAt {
@@ -304,6 +306,8 @@ final class PlaybackController {
     }
 
     private static let countsAfter: TimeInterval = 10
+    /// The player says where it is ten times in a second of sound.
+    private static let longestStep: TimeInterval = 2
     private static let tellsPlaceEvery: TimeInterval = 10
 
     private func hear(_ time: TimeInterval) {

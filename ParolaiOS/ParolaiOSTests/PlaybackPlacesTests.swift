@@ -68,7 +68,12 @@ struct PlaybackPlacesTests {
             controller._completeSeekForTest(generation: controller._latestSeekGenerationForTest, time: time)
         }
 
-        func hear(until time: TimeInterval) { controller._simulateObserverTickForTest(time) }
+        func hear(until time: TimeInterval) {
+            while controller.currentTime + 1 < time { tick(at: controller.currentTime + 1) }
+            tick(at: time)
+        }
+
+        func tick(at time: TimeInterval) { controller._simulateObserverTickForTest(time) }
     }
 
     @Test("a touch elsewhere, and a few seconds heard there, leave the place where it was and offer it")
@@ -107,6 +112,18 @@ struct PlaybackPlacesTests {
         #expect(listener.places["talk"] == 21 && listener.controller.left == 21, "the place that was left, to the second")
         listener.seek(to: 21)
         #expect(listener.controller.left == nil)
+    }
+
+    @Test("a player still on its way elsewhere has heard nothing of what lies between")
+    func slowSeek() async throws {
+        let listener = try await Listener()
+        listener.places.keep(40, of: "talk", duration: 90)
+        listener.controller.play(from: 5)
+        // A long seek is given up on, and the player still says where it was.
+        listener.controller._releaseHoldForTest(generation: listener.controller._latestSeekGenerationForTest)
+        for time in [40.1, 40.2, 5, 5.1] { listener.tick(at: time) }
+        listener.controller.pause()
+        #expect(listener.told.isEmpty && listener.places["talk"] == 40 && listener.controller.left == 40)
     }
 
     @Test("one line played alone is no place, however long it is")
