@@ -7709,6 +7709,34 @@
         }
       }
     },
+    "The text of this recording is being written again. You can name its speakers once it's done.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text dieser Aufnahme wird neu geschrieben. Du kannst die Sprecher benennen, sobald er fertig ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El texto de esta grabación se está escribiendo de nuevo. Podrás poner nombre a los hablantes cuando esté listo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le texte de cet enregistrement est en cours de réécriture. Vous pourrez nommer les intervenants quand il sera prêt."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il testo di questa registrazione viene riscritto. Potrai dare un nome agli speaker quando è pronto."
+          }
+        }
+      }
+    },
     "The translation didn't finish. Try again.": {
       "localizations": {
         "de": {

@@ -62,7 +62,11 @@ struct NameSpeakerSheet: View {
                         .pickerStyle(.segmented)
                     }
                 } footer: {
-                    if let merged { Text("\(speaker) and \(merged) become one person.") }
+                    if let blocker {
+                        Text(verbatim: blocker)
+                    } else if let merged {
+                        Text("\(speaker) and \(merged) become one person.")
+                    }
                 }
                 if !others.isEmpty {
                     Section("Speakers in this transcript") {
@@ -105,8 +109,10 @@ struct NameSpeakerSheet: View {
 
     private var canApply: Bool {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !isApplying && !typed.isEmpty && typed != speaker
+        return !isApplying && !typed.isEmpty && typed != speaker && blocker == nil
     }
+
+    private var blocker: String? { model.namingBlocker(for: entryID) }
 
     private func apply() {
         guard canApply else { return }

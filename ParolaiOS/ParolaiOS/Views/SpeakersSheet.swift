@@ -60,7 +60,9 @@ struct SpeakersSheet: View {
         .onDisappear { if played != nil, playback.playsOneLine { playback.pause() } }
     }
 
-    private var isUnchanged: Bool { isApplying || drafts.renames.isEmpty }
+    private var isUnchanged: Bool { isApplying || drafts.renames.isEmpty || blocker != nil }
+
+    private var blocker: String? { model.namingBlocker(for: entryID) }
 
     private var form: some View {
         Form {
@@ -77,7 +79,9 @@ struct SpeakersSheet: View {
             } header: {
                 Text("Speakers in this transcript")
             } footer: {
-                if transcript.uniqueSpeakers.count > 1 {
+                if let blocker {
+                    Text(verbatim: blocker)
+                } else if transcript.uniqueSpeakers.count > 1 {
                     Text("Tap a name to change it. If one person is listed twice, the arrows make them one.")
                 } else if !transcript.uniqueSpeakers.isEmpty {
                     Text("Tap a name to change it.")

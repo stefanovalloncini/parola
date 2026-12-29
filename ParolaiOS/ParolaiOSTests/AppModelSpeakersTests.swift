@@ -197,6 +197,33 @@ struct AppModelSpeakersTests {
         #expect(model.lastError == nil)
     }
 
+    @Test("nobody is named while the text is written again, which is kept", .timeLimit(.minutes(1)))
+    func namesWaitForTheText() async throws {
+        let (model, folder) = try makeModel()
+        let page = twoSpeakerTranscript()
+        let audio = try TestAudio.writeWav(samples: 16_000, named: "take.wav", in: folder)
+        let entry = try await model.library.add(transcript: page, audioSource: audio)
+        let (gate, open) = AsyncStream.makeStream(of: Void.self)
+        model.coordinator.transcribeFile = { _, _, _ in
+            for await _ in gate { break }
+            return Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "New words.")], language: "en", modelName: "base")
+        }
+        let run = Task { try await model.coordinator.transcribeEntry(entry.id, audio: audio, replacing: model.library.edits(of: entry.id)) }
+        try await pollUntil { model.coordinator.transcribingEntryID == entry.id }
+
+        #expect(await model.applySpeakerRenames(["SPEAKER_00": "Alice"], on: page, entryID: entry.id) == page)
+        #expect(model.lastError != nil)
+        model.lastError = nil
+        #expect(await model.nameTurn(at: page.segments[0], "Alice", on: page, entryID: entry.id) == page)
+        #expect(model.lastError != nil)
+        #expect(try await model.library.load(entry.id).document.transcript.uniqueSpeakers.contains("SPEAKER_00"))
+
+        open.yield()
+        #expect(try await run.value)
+        #expect(try await model.library.load(entry.id).document.transcript.segments.map(\.text) == ["New words."])
+        #expect(model.namingBlocker(for: entry.id) == nil)
+    }
+
     @Test("a speaker merged into one without a name makes no person of the label")
     func mergeMintsNobody() async throws {
         let (model, _) = try makeModel()

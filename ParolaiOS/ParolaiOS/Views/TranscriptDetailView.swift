@@ -302,7 +302,7 @@ struct TranscriptDetailView: View {
         guard let loaded else { return nil }
         let hasWords = !transcriptIsEmpty
         return MenuTargets.Page(
-            entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty, canEdit: canEdit, isCorrecting: lineDraft != nil,
+            entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty && canEdit, canEdit: canEdit, isCorrecting: lineDraft != nil,
             hasLine: hasWords && playback.hasPlace,
             offersSummary: hasWords && (model.intelligence.isOffered || Self.summary(of: loaded) != nil), offersChat: hasWords && (model.intelligence.isOffered || hasChat),
             showsPanel: hasPanel ? panel != nil : nil, isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
@@ -524,10 +524,10 @@ struct TranscriptDetailView: View {
             transcript: loaded.document.transcript,
             speakerCount: speakerCount,
             speakers: speakers,
-            onNameSpeaker: { speaker in
+            onNameSpeaker: canEdit ? { speaker in
                 namesEveryTurn = true
                 namingLine = loaded.document.transcript.segments.first { $0.speaker == speaker }
-            },
+            } : nil,
             selectedSpeaker: $selectedSpeaker,
             part: $part,
             openAside: { show(part: $0) }
@@ -869,11 +869,11 @@ struct TranscriptDetailView: View {
             onPlay: playback.hasAudio && !model.coordinator.hasTake ? { playback.play(from: $0.start) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
-            onRenameSpeaker: { line in
+            onRenameSpeaker: canEdit ? { line in
                 guard line.speaker != nil else { return nameSpeakers() }
                 namesEveryTurn = false
                 namingLine = line
-            },
+            } : nil,
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         )
     }
@@ -1010,13 +1010,13 @@ struct TranscriptDetailView: View {
         let canDetect = loaded.document.audioURL != nil && !transcriptIsEmpty
         if !speakers.isEmpty, canDetect {
             Menu {
-                Button(action: nameSpeakers) { Label("Names…", systemImage: "person.text.rectangle") }
+                Button(action: nameSpeakers) { Label("Names…", systemImage: "person.text.rectangle") }.disabled(!canEdit)
                 DetectSpeakersMenu(isAgain: true, detect: detectSpeakers).disabled(detectingIsHeld)
             } label: {
                 Label("Speakers", systemImage: "person.2")
             }
         } else if !speakers.isEmpty {
-            Button(action: nameSpeakers) { Label("Speakers…", systemImage: "person.2") }
+            Button(action: nameSpeakers) { Label("Speakers…", systemImage: "person.2") }.disabled(!canEdit)
         } else if canDetect {
             DetectSpeakersMenu(isAgain: false, detect: detectSpeakers).disabled(detectingIsHeld)
         }
@@ -1521,7 +1521,8 @@ private struct TranscriptHeader: View {
     /// Nil until it is known; what stands beside it in the facts waits for it.
     let speakerCount: Int?
     let speakers: [String]
-    let onNameSpeaker: (String) -> Void
+    /// Nil while the text is written again.
+    let onNameSpeaker: ((String) -> Void)?
     @Binding var selectedSpeaker: String?
     @Binding var part: TranscriptPart
     let openAside: (TranscriptPart) -> Void
@@ -1651,7 +1652,7 @@ extension EnvironmentValues {
 private struct SpeakerChipRow: View {
     let speakers: [String]
     @Binding var selection: String?
-    let name: (String) -> Void
+    let name: ((String) -> Void)?
     @Environment(\.speakerSlots) private var slots
 
     var body: some View {
@@ -1660,7 +1661,7 @@ private struct SpeakerChipRow: View {
             menuTitle: "Speaker",
             clearHint: "Shows what everyone says",
             margin: DS.Layout.screenMargin,
-            naming: { speaker in LibraryPeople.isGiven(speaker) ? nil : { name(speaker) } },
+            naming: { speaker in LibraryPeople.isGiven(speaker) ? nil : name.map { name in { name(speaker) } } },
             selection: $selection
         )
     }
@@ -1722,7 +1723,7 @@ private struct TranscriptScrollView<Header: View>: View {
     let onPlay: ((TranscriptSegment) -> Void)?
     let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
-    let onRenameSpeaker: (TranscriptSegment) -> Void
+    let onRenameSpeaker: ((TranscriptSegment) -> Void)?
     let onIgnorePhrase: (String) -> Void
     @Environment(PlaybackController.self) private var playback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1779,7 +1780,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                         onPlay: onPlay.map { play in { play(segment) } },
                                         onShare: { onShare(segment) },
                                         onToggleFavorite: { onToggleFavorite(segment.id) },
-                                        onRenameSpeaker: { onRenameSpeaker(segment) },
+                                        onRenameSpeaker: onRenameSpeaker.map { rename in { rename(segment) } },
                                         onIgnorePhrase: { onIgnorePhrase(segment.text) }
                                     )
                                     .id(segment.id)
@@ -1911,7 +1912,7 @@ private struct SegmentView: View {
     let onPlay: (() -> Void)?
     let onShare: () -> Void
     let onToggleFavorite: () -> Void
-    let onRenameSpeaker: () -> Void
+    let onRenameSpeaker: (() -> Void)?
     let onIgnorePhrase: () -> Void
     @Environment(PlaybackController.self) private var playback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1966,7 +1967,7 @@ private struct SegmentView: View {
             if let onJoin { Button("Join with Line Above", action: onJoin) }
             Button("Share from Here…", action: onShare)
             Button(isFavorite ? "Remove Star" : "Star", action: onToggleFavorite)
-            if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
+            if showSpeaker, let onRenameSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
         }
         .padding(.top, isFirst ? 0 : gap)
     }

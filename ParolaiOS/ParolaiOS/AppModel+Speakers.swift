@@ -9,6 +9,10 @@ extension AppModel {
     func applySpeakerRenames(
         _ renames: [String: String], on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil
     ) async -> Transcript {
+        if let reason = namingBlocker(for: entryID) {
+            lastError = reason
+            return transcript
+        }
         let labels = transcript.uniqueSpeakers
         var names: [String: String] = [:], spelled: [String: String] = [:]
         for (label, typed) in renames where !typed.allSatisfy(\.isWhitespace) && typed.trimmingCharacters(in: .whitespacesAndNewlines) != label {
@@ -34,6 +38,10 @@ extension AppModel {
         at line: TranscriptSegment, _ typed: String, on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil
     ) async -> Transcript {
         guard let label = line.speaker, !typed.allSatisfy(\.isWhitespace), typed.trimmingCharacters(in: .whitespacesAndNewlines) != label else { return transcript }
+        if let reason = namingBlocker(for: entryID) {
+            lastError = reason
+            return transcript
+        }
         let others = transcript.uniqueSpeakers.filter { $0 != label }
         // Their own name in other letters would make a second person of one turn.
         guard others.speaker(named: typed) != nil || [label].speaker(named: typed) == nil else { return transcript }
@@ -60,6 +68,14 @@ extension [String] {
     func speaker(named typed: String) -> String? {
         let name = Person.normalizedName(typed)
         return first { $0 == typed.trimmingCharacters(in: .whitespacesAndNewlines) } ?? first { Person.normalizedName($0) == name }
+    }
+}
+
+extension AppModel {
+    /// Why nobody can be named now: a name given while the text is written anew would have the new text thrown away.
+    func namingBlocker(for entryID: LibraryEntry.ID) -> String? {
+        guard coordinator.transcribingEntryID == entryID else { return nil }
+        return String(localized: "The text of this recording is being written again. You can name its speakers once it's done.")
     }
 }
 
