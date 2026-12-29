@@ -75,7 +75,7 @@ public enum SmartChapters {
         /// One response where the model answers, or one for each stretch it does answer about when it runs on over the whole.
         func markers(about window: Transcript, from: Double, before next: Double?, _ request: Ask) async throws -> [(response: String, chapters: [Chapter])] {
             try await TranscriptWindows.answers(about: window) { piece in
-                let isWhole = piece.segments.count == window.segments.count
+                let isWhole = piece.segments == window.segments
                 let start = isWhole || piece.segments.first?.start == window.segments.first?.start ? from : piece.segments.first?.start ?? from
                 let response = try await model.respond(
                     to: prompt(piece, isWhole ? request : Ask(firstMarker: Timecode.format(start), markers: "one or two", part: request.part))
@@ -83,7 +83,10 @@ public enum SmartChapters {
                 let end = isWhole ? next : window.segments.first { $0.start > (piece.segments.last?.start ?? 0) }?.start ?? next
                 let found = ChapterLines.settled(parseResponse(response, maxSeconds: cap), on: piece.segments)
                 guard windows.count > 1 || !isWhole else { return (response, found) }
-                return (response, found.filter { chapter in chapter.start >= start && end.map { chapter.start < $0 } ?? true })
+                // The model is told whole seconds, so a stretch that starts at 75.4 has its first marker at 1:15.
+                return (response, found.filter { chapter in
+                    chapter.start >= start.rounded(.down) && end.map { chapter.start < $0.rounded(.down) } ?? true
+                })
             }.given
         }
         guard windows.count > 1 else {

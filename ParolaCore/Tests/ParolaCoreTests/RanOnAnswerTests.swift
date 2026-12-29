@@ -106,6 +106,10 @@ struct RanOnAnswerTests {
         #expect(chapters.first?.start == 0)
         #expect(chapters.map(\.start) == chapters.map(\.start).sorted())
         #expect(chapters.allSatisfy { $0.start < 160 })
+
+        let line = TranscriptSegment(id: 0, start: 0, end: 600, text: String(repeating: "We talked about the trip and the presents. ", count: 60))
+        let ofOneLine = try await SmartChapters.generate(for: Transcript(segments: [line], language: "en", modelName: "test"), model: Chapters(), budget: budget)
+        #expect(ofOneLine.count >= 2 && Set(ofOneLine.map(\.start)).count == ofOneLine.count, "\(ofOneLine.map(\.start))")
     }
 
     @Test("the same words over and over are a runaway; lists, tables and refrains are not")
