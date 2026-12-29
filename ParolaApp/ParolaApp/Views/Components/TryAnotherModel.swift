@@ -7,6 +7,8 @@ struct TryAnotherModel: View {
     let failure: AIFailure
     /// The part of the screen it stands in, as its accessibility identifiers begin.
     let place: String
+    /// For a button style of the app's own, in which the system draws no arrow.
+    var drawsArrow = false
     let ask: (LanguageModelProviderChoice) -> Void
     @State private var pending: OtherModels.Option?
 
@@ -26,9 +28,17 @@ struct TryAnotherModel: View {
                 Divider()
                 OpenAISettingsButton(leaf: "\(place).Button.OpenAISettings")
             } label: {
-                Text("Try Another Model")
+                HStack(spacing: DS.Spacing.tight) {
+                    Text("Try Another Model")
+                    if drawsArrow {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 8, weight: .semibold))
+                            .accessibilityHidden(true)
+                    }
+                }
             }
             .menuStyle(.button)
+            .menuIndicator(drawsArrow ? .hidden : .automatic)
             .help("For this attempt only. Settings stay as they are.")
             .axLeaf("\(place).Menu.TryAnotherModel")
             .sheet(item: $pending) { option in

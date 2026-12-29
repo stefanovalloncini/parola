@@ -92,6 +92,7 @@ extension AppModel {
         let renames = transcript?.speakerRenames(since: asked) ?? [:]
         transcript?.install(summary: summary.renamingOwners(renames), keepingChapters: true)
         adoptSavedChapters()
+        if !summary.chapters.isEmpty { chaptersError = nil }
         if notSaved == nil, appIsActive() { announce(String(localized: "Summary ready.")) }
         guard let before else { return }
         let replacedSummary = before.summary.map { !$0.text.isEmpty } ?? false

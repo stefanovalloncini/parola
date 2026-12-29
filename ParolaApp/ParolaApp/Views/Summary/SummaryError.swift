@@ -38,7 +38,7 @@ struct SummaryError: View {
         Button("Retry", action: onRetry)
             .buttonStyle(DSPillButtonStyle(kind: .primary))
             .axLeaf("Summary.Button.Retry")
-        TryAnotherModel(failure: failure, place: "Summary", ask: onPick)
+        TryAnotherModel(failure: failure, place: "Summary", drawsArrow: true, ask: onPick)
             .buttonStyle(DSPillButtonStyle(kind: .secondary))
             .fixedSize()
     }
