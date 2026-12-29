@@ -44,7 +44,7 @@ struct SentenceTally {
             previousWasDigit = false
             return
         }
-        if character == "." || character == "!" || character == "?" {
+        if ".!?。！？".contains(character) {
             pendingTerminator = true
             pendingDecimalPoint = character == "." && previousWasDigit
             return

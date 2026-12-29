@@ -47,26 +47,24 @@ public enum SentenceMerger {
         guard !endsSentence(open.text) else { return false }
         guard next.start - open.end <= limits.maximumGapSeconds else { return false }
         guard next.end - open.start <= limits.maximumSeconds else { return false }
-        return wordCount(open.text) + wordCount(next.text) <= limits.maximumWords
+        // Word breaks count endings and particles too, so the same sentence has about half as many words again in Japanese.
+        let maximum = WordCounter.hasUnspacedLetters(open.text) ? limits.maximumWords * 3 / 2 : limits.maximumWords
+        return WordCounter.count(open.text) + WordCounter.count(next.text) <= maximum
     }
 
     private static func join(_ open: TranscriptSegment, _ next: TranscriptSegment) -> TranscriptSegment {
         var joined = open
         joined.end = max(open.end, next.end)
-        joined.text = open.text + separator(before: next.text) + next.text
+        joined.text = open.text + separator(between: open.text, and: next.text) + next.text
         if let openWords = open.words, let nextWords = next.words {
             joined.words = openWords + nextWords
         }
         return joined
     }
 
-    private static func separator(before text: String) -> String {
-        guard let first = text.unicodeScalars.first, tightPunctuation.contains(first) else { return " " }
-        return ""
-    }
-
-    private static func wordCount(_ text: String) -> Int {
-        text.split(whereSeparator: \.isWhitespace).count
+    private static func separator(between open: String, and next: String) -> String {
+        guard let first = next.unicodeScalars.first, !tightPunctuation.contains(first) else { return "" }
+        return ScriptSpacing.separator(between: open, and: next)
     }
 
     private static func isNonSpeechTag(_ text: String) -> Bool {

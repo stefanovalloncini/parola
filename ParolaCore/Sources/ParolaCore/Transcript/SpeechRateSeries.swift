@@ -62,6 +62,7 @@ public enum SpeechRateSeries {
     }
 
     private static func countWords(_ text: String) -> Int {
-        text.split { !$0.isLetter && !$0.isNumber }.count
+        guard !WordCounter.hasUnspacedLetters(text) else { return WordCounter.count(text) }
+        return text.split { !$0.isLetter && !$0.isNumber }.count
     }
 }

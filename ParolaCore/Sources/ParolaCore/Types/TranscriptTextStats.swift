@@ -6,7 +6,7 @@ public struct TranscriptTextStats: Equatable, Sendable {
     public var wordCount = 0
     public var sentenceCount = 0
     public var fillerCount = 0
-    /// Letter-and-digit runs in each segment, in segment order: the words the speech-rate bins spread.
+    /// Letter-and-digit runs in each segment, or its words in a script without spaces, in segment order: what the speech-rate bins spread.
     public var segmentWordCounts: [Int] = []
     public var topWords: [WordFrequency.Entry] = []
 
@@ -47,11 +47,12 @@ private struct TextStatsScanner {
         self.stopWords = stopWords
     }
 
-    /// Returns the body's letter-and-digit runs.
+    /// Returns the body's letter-and-digit runs, or its words in a script without spaces.
     mutating func scan(_ body: String) -> Int {
         guard !body.isEmpty else { return 0 }
         if !lastBody.isEmpty { join(to: body) }
         lastBody = body
+        let countedBefore = wordCount
         var runs = 0
         var runStart: String.Index?
         var runLength = 0
@@ -86,7 +87,10 @@ private struct TextStatsScanner {
         if let start = wordStart {
             WordFrequency.tally(body[start..<body.endIndex], into: &frequencies, minLength: 2, stopWords: stopWords)
         }
-        return runs
+        guard WordCounter.hasUnspacedLetters(body) else { return runs }
+        let words = WordCounter.count(body)
+        wordCount = countedBefore + words
+        return words
     }
 
     private mutating func join(to body: String) {

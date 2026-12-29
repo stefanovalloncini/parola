@@ -21,7 +21,7 @@ public enum FlagTimestamps {
     }
 
     static func openingWords(_ text: String, count: Int = 8) -> String? {
-        var words = text.split(whereSeparator: \.isWhitespace).prefix(count).joined(separator: " ")
+        var words = WordCounter.opening(of: text, words: count)
         while let last = words.last, last.isPunctuation { words.removeLast() }
         return oneLine(words)
     }

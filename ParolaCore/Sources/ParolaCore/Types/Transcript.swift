@@ -223,7 +223,7 @@ public struct Transcript: Codable, Hashable, Sendable {
 
     /// Words of spoken text, counted the way the inspector and the library statistics count them.
     public var wordCount: Int {
-        segments.reduce(0) { $0 + $1.text.split(whereSeparator: \.isWhitespace).count }
+        segments.reduce(0) { $0 + WordCounter.count($1.text) }
     }
 
     /// What the LLM features send. Diarized transcripts keep their speaker labels — prompts ask

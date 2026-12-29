@@ -530,7 +530,7 @@ public actor StreamingTranscriptionSession: StreamingTranscriber {
                 placed.append(window)
             }
             placed = Array(placed.suffix(Self.placedKept))
-            guard text.split(whereSeparator: \.isWhitespace).count >= LanguageSwitches.minimumWindowWords else { return }
+            guard WordCounter.count(text) >= LanguageSwitches.minimumWindowWords else { return }
             languages.insert(language)
         }
 

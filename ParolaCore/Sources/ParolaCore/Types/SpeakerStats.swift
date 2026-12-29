@@ -25,7 +25,7 @@ public struct SpeakerStats: Equatable, Sendable, Identifiable {
                 order.append(speaker)
                 aggregates[speaker] = (0, 0, 0)
             }
-            let words = segment.text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).count
+            let words = WordCounter.count(segment.text)
             let characters = segment.text.count
             aggregates[speaker]?.words += words
             aggregates[speaker]?.characters += characters

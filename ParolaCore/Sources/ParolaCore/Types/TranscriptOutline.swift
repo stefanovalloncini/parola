@@ -51,6 +51,10 @@ public enum TranscriptOutline {
 
     /// An outline row's name for a line: its first sentence when that is six words or fewer, else six words and "…". Nil when the line holds no word.
     public static func title(from text: String) -> String? {
+        guard !WordCounter.hasUnspacedLetters(text) else {
+            let line = text.trimmingCharacters(in: .whitespacesAndNewlines), opening = WordCounter.opening(of: line, words: 6)
+            return opening.count + 1 < line.count ? opening + "…" : line
+        }
         let words = text.split(whereSeparator: \.isWhitespace).drop { !$0.contains { $0.isLetter || $0.isNumber } }
         guard !words.isEmpty else { return nil }
         var head = words.prefix(6)
