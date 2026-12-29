@@ -314,7 +314,10 @@ final class DictationController {
                 return await look()
             },
             willListen: { [weak self] in
-                await MainActor.run { self?.modelDownloadCancelled = false }
+                await MainActor.run {
+                    self?.modelDownloadCancelled = false
+                    self?.prepareHUD()
+                }
                 await willListen?()
             },
             onTakeFinished: { [weak self] report in
@@ -1230,6 +1233,42 @@ final class DictationController {
         }
     }
 
+    /// At the press, while the microphone still opens: the panel is built and the caret looked for, so the sign comes up as soon as Parola listens.
+    private func prepareHUD() {
+        guard indicatorStyle == .nearField, let model = appModel, hud?.isVisible != true else { return }
+        let panel = hud ?? makeHUD(model)
+        currentAnchor = nil
+        foundAnchor = nil
+        anchorProvider.takeBegan()
+        Task { [weak self] in
+            await self?.refreshAnchor()
+            guard let self, !panel.isVisible, !hudIsUp else { return }
+            signIsClosed = true
+            hudPositioner?.place(panel, hudContext())
+            panel.contentView?.layoutSubtreeIfNeeded()
+        }
+    }
+
+    private func makeHUD(_ model: AppModel) -> FloatingPanel {
+        hudPositioner = DictationHUDPositioner(defaults: model.defaults)
+        let panel = FloatingPanel(kind: .hud, contentRect: NSRect(x: 0, y: 0, width: 200, height: 44))
+        panel.onSecondaryClick = { [weak self] in self?.showMenu(at: $0) }
+        sign.changed = { [weak self] in self?.placeHUD(animate: true) }
+        sign.isHeldOpen = { [weak self] in self?.openMenu != nil }
+        panel.host(
+            DictationView(
+                model: model,
+                controller: self,
+                onStop: { model.stopDictationFromIntent() },
+                onCancel: { self.cancelTranscription() },
+                onDismiss: { self.dismissFailure() },
+                onShowMenu: { [weak self] in self?.showMenu() }
+            )
+        )
+        hud = panel
+        return panel
+    }
+
     private func showHUD() {
         guard indicatorStyle != .hidden || showsWhileHidden else {
             concealHUD()
@@ -1237,25 +1276,7 @@ final class DictationController {
         }
         hudIsUp = true
         guard let model = appModel else { return }
-        if hud == nil {
-            hudPositioner = DictationHUDPositioner(defaults: model.defaults)
-            let panel = FloatingPanel(kind: .hud, contentRect: NSRect(x: 0, y: 0, width: 200, height: 44))
-            panel.onSecondaryClick = { [weak self] in self?.showMenu(at: $0) }
-            sign.changed = { [weak self] in self?.placeHUD(animate: true) }
-            sign.isHeldOpen = { [weak self] in self?.openMenu != nil }
-            panel.host(
-                DictationView(
-                    model: model,
-                    controller: self,
-                    onStop: { model.stopDictationFromIntent() },
-                    onCancel: { self.cancelTranscription() },
-                    onDismiss: { self.dismissFailure() },
-                    onShowMenu: { [weak self] in self?.showMenu() }
-                )
-            )
-            hud = panel
-        }
-        guard let panel = hud else { return }
+        let panel = hud ?? makeHUD(model)
         let awaitsFirstAnchor = indicatorStyle.drawn == .nearField && currentAnchor == nil && !panel.isVisible
         placeHUD(animate: panel.isVisible)
         if !awaitsFirstAnchor { panel.show() }
