@@ -299,7 +299,7 @@ struct RootView: View {
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
             // The library loads after the first draw, and an iPad shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
-            placement: Self.hasColumns ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
+            placement: Self.hasColumns ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
         .searchFocused($isTyping)
@@ -307,7 +307,7 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
-        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty, hasSearch: !Self.hasColumns && !isRecording && !picking.isOn))
+        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty, hasSearch: !Self.hasColumns && !picking.isOn))
         .safeAreaBar(edge: .bottom) {
             if isRecording {
                 // Beside the recording's own page on an iPad there would be two clocks. It keeps its place, or the rows would jump.
@@ -472,8 +472,9 @@ struct RootView: View {
             }
         }
         // An iPhone's empty library has both buttons on its page.
+        // Under the bar of a recording that runs, a field that moved to the top would not be shown.
+        if !Self.hasColumns, !model.libraryEntries.isEmpty { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
         if !isRecording, isSidebar || !model.libraryEntries.isEmpty {
-            if !Self.hasColumns { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Import File…", systemImage: "plus") { showingImporter = true }
