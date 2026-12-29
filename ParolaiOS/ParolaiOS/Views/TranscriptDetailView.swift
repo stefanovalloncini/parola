@@ -37,6 +37,7 @@ struct TranscriptDetailView: View {
     @State private var showingChapters = false
     @State private var trimming = false
     @State private var filtered: [TranscriptSegment] = []
+    @State private var heads: [TranscriptSegment.ID: LineHead] = [:]
     @State private var following = PageFollowing()
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
@@ -467,6 +468,7 @@ struct TranscriptDetailView: View {
         TranscriptScrollView(
             header: header,
             segments: filtered,
+            heads: heads,
             isEmpty: transcriptIsEmpty,
             media: transcriptIsEmpty ? loaded.document.audioURL : nil,
             kind: EntrySourceKind(entry: loaded.entry),
@@ -919,6 +921,10 @@ struct TranscriptDetailView: View {
         if speaker != selectedSpeaker { selectedSpeaker = speaker }
         transcriptIsEmpty = !transcript.segments.contains { !Self.displayText($0.text).isEmpty }
         filtered = Self.visibleSegments(transcript.segments, speaker: speaker)
+        heads = LineHead.heads(
+            of: speaker == nil ? filtered : Self.visibleSegments(transcript.segments, speaker: nil),
+            showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), chapters: transcript.chapterList
+        )
         following.show(filtered)
         find.linesChanged(filtered, resetsPosition: resetsPosition)
     }
@@ -1201,6 +1207,7 @@ private struct WaitingForText: View {
 private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
+    let heads: [TranscriptSegment.ID: LineHead]
     let isEmpty: Bool
     /// The sound to draw where there are no words.
     let media: URL?
@@ -1280,10 +1287,12 @@ private struct TranscriptScrollView<Header: View>: View {
                         )
                         .frame(maxWidth: .infinity, minHeight: 280)
                     } else {
-                        LazyVStack(alignment: .leading, spacing: showSpeaker ? DS.Spacing.large : DS.Spacing.medium) {
+                        LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(segments) { segment in
                                 SegmentView(
                                     segment: segment,
+                                    head: heads[segment.id] ?? .line,
+                                    isFirst: segment.id == segments.first?.id,
                                     showSpeaker: showSpeaker,
                                     search: search,
                                     isDimmed: !search.query.isEmpty && !matchingSet.contains(segment.id),
@@ -1366,6 +1375,8 @@ private struct PlaybackScrollFollower: View {
 
 private struct SegmentView: View {
     let segment: TranscriptSegment
+    let head: LineHead
+    let isFirst: Bool
     let showSpeaker: Bool
     let search: TranscriptFind.Search
     let isDimmed: Bool
@@ -1384,11 +1395,12 @@ private struct SegmentView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.speakerSlots) private var slots
     @Environment(\.shownTranslation) private var translation
+    @ScaledMetric(relativeTo: .subheadline) private var headLine: CGFloat = 20
 
     var body: some View {
         let isActive = playback.isActive(segment: segment.id)
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
-            if showSpeaker { header(isActive: isActive) }
+            header(isActive: isActive)
             text
             if let note, !note.isEmpty {
                 Label { Text(verbatim: note) } icon: { Image(systemName: "note.text") }
@@ -1431,6 +1443,16 @@ private struct SegmentView: View {
             Button(isFavorite ? "Unfavorite" : "Favorite", action: onToggleFavorite)
             if showSpeaker { Button("Rename Speaker…", action: onRenameSpeaker) }
         }
+        .padding(.top, isFirst ? 0 : gap)
+    }
+
+    private var gap: CGFloat {
+        switch head {
+        case .turn, .time: DS.Spacing.large
+        case .paragraph: DS.Spacing.medium
+        // Under a line stands its translation, and the next line keeps off it.
+        case .line: isFavorite || translation?.isInPlace == false ? DS.Spacing.medium : DS.Spacing.small
+        }
     }
 
     /// The line with its time, and with its speaker where the page names them.
@@ -1464,48 +1486,54 @@ private struct SegmentView: View {
         .frame(width: 320, alignment: .leading)
     }
 
+    /// A star stands beside the time, so a starred line shows its own wherever it is.
     @ViewBuilder
     private func header(isActive: Bool) -> some View {
-        HStack(spacing: DS.Spacing.small) {
-            if let speaker = TranscriptDetailView.speakerLabel(for: segment.speaker) {
-                Text(speaker)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
-                    .lineLimit(1)
+        let speaker: String? = if case .turn(let speaker) = head { speaker } else { nil }
+        if head != .line && head != .paragraph || isFavorite {
+            HStack(spacing: 0) {
+                if let speaker {
+                    Text(speaker)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(DS.speakerColor(for: speaker, slots: slots))
+                        .lineLimit(1)
+                        .padding(.trailing, DS.Spacing.regular)
+                }
+                if playback.hasAudio {
+                    Button { playback.seek(to: segment.start) } label: { timecode(isActive: isActive) }
+                        .buttonStyle(.plain)
+                        .layoutPriority(1)
+                } else {
+                    timecode(isActive: false)
+                        .layoutPriority(1)
+                }
             }
-            Spacer(minLength: 0)
-            if playback.hasAudio {
-                Button { playback.seek(to: segment.start) } label: { timecode(isActive: isActive) }
-                    .buttonStyle(.plain)
-            } else {
-                timecode(isActive: false)
-            }
+            // A finger's height to tap, a line's height to look at.
+            .padding(.vertical, -max(0, 46 - headLine) / 2 - 1)
         }
-        .padding(.vertical, -14)
     }
 
     private func timecode(isActive: Bool) -> some View {
-        Text(TranscriptDetailView.segmentTimecode(segment.start))
-            .font(.footnote.monospacedDigit())
-            .foregroundStyle(isActive ? DS.Color.accentInk : Color.secondary)
-            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-            .contentShape(Rectangle())
-    }
-
-    @ViewBuilder
-    private var text: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
+        HStack(spacing: DS.Spacing.snug) {
+            Text(TranscriptDetailView.segmentTimecode(segment.start))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(isActive ? DS.Color.accentInk : Color.secondary)
             if isFavorite {
                 Image(systemName: "star.fill")
-                    .font(.system(size: 12))
+                    .font(.caption2)
                     .foregroundStyle(DS.Color.accentInk)
             }
-            TranslatedLine(segment: segment, isFinding: !search.query.isEmpty) {
-                if let words = segment.words, !words.isEmpty {
-                    ActiveWordsView(segmentID: segment.id, words: words, search: search, currentMatch: currentMatch)
-                } else {
-                    SegmentTextView(segment: segment, search: search, currentMatch: currentMatch)
-                }
+        }
+        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    private var text: some View {
+        TranslatedLine(segment: segment, isFinding: !search.query.isEmpty) {
+            if let words = segment.words, !words.isEmpty {
+                ActiveWordsView(segmentID: segment.id, words: words, search: search, currentMatch: currentMatch)
+            } else {
+                SegmentTextView(segment: segment, search: search, currentMatch: currentMatch)
             }
         }
     }
