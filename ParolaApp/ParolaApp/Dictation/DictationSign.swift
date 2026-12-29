@@ -13,6 +13,7 @@ final class DictationSign {
     @ObservationIgnored var pointerLocation: @MainActor () -> NSPoint = { NSEvent.mouseLocation }
     @ObservationIgnored private var restingPointer = NSPoint.zero
     @ObservationIgnored private var task: Task<Void, Never>?
+    @ObservationIgnored private var openedAt: ContinuousClock.Instant?
 
     private static let opensAfter: Duration = .milliseconds(100)
     private static let closesAfter: Duration = .milliseconds(600)
@@ -25,9 +26,24 @@ final class DictationSign {
                 try? await Task.sleep(for: isOver ? Self.opensAfter : Self.closesAfter)
                 if Task.isCancelled { return }
             } while self?.isWaiting(toOpen: isOver) == true
-            self?.isPointedAt = isOver
-            self?.changed()
+            self?.open(isOver)
         }
+    }
+
+    private func open(_ opens: Bool) {
+        isPointedAt = opens
+        openedAt = opens ? .now : nil
+        changed()
+    }
+
+    /// A click on the circle: the first opens the pill, and only one in a pill that has been open for a moment stops the take.
+    func click(at now: ContinuousClock.Instant = .now, stop: () -> Void) {
+        guard isPointedAt, let openedAt else {
+            task?.cancel()
+            open(true)
+            return
+        }
+        if openedAt.duration(to: now) >= .milliseconds(500) { stop() }
     }
 
     /// The sign can come up, or move, under a pointer nobody is touching: that opens nothing until the pointer moves.
@@ -44,6 +60,7 @@ final class DictationSign {
     func wentDown() {
         task?.cancel()
         isPointedAt = false
+        openedAt = nil
     }
 
     // MARK: - Going along with the caret

@@ -56,6 +56,7 @@ struct DictationHUDFace: View {
     var clock = DictationHUDClock.fixed("0:00")
     var opacity = 1.0
     var onStop: (() -> Void)?
+    var onSignClick: (() -> Void)?
     var onCancel: (() -> Void)?
     var onDismiss: (() -> Void)?
     var onShowHistory: (() -> Void)?
@@ -212,15 +213,15 @@ struct DictationHUDFace: View {
         }
     }
 
-    /// Stops the take on a click, like the dot. VoiceOver finds in the sign alone what the pill says and offers.
+    /// VoiceOver finds in the sign alone what the pill says and offers.
     @ViewBuilder
     private var sign: some View {
         let mark = DictationSignMark(
             content: signContent, meter: phase == .listening ? meter : nil, samples: samples, opacity: opacity, isAlone: isSign
         )
         Group {
-            if phase == .listening, let onStop {
-                Button(action: onStop) { mark.contentShape(Circle()) }
+            if let onSignClick {
+                Button(action: onSignClick) { mark.contentShape(Circle()) }
                     .buttonStyle(.plain)
             } else {
                 mark

@@ -85,6 +85,21 @@ struct DictationSignTests {
         #expect(await waitUntil { !sign.isPointedAt })
     }
 
+    @Test("a click on the sign opens it, and only one in a pill that has been open for a moment stops the take")
+    func clickOpensFirst() {
+        let sign = DictationSign(), start = ContinuousClock.now
+        var stops = 0
+        sign.click(at: start) { stops += 1 }
+        #expect(sign.isPointedAt)
+        sign.click(at: start + .milliseconds(200)) { stops += 1 }
+        #expect(stops == 0, "the second half of a double-click")
+        sign.click(at: .now + .milliseconds(600)) { stops += 1 }
+        #expect(stops == 1)
+        sign.wentDown()
+        sign.click { stops += 1 }
+        #expect(stops == 1, "the next take's sign opens first again")
+    }
+
     @Test("near field shows the sign alone while there is nothing to read, and its pill for words and failures")
     func opensForWhatThereIsToRead() throws {
         let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("sign"))

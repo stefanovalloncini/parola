@@ -24,10 +24,14 @@ final class FloatingPanel: NSPanel {
     /// Bumped by each jump, so that one overtaken on its way doesn't land.
     private var jumps = 0
     private var isJumping = false
+    /// When the near-field HUD last came up or changed its place. A press right after was meant for what was there before.
+    private var stirred: CFTimeInterval?
+    private static let unsureTime: CFTimeInterval = 0.5
     /// A right-click or Control-click anywhere on the panel, with where it landed on screen. The panel stays non-key.
     var onSecondaryClick: ((NSPoint) -> Void)?
 
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, let stirred, CACurrentMediaTime() - stirred < Self.unsureTime { return }
         if let onSecondaryClick, Self.isSecondaryClick(event) {
             onSecondaryClick(convertPoint(toScreen: event.locationInWindow))
             return
@@ -61,7 +65,8 @@ final class FloatingPanel: NSPanel {
         becomesKeyOnlyIfNeeded = true
         hidesOnDeactivate = false
         allowsToolTipsWhenApplicationIsInactive = true
-        ignoresMouseEvents = Self.staysClear
+        // Once it is set, even to false, macOS no longer hands presses on clear pixels to the window below.
+        if Self.staysClear { ignoresMouseEvents = true }
         collectionBehavior = kind == .utility
             ? [.canJoinAllSpaces, .stationary]
             : [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
@@ -98,6 +103,7 @@ final class FloatingPanel: NSPanel {
     /// A utility panel is made key unless `makingKey` is off; a HUD or overlay never is.
     func show(makingKey: Bool = true) {
         isJumping = false
+        if stand != nil, !isVisible { stirred = CACurrentMediaTime() }
         if isSignAlone {
             fade(to: Self.shownAlpha, over: 0)
         } else if !isVisible {
@@ -148,6 +154,9 @@ final class FloatingPanel: NSPanel {
     func take(to next: SignStage.Stand, animated: Bool, glides: Bool) {
         let stage = stage ?? makeStage()
         guard next != stage.stand else { return }
+        if let old = stage.stand, old.hasPill == next.hasPill, old.frame.minX != next.frame.minX || old.frame.maxY != next.frame.maxY {
+            stirred = CACurrentMediaTime()
+        }
         jumps += 1
         guard animated, isVisible, presence.isShown || isJumping, !glides else {
             stage.go(to: next, animated: animated && glides && !isJumping)

@@ -30,6 +30,7 @@ struct DictationView: View {
             clock: .running(since: startedAt),
             opacity: model.settings.dictationHudOpacity,
             onStop: onStop,
+            onSignClick: { controller.sign.click { if state == .listening { onStop?() } } },
             onCancel: cancelOffered || controller.modelDownloadProgress != nil || controller.preparingModel || phase == .editing ? onCancel : nil,
             onDismiss: onDismiss,
             onShowHistory: showInHistory,
