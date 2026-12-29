@@ -107,6 +107,15 @@ struct SegmentShapingTests {
         #expect(SegmentLengthLimit.split([plain("はい。")], maximum: 30).map(\.text) == ["はい。"])
     }
 
+    @Test("an English line that names something in Japanese breaks between its words as any other")
+    func splitsMixedLines() {
+        let text = "We met at 東京 station, looked at https://example.com/well-known/page and don't know yet"
+        let spaced = SegmentLengthLimit.split([plain(text)], maximum: 45)
+        #expect(spaced.map(\.text) == SegmentLengthLimit.split([plain(text.replacingOccurrences(of: "東京", with: "ab"))], maximum: 45)
+            .map { $0.text.replacingOccurrences(of: "ab", with: "東京") })
+        #expect(spaced.count > 1 && spaced.map(\.text).joined(separator: " ") == text)
+    }
+
     @Test("with neither, a comma breaks a long line, and nothing short or of one word moves")
     func splitsAtCommasAndLeavesTheRest() {
         let comma = SegmentLengthLimit.split([plain("When we got there, the doors were already closed")], maximum: 30)

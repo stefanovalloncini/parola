@@ -29,6 +29,12 @@ struct WordCounterTests {
     func mixedText() {
         #expect(WordCounter.count("We met at 東京 yesterday") == 5)
         #expect(WordCounter.count("iPhone を 買いました") >= 4)
+        // Only the name differs from the same line without one, so nothing else may.
+        #expect(TranscriptOutline.title(from: "We met at 東京. Then we all went home and slept") == "We met at 東京")
+        #expect(WordCounter.opening(of: "It's well-known that 東京 is big, isn't it", words: 6) == "It's well-known that 東京 is big,")
+        func line(_ id: Int, _ text: String) -> TranscriptSegment { TranscriptSegment(id: id, start: Double(id), end: Double(id) + 1, text: text) }
+        let merged = SentenceMerger.merged([line(0, "So we went to 東京 and we looked at the towers there"), line(1, "and at the river and at the bridge over it too")])
+        #expect(merged.count == 2, "21 words are too many for an English line")
     }
 
     @Test("lines counted on many threads at once count as they do one after another")

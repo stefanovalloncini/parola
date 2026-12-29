@@ -25,7 +25,7 @@ public enum SegmentLengthLimit {
             self.maximum = maximum
             words = segment.words
             let spaced = segment.text.split(whereSeparator: \.isWhitespace)
-            if WordCounter.hasUnspacedLetters(segment.text) {
+            if WordCounter.hasUnspacedLetters(segment.text), spaced.contains(where: { $0.count > maximum && WordCounter.hasUnspacedLetters($0) }) {
                 let timed = segment.words?.map(\.word) ?? []
                 tokens = timed.joined() == segment.text ? timed : WordCounter.pieces(of: segment.text)
                 gap = ""

@@ -10,6 +10,11 @@ public enum WordCounter {
         return text.split(whereSeparator: \.isWhitespace).reduce(0) { $0 + words(in: $1).count }
     }
 
+    /// Whether `text` is written without spaces, and doesn't only hold a name or a word that is.
+    static func isUnspaced(_ text: some StringProtocol) -> Bool {
+        hasUnspacedLetters(text) && count(text) >= 2 * text.split(whereSeparator: \.isWhitespace).count
+    }
+
     /// The words of `text`, those of an unspaced script without the punctuation between them.
     static func words(in text: some StringProtocol) -> [Substring] {
         guard hasUnspacedLetters(text) else { return text.split(whereSeparator: \.isWhitespace).map { Substring($0) } }
@@ -30,7 +35,7 @@ public enum WordCounter {
     /// The first `count` words of `text`, for a name made of how something begins. Without spaces it takes half as many again, as word breaks count
     /// endings and particles.
     public static func opening(of text: String, words count: Int) -> String {
-        guard hasUnspacedLetters(text) else { return text.split(whereSeparator: \.isWhitespace).prefix(count).joined(separator: " ") }
+        guard isUnspaced(text) else { return text.split(whereSeparator: \.isWhitespace).prefix(count).joined(separator: " ") }
         let line = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         return breaks(in: line).prefix(count * 3 / 2).last.map { String(line[..<$0.upperBound]) } ?? line
     }

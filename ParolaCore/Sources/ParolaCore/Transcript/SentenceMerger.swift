@@ -47,9 +47,10 @@ public enum SentenceMerger {
         guard !endsSentence(open.text) else { return false }
         guard next.start - open.end <= limits.maximumGapSeconds else { return false }
         guard next.end - open.start <= limits.maximumSeconds else { return false }
+        let words = WordCounter.count(open.text) + WordCounter.count(next.text)
+        if words <= limits.maximumWords { return true }
         // Word breaks count endings and particles too, so the same sentence has about half as many words again in Japanese.
-        let maximum = WordCounter.hasUnspacedLetters(open.text) ? limits.maximumWords * 3 / 2 : limits.maximumWords
-        return WordCounter.count(open.text) + WordCounter.count(next.text) <= maximum
+        return words <= limits.maximumWords * 3 / 2 && WordCounter.isUnspaced(open.text + " " + next.text)
     }
 
     private static func join(_ open: TranscriptSegment, _ next: TranscriptSegment) -> TranscriptSegment {
