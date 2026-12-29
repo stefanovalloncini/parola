@@ -258,13 +258,18 @@ struct LibraryListView: View {
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
 
+    private func open(_ id: LibraryEntry.ID) {
+        if isSearching { model.searchHits.open(id) }
+        selection = id
+    }
+
     /// One set for both: the open recording's row, and the rows picked for an action. Two at once, as with a keyboard's Shift key, are picked.
     private var chosen: Binding<Set<LibraryEntry.ID>> {
         Binding(
             get: { picking.isOn ? picking.chosen : Set(selection.map { [$0] } ?? []) },
             set: { ids in
                 if ids.count > 1, !picking.isOn { picking.mode = .active }
-                if picking.isOn { picking.chosen = ids } else if let id = ids.first { selection = id }
+                if picking.isOn { picking.chosen = ids } else if let id = ids.first { open(id) }
             }
         )
     }
@@ -481,7 +486,7 @@ struct LibraryListView: View {
 
     @ViewBuilder
     private func contextActions(for entry: LibraryEntry) -> some View {
-        Button { selection = entry.id } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+        Button { open(entry.id) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
         let formats = shareFormats(of: entry)
         if !formats.isEmpty {
             ShareMenu(formats: formats) { share(entry, as: $0) } label: {

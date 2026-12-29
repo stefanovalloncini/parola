@@ -25,6 +25,8 @@ struct TranscriptDetailView: View {
     @State private var showingLabels = false
     @State private var showingLanguages = false
     @State private var isFinding = false
+    /// Find was opened by the library's search, so the player goes along with it.
+    @State private var isFromSearch = false
     @State private var query: String = ""
     @State private var find = TranscriptFindState()
     @State private var selectedSpeaker: String?
@@ -244,6 +246,7 @@ struct TranscriptDetailView: View {
             playback.cancelIndexing()
         }
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
+        .onChange(of: model.searchHits.opened) { _, _ in showFoundWords() }
         .onDisappear {
             model.summaries.forgetFailure(of: entryID)
             lineEdits?.close()
@@ -272,6 +275,7 @@ struct TranscriptDetailView: View {
                 playback.stand(at: left)
             }
             showCitedLine()
+            showFoundWords()
         } catch {
             loadError = FailureText.message(for: error)
         }
@@ -312,8 +316,29 @@ struct TranscriptDetailView: View {
         guard let loaded, let cited = model.askLibrary.cited, cited.entryID == entryID else { return }
         model.askLibrary.cited = nil
         guard let line = cited.line(in: loaded.document.transcript.segments) else { return }
-        if playback.hasAudio { playback.seek(to: line.start) }
+        stand(at: line)
         point(to: line.id)
+    }
+
+    private func showFoundWords() {
+        guard let lines = loaded?.document.transcript.segments, let hit = model.searchHits.take(for: entryID), let line = hit.line(in: lines) else { return }
+        guard let search = hit.search(in: lines) else {
+            stand(at: line)
+            return point(to: line.id)
+        }
+        if let line = lines.first(where: { $0.id == search.line }) { stand(at: line) }
+        part = .transcript
+        selectedSpeaker = nil
+        isFromSearch = true
+        isFinding = true
+        find.open(at: search.line)
+        query = search.words
+    }
+
+    /// The player waits at the line, and where the recording was left is still where it was left.
+    private func stand(at line: TranscriptSegment) {
+        following.follows = false
+        playback.stand(at: line.start)
     }
 
     /// Scrolls to the line and marks it for a moment.
@@ -401,7 +426,7 @@ struct TranscriptDetailView: View {
             if isFinding {
                 FindBar(
                     query: $query, find: find,
-                    replace: canEdit ? { replaceFound(all: $0) } : nil,
+                    replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !isFromSearch,
                     undo: { lineEdits?.undo() }, close: endFinding
                 )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -457,6 +482,7 @@ struct TranscriptDetailView: View {
             placeInTarget: isFinding ? find.currentPlaceInLine : nil,
             targetMatchID: isFinding ? find.targetMatchID : citedLine,
             citedLine: citedLine,
+            opensAtTarget: isFinding && find.isOpening,
             following: following,
             showsWayBack: playback.hasAudio && !isFinding,
             favorites: favorites,
@@ -804,6 +830,8 @@ struct TranscriptDetailView: View {
     }
 
     private func endFinding() {
+        if isFromSearch, !playback.isPlaying, let line = filtered.first(where: { $0.id == find.targetMatchID }) { stand(at: line) }
+        isFromSearch = false
         query = ""
         isFinding = false
         find.replaced = nil
@@ -1192,6 +1220,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let placeInTarget: Int?
     let targetMatchID: TranscriptSegment.ID?
     let citedLine: TranscriptSegment.ID?
+    /// The page opened at the target, and is there without a ride.
+    let opensAtTarget: Bool
     let following: PageFollowing
     /// Whether the player is there to go on with.
     let showsWayBack: Bool
@@ -1289,7 +1319,12 @@ private struct TranscriptScrollView<Header: View>: View {
                 titleVisible = visible
             }
             .onChange(of: targetMatchID) { _, id in
-                if let id { show(id: id, by: proxy) }
+                if let id, !opensAtTarget { show(id: id, by: proxy) }
+            }
+            .task(id: opensAtTarget ? targetMatchID : nil) {
+                // The lines are drawn first: a list can't scroll to one it doesn't have yet.
+                guard opensAtTarget, let id = targetMatchID, (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                proxy.scrollTo(id, anchor: Self.eyeLine)
             }
             .overlay(alignment: .bottom) {
                 if showsWayBack {

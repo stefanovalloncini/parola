@@ -242,6 +242,7 @@ extension AppModel {
         if q.isEmpty {
             searchScores = nil
             searchSnippets = [:]
+            searchHits.found([], for: "")
             return
         }
         searchTask = Task { [weak self] in
@@ -249,6 +250,7 @@ extension AppModel {
             guard !Task.isCancelled, let self else { return }
             let matches = await library.search(q, snippetLimit: Self.searchSnippetLimit)
             guard !Task.isCancelled else { return }
+            searchHits.found(matches, for: q)
             searchScores = Dictionary(uniqueKeysWithValues: matches.map { ($0.entryID, $0.score) })
             searchSnippets = Dictionary(
                 matches.filter { !$0.snippet.isEmpty }.map { ($0.entryID, $0.snippet) },

@@ -17,6 +17,7 @@ final class AppModel {
     let takeCompression: TakeCompression
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
+    let searchHits = SearchHits()
     let catchUp = CatchUp()
     let intelligence: AppleIntelligence
     let chats: Chats
