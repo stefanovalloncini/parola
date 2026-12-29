@@ -3,7 +3,7 @@ import Foundation
 /// Splits segments longer than a number of characters, so the transcript and its subtitles get shorter lines.
 /// A segment breaks at the sentence end nearest its middle, else at its longest pause between timed words,
 /// else after a comma, else between the words nearest its middle, and each piece breaks again until it fits.
-/// A piece with no space left in it stays whole.
+/// A piece with no space left in it stays whole; text written without spaces breaks between its words.
 public enum SegmentLengthLimit {
     static let pauseSeconds = 0.4
 
@@ -16,11 +16,26 @@ public enum SegmentLengthLimit {
         let tokens: [String]
         let words: [WordTiming]?
         let maximum: Int
+        /// What stands between two tokens: a space, or nothing in Chinese, Japanese and other text without spaces.
+        let gap: String
+
+        init(_ segment: TranscriptSegment, maximum: Int) {
+            self.maximum = maximum
+            words = segment.words
+            guard WordCounter.hasUnspacedLetters(segment.text) else {
+                tokens = segment.text.split(whereSeparator: \.isWhitespace).map(String.init)
+                gap = " "
+                return
+            }
+            let timed = segment.words?.map(\.word) ?? []
+            tokens = timed.joined() == segment.text ? timed : WordCounter.pieces(of: segment.text)
+            gap = ""
+        }
 
         var timed: [WordTiming]? { words?.count == tokens.count ? words : nil }
 
         func length(_ range: Range<Int>) -> Int {
-            tokens[range].reduce(0) { $0 + $1.count } + max(range.count - 1, 0)
+            tokens[range].reduce(0) { $0 + $1.count } + gap.count * max(range.count - 1, 0)
         }
 
         /// A comma counts only when neither side is left a scrap.
@@ -28,7 +43,7 @@ public enum SegmentLengthLimit {
             let before = tokens[boundary - 1]
             if endsSentence(before) { return 3 }
             if let timed, timed[boundary].start - timed[boundary - 1].end >= SegmentLengthLimit.pauseSeconds { return 2 }
-            if let last = before.last, ",;:".contains(last),
+            if let last = before.last, ",;:、，；：".contains(last),
                min(length(range.lowerBound..<boundary), length(boundary..<range.upperBound)) >= maximum / 4 {
                 return 1
             }
@@ -43,8 +58,7 @@ public enum SegmentLengthLimit {
     }
 
     private static func pieces(of segment: TranscriptSegment, maximum: Int) -> [TranscriptSegment] {
-        let tokens = segment.text.split(whereSeparator: \.isWhitespace).map(String.init)
-        let line = Line(tokens: tokens, words: segment.words, maximum: maximum)
+        let line = Line(segment, maximum: maximum), tokens = line.tokens
         guard tokens.count > 1, line.length(0..<tokens.count) > maximum else { return [segment] }
         let ranges = cut(0..<tokens.count, in: line)
         guard ranges.count > 1 else { return [segment] }
@@ -55,7 +69,7 @@ public enum SegmentLengthLimit {
             var piece = segment
             piece.start = starts[index]
             piece.end = index + 1 < ranges.count ? starts[index + 1] : segment.end
-            piece.text = tokens[range].joined(separator: " ")
+            piece.text = tokens[range].joined(separator: line.gap).trimmingCharacters(in: .whitespacesAndNewlines)
             piece.words = words(of: segment, in: line, range: range, piece: index, starts: starts)
             return piece
         }

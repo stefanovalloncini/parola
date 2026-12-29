@@ -96,13 +96,24 @@ struct SegmentShapingTests {
         #expect(try #require(out.last?.words).map(\.word) == ["and", "then", "we", "came", "back", "home"])
     }
 
-    @Test("with neither, a comma breaks a long line, and nothing short or without spaces moves")
+    @Test("a long Japanese line breaks at its sentences, then between words, with nothing lost or added")
+    func splitsJapanese() {
+        let text = "そうですね、すごく楽しかったですね。久しぶりに家族みんなで行けたのが本当によかったです。雪も少し降っていて景色がとてもきれいでした。"
+        let lines = SegmentLengthLimit.split([plain(text)], maximum: 30)
+        #expect(lines.count >= 3 && lines.allSatisfy { $0.text.count <= 30 }, "\(lines.map(\.text))")
+        #expect(lines.map(\.text).joined() == text)
+        #expect(lines.first?.text == "そうですね、すごく楽しかったですね。")
+        #expect(zip(lines, lines.dropFirst()).allSatisfy { $0.end == $1.start })
+        #expect(SegmentLengthLimit.split([plain("はい。")], maximum: 30).map(\.text) == ["はい。"])
+    }
+
+    @Test("with neither, a comma breaks a long line, and nothing short or of one word moves")
     func splitsAtCommasAndLeavesTheRest() {
         let comma = SegmentLengthLimit.split([plain("When we got there, the doors were already closed")], maximum: 30)
         #expect(comma.map(\.text) == ["When we got there,", "the doors were already closed"])
         #expect(comma.first.map { $0.end > 0 && $0.end < 10 } == true)
 
-        let short = [plain("Short."), plain("これは句読点のない長い一文です")]
+        let short = [plain("Short."), plain("Donaudampfschifffahrtsgesellschaft")]
         #expect(SegmentLengthLimit.split(short, maximum: 10) == short)
         #expect(SegmentLengthLimit.split([plain("A b c d e f g h i j k l m n o p.")], maximum: 0).count == 1)
     }

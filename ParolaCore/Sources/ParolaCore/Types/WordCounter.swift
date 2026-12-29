@@ -22,6 +22,14 @@ public enum WordCounter {
         }
     }
 
+    /// `text` in pieces that each begin with a word and keep what follows it, so that joined they are the text again.
+    static func pieces(of text: String) -> [String] {
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        let starts = tokenizer.tokens(for: text.startIndex..<text.endIndex).dropFirst().map(\.lowerBound)
+        return zip([text.startIndex] + starts, starts + [text.endIndex]).map { String(text[$0..<$1]) }
+    }
+
     /// The first `count` words of `text`, for a name made of how something begins. Without spaces it takes half as many again, as word breaks count
     /// endings and particles.
     public static func opening(of text: String, words count: Int) -> String {
