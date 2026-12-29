@@ -15564,35 +15564,6 @@
         }
       }
     },
-    "PAUSED": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "PAUSIERT"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EN PAUSA"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "EN PAUSE"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "IN PAUSA"
-          }
-        }
-      }
-    },
     "Parola": {
       "extractionState": "manual",
       "localizations": {
@@ -16430,35 +16401,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trascrizione · %@"
-          }
-        }
-      }
-    },
-    "REC": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REC"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REC"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REC"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "REC"
           }
         }
       }
@@ -20916,35 +20858,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stai usando i dati cellulare, un hotspot o la modalità dati ridotti."
-          }
-        }
-      }
-    },
-    "· %@": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "· %@"
           }
         }
       }
