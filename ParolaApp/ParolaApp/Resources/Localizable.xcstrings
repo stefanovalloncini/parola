@@ -1765,6 +1765,34 @@
         }
       }
     },
+    "Show when %@ speaks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen, wann %@ spricht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar cuándo habla %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montrer quand %@ parle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra quando parla %@"
+          }
+        }
+      }
+    },
     "So Far": {
       "extractionState": "manual",
       "localizations": {

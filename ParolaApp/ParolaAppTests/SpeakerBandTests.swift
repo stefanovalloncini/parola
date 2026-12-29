@@ -97,7 +97,7 @@ struct SpeakerBandTests {
         let scrubber = try #require(
             HostedAccessibility.elements(in: hosted.host).first { $0.identifier?.hasSuffix("transcript.player.scrub") == true }
         )
-        #expect(abs(scrubber.frame.height - ScrubberTrack.Style.band.hitHeight) < 0.5)
+        #expect(abs(scrubber.frame.height - ScrubberTrack.Style.page.hitHeight) < 0.5)
     }
 
     @Test("a click on the band seeks as one on the track does, and a find tick under it still picks its match")
@@ -126,7 +126,7 @@ struct SpeakerBandTests {
             HostedAccessibility.elements(in: hosted.host).first { $0.identifier?.hasSuffix("transcript.player.scrub") == true }
         )
         let track = hosted.window.convertFromScreen(scrubber.frame)
-        let style = ScrubberTrack.Style.band
+        let style = ScrubberTrack.Style.page
         #expect(abs(track.height - style.height(showsSpeakers: true)) < 0.5)
         let inset = style.travelInset
         let bandMiddle = track.maxY - (track.height / 2 + style.speakerBandDrop)

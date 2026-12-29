@@ -121,6 +121,19 @@ final class PeopleController {
     /// How many transcripts stand for each person, for the sidebar's badges.
     private var personTranscriptCounts: [UUID: Int] = [:]
     private(set) var transcriptSpeakers: [String] = []
+    /// The speaker whose name in the column is under the pointer.
+    var pointedSpeaker: String?
+    /// The speaker whose circle in the column was clicked; stays until the next click on it.
+    var heldSpeaker: String?
+    /// Whose bars alone keep their colour on the player's line.
+    var litSpeaker: String? {
+        [pointedSpeaker, heldSpeaker].lazy.compactMap { $0 }.first(where: transcriptSpeakers.contains)
+    }
+
+    func dropSpotlight() {
+        if pointedSpeaker != nil { pointedSpeaker = nil }
+        if heldSpeaker != nil { heldSpeaker = nil }
+    }
     /// The speaker-map writes in flight, kept in order so the bundle never sees them out of turn.
     @ObservationIgnored private var speakerAssignmentWriteTask: Task<Void, Never>?
     /// The person renames in flight, run in order so a quick undo and redo never interleave their rewrites.
