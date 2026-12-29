@@ -10,11 +10,6 @@
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
-- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
-- An empty Library, folder or kind no longer pushes the sidebar out of the window.
-- After a search, Play starts at the sentence you found, not at the beginning.
-- No line is marked in a recording before you play it.
-- A recording from the same weekday last week shows its date. It used to read like today.
 - Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
@@ -96,6 +91,14 @@
 - Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
 - An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
+
+## 1.2.1 — 2026-12-29
+
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
 
 ## 1.2.0 — 2026-12-28
 
