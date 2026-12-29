@@ -68,6 +68,18 @@ To find a place, drag along the sound. A card over your finger shows the time, w
 
 **Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. Parola remembers it, and the speed too. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
 
+## On an iPad
+
+In a wide window your notes and the summary stand beside the text, and so does Chat. Switch between them at the top of that column, or close it with **×**. In a narrow window they are tabs again. Held upright, the iPad puts the library aside when you open a recording; the button at the top left brings it back, and Parola remembers how you like it.
+
+A line you correct becomes a field where it stands. Return saves it, and ⌥⌘↓ saves it and goes on to the next one.
+
+Drag audio and video files from another app onto the window, several at once if you like. A line can be dragged out into another app with its time and speaker, and a recording from the library as a Word document.
+
+While a recording runs with its page put aside, the bar under the text you're reading takes notes for it, and the star marks the moment.
+
+With a keyboard attached, most things have [a key](keyboard-shortcuts.md#on-an-ipad).
+
 ## Trim a recording
 
 **Trim Audio…**, under **Audio** in the **⋯** menu of a transcript, removes the start, the end or anything in the middle, and the text goes with it.

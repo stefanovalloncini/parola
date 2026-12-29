@@ -163,3 +163,4 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.
 - **Pocket Mode** keeps the screen dark and ignores touches.
 - **Storage** shows what takes space, and deletes the audio of the recordings you tick while their text stays.
+- **On an iPad**, notes, the summary and Chat stand beside the text. Drop files on the window, and use [the keys](keyboard-shortcuts.md#on-an-ipad) of a keyboard.
