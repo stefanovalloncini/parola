@@ -107,7 +107,7 @@ struct DictationHUDFace: View {
     private var shownNote: String? { words.isEmpty && phase == .listening ? note : nil }
     private var hasWords: Bool { (!words.isEmpty || shownNote != nil) && layout != .dot && !isOutcome }
     private var isOverlay: Bool { layout == .overlay }
-    /// Near field's pill has the sign at its head.
+    /// Near field's pill has the sign at its head. Hidden's looks as it does without one.
     private var hasSign: Bool { style == .nearField }
     private var controlSide: CGFloat { isOverlay ? DS.Floating.controlLarge : DS.Floating.control }
     private var rowHeight: CGFloat { isOverlay ? DS.Floating.overlayHeight : DS.Floating.capsuleHeight }

@@ -100,6 +100,21 @@ struct DictationSignTests {
         #expect(stops == 1, "the next take's sign opens first again")
     }
 
+    @Test("only near field's own pill carries the sign; Hidden's download and Nothing heard look as they did", arguments: [
+        DictationHUDPhase.nothingHeard, .downloading(0.4), .preparing,
+    ])
+    func hiddenHasNoSign(phase: DictationHUDPhase) {
+        for style in DictationIndicatorStyle.allCases {
+            let hosted = HostedWindow(DictationHUDFace(style: style, phase: phase).frame(width: 300, height: 44))
+            defer { hosted.close() }
+            #expect(Self.signs(in: hosted.host) == (style == .nearField ? 1 : 0), "\(style)")
+        }
+    }
+
+    private static func signs(in view: NSView) -> Int {
+        (view is SignLayerView ? 1 : 0) + view.subviews.map(signs).reduce(0, +)
+    }
+
     @Test("near field shows the sign alone while there is nothing to read, and its pill for words and failures")
     func opensForWhatThereIsToRead() throws {
         let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("sign"))

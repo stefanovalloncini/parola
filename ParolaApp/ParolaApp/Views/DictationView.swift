@@ -17,7 +17,7 @@ struct DictationView: View {
 
     var body: some View {
         DictationHUDFace(
-            style: model.settings.dictationIndicatorStyle.drawn,
+            style: model.settings.dictationIndicatorStyle,
             phase: phase,
             isSign: controller.signIsClosed,
             words: phase == .editing ? controller.editInstruction ?? "" : controller.recentDictation,
