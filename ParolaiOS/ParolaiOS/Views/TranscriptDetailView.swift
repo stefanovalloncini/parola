@@ -26,6 +26,10 @@ struct TranscriptDetailView: View {
     /// The line whose speaker is being named.
     @State private var namingLine: TranscriptSegment?
     @State private var editingLine: TranscriptSegment?
+    /// The line that is corrected where it stands, in a window with room for that.
+    @State private var lineDraft: LineDraft?
+    /// What the sheet begins with, when it goes on with a line corrected on the page.
+    @State private var sheetStart: (words: String, cut: LineCut?)?
     @State private var lineEdits: LineEdits?
     /// While an edit made on the page itself is on its way to the library.
     @State private var isEditing = false
@@ -131,10 +135,10 @@ struct TranscriptDetailView: View {
                                 .pageMessages(.quietSheet)
                         }
                     }
-                    .sheet(item: $editingLine) { line in
+                    .sheet(item: $editingLine, onDismiss: { sheetStart = nil }) { line in
                         let speaker = Self.showsSpeakerLabels(speakerCount: speakers.count) ? Self.speakerLabel(for: line.speaker) : nil
                         EditLineSheet(
-                            line: line, speaker: speaker,
+                            line: line, words: sheetStart?.words, cut: sheetStart?.cut, speaker: speaker,
                             color: speaker.map { DS.speakerColor(for: $0, slots: DS.speakerSlots(labels: speakers)) } ?? .primary,
                             save: { words in await editInSheet { try await $0.reword(line, to: words) } },
                             remove: { await editInSheet { try await $0.remove(line) } },
@@ -221,7 +225,7 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text("New transcripts will leave out any line that says only this. This transcript stays as it is.")
                     }
-                    .speakerDetection(of: entryID, isEditing: editingLine != nil, question: $speakerQuestion, reload: reload)
+                    .speakerDetection(of: entryID, isEditing: editingLine != nil || lineDraft != nil, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry, let read = self.loaded else { return }
                         readTitle = Openings.name(of: listedEntry, saying: read.document.transcript)
@@ -284,6 +288,7 @@ struct TranscriptDetailView: View {
         .onChange(of: model.searchHits.opened) { _, _ in showFoundWords() }
         .onDisappear {
             model.summaries.forgetFailure(of: entryID)
+            keepDraft()
             lineEdits?.close()
             sharing.stop()
         }
@@ -293,7 +298,7 @@ struct TranscriptDetailView: View {
         guard let loaded else { return nil }
         let hasWords = !transcriptIsEmpty
         return MenuTargets.Page(
-            entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty, canEdit: canEdit,
+            entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty, canEdit: canEdit, isCorrecting: lineDraft != nil,
             hasLine: hasWords && playback.hasPlace,
             offersSummary: hasWords && (model.intelligence.isOffered || Self.summary(of: loaded) != nil), offersChat: hasWords && (model.intelligence.isOffered || hasChat),
             showsPanel: hasPanel ? panel != nil : nil, isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
@@ -324,7 +329,7 @@ struct TranscriptDetailView: View {
         case .panel: if panel == nil { openPanel(lastPanel(of: loaded)) } else { closePanel() }
         case .nextLine: step(by: 1)
         case .previousLine: step(by: -1)
-        case .editLine: if canEdit, let line = markedLine { editingLine = line }
+        case .editLine: if canEdit, let line = markedLine { correct(line) }
         case .favorite: markedLine.map { toggleFavorite($0.id) }
         case .rename: startRenaming()
         case .labels: showingLabels = true
@@ -350,6 +355,16 @@ struct TranscriptDetailView: View {
     /// The player goes to the line after or before its own, and the page with it.
     private func step(by step: Int) {
         part = .transcript
+        if let draft = lineDraft {
+            guard let index = filtered.firstIndex(where: { $0.id == draft.line.id }) else { return }
+            let next = filtered.indices.contains(index + step) ? filtered[index + step].id : nil
+            return saveDraft { [filtered] in
+                guard let next, let line = self.filtered.first(where: { $0.id == next }) ?? filtered.first(where: { $0.id == next }) else { return }
+                playback.stand(at: line.start)
+                correct(line)
+                point(to: line.id)
+            }
+        }
         guard playback.hasPlace, let index = filtered.firstIndex(where: { $0.id == following.line }) else {
             if let first = following.firstSeen ?? filtered.first { playback.seek(to: first.start) }
             return
@@ -615,7 +630,7 @@ struct TranscriptDetailView: View {
 
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
-        editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
+        editingLine != nil || lineDraft != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
             || showingChat || showingSpeakers || showingLabels || trimming || panel == .chat || panel == .speakers
     }
 
@@ -808,7 +823,9 @@ struct TranscriptDetailView: View {
             notes: loaded.entry.segmentNotes,
             measure: measure,
             titleVisible: $titleVisible,
-            onEdit: canEdit ? { editingLine = $0 } : nil,
+            draft: lineDraft,
+            draftActions: LineFieldActions(save: { saveDraft() }, leave: { lineDraft = nil }, split: splitDraft),
+            onEdit: canEdit ? { correct($0) } : nil,
             // With one speaker's lines on the page, the one above may not be the one before it.
             onJoin: canEdit && selectedSpeaker == nil ? { join($0) } : nil,
             onShare: { sharingFrom = $0 },
@@ -1091,6 +1108,68 @@ struct TranscriptDetailView: View {
         }
     }
 
+    // MARK: - Correcting on the page
+
+    /// Where the line stands, with the ones around it in view, or in a sheet where the window is narrow.
+    private func correct(_ line: TranscriptSegment) {
+        guard PadLayout.isPad, hSize == .regular else { return editingLine = line }
+        guard lineDraft?.line.id != line.id else { return }
+        saveDraft {
+            playback.pause()
+            lineDraft = LineDraft(line: self.filtered.first { $0.id == line.id } ?? line)
+        }
+    }
+
+    /// The words go into the library, and then `next`. Until they are there, they stay in the field.
+    private func saveDraft(then next: @escaping () -> Void = {}) {
+        guard let draft = lineDraft, draft.hasChanges else {
+            lineDraft = nil
+            return next()
+        }
+        // An empty line asks before it leaves the transcript.
+        guard !draft.words.isEmpty else { return goOnInSheet(draft) }
+        guard !draft.isSaving else { return }
+        draft.isSaving = true
+        Task {
+            let isSaved = await editInSheet { try await $0.reword(draft.line, to: draft.words) }
+            draft.isSaving = false
+            guard isSaved, lineDraft === draft else { return }
+            lineDraft = nil
+            next()
+        }
+    }
+
+    private func splitDraft(_ cut: LineCut) {
+        guard let draft = lineDraft, !draft.isSaving else { return }
+        guard speakers.isEmpty else { return goOnInSheet(draft, cut: cut) }
+        draft.isSaving = true
+        Task {
+            let isSaved = await editInSheet { try await $0.split(draft.line, head: cut.head, tail: cut.tail, speaker: nil) }
+            draft.isSaving = false
+            if isSaved, lineDraft === draft { lineDraft = nil }
+        }
+    }
+
+    private func goOnInSheet(_ draft: LineDraft, cut: LineCut? = nil) {
+        sheetStart = (draft.text, cut)
+        lineDraft = nil
+        editingLine = draft.line
+    }
+
+    /// The page closes over a line that is being corrected: what was typed counts.
+    private func keepDraft() {
+        guard let draft = lineDraft, draft.hasChanges, !draft.words.isEmpty, !draft.isSaving, let lineEdits else { return }
+        lineDraft = nil
+        Task { [model] in
+            do {
+                try await lineEdits.reword(draft.line, to: draft.words)
+                model.entryEditEnded(nil)
+            } catch {
+                model.lastError = FailureText.message(for: error)
+            }
+        }
+    }
+
     /// An edit made in the sheet: if it isn't in the library, the message comes up over the sheet, which keeps the words.
     private func editInSheet(_ change: (LineEdits) async throws -> Void) async -> Bool {
         await edit(whenChanged: String(localized: "This line has changed since you opened it. Copy your words before you close the sheet."), change)
@@ -1274,6 +1353,8 @@ struct TranscriptDetailView: View {
         )
         following.show(filtered)
         find.linesChanged(filtered, resetsPosition: resetsPosition)
+        // Its line is not on the page any more, and the words would be nowhere to be seen.
+        if let draft = lineDraft, !draft.isSaving, !filtered.contains(where: { $0.id == draft.line.id }) { goOnInSheet(draft) }
     }
 
     static func visibleSegments(_ segments: [TranscriptSegment], speaker: String?) -> [TranscriptSegment] {
@@ -1497,7 +1578,7 @@ private struct TranscriptHeader: View {
     }
 }
 
-private extension EnvironmentValues {
+extension EnvironmentValues {
     @Entry var speakerSlots: [String: Int] = [:]
 }
 
@@ -1564,6 +1645,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let notes: [String: String]
     let measure: CGFloat?
     @Binding var titleVisible: Bool
+    let draft: LineDraft?
+    let draftActions: LineFieldActions
     /// Nil while the lines can't be edited.
     let onEdit: ((TranscriptSegment) -> Void)?
     let onJoin: ((TranscriptSegment) -> Void)?
@@ -1604,25 +1687,30 @@ private struct TranscriptScrollView<Header: View>: View {
                     } else {
                         LazyVStack(alignment: .leading, spacing: 0) {
                             ForEach(segments) { segment in
-                                SegmentView(
-                                    segment: segment,
-                                    head: heads[segment.id] ?? .line,
-                                    isFirst: segment.id == segments.first?.id,
-                                    showSpeaker: showSpeaker,
-                                    search: search,
-                                    isDimmed: !search.query.isEmpty && !matchingSet.contains(segment.id),
-                                    currentMatch: segment.id == targetMatchID ? placeInTarget : nil,
-                                    isCited: segment.id == citedLine,
-                                    isFavorite: favorites.contains(segment.id),
-                                    note: notes[String(segment.id)],
-                                    onEdit: onEdit.map { edit in { edit(segment) } },
-                                    onJoin: segment.id == segments.first?.id ? nil : onJoin.map { join in { join(segment) } },
-                                    onShare: { onShare(segment) },
-                                    onToggleFavorite: { onToggleFavorite(segment.id) },
-                                    onRenameSpeaker: { onRenameSpeaker(segment) },
-                                    onIgnorePhrase: { onIgnorePhrase(segment.text) }
-                                )
-                                .id(segment.id)
+                                if let draft, draft.line.id == segment.id {
+                                    LineField(draft: draft, speaker: showSpeaker ? TranscriptDetailView.speakerLabel(for: segment.speaker) : nil, actions: draftActions)
+                                        .id(segment.id)
+                                } else {
+                                    SegmentView(
+                                        segment: segment,
+                                        head: heads[segment.id] ?? .line,
+                                        isFirst: segment.id == segments.first?.id,
+                                        showSpeaker: showSpeaker,
+                                        search: search,
+                                        isDimmed: !search.query.isEmpty && !matchingSet.contains(segment.id),
+                                        currentMatch: segment.id == targetMatchID ? placeInTarget : nil,
+                                        isCited: segment.id == citedLine,
+                                        isFavorite: favorites.contains(segment.id),
+                                        note: notes[String(segment.id)],
+                                        onEdit: onEdit.map { edit in { edit(segment) } },
+                                        onJoin: segment.id == segments.first?.id ? nil : onJoin.map { join in { join(segment) } },
+                                        onShare: { onShare(segment) },
+                                        onToggleFavorite: { onToggleFavorite(segment.id) },
+                                        onRenameSpeaker: { onRenameSpeaker(segment) },
+                                        onIgnorePhrase: { onIgnorePhrase(segment.text) }
+                                    )
+                                    .id(segment.id)
+                                }
                             }
                         }
                         .scrollTargetLayout()

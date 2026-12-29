@@ -14,6 +14,8 @@ final class MenuTargets {
         var hasSound = false
         var hasSpeakers = false
         var canEdit = false
+        /// A line is a field on the page now.
+        var isCorrecting = false
         /// Whether a line is marked, for what is done to one line.
         var hasLine = false
         var offersSummary = false

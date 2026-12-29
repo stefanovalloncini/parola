@@ -215,13 +215,13 @@ private struct TranscriptItems: View {
     var body: some View {
         let page = model.menuPage
         let hasLine = page?.hasLine == true
-        let isTyping = model.menu.isTyping
+        let isTyping = model.menu.isTyping, stays = isTyping && page?.isCorrecting != true
         Button("Next Line") { model.menu.send(.nextLine) }
             .keyboardShortcut(.downArrow, modifiers: [.command, .option])
-            .disabled(page?.hasSound != true || page?.hasWords != true || isTyping)
+            .disabled(page?.hasSound != true || page?.hasWords != true || stays)
         Button("Previous Line") { model.menu.send(.previousLine) }
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
-            .disabled(page?.hasSound != true || page?.hasWords != true || isTyping)
+            .disabled(page?.hasSound != true || page?.hasWords != true || stays)
         Button("Edit Text…") { model.menu.send(.editLine) }
             .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(!hasLine || page?.canEdit != true || isTyping)

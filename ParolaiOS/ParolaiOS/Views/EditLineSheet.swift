@@ -25,7 +25,7 @@ struct EditLineSheet: View {
     @FocusState private var isWriting: Bool
 
     init(
-        line: TranscriptSegment, speaker: String?, color: Color,
+        line: TranscriptSegment, words: String? = nil, cut: LineCut? = nil, speaker: String?, color: Color,
         save: @escaping (String) async -> Bool, remove: @escaping () async -> Bool,
         speakers: [String], split: @escaping (_ cut: LineCut, _ name: String?) async -> Bool
     ) {
@@ -36,7 +36,9 @@ struct EditLineSheet: View {
         self.remove = remove
         self.speakers = speakers
         self.split = split
-        _text = State(initialValue: TranscriptDetailView.displayText(line.text))
+        _text = State(initialValue: words ?? TranscriptDetailView.displayText(line.text))
+        _chosenCut = State(initialValue: cut)
+        if cut != nil { _detent = State(initialValue: .large) }
     }
 
     var body: some View {
