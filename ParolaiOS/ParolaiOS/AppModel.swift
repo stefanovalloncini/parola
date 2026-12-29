@@ -30,6 +30,7 @@ final class AppModel {
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
     let recordingPage = RecordingPage()
+    let menu = MenuTargets()
     let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?

@@ -240,6 +240,7 @@ struct TranscriptDetailView: View {
         // From the first moment: a page that begins with a large title makes the library's travel to its edge, and its own header jump when the text is there.
         .navigationBarTitleDisplayMode(.inline)
         .task(id: entryID) { await open() }
+        .modifier(MenuPage(page: menuPage, act: act))
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
             // An undo during the run would have its text refused at the end.
             if current == entryID { lineEdits?.forget() }
@@ -264,6 +265,73 @@ struct TranscriptDetailView: View {
             lineEdits?.close()
             sharing.stop()
         }
+    }
+
+    private var menuPage: MenuTargets.Page? {
+        guard let loaded else { return nil }
+        let hasWords = !transcriptIsEmpty
+        return MenuTargets.Page(
+            entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty, canEdit: canEdit,
+            hasLine: hasWords && playback.hasPlace,
+            offersSummary: hasWords && (model.intelligence.isOffered || Self.summary(of: loaded) != nil), offersChat: hasWords && (model.intelligence.isOffered || hasChat),
+            isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
+            undoTitle: canEdit ? lineEdits?.undoTitle : nil, redoTitle: canEdit ? lineEdits?.redoTitle : nil, isCovered: isCovered
+        )
+    }
+
+    private var isCovered: Bool {
+        editingLine != nil || namingLine != nil || sharingFrom != nil || ignoringPhrase != nil || speakerQuestion != nil
+            || showingSpeakers || showingLabels || showingLanguages || showingChapters || trimming || renaming
+            || confirmingDelete || confirmingAudioDelete || confirmingTranscribeAgain
+    }
+
+    private func act(_ action: MenuTargets.Action) {
+        guard let loaded, !isCovered else { return }
+        switch action {
+        case .undo: lineEdits?.undo()
+        case .redo: lineEdits?.redo()
+        case .find:
+            part = .transcript
+            if isFinding { find.typeRequests += 1 } else { isFinding = true }
+        case .nextMatch: find.advance()
+        case .previousMatch: find.retreat()
+        case .show(let shown):
+            part = shown
+            if shown == .notes { writeRequest += 1 }
+        case .chat: showingChat = true
+        case .nextLine: step(by: 1)
+        case .previousLine: step(by: -1)
+        case .editLine: if canEdit, let line = markedLine { editingLine = line }
+        case .favorite: markedLine.map { toggleFavorite($0.id) }
+        case .rename: startRenaming()
+        case .labels: showingLabels = true
+        case .speakers: showingSpeakers = true
+        case .trim: startTrimming()
+        case .copy: UIPasteboard.general.string = shareText
+        case .copyStamped: UIPasteboard.general.string = TranscriptTimestampedText.render(loaded.document.transcript)
+        case .delete: confirmingDelete = true
+        case .importFiles, .settings, .recentlyDeleted, .searchLibrary, .askLibrary: break
+        }
+    }
+
+    /// The player's line, if it can be seen. If not, the page goes to it, and nothing is done to it yet.
+    private var markedLine: TranscriptSegment? {
+        guard playback.hasPlace, let id = following.line, let line = filtered.first(where: { $0.id == id }) else { return nil }
+        guard part == .transcript, following.isOnScreen(id) else {
+            point(to: id)
+            return nil
+        }
+        return line
+    }
+
+    /// The player goes to the line after or before its own, and the page with it.
+    private func step(by step: Int) {
+        part = .transcript
+        guard playback.hasPlace, let index = filtered.firstIndex(where: { $0.id == following.line }) else {
+            if let first = following.firstSeen ?? filtered.first { playback.seek(to: first.start) }
+            return
+        }
+        if filtered.indices.contains(index + step) { playback.seek(to: filtered[index + step].start) }
     }
 
     /// The page as the library's list knows it, until the file has been read: everything about the recording but its text.

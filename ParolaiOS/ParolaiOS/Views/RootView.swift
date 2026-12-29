@@ -39,6 +39,7 @@ struct RootView: View {
             forgetOpenedRun()
             model.recordingPage.opensWhenSaved = false
         }
+        .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
         .onChange(of: FileRuns(model.coordinator)) { before, now in
             if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
                 showingFileRun = false
@@ -138,6 +139,21 @@ struct RootView: View {
         showingAskLibrary = false
         showingFileRun = false
         picking.mode = .inactive
+    }
+
+    private func act(_ action: MenuTargets.Action) {
+        switch action {
+        case .importFiles: showingImporter = true
+        case .settings: showingSettings = true
+        case .recentlyDeleted: showingTrash = true
+        case .askLibrary: showingAskLibrary = true
+        case .searchLibrary:
+            // A narrow window shows the library or a recording.
+            if !isBesideList { selectedEntry = nil }
+            picking.mode = .inactive
+            isTyping = true
+        default: break
+        }
     }
 
     private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }

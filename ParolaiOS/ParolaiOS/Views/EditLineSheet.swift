@@ -65,6 +65,7 @@ struct EditLineSheet: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel", role: .cancel) { dismiss() }
+                        .keyboardShortcut(hasChanges ? nil : .cancelAction)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ConfirmButton("Save", action: finish)

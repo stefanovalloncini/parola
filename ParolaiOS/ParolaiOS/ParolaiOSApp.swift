@@ -51,6 +51,7 @@ struct ParolaiOSApp: App {
                     }
                 }
         }
+        .commands { AppMenus(model: model) }
     }
 }
 

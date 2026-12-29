@@ -28,6 +28,7 @@ struct FindBar: View {
         .padding(.vertical, DS.Spacing.snug)
         .barBackdrop()
         .onAppear { if opensKeyboard { focused = .query } }
+        .onChange(of: find.typeRequests) { _, _ in focused = .query }
         .onChange(of: isReplacing) { _, shown in focused = shown && !query.isEmpty ? .replacement : .query }
         .onChange(of: find.replaced) { _, count in
             if let count { AccessibilityNotification.Announcement(Self.outcome(count)).post() }
@@ -65,6 +66,7 @@ struct FindBar: View {
             }
             .disabled(find.matches.isEmpty)
             Button("Done", action: close)
+                .keyboardShortcut(.cancelAction)
                 .fixedSize()
         }
     }

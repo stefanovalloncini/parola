@@ -79,6 +79,8 @@ final class TranscriptFindState {
     private(set) var matches: [TranscriptMatch] = []
     private(set) var matchSet: Set<TranscriptSegment.ID> = []
     var currentMatchIndex = 0
+    /// Goes up when Find is asked for with its bar open already: the keyboard goes back to the field.
+    var typeRequests = 0
     /// While the page stands where it opened: at a match nobody stepped to.
     private(set) var isOpening = false
     /// The line to begin at, in place of the first match.
