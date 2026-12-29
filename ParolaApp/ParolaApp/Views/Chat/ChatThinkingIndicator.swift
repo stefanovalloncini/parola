@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Three dots that swell one after the other while an answer is on its way. The render server moves them: drawn by the app, each step laid the whole page out again.
+/// Three dots that swell one after the other while an answer is on its way. The render server moves them: a `TimelineView` had the whole window laid out again at the display's own pace.
 struct ChatThinkingIndicator: View {
     var isActive: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

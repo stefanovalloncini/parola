@@ -137,7 +137,7 @@
 - Dictation's Near field indicator is now a small green sign under the text cursor, with your voice in it. Point at it for Stop, Cancel and the menu. It opens by itself for words, errors and downloads. The other styles stay as they are.
 - The field in Chat and Ask Library shines softly while the cursor is in it, in the colours of the voices. After you send a question a light runs round it until the first word of the answer. With Reduce Motion it stands still.
 - Text that a text expander or another app puts into the question field in Chat and Ask Library is taken as typed, also while the cursor is elsewhere. It used to show there with Send greyed out.
-- Waiting for an answer in Chat and Ask Library costs next to no computing time. The three dots used to have the whole page drawn again at every step.
+- While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
 
 ## 1.2.1 — 2026-12-29
 
