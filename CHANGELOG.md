@@ -15,6 +15,7 @@
 - After a search, Play starts at the sentence you found, not at the beginning.
 - No line is marked in a recording before you play it.
 - A recording from the same weekday last week shows its date. It used to read like today.
+- Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.

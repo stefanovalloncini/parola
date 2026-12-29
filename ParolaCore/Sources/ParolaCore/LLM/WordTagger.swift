@@ -8,8 +8,8 @@ struct WordTagger: Sendable {
     let isPerson: @Sendable (_ text: String) -> Bool
     /// The nouns of a note in their base form, without the names of people.
     let nouns: @Sendable (_ note: String) -> Set<String>
-    /// Where a text names people, in UTF-16 offsets; first name and surname are one range.
-    var people: @Sendable (_ text: String) -> [Range<Int>] = { _ in [] }
+    /// Where a text names people, in UTF-16 offsets; first name and surname are one range. Nil when the text wasn't read.
+    var people: @Sendable (_ text: String) -> [Range<Int>]? = { _ in [] }
 
     /// The system's own; nil when this device lacks any of the language's data. That check only looks and never fetches.
     static func system(for language: String) -> WordTagger? {
@@ -36,20 +36,29 @@ struct WordTagger: Sendable {
                 }
                 return nouns
             },
-            people: { text in
-                let tagger = NLTagger(tagSchemes: [.nameType])
-                tagger.string = text
-                tagger.setLanguage(language, range: text.startIndex..<text.endIndex)
-                var people: [Range<Int>] = []
-                tagger.enumerateTags(
-                    in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType, options: [.omitWhitespace, .omitPunctuation, .joinNames]
-                ) { tag, range in
-                    if tag == .personalName { people.append(NSRange(range, in: text).lowerBound..<NSRange(range, in: text).upperBound) }
-                    return true
-                }
-                return people
-            }
+            people: { text in names(in: text, language: language) ?? names(in: text, language: language) }
         )
+    }
+
+    private static func names(in text: String, language: NLLanguage) -> [Range<Int>]? {
+        let tagger = NLTagger(tagSchemes: [.nameType])
+        tagger.string = text
+        tagger.setLanguage(language, range: text.startIndex..<text.endIndex)
+        var people: [Range<Int>] = []
+        var tags: [NLTag?] = []
+        tagger.enumerateTags(
+            in: text.startIndex..<text.endIndex, unit: .word, scheme: .nameType, options: [.omitWhitespace, .omitPunctuation, .joinNames]
+        ) { tag, range in
+            tags.append(tag)
+            if tag == .personalName { people.append(NSRange(range, in: text).lowerBound..<NSRange(range, in: text).upperBound) }
+            return true
+        }
+        return wasRead(tags) ? people : nil
+    }
+
+    /// A word that is no name is an `otherWord`. A tagger that couldn't load the language's data, as on a Mac short of memory, calls every word `other` in place of failing.
+    static func wasRead(_ tags: [NLTag?]) -> Bool {
+        tags.isEmpty || tags.contains { $0 != nil && $0 != .other }
     }
 }
 

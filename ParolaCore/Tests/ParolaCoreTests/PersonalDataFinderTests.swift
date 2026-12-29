@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import os
 import Testing
 @testable import ParolaCore
@@ -309,6 +310,20 @@ struct PersonalDataFinderTests {
 
         #expect(hidden.transcript.segments[0].text == "Ne parliamo con [NAME 1]. La rosa è bella. Rosa è un colore.")
         #expect(hidden.takeNotes[0].text == "Chiedere a [NAME 1]")
+    }
+
+    @Test("a tagger without its data calls every word other: that is no answer, so the search says so and hides names by their capitals")
+    func emptyHandedTaggerIsNoAnswer() async {
+        #expect(!WordTagger.wasRead([.other, .other, nil]))
+        #expect(WordTagger.wasRead([.otherWord, .otherWord]))
+        #expect(WordTagger.wasRead([.personalName]))
+        #expect(WordTagger.wasRead([]))
+
+        let content = PersonalDataContent(texts: ["Yesterday the invoice went to Zorana Kovac, who pays on Friday."])
+        let tagger = WordTagger(isPerson: { _ in false }, nouns: { _ in [] }, people: { _ in nil })
+        let search = await Self.finder(tagger: tagger).search(content)
+        #expect(!search.looksUpNames)
+        #expect(!search.mask().hiding(content).texts[0].contains("Kovac"))
     }
 
     @Test("without the system's names the search says so, and still ends")
