@@ -132,7 +132,7 @@ struct RanOnAnswerTests {
                 let text = history.last?.text ?? ""
                 guard text.count < 1_500 else { throw ReplyCutOff() }
                 let first = text.components(separatedBy: "MUST start at ").last?.prefix(5) ?? "00:00"
-                return "\(first) About the trip\n59:59 Nowhere"
+                return "\(first) The trip from \(first)\n59:59 Nowhere"
             }
         }
         let chapters = try await SmartChapters.generate(for: transcript(lines: 16), model: Chapters(), budget: budget)
@@ -144,6 +144,8 @@ struct RanOnAnswerTests {
         let line = TranscriptSegment(id: 0, start: 0, end: 600, text: String(repeating: "We talked about the trip and the presents. ", count: 60))
         let ofOneLine = try await SmartChapters.generate(for: Transcript(segments: [line], language: "en", modelName: "test"), model: Chapters(), budget: budget)
         #expect(ofOneLine.count >= 2 && Set(ofOneLine.map(\.start)).count == ofOneLine.count, "\(ofOneLine.map(\.start))")
+        let ofAnHour = try await SmartChapters.generate(for: transcript(lines: 360), model: Chapters(), budget: TokenBudget(tokens: 100_000))
+        #expect(ofAnHour.count > 2 && ofAnHour.count <= TranscriptWindows.chapterLimit, "\(ofAnHour.count)")
     }
 
     @Test("the same words over and over are a runaway; lists, tables and refrains are not")

@@ -73,6 +73,9 @@ public enum SmartChapters {
         )
         let cap = transcript.segments.map(\.end).max()
         var patience = TranscriptWindows.Patience(windows: windows.count)
+        func settled(_ chapters: [Chapter]) -> [Chapter] {
+            SummaryService.thinChapters(SummaryService.mergeChapters(chapters), end: cap ?? 0)
+        }
         /// One response where the model answers, or one for each stretch it does answer about when it runs on over the whole.
         func markers(about window: Transcript, from: Double, before next: Double?, _ request: Ask) async throws -> [(response: String, chapters: [Chapter])] {
             try await TranscriptWindows.answers(about: window, patience: &patience) { piece in
@@ -92,7 +95,8 @@ public enum SmartChapters {
         }
         guard windows.count > 1 else {
             let found = try await markers(about: transcript, from: 0, before: nil, Ask(firstMarker: "00:00", markers: wholeCount, part: nil))
-            return Markers(responses: found.map(\.response), chapters: found.flatMap(\.chapters))
+            guard found.count > 1 else { return Markers(responses: found.map(\.response), chapters: found.flatMap(\.chapters)) }
+            return Markers(responses: found.map(\.response), chapters: settled(found.flatMap(\.chapters)))
         }
         var responses: [String] = []
         var chapters: [Chapter] = []
@@ -104,8 +108,7 @@ public enum SmartChapters {
             responses += found.map(\.response)
             chapters += found.flatMap(\.chapters)
         }
-        let merged = SummaryService.mergeChapters(chapters)
-        return Markers(responses: responses, chapters: SummaryService.thinChapters(merged, end: cap ?? 0))
+        return Markers(responses: responses, chapters: settled(chapters))
     }
 
     static func partNote(_ part: TranscriptWindows.Part?) -> String {
