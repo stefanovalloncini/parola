@@ -9,7 +9,6 @@ struct TranscriptDetailView: View {
     @Environment(PlaybackController.self) private var playback
     @Environment(\.horizontalSizeClass) private var hSize
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.undoManager) private var undoManager
     @State private var loaded: LoadedEntry?
     /// Kept apart from `loaded`: after a rename the reloaded entry compares equal to the old one (LibraryEntry compares by id).
     @State private var readTitle: String?
@@ -74,7 +73,7 @@ struct TranscriptDetailView: View {
                     // A trimmed recording is another one, often under the same file name.
                     .id(loaded.entry.manifest.contentID)
                     .toolbar { toolbarContent(loaded) }
-                    .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
+                    .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen, undoManager: lineEdits?.undoManager) }
                     .shareSheet(sharing)
                     .task(id: TranscriptFind.Search(query: query, rule: find.rule)) {
                         await find.searchChanged(query)
@@ -292,7 +291,7 @@ struct TranscriptDetailView: View {
             favorites = Set(result.entry.manifest.favoriteSegments)
             openNotes(of: result)
             lineEdits?.close()
-            lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
+            lineEdits = LineEdits(library: model.library, entryID: entryID)
             install(result)
             takesName = asksForName(result)
             recomputeFiltered()

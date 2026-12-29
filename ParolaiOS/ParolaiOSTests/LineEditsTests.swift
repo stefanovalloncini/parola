@@ -187,4 +187,27 @@ struct LineEditsTests {
         #expect(rig.edits.reverts == 1 && rig.edits.failure != nil)
         #expect(!rig.edits.canUndo)
     }
+
+    @Test("a menu names the last correction, and each step back or forward takes one")
+    func stepsAreNamed() async throws {
+        let rig = try await makeRig()
+        let before = Self.meeting()
+        try await rig.edits.reword(before.segments[0], to: "Hello world")
+        try await rig.edits.remove(before.segments[2])
+        try await pollUntil { rig.edits.undoTitle?.isEmpty == false }
+        #expect(rig.edits.undoTitle == rig.undo.undoMenuItemTitle)
+        #expect(rig.edits.redoTitle == nil)
+
+        rig.edits.undo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments.map(\.text) == ["Hello world", "Good morning", "Shall we"])
+        rig.edits.undo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments.map(\.text) == ["Hello word", "Good morning", "Shall we"])
+        try await pollUntil { rig.edits.undoTitle == nil && rig.edits.redoTitle?.isEmpty == false }
+
+        rig.edits.redo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+    }
 }

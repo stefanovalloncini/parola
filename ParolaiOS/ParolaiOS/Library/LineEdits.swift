@@ -78,23 +78,27 @@ final class LineEdits {
     private(set) var canUndo = false
     /// Whether there is something to undo or to redo.
     private(set) var hasHistory = false
+    /// What a menu calls the next step back and the next one forward; nil where there is none.
+    private(set) var undoTitle: String?
+    private(set) var redoTitle: String?
     /// Goes up with each edit that was undone or redone, or could not be.
     private(set) var reverts = 0
     /// Why the last one could not be.
     private(set) var failure: (any Error)?
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let entryID: LibraryEntry.ID
-    @ObservationIgnored private let undoManager: UndoManager
+    /// Its own: in the window's, what was typed in a field that is gone would be undone first, and nothing be seen of it.
+    @ObservationIgnored let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
     /// The names speakers got since the first of these edits, in the order they got them.
     @ObservationIgnored private var renames: [[String: String]] = []
     @ObservationIgnored private var isClosed = false
 
-    init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
+    init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager = UndoManager()) {
         self.library = library
         self.entryID = entryID
-        self.undoManager = undoManager ?? UndoManager()
+        self.undoManager = undoManager
     }
 
     /// The line with new words, timed the way the Mac times an edited line.
@@ -121,7 +125,17 @@ final class LineEdits {
         try? await moveMarks(of: change)
     }
 
-    func undo() { undoManager.undo() }
+    func undo() { if undoManager.canUndo { undoManager.undo() } }
+
+    func redo() { if undoManager.canRedo { undoManager.redo() } }
+
+    /// A step belongs to its manager once the event it was made in is over.
+    private func nameSteps() {
+        Task {
+            undoTitle = undoManager.canUndo ? undoManager.undoMenuItemTitle : nil
+            redoTitle = undoManager.canRedo ? undoManager.redoMenuItemTitle : nil
+        }
+    }
 
     /// The lines are not the ones these edits were made to any more.
     func forget() {
@@ -130,6 +144,7 @@ final class LineEdits {
         depth = 0
         canUndo = false
         hasHistory = false
+        nameSteps()
     }
 
     /// The page is gone. An edit still on its way is saved, but no page is left to undo it on.
@@ -155,6 +170,7 @@ final class LineEdits {
         depth += undoManager.isUndoing ? -1 : 1
         canUndo = depth > 0
         hasHistory = true
+        nameSteps()
     }
 
     private func revert(_ change: LineChange) {
