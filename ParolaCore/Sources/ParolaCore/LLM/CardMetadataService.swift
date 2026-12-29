@@ -151,9 +151,22 @@ public enum CardMetadataService {
         guard let language, prompts == CardMetadataPrompts(), isOther(card, than: language) else { return card }
         try Task.checkCancellation()
         ParolaLog.notice(.ai, "a title came back in another language than its transcript's, asking again", [.language: .safe(LanguageToken(language))])
-        let again = try await ask(WrittenLanguage.reminder(language))
-        guard !isOther(again, than: language) else { throw Failure.otherLanguage }
-        return again
+        let isReadable = isOnlyNamed(card, language)
+        do {
+            let again = try await ask(WrittenLanguage.reminder(language))
+            if !again.title.isEmpty, !again.summary.isEmpty, !isOther(again, than: language) || isOnlyNamed(again, language) { return again }
+        } catch where isReadable {
+            try Task.checkCancellation()
+        }
+        guard isReadable else { throw Failure.otherLanguage }
+        return card
+    }
+
+    /// Whether only the title is foreign, and English: "Sprint Review: Backlog Grooming and Roadmap" over an Italian sentence is what the people in
+    /// that meeting call it.
+    private static func isOnlyNamed(_ card: CardMetadata, _ language: String) -> Bool {
+        !WrittenLanguage.isToldByScript(language) && !WrittenLanguage.isOther(card.summary, than: language)
+            && WrittenLanguage.isOther(card.summary, than: "en") && !WrittenLanguage.isOther(card.title, than: "en")
     }
 
     /// A title alone can be too short to tell, so it is judged with the sentence under it, and by itself only where it is surely wrong.

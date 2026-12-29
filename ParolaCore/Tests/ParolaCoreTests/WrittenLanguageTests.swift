@@ -139,6 +139,24 @@ struct WrittenLanguageTests {
         #expect(try await card([Self.chineseCard], prompts: .init(title: "a title in Chinese")).0.title == "温泉旅行与礼物", "a prompt of one's own decides")
     }
 
+    @Test("an English name for a meeting stays over an Italian sentence; an English card doesn't")
+    func namesStay() async throws {
+        let named = CardMetadata(title: "Sprint Review: Backlog Grooming and Roadmap Update", summary: "Il gruppo guarda i numeri del mese e decide che cosa rimandare a gennaio.")
+        let english = CardMetadata(title: "Sprint Review", summary: "The team reviews the numbers for this month and decides what to postpone.")
+        func ask(_ replies: [CardMetadata]) async throws -> CardMetadata {
+            var left = replies
+            return try await CardMetadataService.inLanguage("it", prompts: .init()) { _ in
+                guard !left.isEmpty else { throw ReplyCutOff() }
+                return left.removeFirst()
+            }
+        }
+        #expect(try await ask([named, named]) == named)
+        #expect(try await ask([named]) == named, "the second try failed")
+        #expect(try await ask([named, english]) == named)
+        await #expect(throws: CardMetadataService.Failure.otherLanguage) { try await ask([english, english]) }
+        await #expect(throws: ReplyCutOff.self) { try await ask([english]) }
+    }
+
     /// Answers with the end of what it was asked about, and only `most` times.
     private final class Echo: LanguageModel {
         private let calls = OSAllocatedUnfairLock(initialState: 0)
