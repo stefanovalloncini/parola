@@ -56,7 +56,8 @@ enum DS {
         static let route = SwiftUI.Animation.easeInOut(duration: 0.2)
         static let rowState = SwiftUI.Animation.easeOut(duration: 0.12)
         static let listRows = SwiftUI.Animation.easeOut(duration: 0.22)
-        static let progress = SwiftUI.Animation.easeOut(duration: 0.5)
+        /// How long a bar or a ring takes to its next step, easing out on its layer.
+        static let progressSeconds = 0.5
         static let resize = SwiftUI.Animation.easeOut(duration: 0.25)
         static let followSegment = SwiftUI.Animation.easeInOut(duration: 0.2)
         static let follow = SwiftUI.Animation.smooth(duration: 0.35)

@@ -118,7 +118,7 @@ private struct RunProgressLine: View {
     static let drop: CGFloat = DS.Spacing.small
 
     var body: some View {
-        DSProgressBar(value: fraction, height: Self.height, fillsOnLayer: true)
+        DSProgressBar(value: fraction, height: Self.height)
             .offset(y: Self.drop + Self.height)
     }
 }

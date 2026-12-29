@@ -138,6 +138,7 @@
 - The field in Chat and Ask Library shines softly while the cursor is in it, in the colours of the voices. After you send a question a light runs round it until the first word of the answer. With Reduce Motion it stands still.
 - Text that a text expander or another app puts into the question field in Chat and Ask Library is taken as typed, also while the cursor is elsewhere. It used to show there with Send greyed out.
 - While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
+- While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
 
 ## 1.2.1 — 2026-12-29
 

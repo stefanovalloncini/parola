@@ -7,8 +7,6 @@ struct DSProgressBar: View {
     let value: Double?
     var fill: Color? = nil
     var height: CGFloat = DS.Size.progressBarHeight
-    /// For a bar on a page that is read while it fills: the render server slides the fill, so no frame of it is drawn by the app.
-    var fillsOnLayer = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -20,21 +18,13 @@ struct DSProgressBar: View {
     var resolvedFill: Color { fill ?? DS.Color.accent }
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                Capsule(style: .continuous)
-                    .fill(DS.Palette.subtleFill)
-                if let fraction, fillsOnLayer {
-                    FillLayer(fraction: fraction, fill: resolvedFill, slides: !reduceMotion)
-                } else if let fraction {
-                    // The animation rides the fraction, not the bar's width, so a layout change can't interpolate the geometry too.
-                    Capsule(style: .continuous)
-                        .fill(resolvedFill)
-                        .frame(width: geometry.size.width * fraction)
-                        .animation(reduceMotion ? nil : DS.Motion.progress, value: fraction)
-                } else {
-                    sweep
-                }
+        ZStack(alignment: .leading) {
+            Capsule(style: .continuous)
+                .fill(DS.Palette.subtleFill)
+            if let fraction {
+                FillLayer(fraction: fraction, fill: resolvedFill, slides: !reduceMotion)
+            } else {
+                sweep
             }
         }
         .frame(height: height)
@@ -160,6 +150,7 @@ struct DSProgressBar: View {
     }
 }
 
+/// The render server slides the fill, so no frame of it is drawn by the app.
 private struct FillLayer: NSViewRepresentable {
     let fraction: Double
     let fill: Color
@@ -218,7 +209,7 @@ private struct FillLayer: NSViewRepresentable {
             let slide = CABasicAnimation(keyPath: "bounds.size.width")
             slide.fromValue = shown
             slide.toValue = bar.bounds.width
-            slide.duration = 0.5
+            slide.duration = DS.Motion.progressSeconds
             slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
             bar.add(slide, forKey: "slide")
         }

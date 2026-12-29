@@ -51,18 +51,13 @@ struct SidebarRunRow: View {
 /// How far a run is, as a ring; a quarter of it stands still while there is nothing to count.
 struct RunRing: View {
     let fraction: Double?
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
             Circle().stroke(DS.Color.accent.opacity(0.26), lineWidth: 2.4)
-            Circle()
-                .trim(from: 0, to: max(0.02, fraction ?? 0.25))
-                .stroke(DS.Color.accent, style: StrokeStyle(lineWidth: 2.4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
+            ProgressRing(fraction: max(0.02, fraction ?? 0.25), color: DS.Color.accent, lineWidth: 2.4)
         }
         .frame(width: 13, height: 13)
-        .animation(reduceMotion ? nil : DS.Motion.progress, value: fraction)
         .accessibilityHidden(true)
     }
 }
