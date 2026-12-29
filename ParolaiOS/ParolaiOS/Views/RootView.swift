@@ -27,6 +27,8 @@ struct RootView: View {
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
+    /// Whether the library's question has room beside a recording.
+    @State private var askFitsBeside = false
     @State private var searchText = ""
     @FocusState private var isTyping: Bool
 
@@ -36,25 +38,23 @@ struct RootView: View {
     private var isBesideList: Bool { Self.hasColumns && hSize == .regular }
 
     private var window: some View {
-        ZStack {
-            if Self.hasColumns { splitView } else { stackView }
-        }
-        .onChange(of: selectedEntry) { _, id in
-            isFootAway = id != nil
-            narrowColumn = id == nil ? .sidebar : .detail
-            arrangeColumns()
-            forgetOpenedRun()
-            model.recordingPage.opensWhenSaved = false
-        }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
-            width = now
-            widthChanged = .now
-            if before == 0 { arrangeColumns() }
-        }
-        .onChange(of: isRoomy) { _, _ in arrangeColumns() }
-        .modifier(ScreenKeyboard(isUp: $isKeyboardOnScreen))
-        .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
-        .task(id: selectedEntry) { await rememberOpenRecording() }
+        pages
+            .onChange(of: selectedEntry) { _, id in
+                isFootAway = id != nil
+                narrowColumn = id == nil ? .sidebar : .detail
+                    arrangeColumns()
+                forgetOpenedRun()
+                model.recordingPage.opensWhenSaved = false
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
+                width = now
+                widthChanged = .now
+                if before == 0 { arrangeColumns() }
+            }
+            .onChange(of: isRoomy) { _, _ in arrangeColumns() }
+            .modifier(ScreenKeyboard(isUp: $isKeyboardOnScreen))
+            .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
+            .task(id: selectedEntry) { await rememberOpenRecording() }
     }
 
     var body: some View {
@@ -66,44 +66,6 @@ struct RootView: View {
                 }
                 forgetOpenedRun()
             }
-            .sheet(isPresented: $showingSettings) {
-                SettingsSheet()
-                    .presentationDetents([.large])
-                    .presentationSizing(.page)
-                    .pageMessages()
-            }
-            .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
-            .sheet(isPresented: $showingTrash) {
-                RecentlyDeletedView()
-                    .presentationDetents([.large])
-                    .pageMessages()
-            }
-            .sheet(isPresented: $showingAskLibrary) {
-                AskLibrarySheet { cited in
-                    model.askLibrary.cited = cited
-                    model.pendingOpenEntryID = cited.entryID
-                }
-                .presentationDetents([.large])
-                .pageMessages()
-            }
-            .sheet(isPresented: $showingLiveCaptions) {
-                LiveCaptionsSheet().environment(model)
-                    .pageMessages(.quietSheet)
-            }
-            .fileImporter(
-                isPresented: $showingImporter,
-                allowedContentTypes: [.audio, .movie],
-                allowsMultipleSelection: false
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
-                case .failure(let error):
-                    model.coordinator.reportFileImportFailure(error)
-                }
-            }
-            .pageMessages(.root)
-            .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
             .onAppear {
                 showingLiveCaptions = model.widgets.liveCaptionsOpen
                 openPendingEntry()
@@ -128,6 +90,47 @@ struct RootView: View {
                     picking.mode = .inactive
                 }
             }
+    }
+
+    private var pages: some View {
+        ZStack {
+            if Self.hasColumns { splitView } else { stackView }
+        }
+        .sheet(isPresented: $showingSettings) {
+            SettingsSheet()
+                .presentationDetents([.large])
+                .presentationSizing(.page)
+                .pageMessages()
+        }
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
+        .sheet(isPresented: $showingTrash) {
+            RecentlyDeletedView()
+                .presentationDetents([.large])
+                .pageMessages()
+        }
+        .sheet(isPresented: Binding(get: { showingAskLibrary && !askFitsBeside }, set: { showingAskLibrary = $0 })) {
+            askLibraryPage
+                .presentationDetents([.large])
+                .pageMessages()
+        }
+        .sheet(isPresented: $showingLiveCaptions) {
+            LiveCaptionsSheet().environment(model)
+                .pageMessages(.quietSheet)
+        }
+        .fileImporter(
+            isPresented: $showingImporter,
+            allowedContentTypes: [.audio, .movie],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
+            case .failure(let error):
+                model.coordinator.reportFileImportFailure(error)
+            }
+        }
+        .pageMessages(.root)
+        .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
     }
 
     private var isRecording: Bool { model.coordinator.takePhase.isBusy }
@@ -199,11 +202,18 @@ struct RootView: View {
         Task { selectedEntry = id }
     }
 
+    private var askLibraryPage: some View {
+        AskLibrarySheet(close: { withAnimation(DS.Motion.crossfade) { showingAskLibrary = false } }) { cited in
+            model.askLibrary.cited = cited
+            model.pendingOpenEntryID = cited.entryID
+        }
+    }
+
     /// The pages that would hide a transcript or a take asked for from outside the app.
     private func closePages() {
         showingSettings = false
         showingTrash = false
-        showingAskLibrary = false
+        if !askFitsBeside { showingAskLibrary = false }
         showingFileRun = false
         picking.mode = .inactive
     }
@@ -213,7 +223,7 @@ struct RootView: View {
         case .importFiles: showingImporter = true
         case .settings: showingSettings = true
         case .recentlyDeleted: showingTrash = true
-        case .askLibrary: showingAskLibrary = true
+        case .askLibrary: askLibrary()
         case .searchLibrary:
             // A narrow window shows the library or a recording.
             if !isBesideList { selectedEntry = nil }
@@ -222,6 +232,8 @@ struct RootView: View {
         default: break
         }
     }
+
+    private func askLibrary() { withAnimation(askFitsBeside ? DS.Motion.crossfade : nil) { showingAskLibrary = true } }
 
     private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
@@ -392,22 +404,28 @@ struct RootView: View {
                 // At the system's own width the title is cut in German and French.
                 .navigationSplitViewColumnWidth(min: 360, ideal: Self.listWidth, max: 420)
         } detail: {
-            if let id = selectedEntry {
-                TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
-                    .id(id)
-                    .toolbarVisibility(.hidden, for: .bottomBar)
-                    .environment(\.isBesideList, isBesideList && columns != .detailOnly)
-            } else {
-                StartPage(
-                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording, last: lastRead,
-                    record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
-                    askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
-                )
-                .background { KeyFocus(isActive: !model.menu.isTyping && model.isPageInFront, keys: model.appKeys) }
-            }
+            Group { detail }
+                .modifier(BesidePanel(isShown: showingAskLibrary && askFitsBeside, tellsFit: { askFitsBeside = $0 }) { askLibraryPage })
         }
         .onChange(of: narrowColumn) { _, column in
             if column == .sidebar, hSize == .compact { selectedEntry = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let id = selectedEntry {
+            TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
+                .id(id)
+                .toolbarVisibility(.hidden, for: .bottomBar)
+                .environment(\.isBesideList, isBesideList && columns != .detailOnly)
+        } else {
+            StartPage(
+                canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording, last: lastRead,
+                record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
+                askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { askLibrary() } : nil
+            )
+            .background { KeyFocus(isActive: !model.menu.isTyping && model.isPageInFront, keys: model.appKeys) }
         }
     }
 
@@ -421,7 +439,7 @@ struct RootView: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if model.intelligence.isOffered, !model.libraryEntries.isEmpty {
-                Button { showingAskLibrary = true } label: { Image(systemName: "sparkles") }
+                Button { askLibrary() } label: { Image(systemName: "sparkles") }
                     .accessibilityLabel(Text("Ask Library"))
             }
             Button { openLiveCaptions() } label: { Image(systemName: "captions.bubble") }

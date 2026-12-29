@@ -97,6 +97,19 @@ struct ChatsTests {
         #expect(stored?.map(\.text) == ["What about the budget?", "The budget is approved."])
     }
 
+    @Test("a chat that moves from a sheet into a panel can still be asked")
+    func movesToAnotherPlace() async throws {
+        let fixture = try await fixture()
+        let chat = fixture.chats[fixture.entryID]
+        let (sheet, panel) = (UUID(), UUID())
+        await chat.open(canAnswer: true, on: sheet)
+        await chat.open(canAnswer: true, on: panel)
+        chat.close(on: sheet)
+        #expect(chat.isReady)
+        chat.close(on: panel)
+        #expect(!chat.isReady)
+    }
+
     @Test("a transcript made again is what the next answer reads")
     func readsTheNewWords() async throws {
         let fixture = try await fixture()

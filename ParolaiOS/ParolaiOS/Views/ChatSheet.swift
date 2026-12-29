@@ -10,15 +10,14 @@ struct ChatSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isBesidePage) private var isBesidePage
 
+    @State private var place = UUID()
+
     private var chat: Chat { model.chats[entry.id] }
 
     var body: some View {
         Group {
             if isBesidePage {
-                VStack(spacing: 0) {
-                    heading
-                    page
-                }
+                page
             } else {
                 NavigationStack {
                     page
@@ -33,28 +32,9 @@ struct ChatSheet: View {
             }
         }
         .task(id: Contents(segments: transcript.segments, lastTurn: transcript.chatHistory?.last?.id, obstacle: model.intelligence.obstacle)) {
-            await chat.open(canAnswer: model.intelligence.isOffered)
+            await chat.open(canAnswer: model.intelligence.isOffered, on: place)
         }
-        .onDisappear { chat.close() }
-    }
-
-    private var heading: some View {
-        HStack {
-            Text("Chat")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button("Close", systemImage: "xmark", action: close)
-                .labelStyle(.iconOnly)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-                .buttonStyle(.plain)
-                .hoverEffect()
-        }
-        .padding(.leading, DS.Layout.screenMargin)
-        .padding(.trailing, DS.Spacing.small)
+        .onDisappear { chat.close(on: place) }
     }
 
     private var page: some View {

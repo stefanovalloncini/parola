@@ -4,10 +4,14 @@ import ParolaCore
 struct SpeakersSheet: View {
     let entryID: LibraryEntry.ID
     let transcript: Transcript
+    /// The page's own, so that names typed here stay when the sheet turns into a panel or the other way round.
+    @Binding var drafts: SpeakerNameDrafts
+    /// Whose lines alone the page shows. Nil where the page can't be seen.
+    var heard: Binding<String?>?
+    let close: () -> Void
     let onApply: (Transcript) -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var drafts = SpeakerNameDrafts()
+    @Environment(\.isBesidePage) private var isBesidePage
     @State private var spokenSeconds: [String: Double] = [:]
     @State private var suggestions: [Person] = []
     @State private var isApplying: Bool = false
@@ -16,45 +20,31 @@ struct SpeakersSheet: View {
     static let noSpeakersHint = String(localized: "This transcript has no speakers.")
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    if transcript.uniqueSpeakers.isEmpty {
-                        Text(Self.noSpeakersHint)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    } else {
-                        ForEach(transcript.uniqueSpeakers, id: \.self) { speaker in
-                            speakerRow(speaker)
+        Group {
+            if isBesidePage {
+                form.safeAreaBar(edge: .bottom) {
+                    HStack(spacing: DS.Spacing.small) {
+                        Button("Cancel", role: .cancel, action: close).quietButton()
+                        Spacer(minLength: 0)
+                        // Outside a bar the confirming button has no fill of its own.
+                        Button(action: apply) { Text("Apply").fontWeight(.semibold) }.quietButton().disabled(isUnchanged)
+                    }
+                    .padding(.horizontal, DS.Layout.screenMargin)
+                    .padding(.vertical, DS.Spacing.regular)
+                }
+            } else {
+                NavigationStack {
+                    form
+                        .navigationTitle("Speakers")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarLeading) {
+                                Button("Cancel", role: .cancel, action: close)
+                            }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                ConfirmButton("Apply", action: apply).disabled(isUnchanged)
+                            }
                         }
-                    }
-                } header: {
-                    Text("Speakers in this transcript")
-                } footer: {
-                    if transcript.uniqueSpeakers.count > 1 {
-                        Text("Tap a name to change it. If one person is listed twice, the arrows make them one.")
-                    } else if !transcript.uniqueSpeakers.isEmpty {
-                        Text("Tap a name to change it.")
-                    }
-                }
-                if !suggestions.isEmpty, focused != nil {
-                    Section {
-                        NameChips(names: suggestions.map(\.name), pick: applySuggestion)
-                    } header: {
-                        Text("Recent")
-                    }
-                }
-            }
-            .tint(DS.Color.accentInk)
-            .navigationTitle("Speakers")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Cancel", role: .cancel) { dismiss() }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    ConfirmButton("Apply") { apply() }
-                        .disabled(isApplying || drafts.renames.isEmpty)
                 }
             }
         }
@@ -64,11 +54,67 @@ struct SpeakersSheet: View {
         }
     }
 
+    private var isUnchanged: Bool { isApplying || drafts.renames.isEmpty }
+
+    private var form: some View {
+        Form {
+            Section {
+                if transcript.uniqueSpeakers.isEmpty {
+                    Text(Self.noSpeakersHint)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(transcript.uniqueSpeakers, id: \.self) { speaker in
+                        speakerRow(speaker)
+                    }
+                }
+            } header: {
+                Text("Speakers in this transcript")
+            } footer: {
+                if transcript.uniqueSpeakers.count > 1 {
+                    Text("Tap a name to change it. If one person is listed twice, the arrows make them one.")
+                } else if !transcript.uniqueSpeakers.isEmpty {
+                    Text("Tap a name to change it.")
+                }
+            }
+            if !suggestions.isEmpty, focused != nil {
+                Section {
+                    NameChips(names: suggestions.map(\.name), pick: applySuggestion)
+                } header: {
+                    Text("Recent")
+                }
+            }
+        }
+        .tint(DS.Color.accentInk)
+    }
+
+    /// Beside the page a tap leaves only this person's lines on it, to hear who it is.
+    @ViewBuilder
+    private func badge(of speaker: String, _ outcome: (name: String, speaker: String)) -> some View {
+        let badge = SpeakerBadge(name: outcome.name, color: DS.speakerColor(for: outcome.speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
+        if let heard {
+            let isHeard = heard.wrappedValue == speaker
+            Button { heard.wrappedValue = isHeard ? nil : speaker } label: {
+                badge
+                    .overlay { Circle().strokeBorder(DS.Color.accentInk, lineWidth: isHeard ? 2 : 0) }
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .hoverEffect()
+            .padding(.horizontal, -DS.Spacing.small)
+            .accessibilityLabel(Text("Only \(outcome.name)"))
+            .accessibilityAddTraits(isHeard ? .isSelected : [])
+        } else {
+            badge
+        }
+    }
+
     private func speakerRow(_ speaker: String) -> some View {
         let outcome = drafts.outcome(of: speaker)
         let isMerged = drafts.merged.contains(speaker)
         return HStack(spacing: DS.Spacing.regular) {
-            SpeakerBadge(name: outcome.name, color: DS.speakerColor(for: outcome.speaker, slots: DS.speakerSlots(labels: transcript.uniqueSpeakers)))
+            badge(of: speaker, (outcome.name, outcome.speaker))
             VStack(alignment: .leading, spacing: DS.Spacing.hair) {
                 if isMerged {
                     Text(speaker)
@@ -145,8 +191,9 @@ struct SpeakersSheet: View {
         isApplying = true
         Task {
             let updated = await model.applySpeakerRenames(drafts.renames, on: transcript, entryID: entryID)
+            isApplying = false
             onApply(updated)
-            dismiss()
+            close()
         }
     }
 }

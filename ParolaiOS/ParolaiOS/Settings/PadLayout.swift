@@ -3,7 +3,7 @@ import Observation
 import ParolaCore
 import UIKit
 
-/// How an iPad's window was left: which recording was open, and whether the list stood beside it.
+/// How an iPad's window was left: which recording was open, and what stood beside it.
 @MainActor
 @Observable
 final class PadLayout {
@@ -11,12 +11,15 @@ final class PadLayout {
 
     @ObservationIgnored private let defaults: UserDefaults
     private var listChoices: [Bool: Bool]
+    /// Whether a recording's notes or its summary open beside its text. Off once somebody closes that panel.
+    var showsPanel: Bool { didSet { defaults.set(showsPanel, forKey: "pad.showsPanel") } }
 
     init(defaults: UserDefaults) {
         self.defaults = defaults
         var choices: [Bool: Bool] = [:]
         for isRoomy in [true, false] { choices[isRoomy] = defaults.object(forKey: Self.listKey(isRoomy)) as? Bool }
         listChoices = choices
+        showsPanel = defaults.object(forKey: "pad.showsPanel") as? Bool ?? true
     }
 
     var openRecording: LibraryEntry.ID? {

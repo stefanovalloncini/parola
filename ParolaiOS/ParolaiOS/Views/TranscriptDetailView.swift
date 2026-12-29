@@ -15,6 +15,14 @@ struct TranscriptDetailView: View {
     @State private var loadError: String?
     @State private var showingChat: Bool = false
     @State private var showingSpeakers: Bool = false
+    @State private var speakerDrafts = SpeakerNameDrafts()
+    /// What stands beside the text; nil while that is closed or has no room.
+    @State private var panel: PagePanel?
+    @State private var panelFits = false
+    /// What stood there when the window was made too narrow for it.
+    @State private var panelBefore: PagePanel?
+    /// The recording holds nothing but its notes, which are then the page itself.
+    @State private var hasOnlyNotes = false
     /// The line whose speaker is being named.
     @State private var namingLine: TranscriptSegment?
     @State private var editingLine: TranscriptSegment?
@@ -91,7 +99,9 @@ struct TranscriptDetailView: View {
                     .onChange(of: selectedSpeaker) { _, _ in
                         recomputeFiltered(resetsPosition: true)
                     }
-                    .sidePanel(isPresented: $showingChat) {
+                    .modifier(BesidePanel(isShown: panel != nil && panelFits, tellsFit: { panelFits = $0 }) { panelContent(loaded) })
+                    .onChange(of: panelFits) { _, fits in movePanel(isBeside: fits) }
+                    .sheet(isPresented: $showingChat) {
                         ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript) { showingChat = false }
                             .environment(model)
                             .presentationDetents([.large])
@@ -105,7 +115,9 @@ struct TranscriptDetailView: View {
                     .sheet(isPresented: $showingSpeakers) {
                         SpeakersSheet(
                             entryID: loaded.entry.id,
-                            transcript: loaded.document.transcript
+                            transcript: loaded.document.transcript,
+                            drafts: $speakerDrafts,
+                            close: { showingSpeakers = false }
                         ) { show($0) }
                         .environment(model)
                         .halfHeightForm()
@@ -217,7 +229,7 @@ struct TranscriptDetailView: View {
                     }
                     .onChange(of: part) { _, shown in
                         if shown != .transcript { endFinding() }
-                        if shown != .notes { writeRequest = 0 }
+                        if shown != .notes, panel != .notes { writeRequest = 0 }
                     }
                     .onChange(of: lineEdits?.reverts ?? 0) { _, reverts in
                         find.replaced = nil
@@ -284,7 +296,7 @@ struct TranscriptDetailView: View {
             entryID: entryID, hasWords: hasWords, hasSound: playback.hasAudio, hasSpeakers: !speakers.isEmpty, canEdit: canEdit,
             hasLine: hasWords && playback.hasPlace,
             offersSummary: hasWords && (model.intelligence.isOffered || Self.summary(of: loaded) != nil), offersChat: hasWords && (model.intelligence.isOffered || hasChat),
-            isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
+            showsPanel: hasPanel ? panel != nil : nil, isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
             undoTitle: canEdit ? lineEdits?.undoTitle : nil, redoTitle: canEdit ? lineEdits?.redoTitle : nil, isCovered: isCovered
         )
     }
@@ -306,16 +318,17 @@ struct TranscriptDetailView: View {
         case .nextMatch: find.advance()
         case .previousMatch: find.retreat()
         case .show(let shown):
-            part = shown
+            show(part: shown)
             if shown == .notes { writeRequest += 1 }
-        case .chat: showingChat = true
+        case .chat: showChat()
+        case .panel: if panel == nil { openPanel(lastPanel(of: loaded)) } else { closePanel() }
         case .nextLine: step(by: 1)
         case .previousLine: step(by: -1)
         case .editLine: if canEdit, let line = markedLine { editingLine = line }
         case .favorite: markedLine.map { toggleFavorite($0.id) }
         case .rename: startRenaming()
         case .labels: showingLabels = true
-        case .speakers: showingSpeakers = true
+        case .speakers: nameSpeakers()
         case .trim: startTrimming()
         case .copy: UIPasteboard.general.string = shareText
         case .copyStamped: UIPasteboard.general.string = TranscriptTimestampedText.render(loaded.document.transcript)
@@ -384,6 +397,7 @@ struct TranscriptDetailView: View {
             }
             showCitedLine()
             showFoundWords()
+            offerPanel()
         } catch {
             loadError = FailureText.message(for: error)
         }
@@ -488,27 +502,22 @@ struct TranscriptDetailView: View {
             speakerCount: speakerCount,
             speakers: speakers,
             selectedSpeaker: $selectedSpeaker,
-            part: $part
+            part: $part,
+            openAside: { show(part: $0) }
         )
         // What is known before the text is read. The rest comes with the text, in its place under this.
         let standIn = header
         if isRead {
             header.showsSpeakerChips = showSpeaker && part == .transcript
-            header.parts = parts(of: loaded)
+            if !hasPanel {
+                header.parts = parts(of: loaded)
+            } else if panel == nil {
+                header.asideParts = parts(of: loaded).filter { $0 != .transcript }
+            }
         }
         return Group {
             if part == .summary {
-                SummaryPane(
-                    header: header, summary: Self.summary(of: loaded),
-                    isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title,
-                    isWriting: model.summaries.isWriting(entryID), failure: model.summaries.failures[entryID],
-                    measure: measure, titleVisible: $titleVisible,
-                    write: model.intelligence.isOffered ? { model.summaries.start(for: entryID) } : nil,
-                    stop: {
-                        model.summaries.stop(entryID)
-                        if Self.summary(of: loaded) == nil { part = .transcript }
-                    }
-                )
+                summaryPane(loaded, header: header, measure: measure, titleVisible: $titleVisible) { part = .transcript }
             } else if part == .notes, let notes {
                 NotesPane(
                     header: header, draft: notes, focused: $focusedNote, writeRequest: writeRequest,
@@ -607,7 +616,166 @@ struct TranscriptDetailView: View {
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
         editingLine != nil || namingLine != nil || focusedNote != nil || isFinding || renaming || ignoringPhrase != nil
-            || showingChat || showingSpeakers || showingLabels || trimming
+            || showingChat || showingSpeakers || showingLabels || trimming || panel == .chat || panel == .speakers
+    }
+
+    // MARK: - Beside the text
+
+    /// Notes and the summary are tabs on a phone, also on a wide one that lies on its side: it is too low for two columns of text.
+    private var hasPanel: Bool { PadLayout.isPad && panelFits && !hasOnlyNotes }
+
+    private func summaryPane(
+        _ loaded: LoadedEntry, header: some View, measure: CGFloat?, titleVisible: Binding<Bool>, leave: @escaping () -> Void
+    ) -> some View {
+        SummaryPane(
+            header: header, summary: Self.summary(of: loaded),
+            isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title,
+            isWriting: model.summaries.isWriting(entryID), failure: model.summaries.failures[entryID],
+            measure: measure, titleVisible: titleVisible,
+            write: model.intelligence.isOffered ? { model.summaries.start(for: entryID) } : nil,
+            stop: {
+                model.summaries.stop(entryID)
+                if Self.summary(of: loaded) == nil { leave() }
+            }
+        )
+    }
+
+    private func panelContent(_ loaded: LoadedEntry) -> some View {
+        VStack(spacing: 0) {
+            PanelHead(close: panel == .speakers ? stopNaming : closePanel) {
+                let offered = panels(of: loaded)
+                if let shown = panel, shown != .speakers, offered.count > 1 {
+                    SegmentSwitch(items: offered, title: \.title, selection: Binding(get: { shown }, set: openPanel))
+                        .layoutPriority(1)
+                } else if let panel {
+                    Text(panel.title).accessibilityAddTraits(.isHeader)
+                }
+            } tools: {}
+                .background(panel == .speakers ? Color(.systemGroupedBackground) : Color.clear, ignoresSafeAreaEdges: .top)
+            Group {
+                switch panel {
+                case .summary: summaryPane(loaded, header: EmptyView(), measure: nil, titleVisible: .constant(false), leave: closePanel)
+                case .chat: ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript, close: closePanel).environment(model)
+                case .notes:
+                    if let notes {
+                        NotesPane(header: EmptyView(), draft: notes, focused: $focusedNote, writeRequest: writeRequest, measure: nil, titleVisible: .constant(false))
+                    }
+                case .speakers:
+                    SpeakersSheet(
+                        entryID: loaded.entry.id, transcript: loaded.document.transcript, drafts: $speakerDrafts, heard: $selectedSpeaker, close: stopNaming
+                    ) { show($0) }
+                        .environment(model)
+                case nil: EmptyView()
+                }
+            }
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    private func panels(of loaded: LoadedEntry) -> [PagePanel] {
+        PagePanel.allCases.filter {
+            switch $0 {
+            case .summary: PadLayout.isPad && (panel == .summary || Self.summary(of: loaded) != nil || model.intelligence.isOffered && !transcriptIsEmpty)
+            case .chat: panel == .chat || (model.intelligence.isOffered || hasChat) && !transcriptIsEmpty
+            case .notes: PadLayout.isPad
+            case .speakers: false
+            }
+        }
+    }
+
+    private func openPanel(_ shown: PagePanel) {
+        if shown != .notes { focusedNote = nil }
+        withAnimation(DS.Motion.crossfade) { panel = shown }
+        if PadLayout.isPad, shown != .speakers { model.pad.showsPanel = true }
+    }
+
+    private func closePanel() {
+        focusedNote = nil
+        writeRequest = 0
+        withAnimation(DS.Motion.crossfade) { panel = nil }
+        if PadLayout.isPad { model.pad.showsPanel = false }
+    }
+
+    /// What there is to read, and to write in where there is nothing.
+    private func lastPanel(of loaded: LoadedEntry) -> PagePanel {
+        notes?.isEmpty != false && Self.summary(of: loaded) != nil ? .summary : .notes
+    }
+
+    /// A recording with notes or a summary opens with them beside its text, unless somebody closed that panel.
+    private func offerPanel() {
+        guard hasPanel, panel == nil, part == .transcript, model.pad.showsPanel else { return }
+        guard let loaded else {
+            // Known before the text is read, so the title doesn't move when that comes.
+            if listedEntry?.takeNotes.isEmpty == false { panel = .notes }
+            return
+        }
+        if parts(of: loaded).count > 1 { panel = lastPanel(of: loaded) }
+    }
+
+    private func show(part shown: TranscriptPart) {
+        guard hasPanel, let aside = shown.panel else { return part = shown }
+        openPanel(aside)
+    }
+
+    private func showChat() {
+        if panelFits { openPanel(.chat) } else { showingChat = true }
+    }
+
+    private func nameSpeakers() {
+        if !showingSpeakers, panel != .speakers { speakerDrafts = SpeakerNameDrafts() }
+        if hasPanel { openPanel(.speakers) } else { showingSpeakers = true }
+    }
+
+    private func stopNaming() {
+        selectedSpeaker = nil
+        withAnimation(DS.Motion.crossfade) { panel = nil }
+        offerPanel()
+    }
+
+    /// The window was made wider or narrower: what was beside the text goes where it is in a window of this width. One who reads goes on reading, one who types goes on typing.
+    private func movePanel(isBeside: Bool) {
+        // Asked for once, a new line would take the keyboard again in each place the notes come to.
+        writeRequest = 0
+        if isBeside {
+            if showingChat {
+                showingChat = false
+                panel = .chat
+            } else if PadLayout.isPad, showingSpeakers {
+                showingSpeakers = false
+                panel = .speakers
+            } else if hasPanel, let aside = part.panel {
+                let note = focusedNote
+                part = .transcript
+                panel = aside
+                keepWriting(note)
+            } else if part == .transcript, let before = panelBefore {
+                panel = before
+            } else {
+                offerPanel()
+            }
+            panelBefore = nil
+        } else if let open = panel {
+            let note = focusedNote, isAsking = model.menu.isTyping || !model.chats[entryID].draft.isEmpty
+            panel = nil
+            panelBefore = open
+            switch open {
+            case .notes where note != nil:
+                part = .notes
+                keepWriting(note)
+            case .chat: showingChat = isAsking || !PadLayout.isPad
+            case .speakers: showingSpeakers = true
+            case .notes, .summary: break
+            }
+        }
+    }
+
+    /// The same line in another place on the screen is another field.
+    private func keepWriting(_ note: TakeNote.ID?) {
+        guard let note else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(100))
+            focusedNote = note
+        }
     }
 
     /// The keyboard leaves too little height for the player and a line of notes both.
@@ -645,7 +813,7 @@ struct TranscriptDetailView: View {
             onJoin: canEdit && selectedSpeaker == nil ? { join($0) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
-            onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
+            onRenameSpeaker: { if $0.speaker == nil { nameSpeakers() } else { namingLine = $0 } },
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         )
     }
@@ -683,7 +851,7 @@ struct TranscriptDetailView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.intelligence.isOffered { promptMenu(loaded) }
                 if model.intelligence.isOffered || hasChat {
-                    Button { showingChat.toggle() } label: {
+                    Button { if panel == .chat { closePanel() } else { showChat() } } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                     }
                     .disabled(!isRead)
@@ -749,7 +917,7 @@ struct TranscriptDetailView: View {
     @ViewBuilder
     private var quickActions: some View {
         let note = Button {
-            part = .notes
+            show(part: .notes)
             writeRequest += 1
         } label: { Label("Note", systemImage: "note.text.badge.plus") }
             .accessibilityLabel(Text("Add Note"))
@@ -775,13 +943,13 @@ struct TranscriptDetailView: View {
         let canDetect = loaded.document.audioURL != nil && !transcriptIsEmpty
         if !speakers.isEmpty, canDetect {
             Menu {
-                Button { showingSpeakers = true } label: { Label("Names…", systemImage: "person.text.rectangle") }
+                Button(action: nameSpeakers) { Label("Names…", systemImage: "person.text.rectangle") }
                 DetectSpeakersMenu(isAgain: true, detect: detectSpeakers).disabled(detectingIsHeld)
             } label: {
                 Label("Speakers", systemImage: "person.2")
             }
         } else if !speakers.isEmpty {
-            Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
+            Button(action: nameSpeakers) { Label("Speakers…", systemImage: "person.2") }
         } else if canDetect {
             DetectSpeakersMenu(isAgain: false, detect: detectSpeakers).disabled(detectingIsHeld)
         }
@@ -973,13 +1141,16 @@ struct TranscriptDetailView: View {
         )
         writeRequest = 0
         let notesAlone = !opened.entry.takeNotes.isEmpty && opened.document.audioURL == nil && AppModel.hasNoWords(opened.entry)
+        hasOnlyNotes = notesAlone
+        if notesAlone { panel = nil }
+        panelBefore = nil
         part = notesAlone ? .notes : .transcript
     }
 
     /// The one there is, or a new one.
     private func summarize(_ loaded: LoadedEntry) {
         if Self.summary(of: loaded) == nil { model.summaries.start(for: entryID) }
-        part = .summary
+        show(part: .summary)
     }
 
     private static func summary(of loaded: LoadedEntry) -> Summary? {
@@ -1163,64 +1334,28 @@ enum TranscriptPart: CaseIterable {
         case .notes: "Notes"
         }
     }
-}
 
-private struct PartPicker: View {
-    let parts: [TranscriptPart]
-    @Binding var part: TranscriptPart
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        // Segments keep their small type at any size.
-        if typeSize.isAccessibilitySize {
-            Picker("Show", selection: $part) {
-                ForEach(parts, id: \.self) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.menu)
-            // Its words begin where the page's do: the button keeps room for a fill it doesn't have.
-            .padding(.leading, -DS.Spacing.medium)
-        } else {
-            PartSegments(parts: parts, part: $part)
+    /// Where it stands with the text in view.
+    var panel: PagePanel? {
+        switch self {
+        case .transcript: nil
+        case .summary: .summary
+        case .notes: .notes
         }
     }
 }
 
-/// SwiftUI gives every segment the same width, which cuts "Zusammenfassung" beside two others.
-private struct PartSegments: UIViewRepresentable {
-    let parts: [TranscriptPart]
-    @Binding var part: TranscriptPart
+/// What can stand beside a recording's text.
+enum PagePanel: CaseIterable {
+    case summary, chat, notes, speakers
 
-    final class Coordinator {
-        var titles: [String] = []
-        var pick: (Int) -> Void = { _ in }
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeUIView(context: Context) -> UISegmentedControl {
-        let control = UISegmentedControl()
-        control.apportionsSegmentWidthsByContent = true
-        control.addAction(UIAction { [coordinator = context.coordinator] action in
-            guard let control = action.sender as? UISegmentedControl else { return }
-            coordinator.pick(control.selectedSegmentIndex)
-        }, for: .valueChanged)
-        return control
-    }
-
-    func updateUIView(_ control: UISegmentedControl, context: Context) {
-        context.coordinator.pick = { index in if parts.indices.contains(index) { part = parts[index] } }
-        let titles = parts.map { String(localized: $0.title) }
-        if titles != context.coordinator.titles {
-            context.coordinator.titles = titles
-            control.removeAllSegments()
-            for (index, title) in titles.enumerated() { control.insertSegment(withTitle: title, at: index, animated: false) }
+    var title: LocalizedStringResource {
+        switch self {
+        case .summary: "Summary"
+        case .chat: "Chat"
+        case .notes: "Notes"
+        case .speakers: "Speakers"
         }
-        control.selectedSegmentIndex = parts.firstIndex(of: part) ?? UISegmentedControl.noSegment
-    }
-
-    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
-        let size = uiView.intrinsicContentSize
-        return CGSize(width: proposal.replacingUnspecifiedDimensions(by: size).width, height: size.height)
     }
 }
 
@@ -1242,8 +1377,11 @@ private struct TranscriptHeader: View {
     let speakers: [String]
     @Binding var selectedSpeaker: String?
     @Binding var part: TranscriptPart
+    let openAside: (TranscriptPart) -> Void
     var showsSpeakerChips = false
     var parts: [TranscriptPart] = []
+    /// What there is besides the text while it isn't on screen, and opens beside it.
+    var asideParts: [TranscriptPart] = []
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -1299,8 +1437,16 @@ private struct TranscriptHeader: View {
             SpeakersNote(entry: entry, transcript: transcript)
             if part == .transcript { TranslationNote(entryID: entry.id, translation: transcript.translation) }
             if parts.count > 1 {
-                PartPicker(parts: parts, part: $part)
+                SegmentSwitch(items: parts, title: \.title, selection: $part)
                     .padding(.top, DS.Spacing.small)
+            }
+            if !asideParts.isEmpty {
+                HStack(spacing: DS.Spacing.small) {
+                    ForEach(asideParts, id: \.self) { aside in
+                        Button { openAside(aside) } label: { Text(aside.title) }.quietButton()
+                    }
+                }
+                .padding(.top, DS.Spacing.small)
             }
             if showsSpeakerChips {
                 SpeakerChipRow(speakers: speakers, selection: $selectedSpeaker)

@@ -18,6 +18,8 @@ final class MenuTargets {
         var hasLine = false
         var offersSummary = false
         var offersChat = false
+        /// Nil where there is no room for one.
+        var showsPanel: Bool?
         var isFinding = false
         var hasMatches = false
         var undoTitle: String?
@@ -30,7 +32,7 @@ final class MenuTargets {
         case importFiles, settings, recentlyDeleted, searchLibrary, askLibrary
         case undo, redo
         case find, nextMatch, previousMatch
-        case show(TranscriptPart), chat
+        case show(TranscriptPart), chat, panel
         case nextLine, previousLine, editLine, favorite
         case rename, labels, speakers, trim, copy, copyStamped, delete
     }

@@ -3,9 +3,10 @@ import ParolaCore
 
 /// Questions about all the recordings at once. Each answer names the lines it comes from, a tap away.
 struct AskLibrarySheet: View {
+    let close: () -> Void
     let open: (LibraryCitation) -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isBesidePage) private var isBesidePage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let end = "end"
@@ -13,31 +14,58 @@ struct AskLibrarySheet: View {
     private var ask: AskLibrary { model.askLibrary }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if ask.turns.isEmpty { start } else { conversation }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)).barBackdrop() }
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
-            .navigationTitle("Ask Library")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if !ask.turns.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Clear Conversation", systemImage: "eraser") { ask.clear() }
+        Group {
+            if isBesidePage {
+                VStack(spacing: 0) {
+                    PanelHead(close: close) {
+                        Text("Ask Library").accessibilityAddTraits(.isHeader)
+                    } tools: {
+                        if !ask.turns.isEmpty {
+                            clearButton
+                                .labelStyle(.iconOnly)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
+                                .buttonStyle(.plain)
+                                .hoverEffect()
+                        }
                     }
+                    page
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+            } else {
+                NavigationStack {
+                    page
+                        .navigationTitle("Ask Library")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            if !ask.turns.isEmpty {
+                                ToolbarItem(placement: .topBarLeading) { clearButton }
+                            }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(role: .close, action: close)
+                            }
+                        }
                 }
             }
         }
-        .closesOnEscape { dismiss() }
+        .closesOnEscape(isBesidePage ? nil : close)
         .onChange(of: ask.landed) { _, landed in announce(landed) }
         .onChange(of: model.libraryRevision, initial: true) { _, _ in
             if case .entry(let id) = ask.scope, !model.libraryEntries.contains(where: { $0.id == id }) { ask.scope = .all }
         }
+    }
+
+    private var clearButton: some View {
+        Button("Clear Conversation", systemImage: "eraser") { ask.clear() }
+    }
+
+    private var page: some View {
+        Group {
+            if ask.turns.isEmpty { start } else { conversation }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)).barBackdrop() }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
     }
 
     // MARK: - Before the first question
@@ -129,7 +157,8 @@ struct AskLibrarySheet: View {
                             turn: turn, scopeNote: note(at: index), isAnswering: ask.isAnswering && turn.id == ask.turns.last?.id,
                             retry: ask.isAnswering ? nil : { ask.askAgain(turn) },
                             open: { cited in
-                                dismiss()
+                                // Beside the recording the answer stays, for its next source.
+                                if !isBesidePage { close() }
                                 open(cited)
                             }
                         )

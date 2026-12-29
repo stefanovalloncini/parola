@@ -125,6 +125,10 @@ private struct ViewItems: View {
         Button("Show Notes") { model.menu.send(.show(.notes)) }
             .keyboardShortcut("4", modifiers: [.command, .option])
             .disabled(page == nil)
+        Divider()
+        Button(page?.showsPanel == true ? "Hide Inspector" : "Show Inspector") { model.menu.send(.panel) }
+            .keyboardShortcut("i", modifiers: [.command, .shift])
+            .disabled(page?.showsPanel == nil)
     }
 }
 
