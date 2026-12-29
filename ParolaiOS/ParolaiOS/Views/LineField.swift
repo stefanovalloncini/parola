@@ -21,6 +21,17 @@ final class LineDraft {
     }
 
     var hasChanges: Bool { words != TranscriptDetailView.displayText(line.text) }
+
+    /// True for Return, which saves, as on the Mac. Pasted text only loses its line breaks: one that stayed would make a Return of the next letter.
+    func isEnded(after old: String) -> Bool {
+        guard text.contains(where: \.isNewline) else { return false }
+        guard text.count != old.count + 1 else {
+            text = old
+            return true
+        }
+        text = text.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return false
+    }
 }
 
 /// What the page does with a line that is corrected on it.
@@ -48,10 +59,9 @@ struct LineField: View {
                 .focused($isWriting)
                 .submitLabel(.done)
                 .onChange(of: draft.text) { old, new in
-                    // Return saves, as on the Mac.
-                    guard new.count == old.count + 1, new.contains(where: \.isNewline) else { return }
-                    draft.text = old
-                    actions.save()
+                    // The cursor is one of the text before this one.
+                    if new.contains(where: \.isNewline) { selection = nil }
+                    if draft.isEnded(after: old) { actions.save() }
                 }
             HStack(spacing: DS.Spacing.small) {
                 Button("Split at the Cursor", systemImage: "scissors") { cut.map(actions.split) }
