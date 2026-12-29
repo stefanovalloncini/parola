@@ -91,6 +91,10 @@ extension AppModel {
         playback.setRate(settings.playbackRate)
         playback.onRateChanged = { [weak self] in self?.settings.playbackRate = $0 }
         playback.onPlace = { [weak self] id, time, duration in self?.places.keep(time, of: id, duration: duration) }
+        playback.takeRuns = { [weak self] in self?.coordinator.hasTake ?? false }
+        playback.onRefused = { [weak self] in
+            self?.lastError = String(localized: "Parola is recording. Playing waits until the recording is over.")
+        }
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.title = { [weak self] in
             guard let self, let entry = libraryEntries.first(where: { $0.id == self.playback.entryID }) else { return String(localized: "Transcript") }

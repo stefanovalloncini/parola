@@ -45,6 +45,9 @@ final class PlaybackController {
     @ObservationIgnored var title: () -> String = { "" }
     /// True while a take, a dictation or live captions have the sound: from outside, the transcript can then be paused but not started.
     @ObservationIgnored var isRecording: () -> Bool = { RecordingAudioSession.isHeld }
+    /// True while a take runs: whatever played would be heard in it.
+    @ObservationIgnored var takeRuns: () -> Bool = { false }
+    @ObservationIgnored var onRefused: () -> Void = {}
     /// Set by the first play since the audio was loaded: a page only opened leaves the Lock Screen to whoever has it.
     @ObservationIgnored private var holdsRemote = false
 
@@ -142,11 +145,12 @@ final class PlaybackController {
         guard player != nil else { return }
         seek(to: start)
         play()
-        stopsAt = end
+        if isPlaying { stopsAt = end }
     }
 
     func play() {
         guard let player else { return }
+        guard !takeRuns() else { return onRefused() }
         stopsAt = nil
         isMoved = true
         calls += 1

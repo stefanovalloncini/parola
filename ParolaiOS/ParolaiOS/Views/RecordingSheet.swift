@@ -28,7 +28,6 @@ struct RecordingSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var gate = RecordingDiscardGate()
-    @State private var sound = TakeSound()
     @State private var showingPocketMode = false
     @State private var showingNotes = false
     @State private var showingCatchUp = false
@@ -57,8 +56,13 @@ struct RecordingSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { requestDiscard() } label: { Image(systemName: "xmark") }
-                        .accessibilityLabel(waitsForWriter || isFinishing ? Text("Close") : Text("Discard recording"))
+                    if runs {
+                        Button { dismiss() } label: { Image(systemName: "chevron.down") }
+                            .accessibilityLabel(Text("Close This Page and Keep Recording"))
+                    } else {
+                        Button(action: close) { Image(systemName: "xmark") }
+                            .accessibilityLabel(Text("Close"))
+                    }
                 }
                 if model.intelligence.isOffered, !coordinator.savesAudioOnly, !coordinator.writesAfterStop {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -66,7 +70,16 @@ struct RecordingSheet: View {
                             .disabled(coordinator.liveSegments.isEmpty || isFinishing || waitsForWriter)
                     }
                 }
+                if runs {
+                    ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { gate.requestDiscard(after: coordinator.takeSeconds()) } label: { Image(systemName: "trash") }
+                            .accessibilityLabel(Text("Discard recording"))
+                    }
+                }
             }
+            .onAppear { model.recordingPage.isShown = true }
+            .onDisappear { model.recordingPage.isShown = false }
             .alert(discardQuestion, isPresented: Binding(get: { gate.isConfirming }, set: { if !$0 { gate.keep() } })) {
                 Button("Discard", role: .destructive) { gate.confirm(discard: discard) }
                 Button("Keep Recording", role: .cancel) { gate.keep() }
@@ -107,7 +120,8 @@ struct RecordingSheet: View {
                 )
             }
         }
-        .interactiveDismissDisabled((isTakeInFlight && !isFinishing) || focusedNote != nil)
+        .interactiveDismissDisabled(focusedNote != nil)
+        .presentationDragIndicator(.visible)
         .task(id: isFinishing) {
             finishingTakesLong = false
             guard isFinishing, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
@@ -115,7 +129,7 @@ struct RecordingSheet: View {
         }
     }
 
-    private var isTakeInFlight: Bool { coordinator.hasTake || coordinator.takePhase.isBusy }
+    private var runs: Bool { isRunning(coordinator.takePhase) }
 
     private func isRunning(_ phase: TranscriptionCoordinator.Phase) -> Bool {
         switch phase {
@@ -128,11 +142,9 @@ struct RecordingSheet: View {
         LibraryRowFormat.spokenDuration(gate.seconds).map { Text("Discard \($0) of recording?") } ?? Text("Discard this recording?")
     }
 
-    private func requestDiscard() {
+    private func close() {
         if isFinishing {
             dismiss()
-        } else if isTakeInFlight {
-            gate.requestDiscard(after: coordinator.takeSeconds())
         } else if waitsForWriter {
             finishWriting()
         } else {
@@ -408,7 +420,7 @@ struct RecordingSheet: View {
             let capacity = max(8, Int((proxy.size.width + spacing) / (barWidth + spacing)))
             ZStack(alignment: .trailing) {
                 TakeSoundBars(
-                    sound: sound, meter: coordinator.levelMeter, isPaused: coordinator.isPaused,
+                    sound: model.recordingPage.sound, meter: coordinator.levelMeter, isPaused: coordinator.isPaused,
                     count: capacity, barWidth: barWidth, spacing: spacing, height: height
                 )
                 Capsule().fill(DS.Color.recordingFill).frame(width: 2, height: height)
@@ -683,7 +695,7 @@ struct RecordingSheet: View {
     }
 }
 
-private struct StatusDot: View {
+struct StatusDot: View {
     let isPulsing: Bool
     @State private var dim = false
 

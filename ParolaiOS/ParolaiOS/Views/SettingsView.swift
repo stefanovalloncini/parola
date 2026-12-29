@@ -308,6 +308,8 @@ struct SettingsSheet: View {
             Button { confirmingReset = true } label: {
                 SettingsRowLabel(title: "settings.showWelcomeAgain", symbol: "arrow.counterclockwise", tint: Self.plain)
             }
+            // It takes the place of every page, the bar of a running recording with them.
+            .disabled(model.coordinator.takePhase.isBusy)
             .confirmationDialog(
                 Text("settings.showWelcomeAgain.confirm"),
                 isPresented: $confirmingReset,

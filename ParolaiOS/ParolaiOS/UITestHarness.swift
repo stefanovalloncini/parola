@@ -211,6 +211,10 @@ private final class ScriptedTake: StreamingTranscriber {
                     meter.record(0.2 + Float(ticks % 5) * 0.1)
                     backlog.heard(1_600)
                 }
+                if ticks == 100, ProcessInfo.processInfo.environment["PAROLA_UITEST_TAKE_FAILS"] != nil {
+                    continuation.yield(.failed("The disk is full."))
+                    return continuation.finish()
+                }
                 if ticks == 5, hasModel { continuation.yield(.confirmed(UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil))) }
                 ticks += 1
                 try? await Task.sleep(for: .milliseconds(100))

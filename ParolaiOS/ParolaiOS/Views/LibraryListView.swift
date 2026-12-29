@@ -209,7 +209,7 @@ struct LibraryListView: View {
         if model.libraryRevision == 0 {
             Color.clear
         } else if model.libraryEntries.isEmpty {
-            EmptyLibraryView(isSidebar: isSidebar, canRecord: model.coordinator.takePhase != .finishing, actions: actions)
+            EmptyLibraryView(isSidebar: isSidebar, canRecord: !model.coordinator.takePhase.isBusy, actions: actions)
         } else {
             list.overlay { if groups.isEmpty { nothingFound } }
         }

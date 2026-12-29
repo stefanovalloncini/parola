@@ -441,6 +441,8 @@ struct TranscriptDetailView: View {
                     undo: { lineEdits?.undo() }, close: endFinding
                 )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
+                TakeBar(replacesPlayer: playback.hasAudio).barBackdrop()
             } else if playback.hasAudio, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,

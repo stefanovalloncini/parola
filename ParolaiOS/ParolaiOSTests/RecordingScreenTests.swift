@@ -76,6 +76,51 @@ struct RecordingScreenTests {
         #expect(!gate.isConfirming)
     }
 
+    @Test("A take whose page is put aside goes on untouched, nothing plays into it, and asking for its page starts no other", .timeLimit(.minutes(1)))
+    func putAside() async throws {
+        let tmp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("parola-put-aside-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true)
+        let model = AppModel(libraryURL: tmp, defaults: temporaryDefaults())
+        let link = try #require(URL(string: "parola://recording"))
+        await model.handleIncoming(url: link)
+        #expect(!model.coordinator.hasTake)
+
+        let session = ProbeSession(transcript: Transcript(segments: [], language: "en", modelName: ""))
+        var sessions = 0
+        model.coordinator.audioSession = NoAudioSession()
+        model.coordinator.requestMicrophonePermission = { true }
+        model.coordinator.makeStreamingSession = {
+            sessions += 1
+            return session
+        }
+        model.recordingPage.isOpen = true
+        model.coordinator.startRecording()
+        try await pollUntil { session.calls.withLock(\.started) }
+
+        model.recordingPage.isOpen = false
+        await model.handleIncoming(url: link)
+        #expect(model.recordingPage.requests == 2)
+        // The Action Button, pressed again.
+        model.coordinator.startRecording()
+
+        let sound = try TestAudio.writeWav(samples: 16_000, named: "\(UUID().uuidString).wav")
+        model.playback.load(audioURL: sound, transcript: Transcript(segments: [], language: "en", modelName: ""))
+        model.playback.play()
+        #expect(!model.playback.isPlaying && !model.playback.isOutputActive)
+        #expect(model.lastError != nil, "it says why")
+
+        let calls = session.calls.withLock { $0 }
+        #expect(calls.pauses.isEmpty && calls.stops == 0 && calls.cancels == 0 && sessions == 1)
+        #expect(model.coordinator.takePhase == .recording)
+        model.coordinator.cancelRecording()
+        model.coordinator.reset()
+        model.lastError = nil
+        model.playback.play()
+        #expect(model.playback.isPlaying && model.lastError == nil)
+        model.playback.stepAside()
+    }
+
     @Test("Stop while paused saves the take and never cancels it", .timeLimit(.minutes(1)))
     func stopWhilePausedSaves() async throws {
         let tmp = FileManager.default.temporaryDirectory

@@ -4,6 +4,8 @@ import SwiftUI
 struct StartPage: View {
     /// Off while the last recording is being saved, as the library's own button is.
     var canRecord = true
+    /// A recording runs, with its page put aside.
+    var isRecording = false
     let record: () -> Void
     let importFile: () -> Void
     var askLibrary: (() -> Void)?
@@ -11,8 +13,12 @@ struct StartPage: View {
     var body: some View {
         ScrollView {
             VStack(spacing: DS.Spacing.regular) {
-                action("mic.fill", tint: DS.Color.recordingFill, "Record", "The sound is saved as it comes in, the text follows when you stop.", run: record)
-                    .disabled(!canRecord)
+                if isRecording {
+                    action("mic.fill", tint: DS.Color.recordingFill, "Show the Recording", "It goes on while you look around.", run: record)
+                } else {
+                    action("mic.fill", tint: DS.Color.recordingFill, "Record", "The sound is saved as it comes in, the text follows when you stop.", run: record)
+                        .disabled(!canRecord)
+                }
                 action("plus", tint: DS.KindTile.foot(of: .audio), "Import a File", "Audio or a video, from Files or another app.", run: importFile)
                 if let askLibrary {
                     action("sparkles", tint: DS.Color.accentFill, "Ask Library", "One question to all your recordings, with a link to each line.", run: askLibrary)

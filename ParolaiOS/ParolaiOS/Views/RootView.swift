@@ -1,6 +1,5 @@
 import SwiftUI
 import ParolaCore
-import Combine
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -18,8 +17,6 @@ struct RootView: View {
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
-    @State private var showingRecording = false
-    @State private var chooseModelAfterRecording = false
     @State private var showingImporter = false
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
@@ -46,20 +43,7 @@ struct RootView: View {
                 .presentationDetents([.large])
                 .pageMessages()
         }
-        .sheet(isPresented: $showingRecording, onDismiss: {
-            if chooseModelAfterRecording {
-                chooseModelAfterRecording = false
-                showingSettings = true
-            }
-        }) {
-            RecordingSheet(onChooseModel: {
-                chooseModelAfterRecording = true
-                showingRecording = false
-            })
-            .presentationDetents([.large])
-            .presentationSizing(.page)
-            .pageMessages(.quietSheet)
-        }
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
@@ -113,12 +97,6 @@ struct RootView: View {
                 picking.mode = .inactive
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .parolaStartRecording)) { _ in
-            startRecording()
-        }
-        .onAppear {
-            if model.coordinator.isRecordingSessionActive { showingRecording = true }
-        }
     }
 
     private func followWidth() {
@@ -130,12 +108,16 @@ struct RootView: View {
         layoutSize = room
     }
 
+    private var isRecording: Bool { model.coordinator.takePhase.isBusy }
+
     private func openPendingEntry() {
         guard let id = model.pendingOpenEntryID else { return }
         model.pendingOpenEntryID = nil
         Task {
             guard let loaded = try? await model.library.load(id), loaded.entry.deletedAt == nil else { return }
             closePages()
+            // A recording that runs goes on behind what was asked for.
+            if isRecording { model.recordingPage.isOpen = false }
             selectedEntry = id
         }
     }
@@ -148,11 +130,7 @@ struct RootView: View {
         picking.mode = .inactive
     }
 
-    private func startRecording() {
-        closePages()
-        showingRecording = true
-        model.coordinator.startRecording()
-    }
+    private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
     private func libraryColumn(isSidebar: Bool) -> some View {
         LibraryListView(
@@ -189,7 +167,7 @@ struct RootView: View {
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
             // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
+            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
         .searchFocused($isTyping)
@@ -197,6 +175,9 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
+        .safeAreaBar(edge: .bottom) {
+            if isRecording { TakeBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
     }
 
     private var banner: some View {
@@ -211,15 +192,17 @@ struct RootView: View {
     @ViewBuilder
     private var runBanner: some View {
         let coordinator = model.coordinator
-        if coordinator.phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
+        // The bar at the foot speaks for a recording that runs, and what failed beside it is told when it is over.
+        let phase = !isRecording ? coordinator.phase : coordinator.filePhase.isBusy ? coordinator.filePhase : .idle
+        if phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
             finished
         } else {
             StatusBanner(
-                phase: coordinator.phase, progress: coordinator.progress,
+                phase: phase, progress: coordinator.progress,
                 name: coordinator.transcribingEntryID.flatMap { plainTitle(of: $0) } ?? coordinator.runName,
                 copying: coordinator.copyingName, waiting: coordinator.waitingFiles,
                 note: model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
-                stop: coordinator.takePhase.isBusy ? nil : { coordinator.cancelFileTranscription() },
+                stop: { coordinator.cancelFileTranscription() },
                 dismiss: { coordinator.reset() }
             )
         }
@@ -284,7 +267,7 @@ struct RootView: View {
                     .id(id)
             } else {
                 StartPage(
-                    canRecord: model.coordinator.takePhase != .finishing,
+                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
                     record: startRecording, importFile: { showingImporter = true },
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
@@ -302,14 +285,14 @@ struct RootView: View {
                 Button { showingAskLibrary = true } label: { Image(systemName: "sparkles") }
                     .accessibilityLabel(Text("Ask Library"))
             }
-            Button { showingLiveCaptions = true } label: { Image(systemName: "captions.bubble") }
+            Button { openLiveCaptions() } label: { Image(systemName: "captions.bubble") }
                 .accessibilityLabel(Text("Live Captions"))
             if !model.libraryEntries.isEmpty || !model.deletedEntries.isEmpty {
                 moreMenu
             }
         }
         // An iPhone's empty library has both buttons on its page.
-        if isSidebar || !model.libraryEntries.isEmpty {
+        if !isRecording, isSidebar || !model.libraryEntries.isEmpty {
             if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
@@ -322,6 +305,14 @@ struct RootView: View {
                     .padding(.horizontal, isSidebar ? 0 : -5)
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private func openLiveCaptions() {
+        if isRecording {
+            model.lastError = String(localized: "Live captions can't run while you're recording.")
+        } else {
+            showingLiveCaptions = true
         }
     }
 
@@ -385,10 +376,8 @@ struct RootView: View {
         .accessibilityLabel(Text("More"))
     }
 
-    /// Off while a recording left on its page is being saved: a tap would seem to start a new one.
     private func recordButton(side: CGFloat) -> some View {
-        let isSaving = model.coordinator.takePhase == .finishing
-        return Button(action: startRecording) {
+        Button(action: startRecording) {
             Image(systemName: "mic.fill")
                 .font(.system(size: side > 44 ? 23 : 19, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
@@ -398,8 +387,6 @@ struct RootView: View {
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .disabled(isSaving)
-        .opacity(isSaving ? DS.Opacity.disabled : 1)
         .accessibilityLabel(Text("Record"))
     }
 }

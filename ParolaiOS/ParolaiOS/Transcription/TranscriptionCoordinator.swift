@@ -25,7 +25,7 @@ final class TranscriptionCoordinator {
 
     /// The take's own phase, which its page shows; no file run changes it.
     private(set) var takePhase: Phase = .idle
-    private var filePhase: Phase = .idle
+    private(set) var filePhase: Phase = .idle
     /// What Parola is busy with, a take before a file run. Setting it sets the take's phase; a file run sets `filePhase`.
     private(set) var phase: Phase {
         get { takePhase == .idle || (filePhase.isBusy && !takePhase.isBusy) ? filePhase : takePhase }

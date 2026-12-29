@@ -29,6 +29,7 @@ final class AppModel {
     @ObservationIgnored let places: PlaybackPlaces
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
+    let recordingPage = RecordingPage()
     let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?

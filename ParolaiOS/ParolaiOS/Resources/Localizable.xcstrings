@@ -1060,6 +1060,34 @@
         }
       }
     },
+    "Close This Page and Keep Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seite schließen und weiter aufnehmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerrar esta página y seguir grabando"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer cette page et continuer l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiudi questa pagina e continua a registrare"
+          }
+        }
+      }
+    },
     "Copy with Time": {
       "localizations": {
         "de": {
@@ -2264,6 +2292,34 @@
         }
       }
     },
+    "It goes on while you look around.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie läuft weiter, während du dich umsiehst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue mientras miras otras cosas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il continue pendant que vous regardez autre chose."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua mentre guardi altro."
+          }
+        }
+      }
+    },
     "It stays in Recently Deleted for %lld days.": {
       "localizations": {
         "de": {
@@ -3412,6 +3468,34 @@
         }
       }
     },
+    "Parola is recording. Playing waits until the recording is over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola nimmt auf. Abspielen geht wieder, wenn die Aufnahme vorbei ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola está grabando. La reproducción espera a que termine la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola enregistre. L’écoute attend la fin de l’enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola sta registrando. L’ascolto aspetta la fine della registrazione."
+          }
+        }
+      }
+    },
     "Parola couldn't detect the speakers. To try again, choose Detect Speakers in the ⋯ menu.": {
       "localizations": {
         "de": {
@@ -4089,6 +4173,34 @@
         }
       }
     },
+    "Playing waits until the recording is over.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abspielen geht wieder, wenn die Aufnahme vorbei ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reproducción espera a que termine la grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écoute attend la fin de l’enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’ascolto aspetta la fine della registrazione."
+          }
+        }
+      }
+    },
     "Plays three seconds on either side of the chosen edge, as the trim would leave it.": {
       "localizations": {
         "de": {
@@ -4758,6 +4870,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra l'originale"
+          }
+        }
+      }
+    },
+    "Show the Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar la grabación"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher l’enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra la registrazione"
           }
         }
       }

@@ -526,6 +526,8 @@ private final class SystemTaskHandle: ContinuedTaskHandle {
 final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterDelegate {
     private nonisolated static let entryKey = "entryID"
     var onOpenEntry: (@MainActor (LibraryEntry.ID) -> Void)?
+    /// A notice that names no recording is about the one that runs, or has just ended.
+    var onOpenTake: (@MainActor () -> Void)?
 
     func install() {
         UNUserNotificationCenter.current().delegate = self
@@ -575,6 +577,8 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
     ) {
         if let id = response.notification.request.content.userInfo[Self.entryKey] as? String {
             Task { @MainActor in onOpenEntry?(id) }
+        } else {
+            Task { @MainActor in onOpenTake?() }
         }
         completionHandler()
     }
