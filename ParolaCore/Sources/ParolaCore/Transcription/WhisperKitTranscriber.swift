@@ -27,13 +27,13 @@ actor WhisperKitTranscriber: Transcriber {
         loadedModel = nil
         let ownTokenizer = try await Self.offlineTokenizerFolder(for: model, in: modelStore)
         do {
-            let folder = modelStore.installedURL(for: model).path
+            let folder = modelStore.installedURL(for: model)
             let kit = try await LanguageHearingKit(
                 model: model,
                 downloadBase: modelStore.directory,
-                modelFolder: folder,
+                modelFolder: folder.path,
                 tokenizerFolder: ownTokenizer,
-                computeOptions: StreamingModelCache.liveComputeOptions,
+                computeOptions: StreamingModelCache.whisperOptions(for: .neuralEngine, modelIn: folder),
                 verbose: false,
                 logLevel: .none,
                 prewarm: false,

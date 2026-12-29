@@ -336,9 +336,9 @@ actor StreamingModelCache {
     }
 
     /// Nil keeps WhisperKit's own choice, which puts the encoder and decoder on the Neural Engine.
-    static func whisperOptions(for units: LiveComputeUnits) -> ModelComputeOptions? {
+    static func whisperOptions(for units: LiveComputeUnits, modelIn folder: URL? = nil) -> ModelComputeOptions? {
         switch units {
-        case .neuralEngine: liveComputeOptions
+        case .neuralEngine: folder.flatMap(NeuralEngineLimit.options(forModelIn:)) ?? liveComputeOptions
         case .graphics: ModelComputeOptions(melCompute: melCompute, audioEncoderCompute: .cpuAndGPU, textDecoderCompute: .cpuAndGPU)
         case .processor: ModelComputeOptions(melCompute: .cpuOnly, audioEncoderCompute: .cpuOnly, textDecoderCompute: .cpuOnly)
         }
@@ -361,7 +361,7 @@ actor StreamingModelCache {
                 downloadBase: store.directory,
                 modelFolder: store.installedURL(for: modelName).path,
                 tokenizerFolder: ownTokenizer,
-                computeOptions: Self.whisperOptions(for: units),
+                computeOptions: Self.whisperOptions(for: units, modelIn: store.installedURL(for: modelName)),
                 verbose: false,
                 logLevel: .none,
                 prewarm: false,
