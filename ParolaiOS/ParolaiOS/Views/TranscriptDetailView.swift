@@ -25,6 +25,8 @@ struct TranscriptDetailView: View {
     @State private var hasOnlyNotes = false
     /// The line whose speaker is being named.
     @State private var namingLine: TranscriptSegment?
+    /// It is only the first line of the speaker whose chip was held.
+    @State private var namesEveryTurn = false
     @State private var editingLine: TranscriptSegment?
     /// The line that is corrected where it stands, in a window with room for that.
     @State private var lineDraft: LineDraft?
@@ -127,7 +129,7 @@ struct TranscriptDetailView: View {
                     }
                     .sheet(item: $namingLine) { line in
                         if let speaker = line.speaker {
-                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker, edits: lineEdits) { show($0) }
+                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker, everyTurn: namesEveryTurn, edits: lineEdits) { show($0) }
                                 .environment(model)
                                 .halfHeightForm()
                                 .pageMessages(.quietSheet)
@@ -514,7 +516,10 @@ struct TranscriptDetailView: View {
             transcript: loaded.document.transcript,
             speakerCount: speakerCount,
             speakers: speakers,
-            onNameSpeaker: { speaker in namingLine = loaded.document.transcript.segments.first { $0.speaker == speaker } },
+            onNameSpeaker: { speaker in
+                namesEveryTurn = true
+                namingLine = loaded.document.transcript.segments.first { $0.speaker == speaker }
+            },
             selectedSpeaker: $selectedSpeaker,
             part: $part,
             openAside: { show(part: $0) }
@@ -841,7 +846,11 @@ struct TranscriptDetailView: View {
             onPlay: playback.hasAudio && !model.coordinator.hasTake ? { playback.play(from: $0.start) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
-            onRenameSpeaker: { if $0.speaker == nil { nameSpeakers() } else { namingLine = $0 } },
+            onRenameSpeaker: { line in
+                guard line.speaker != nil else { return nameSpeakers() }
+                namesEveryTurn = false
+                namingLine = line
+            },
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         )
     }

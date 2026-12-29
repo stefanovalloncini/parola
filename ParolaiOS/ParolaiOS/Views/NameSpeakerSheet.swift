@@ -22,7 +22,11 @@ struct NameSpeakerSheet: View {
     private let hasOtherTurns: Bool
     private let others: [String]
 
-    init(entryID: LibraryEntry.ID, transcript: Transcript, line: TranscriptSegment, speaker: String, edits: LineEdits?, onApply: @escaping (Transcript) -> Void) {
+    /// With `everyTurn` it was the speaker that was picked, and not one of their lines.
+    init(
+        entryID: LibraryEntry.ID, transcript: Transcript, line: TranscriptSegment, speaker: String, everyTurn: Bool, edits: LineEdits?,
+        onApply: @escaping (Transcript) -> Void
+    ) {
         self.entryID = entryID
         self.transcript = transcript
         self.line = line
@@ -30,7 +34,7 @@ struct NameSpeakerSheet: View {
         self.edits = edits
         self.onApply = onApply
         _name = State(initialValue: speaker)
-        hasOtherTurns = SpeakerTurns(of: speaker, in: transcript.segments, chapters: []).count > 1
+        hasOtherTurns = !everyTurn && SpeakerTurns(of: speaker, in: transcript.segments, chapters: []).count > 1
         others = transcript.uniqueSpeakers.filter { $0 != speaker }
     }
 
