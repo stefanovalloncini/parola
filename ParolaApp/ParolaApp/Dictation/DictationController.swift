@@ -316,7 +316,7 @@ final class DictationController {
             willListen: { [weak self] in
                 await MainActor.run {
                     self?.modelDownloadCancelled = false
-                    self?.prepareHUD()
+                    self?.lookForCaretAhead()
                 }
                 await willListen?()
             },
@@ -328,6 +328,7 @@ final class DictationController {
         }
         coordinator = coord
         enqueueMonitorWork { await coord.startMonitoring() }
+        buildHUDAhead()
     }
 
     /// Where a take ends, with the page when only Fits the app needs it. The press doesn't read it: a style can't change what the microphone starts with.
@@ -1233,20 +1234,26 @@ final class DictationController {
         }
     }
 
-    /// At the press, while the microphone still opens: the panel is built and the caret looked for, so the sign comes up as soon as Parola listens.
-    private func prepareHUD() {
-        guard indicatorStyle == .nearField, let model = appModel, hud?.isVisible != true else { return }
-        let panel = hud ?? makeHUD(model)
-        currentAnchor = nil
-        foundAnchor = nil
-        anchorProvider.takeBegan()
+    /// Builds the near-field panel a moment after dictation was switched on. The first press then finds it, and nothing is built while the microphone opens.
+    private func buildHUDAhead() {
+        guard !FloatingPanel.staysClear else { return }
         Task { [weak self] in
-            await self?.refreshAnchor()
-            guard let self, !panel.isVisible, !hudIsUp else { return }
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, isRunning, hud == nil, indicatorStyle == .nearField, let model = appModel else { return }
+            let panel = makeHUD(model)
             signIsClosed = true
             hudPositioner?.place(panel, hudContext())
             panel.contentView?.layoutSubtreeIfNeeded()
         }
+    }
+
+    /// At the press, while the microphone still opens, so the sign comes up in its place as soon as Parola listens.
+    private func lookForCaretAhead() {
+        guard indicatorStyle == .nearField, hud?.isVisible != true else { return }
+        currentAnchor = nil
+        foundAnchor = nil
+        anchorProvider.takeBegan()
+        Task { [weak self] in await self?.refreshAnchor() }
     }
 
     private func makeHUD(_ model: AppModel) -> FloatingPanel {
