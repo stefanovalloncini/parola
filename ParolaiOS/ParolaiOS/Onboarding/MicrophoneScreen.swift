@@ -19,10 +19,7 @@ struct MicrophoneScreen: View {
             )
             if isOff {
                 Button("Open Settings") { MicrophoneAccess.openSettings(comingBackTo: .microphone) }
-                    .font(.headline)
                     .quietButton()
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
                     .padding(.top, 20)
                     .transition(.opacity)
             }

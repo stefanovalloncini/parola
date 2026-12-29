@@ -11,10 +11,10 @@ struct OnboardingTopBar: View {
         HStack {
             backButton
             Spacer(minLength: 0)
-            dots
-            Spacer(minLength: 0)
             skipButton
         }
+        // Their own layer, or a long word for Skip pushes them aside.
+        .background { dots }
         .frame(height: Self.height)
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
@@ -25,15 +25,15 @@ struct OnboardingTopBar: View {
             Button {
                 if let previous = step.previous { step = previous }
             } label: {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .frame(width: 44, height: 44, alignment: .leading)
-                    .contentShape(Rectangle())
+                Image(systemName: "chevron.backward")
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(Color.primary)
+                    .frame(width: Self.height, height: Self.height)
+                    .contentShape(.circle)
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(Text("Back", bundle: .main))
-        } else {
-            Color.clear.frame(width: 44, height: 44)
         }
     }
 
@@ -45,13 +45,15 @@ struct OnboardingTopBar: View {
             } label: {
                 Text("Skip")
                     .font(.body)
-                    .foregroundStyle(DS.Color.accentInk)
-                    .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                    .contentShape(Rectangle())
+                    .foregroundStyle(Color.primary)
+                    .lineLimit(1)
+                    .padding(.horizontal, DS.Spacing.medium)
+                    .frame(height: Self.height)
+                    .contentShape(.capsule)
+                    .glassEffect(.regular.interactive(), in: .capsule)
             }
+            .buttonStyle(.plain)
             .accessibilityLabel(Text("Skip"))
-        } else {
-            Color.clear.frame(width: 44, height: 44)
         }
     }
 

@@ -60,21 +60,12 @@ private struct FirstNoteCard: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 14) {
-                Circle()
-                    .fill(Color(.secondarySystemFill))
-                    .frame(width: 56, height: 56)
-                    .overlay {
-                        if microphoneIsOff {
-                            Image(systemName: "mic.slash.fill")
-                                .font(.system(size: 22, weight: .medium))
-                                .foregroundStyle(.secondary)
-                        } else {
-                            Circle()
-                                .fill(DS.Color.recordingFill)
-                                .frame(width: 20, height: 20)
-                        }
-                    }
+            HStack(spacing: 12) {
+                Image(systemName: microphoneIsOff ? "mic.slash.fill" : "mic.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(microphoneIsOff ? Color.secondary : DS.Color.onAccent)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(microphoneIsOff ? Color(.secondarySystemFill) : DS.Color.recordingFill))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("onboarding.done.first.title")
@@ -112,7 +103,7 @@ private struct DownloadCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            OnboardingIconChip(symbol: symbol)
+            OnboardingIconChip(symbol: symbol).frame(minWidth: 44)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: name)
                     .font(.headline)
@@ -174,14 +165,9 @@ private struct DownloadCard: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-        Button(action: action) {
-            Text(wayOn)
-                .font(.subheadline.weight(.semibold))
-        }
-        .buttonStyle(.bordered)
-        .buttonBorderShape(.capsule)
-        .tint(DS.Color.accentInk)
-        .padding(.top, 6)
+        Button(wayOn, action: action)
+            .quietButton()
+            .padding(.top, 6)
     }
 }
 
@@ -198,20 +184,12 @@ private struct RecordAnywhereCard: View {
                     Button {
                         open(place)
                     } label: {
-                        Label {
-                            Text(place.title)
-                        } icon: {
+                        HStack(spacing: DS.Spacing.snug) {
                             Image(systemName: place.symbol)
+                            Text(place.title)
                         }
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(DS.Color.accentInk)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 34)
-                        .background(Capsule().fill(DS.Color.selectionWash))
-                        .padding(.vertical, 5)
-                        .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .quietButton()
                 }
             }
         }

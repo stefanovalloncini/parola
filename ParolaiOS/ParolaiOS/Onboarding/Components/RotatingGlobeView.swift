@@ -30,7 +30,6 @@ struct RotatingGlobeView: View {
             Image(systemName: "globe")
                 .font(.system(size: 76, weight: .light))
                 .foregroundStyle(DS.Color.brand)
-                .shadow(color: DS.Color.brand.opacity(0.2), radius: 14, x: 0, y: 5)
         }
     }
 

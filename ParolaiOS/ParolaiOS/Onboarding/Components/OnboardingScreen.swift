@@ -2,7 +2,7 @@ import SwiftUI
 
 @MainActor
 enum OnboardingLayout {
-    static let margin: CGFloat = 24
+    static var margin: CGFloat { DS.Layout.screenMargin }
     static let padColumn: CGFloat = 720
     static let padMargin: CGFloat = 48
 
@@ -81,16 +81,10 @@ struct OnboardingScreen<Content: View>: View {
                     }
                 }
 
-                Button(action: primaryAction) {
-                    Text(primaryTitle)
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .frame(width: column)
-                .padding(.bottom, 24)
+                Button(primaryTitle, action: primaryAction)
+                    .pageButton()
+                    .frame(width: column)
+                    .padding(.bottom, 24)
             }
             .frame(maxWidth: .infinity)
         }
