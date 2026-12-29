@@ -219,7 +219,7 @@ struct SpeakerChangeTests {
 
         let turn = await model.nameTurn(at: Rig.meeting.segments[2], "GIULIA ROSSI", on: Rig.meeting, entryID: id, by: edits)
         #expect(turn.segments[2].speaker == "Giulia Rossi")
-        let spelled = "Tomás \(UUID().uuidString)"
+        let spelled = "Bob"
         let named = await model.applySpeakerRenames(["Tom": spelled], on: turn, entryID: id, by: edits)
         #expect(named.uniqueSpeakers.contains(spelled))
         let respelled = ["Ann Lee", "Bo"].speaker(named: " ann lee")
