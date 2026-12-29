@@ -533,19 +533,24 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
 
     func install() {
         UNUserNotificationCenter.current().delegate = self
-        // One set for a take that ended with the app.
+        // Those set for a take that ended with the app.
         setPauseNotice(nil)
+        setLossNotice(after: nil)
     }
 
-    private static let pauseNoticeID = "take-paused"
-    private static let pauseNoticeDelay: TimeInterval = 60
-
     /// Shows `body` in a minute unless it is taken back first, by nil, which also clears one already shown.
-    func setPauseNotice(_ body: String?) {
+    func setPauseNotice(_ body: String?) { setNotice("take-paused", body, after: 60) }
+
+    /// For a take that ends with the app: shown after `delay` unless it is put off or, by nil, taken back.
+    func setLossNotice(after delay: TimeInterval?) { setNotice("take-lost", delay.map { _ in Self.lossNotice }, after: delay ?? 0) }
+
+    static var lossNotice: String { String(localized: "The recording stopped because Parola closed. What was recorded is in your library.") }
+
+    private func setNotice(_ id: String, _ body: String?, after delay: TimeInterval) {
         let center = UNUserNotificationCenter.current()
         guard let body else {
-            center.removePendingNotificationRequests(withIdentifiers: [Self.pauseNoticeID])
-            center.removeDeliveredNotifications(withIdentifiers: [Self.pauseNoticeID])
+            center.removePendingNotificationRequests(withIdentifiers: [id])
+            center.removeDeliveredNotifications(withIdentifiers: [id])
             return
         }
         let content = UNMutableNotificationContent()
@@ -553,8 +558,8 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
         content.body = body
         content.sound = .default
         content.userInfo = [Self.takeKey: true]
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Self.pauseNoticeDelay, repeats: false)
-        center.add(UNNotificationRequest(identifier: Self.pauseNoticeID, content: content, trigger: trigger))
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
     }
 
     func requestAuthorizationIfNeeded() async {

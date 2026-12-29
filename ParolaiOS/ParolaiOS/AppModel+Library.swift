@@ -72,7 +72,11 @@ extension AppModel {
         }
         RecordingPerformers.markMoment = { [weak self] in self?.coordinator.markMoment() }
         if !LibraryStore.isTestProcess {
-            coordinator.activityChanged = { [recordingActivity] in recordingActivity.handle($0) }
+            let watch = TakeWatch(set: { [runNotifier] in runNotifier.setLossNotice(after: $0) }, withdraw: { [runNotifier] in runNotifier.setLossNotice(after: nil) })
+            coordinator.activityChanged = { [recordingActivity] in
+                recordingActivity.handle($0)
+                watch.handle($0)
+            }
         }
     }
 
@@ -287,10 +291,8 @@ extension AppModel {
             }
             guard outcome.recovered > 0 else { return }
             ParolaLog.notice(.appRecovery, "orphaned takes brought back", [.count: .int(outcome.recovered)])
-            // After a crash iOS starts the app again unseen, to end its Live Activity, while the person believes it still records.
-            if UIApplication.shared.applicationState == .background {
-                coordinator.postTakeNotice?(String(localized: "The recording stopped because Parola closed. What was recorded is in your library."))
-            }
+            // Started unseen after a crash, by a widget or by iOS, which took back the notice the take had set for this.
+            if UIApplication.shared.applicationState == .background { coordinator.postTakeNotice?(SystemRunNotifier.lossNotice) }
             self?.refreshLibrary()
         }
     }

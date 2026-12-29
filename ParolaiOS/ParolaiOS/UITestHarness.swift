@@ -60,6 +60,7 @@ enum UITestHarness {
         model.dictation.prewarm = { _ in }
         model.translations.system = scriptedTranslator
         if ProcessInfo.processInfo.environment["PAROLA_UITEST_AI_FAILS"] != nil { failAnswers(of: model) }
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_NOTICES"] != nil { Task { await model.runNotifier.requestAuthorizationIfNeeded() } }
         Task {
             await seed(model.library, audioFolder: audio)
             model.refreshLibrary()
