@@ -9,7 +9,6 @@ struct AppMenus: Commands {
         CommandGroup(replacing: .newItem) { FileItems(model: model) }
         CommandGroup(replacing: .appSettings) { SettingsItem(model: model) }
         CommandGroup(replacing: .undoRedo) { UndoItems(model: model) }
-        CommandGroup(after: .textEditing) { FindItems(model: model) }
         SidebarCommands()
         CommandGroup(after: .sidebar) { ViewItems(model: model) }
         CommandMenu("Recording") { RecordingItems(model: model) }
@@ -20,9 +19,41 @@ struct AppMenus: Commands {
 
 // One view per menu: what a menu reads in `Commands` itself draws every menu anew.
 
-private extension AppModel {
+extension AppModel {
     /// Whether the library and an open recording are what one looks at.
     var isPageInFront: Bool { messagePages.count <= 1 && lastError == nil && !recordingPage.isOpen && settings.onboardingComplete }
+
+    /// The keys of the menus that count from the first press on, for whatever holds the focus of a page.
+    var appKeys: [KeyFocus.Key] {
+        [
+            .init(input: "n", modifiers: .command) { self.startRecordingByKey() },
+            .init(input: "o", modifiers: .command) { self.menu.send(.importFiles) },
+            .init(input: ",", modifiers: .command) { self.menu.send(.settings) },
+            .init(input: "f", modifiers: [.command, .alternate]) { self.menu.send(.searchLibrary) },
+        ]
+    }
+
+    var pageKeys: [KeyFocus.Key] {
+        [
+            .init(input: " ") { self.playByKey() },
+            .init(input: "z", modifiers: .command) { self.menu.send(.undo) },
+            .init(input: "z", modifiers: [.command, .shift]) { self.menu.send(.redo) },
+            .init(input: "f", modifiers: .command) { self.menu.send(.find) },
+            .init(input: UIKeyCommand.inputDownArrow, modifiers: [.command, .alternate]) { self.menu.send(.nextLine) },
+            .init(input: UIKeyCommand.inputUpArrow, modifiers: [.command, .alternate]) { self.menu.send(.previousLine) },
+            .init(input: "4", modifiers: [.command, .alternate]) { self.menu.send(.show(.notes)) },
+        ]
+    }
+
+    fileprivate func startRecordingByKey() {
+        guard UIApplication.shared.sheetsOpen == 0, isPageInFront, !coordinator.takePhase.isBusy else { return }
+        NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
+    }
+
+    fileprivate func playByKey() {
+        guard UIApplication.shared.sheetsOpen == 0, menuPage?.hasSound == true, !coordinator.takePhase.isBusy else { return }
+        playback.toggle()
+    }
 
     var menuPage: MenuTargets.Page? { isPageInFront && menu.page?.isCovered == false ? menu.page : nil }
 }
@@ -31,15 +62,9 @@ private struct FileItems: View {
     let model: AppModel
 
     var body: some View {
-        Button("New Recording") {
-            guard UIApplication.shared.sheetsOpen == 0 else { return }
-            NotificationCenter.default.post(name: .parolaStartRecording, object: nil)
-        }
-        .keyboardShortcut("n")
-        .disabled(!model.isPageInFront || model.coordinator.takePhase.isBusy)
-        Button("Import Files…") { model.menu.send(.importFiles) }
-            .keyboardShortcut("o")
-            .disabled(!model.isPageInFront)
+        Button("New Recording") { model.startRecordingByKey() }
+            .keyboardShortcut("n")
+            .disabled(!model.isPageInFront || model.coordinator.takePhase.isBusy)
         Divider()
         Button("Recently Deleted") { model.menu.send(.recentlyDeleted) }
             .keyboardShortcut("6")
@@ -79,32 +104,6 @@ private struct UndoItems: View {
             field.undoManager.map(typed)
         } else {
             model.menu.send(action)
-        }
-    }
-}
-
-private struct FindItems: View {
-    let model: AppModel
-
-    var body: some View {
-        let page = model.menuPage
-        Button("Find…") { model.menu.send(.find) }
-            .keyboardShortcut("f")
-            .disabled(page?.hasWords != true)
-        Button("Find Next") { model.menu.send(.nextMatch) }
-            .keyboardShortcut("g")
-            .disabled(page?.hasMatches != true)
-        Button("Find Previous") { model.menu.send(.previousMatch) }
-            .keyboardShortcut("g", modifiers: [.command, .shift])
-            .disabled(page?.hasMatches != true)
-        Divider()
-        Button("Search Library") { model.menu.send(.searchLibrary) }
-            .keyboardShortcut("f", modifiers: [.command, .option])
-            .disabled(!model.isPageInFront || model.libraryEntries.isEmpty)
-        if model.intelligence.isOffered {
-            Button("Ask Library…") { model.menu.send(.askLibrary) }
-                .keyboardShortcut("a", modifiers: [.command, .shift])
-                .disabled(!model.isPageInFront || model.libraryEntries.isEmpty)
         }
     }
 }
@@ -173,7 +172,7 @@ private struct PlaybackItems: View {
 
     var body: some View {
         let isReady = hasSound && !model.menu.isTyping
-        Button(playback.isPlaying ? "Pause" : "Play") { act { playback.toggle() } }
+        Button(playback.isPlaying ? "Pause" : "Play") { model.playByKey() }
             .keyboardShortcut(isReady ? KeyboardShortcut(.space, modifiers: []) : nil)
             .disabled(!hasSound)
         Button("Skip Back 5 Seconds") { act { playback.skip(by: -5) } }
@@ -220,7 +219,7 @@ private struct TranscriptItems: View {
             .keyboardShortcut(.upArrow, modifiers: [.command, .option])
             .disabled(page?.hasSound != true || page?.hasWords != true || isTyping)
         Button("Edit Text…") { model.menu.send(.editLine) }
-            .keyboardShortcut(hasLine && !isTyping ? KeyboardShortcut(.return, modifiers: []) : nil)
+            .keyboardShortcut("t", modifiers: [.command, .option])
             .disabled(!hasLine || page?.canEdit != true || isTyping)
         Button("Favorite") { model.menu.send(.favorite) }
             .keyboardShortcut("d")

@@ -5,6 +5,7 @@ import ParolaCore
 
 @main
 struct ParolaiOSApp: App {
+    @UIApplicationDelegateAdaptor(SystemMenus.self) private var systemMenus
     @State private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
@@ -15,6 +16,7 @@ struct ParolaiOSApp: App {
         let model = AppModel()
         #endif
         model.registerIntentPerformers()
+        SystemMenus.model = model
         if !LibraryStore.isTestProcess {
             model.keepModelsOutOfBackup()
             model.resumeUnfinishedDownloads()

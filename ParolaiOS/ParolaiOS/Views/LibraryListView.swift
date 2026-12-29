@@ -282,7 +282,6 @@ struct LibraryListView: View {
         // The system's fade lets the rows show between the title, the clock and the pinned heading. A ground at rest would hide the large title.
         .toolbarBackground(Color(.systemBackground), for: .navigationBar)
         .toolbarBackgroundVisibility(rowsAreUnderBar && !isSidebar ? .visible : .automatic, for: .navigationBar)
-        .scrollEdgeEffectStyle(isSidebar ? .hard : nil, for: .top)
         // The open recording's row is marked already, and the keyboard's own frame is square.
         .focusEffectDisabled(isSidebar)
         .environment(\.editMode, Bindable(picking).mode)

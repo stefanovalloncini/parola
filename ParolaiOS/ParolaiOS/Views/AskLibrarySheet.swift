@@ -33,6 +33,7 @@ struct AskLibrarySheet: View {
                 }
             }
         }
+        .closesOnEscape { dismiss() }
         .onChange(of: ask.landed) { _, landed in announce(landed) }
         .onChange(of: model.libraryRevision, initial: true) { _, _ in
             if case .entry(let id) = ask.scope, !model.libraryEntries.contains(where: { $0.id == id }) { ask.scope = .all }

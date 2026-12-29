@@ -78,7 +78,12 @@ struct TranscriptDetailView: View {
                     // A trimmed recording is another one, often under the same file name.
                     .id(loaded.entry.manifest.contentID)
                     .toolbar { toolbarContent(loaded) }
-                    .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen, undoManager: lineEdits?.undoManager) }
+                    .background {
+                        KeyFocus(
+                            isActive: !hasFieldOpen && (lineEdits?.hasHistory == true || PadLayout.isPad && !model.menu.isTyping && model.menuPage != nil),
+                            undoManager: lineEdits?.undoManager, keys: model.pageKeys + model.appKeys
+                        )
+                    }
                     .shareSheet(sharing)
                     .task(id: TranscriptFind.Search(query: query, rule: find.rule)) {
                         await find.searchChanged(query)
@@ -541,35 +546,37 @@ struct TranscriptDetailView: View {
         }
         .safeAreaBar(edge: .bottom) {
             let finds = isFinding || !isRead && searchLeadsHere
-            if finds {
-                FindBar(
-                    query: isRead ? $query : .constant(model.searchHits.opened?.query ?? ""), find: find,
-                    replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !searchLeadsHere,
-                    undo: { lineEdits?.undo() }, close: endFinding
-                )
-                    .transition(listensWhileFinding ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
-            if finds, !listensWhileFinding {
-                EmptyView()
-            } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
-                TakeBar(replacesPlayer: hasPlayer, isBesideAnother: isBesideList).barBackdrop()
-            } else if hasPlayer, !writingNeedsTheRoom {
-                PlayerBar(
-                    audioURL: loaded.document.audioURL,
-                    kind: EntrySourceKind(entry: loaded.entry),
-                    favoriteTimes: loaded.document.transcript.segments.filter { favorites.contains($0.id) }.map(\.start),
-                    speakerSpans: speakerSpans,
-                    speakerSlots: DS.speakerSlots(labels: speakers),
-                    chapters: chapters,
-                    silences: silences,
-                    onHold: { [following] in following.isPlayerHeld = $0 },
-                    // The page of a recording without text draws its sound large.
-                    showsSound: hasWords(loaded) || part != .transcript || vSize == .compact,
-                    isReady: isRead,
-                    expected: .init(time: model.places[entryID] ?? 0, duration: loaded.entry.durationSeconds ?? 0),
-                    isLow: isLow
-                )
-                .barBackdrop()
+            VStack(spacing: 0) {
+                if finds {
+                    FindBar(
+                        query: isRead ? $query : .constant(model.searchHits.opened?.query ?? ""), find: find,
+                        replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !searchLeadsHere,
+                        undo: { lineEdits?.undo() }, close: endFinding
+                    )
+                        .transition(listensWhileFinding ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+                if finds, !listensWhileFinding {
+                    EmptyView()
+                } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
+                    TakeBar(replacesPlayer: hasPlayer, isBesideAnother: isBesideList).barBackdrop()
+                } else if hasPlayer, !writingNeedsTheRoom {
+                    PlayerBar(
+                        audioURL: loaded.document.audioURL,
+                        kind: EntrySourceKind(entry: loaded.entry),
+                        favoriteTimes: loaded.document.transcript.segments.filter { favorites.contains($0.id) }.map(\.start),
+                        speakerSpans: speakerSpans,
+                        speakerSlots: DS.speakerSlots(labels: speakers),
+                        chapters: chapters,
+                        silences: silences,
+                        onHold: { [following] in following.isPlayerHeld = $0 },
+                        // The page of a recording without text draws its sound large.
+                        showsSound: hasWords(loaded) || part != .transcript || vSize == .compact,
+                        isReady: isRead,
+                        expected: .init(time: model.places[entryID] ?? 0, duration: loaded.entry.durationSeconds ?? 0),
+                        isLow: isLow
+                    )
+                    .barBackdrop()
+                }
             }
         }
         // Soft, the lines run behind the clock and through the bars.
@@ -605,7 +612,7 @@ struct TranscriptDetailView: View {
 
     /// The keyboard leaves too little height for the player and a line of notes both.
     private var writingNeedsTheRoom: Bool {
-        focusedNote != nil && (vSize == .compact || typeSize.isAccessibilitySize || isLow && room.width < 560)
+        focusedNote != nil && (vSize == .compact || typeSize.isAccessibilitySize || isLow && room.width < 440)
     }
 
     private func transcript(

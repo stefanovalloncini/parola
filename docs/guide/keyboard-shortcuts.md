@@ -130,7 +130,7 @@ With a keyboard attached, the iPad app has the same keys for what it can do. Hol
 | Back or forward 5 seconds | ⌘← ⌘→ |
 | Faster or slower | > < |
 | Next or previous line | ⌥⌘↓ ⌥⌘↑ |
-| Correct the marked line | ↩ |
+| Correct the marked line | ⌥⌘T |
 | Star the marked line | ⌘D |
 | Undo or redo a correction | ⌘Z ⇧⌘Z |
 | Find in the transcript | ⌘F |
@@ -146,4 +146,4 @@ With a keyboard attached, the iPad app has the same keys for what it can do. Hol
 | Move to Recently Deleted | ⌘⌫ |
 | Settings | ⌘, |
 
-While you type, Space, ↩ and the other keys without ⌘ go into the text.
+While you type, Space and the other keys without ⌘ go into the text.

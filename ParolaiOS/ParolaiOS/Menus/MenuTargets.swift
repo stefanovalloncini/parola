@@ -85,7 +85,10 @@ struct MenuPage: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: page, initial: true) { before, now in
-                if now != nil || model.menu.page?.entryID == before?.entryID { model.menu.page = now }
+                guard now != nil || model.menu.page?.entryID == before?.entryID else { return }
+                model.menu.page = now
+                // What `SystemMenus` puts there is asked for only then.
+                UIMenuSystem.main.setNeedsRebuild()
             }
             .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
             .onDisappear { if let page, model.menu.page?.entryID == page.entryID { model.menu.page = nil } }

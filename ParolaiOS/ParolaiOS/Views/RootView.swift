@@ -10,6 +10,7 @@ struct RootView: View {
     @State private var narrowColumn = NavigationSplitViewColumn.sidebar
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var width: CGFloat = 0
+    @State private var widthChanged = ContinuousClock.now
     /// Whether the recording open when the app was left is open again.
     @State private var hasReturned = false
     @State private var isKeyboardOnScreen = false
@@ -47,6 +48,7 @@ struct RootView: View {
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
             width = now
+            widthChanged = .now
             if before == 0 { arrangeColumns() }
         }
         .onChange(of: isRoomy) { _, _ in arrangeColumns() }
@@ -148,7 +150,9 @@ struct RootView: View {
             guard chosen != columns else { return }
             let isShown = chosen != .detailOnly, wasShown = columns != .detailOnly
             columns = chosen
-            if isShown != wasShown, isBesideList, selectedEntry != nil { model.pad.chooseList(isShown, isRoomy: isRoomy) }
+            // The system moves the list itself while the window changes.
+            guard isShown != wasShown, isBesideList, selectedEntry != nil, widthChanged.duration(to: .now) > .seconds(1) else { return }
+            model.pad.chooseList(isShown, isRoomy: isRoomy)
         })
     }
 
@@ -399,6 +403,7 @@ struct RootView: View {
                     record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
+                .background { KeyFocus(isActive: !model.menu.isTyping && model.isPageInFront, keys: model.appKeys) }
             }
         }
         .onChange(of: narrowColumn) { _, column in
