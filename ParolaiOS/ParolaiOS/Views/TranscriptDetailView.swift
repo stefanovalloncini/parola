@@ -226,7 +226,7 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text("New transcripts will leave out any line that says only this. This transcript stays as it is.")
                     }
-                    .speakerDetection(of: entryID, isEditing: editingLine != nil || lineDraft != nil, question: $speakerQuestion, reload: reload)
+                    .speakerDetection(of: entryID, isEditing: editingLine != nil || lineDraft != nil || isNaming, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry, let read = self.loaded else { return }
                         readTitle = Openings.name(of: listedEntry, saying: read.document.transcript)
@@ -763,6 +763,9 @@ struct TranscriptDetailView: View {
         if !showingSpeakers, panel != .speakers { speakerDrafts = SpeakerNameDrafts() }
         if hasPanel { openPanel(.speakers) } else { showingSpeakers = true }
     }
+
+    /// New labels would put a typed name on another voice, so they wait for it.
+    private var isNaming: Bool { (showingSpeakers || panel == .speakers) && !speakerDrafts.renames.isEmpty }
 
     private func stopNaming() {
         selectedSpeaker = nil
