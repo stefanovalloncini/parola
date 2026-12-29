@@ -268,6 +268,10 @@ struct SpeakerChangeTests {
 
         let turn = await model.nameTurn(at: Rig.meeting.segments[2], "GIULIA ROSSI", on: Rig.meeting, entryID: id, by: edits)
         #expect(turn.segments[2].speaker == "Giulia Rossi")
+        for own in ["tom", " TOM "] {
+            let same = await model.nameTurn(at: turn.segments[3], own, on: turn, entryID: id, by: edits)
+            #expect(same == turn && model.lastError == nil, "another spelling of the speaker's own name makes no second one")
+        }
         let spelled = "Bob"
         let named = await model.applySpeakerRenames(["Tom": spelled], on: turn, entryID: id, by: edits)
         #expect(named.uniqueSpeakers.contains(spelled))

@@ -30,7 +30,10 @@ extension AppModel {
         at line: TranscriptSegment, _ typed: String, on transcript: Transcript, entryID: LibraryEntry.ID, by edits: LineEdits? = nil
     ) async -> Transcript {
         guard let label = line.speaker, !typed.allSatisfy(\.isWhitespace), typed.trimmingCharacters(in: .whitespacesAndNewlines) != label else { return transcript }
-        let name = await spelling(of: typed, among: transcript.uniqueSpeakers.filter { $0 != label })
+        let others = transcript.uniqueSpeakers.filter { $0 != label }
+        // Their own name in other letters would make a second person of one turn.
+        guard others.speaker(named: typed) != nil || [label].speaker(named: typed) == nil else { return transcript }
+        let name = await spelling(of: typed, among: others)
         do {
             let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).nameTurn(at: line, name)
             refreshLibrary()
