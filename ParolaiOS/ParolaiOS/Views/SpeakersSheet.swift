@@ -14,6 +14,7 @@ struct SpeakersSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @Environment(\.isBesidePage) private var isBesidePage
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Whose voice was asked for last.
     @State private var played: String?
     @State private var spokenSeconds: [String: Double] = [:]
@@ -118,37 +119,43 @@ struct SpeakersSheet: View {
     private func speakerRow(_ speaker: String) -> some View {
         let outcome = drafts.outcome(of: speaker)
         let isMerged = drafts.merged.contains(speaker)
+        // Beside the largest text the buttons would leave no room for the name.
+        let sides = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: DS.Spacing.regular))
         return HStack(spacing: DS.Spacing.regular) {
             badge(of: speaker, (outcome.name, outcome.speaker))
-            VStack(alignment: .leading, spacing: DS.Spacing.hair) {
-                if isMerged {
-                    Text(speaker)
-                    Text("Will merge into \(outcome.name)")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                } else {
-                    TextField("Name", text: Binding(get: { drafts.name(of: speaker) }, set: { drafts.rename(speaker, to: $0) }))
-                        .font(.body)
-                        .focused($focused, equals: speaker)
-                        .autocorrectionDisabled()
-                        .textInputAutocapitalization(.words)
-                    details(of: speaker)
-                    if let other = drafts.other(whoIs: speaker, among: transcript.uniqueSpeakers) {
-                        Text("Will merge into \(other)")
+            sides {
+                VStack(alignment: .leading, spacing: DS.Spacing.hair) {
+                    if isMerged {
+                        Text(speaker)
+                        Text("Will merge into \(outcome.name)")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                    } else {
+                        TextField("Name", text: Binding(get: { drafts.name(of: speaker) }, set: { drafts.rename(speaker, to: $0) }))
+                            .font(.body)
+                            .focused($focused, equals: speaker)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.words)
+                        details(of: speaker)
+                        if let other = drafts.other(whoIs: speaker, among: transcript.uniqueSpeakers) {
+                            Text("Will merge into \(other)")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
-            }
-            Spacer(minLength: 0)
-            if playback.hasAudio, !model.coordinator.hasTake { voiceButton(speaker) }
-            if isMerged {
-                Button("Keep Separate") { drafts.keepSeparate(speaker) }
-                    .font(.subheadline)
-                    .buttonStyle(.borderless)
-                    .accessibilityLabel(Text("Keep \(speaker) separate"))
-            } else {
-                mergeMenu(speaker)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: DS.Spacing.regular) {
+                    if playback.hasAudio, !model.coordinator.hasTake { voiceButton(speaker) }
+                    if isMerged {
+                        Button("Keep Separate") { drafts.keepSeparate(speaker) }
+                            .font(.subheadline)
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(Text("Keep \(speaker) separate"))
+                    } else {
+                        mergeMenu(speaker)
+                    }
+                }
             }
         }
         .listRowBackground(focused == speaker ? DS.Color.selectionWash : nil)
