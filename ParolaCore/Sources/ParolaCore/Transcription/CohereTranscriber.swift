@@ -10,9 +10,12 @@ actor CohereTranscriber: Transcriber {
 
     /// The repo's INT8-encoder build, with the FP16 decoder and the word timestamp heads.
     static let filesFolder = "q8"
-    static let repoFiles: [String] = ModelNames.CohereTranscribe.requiredModelsWithWordTimestamps.sorted().map {
-        "\(filesFolder)/\($0)" + ($0.hasSuffix(".mlmodelc") ? "/" : "")
-    }
+    /// Named here and not taken from the package's own list: a later one asks for other files, and every model already downloaded would count as incomplete.
+    static let decoder = CoherePipeline.DecoderVariant.v4
+    static let repoFiles: [String] = [
+        ModelNames.CohereTranscribe.encoderV3CompiledFile, decoder.compiledFileName, ModelNames.CohereTranscribe.vocab,
+        ModelNames.CohereTranscribe.alignmentHeadCompiledFile, ModelNames.CohereTranscribe.alignmentTokenizer,
+    ].sorted().map { "\(filesFolder)/\($0)" + ($0.hasSuffix(".mlmodelc") ? "/" : "") }
 
     private let modelStore: ModelStore
     private var loadedModel: String?
@@ -47,7 +50,8 @@ actor CohereTranscriber: Transcriber {
         let folder = Self.filesURL(for: model, in: modelStore)
         do {
             let loaded = try await CoherePipeline.loadModels(
-                encoderDir: folder, decoderDir: folder, vocabDir: folder, model: .transcribe2Nano, wordTimestamps: true
+                encoderDir: folder, decoderDir: folder, vocabDir: folder, model: .transcribe2Nano, decoderVariant: Self.decoder,
+                wordTimestamps: true
             )
             guard loaded.alignment != nil else {
                 throw CohereAsrError.modelNotFound("The word timestamp heads did not load.")
