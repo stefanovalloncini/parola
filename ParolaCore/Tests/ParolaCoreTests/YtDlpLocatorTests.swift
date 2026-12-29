@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import ParolaCore
 
-@Suite("yt-dlp locator order", .timeLimit(.minutes(1)))
+@Suite("yt-dlp locator order", .timeLimit(.minutes(2)))
 struct YtDlpLocatorTests {
     /// A Mac in a temporary folder: a `bin` for the user's own yt-dlp, and Parola's Tools folder.
     private struct Mac {
@@ -11,7 +11,12 @@ struct YtDlpLocatorTests {
         let bin: URL
 
         var folder: LinkToolsFolder { scratch.folder }
-        var locator: YtDlpLocator { YtDlpLocator(folder: folder, systemDirectories: [bin.path]) }
+        // macOS checks every new executable before its first run, and a whole suite of them queues up for that.
+        var locator: YtDlpLocator {
+            var locator = YtDlpLocator(folder: folder, systemDirectories: [bin.path])
+            locator.probeBudget = .seconds(50)
+            return locator
+        }
         var systemCopy: String { bin.appending(path: "yt-dlp").path }
 
         init() throws {

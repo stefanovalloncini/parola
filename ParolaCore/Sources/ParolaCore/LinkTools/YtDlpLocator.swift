@@ -53,6 +53,8 @@ public struct YtDlpLocator: Sendable {
     public var folder: LinkToolsFolder
     /// Where the user's own yt-dlp may be. Nil looks in Homebrew's folders and on `$PATH`.
     public var systemDirectories: [String]?
+    /// How long a copy may take to answer `--version`.
+    var probeBudget: Duration = .seconds(10)
 
     public static let standard = YtDlpLocator()
 
@@ -157,7 +159,7 @@ public struct YtDlpLocator: Sendable {
         let result: ToolProcess.Result
         do {
             result = try await ToolProcess.run(
-                path, ["--version"], environment: environment, budget: .seconds(10),
+                path, ["--version"], environment: environment, budget: probeBudget,
                 capturesFirstLine: true
             )
         } catch {
