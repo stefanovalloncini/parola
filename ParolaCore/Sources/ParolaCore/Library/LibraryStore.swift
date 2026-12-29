@@ -1208,6 +1208,7 @@ public actor LibraryStore {
         }
         let transcriptURL = bundleURL.appendingPathComponent("transcript.json")
         cachedLoaded.remove(id)
+        let fullTranscription = try recountedFullTranscription(before: transcript, at: bundleURL)
         do {
             let encoder = JSONEncoder()
             encoder.dateEncodingStrategy = .iso8601
@@ -1215,6 +1216,7 @@ public actor LibraryStore {
             let data = try encoder.encode(transcript)
             try data.write(to: transcriptURL, options: .atomic)
             try ParolaDocument.updateManifest(at: bundleURL) { manifest in
+                if let fullTranscription { manifest.fullTranscriptionWords = fullTranscription }
                 manifest.updatedAt = now
                 manifest.wordCount = transcript.wordCount
                 if let duration = transcript.durationSeconds, duration > 0 {
@@ -1242,6 +1244,16 @@ public actor LibraryStore {
             // next launch reads the newer file as a stale entry and indexes it again.
             await readySearchIndex().refreshFingerprint(Self.bundleFingerprint(entry.bundleURL), for: entry.id)
         }
+    }
+
+    /// The mark of a full transcription in a script without spaces, counted again when an earlier version counted each line as one word: against
+    /// that one, a transcript cut down by half would still pass for whole. nil when the mark can stay as it is.
+    private func recountedFullTranscription(before transcript: Transcript, at bundleURL: URL) throws -> Int? {
+        guard transcript.segments.contains(where: { WordCounter.hasUnspacedLetters($0.text) }) else { return nil }
+        let manifest = try makeEntry(bundleURL: bundleURL).manifest
+        guard let mark = manifest.fullTranscriptionWords, let counted = manifest.wordCount, counted > 0,
+              let words = try? Self.readStoredTranscript(at: bundleURL).wordCount, words != counted else { return nil }
+        return Int((Double(mark) * Double(words) / Double(counted)).rounded())
     }
 
     /// Changes the entry's transcript in place and returns what it holds afterwards. The read is repeated
