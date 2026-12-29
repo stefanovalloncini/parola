@@ -5,13 +5,13 @@ import ParolaCore
 struct AIFailure: Equatable {
     let message: String
     var opensSettings = false
-    /// The model that was asked, which another attempt can do without; nil where nothing offers one.
+    /// The model that was asked, which another attempt can do without; nil where no model is to blame, or nothing offers another.
     var asked: LanguageModelProviderChoice?
 }
 
 extension AIFailure {
     init(_ message: String, from error: any Error, asked: LanguageModelProviderChoice? = nil) {
-        self.init(message: message, opensSettings: Self.isForSettings(error), asked: asked)
+        self.init(message: message, opensSettings: Self.isForSettings(error), asked: error is TrimNotDone ? nil : asked)
     }
 
     /// A key that is missing or refused, a model that isn't there, or a service that can't be reached.

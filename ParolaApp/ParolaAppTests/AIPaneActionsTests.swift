@@ -34,7 +34,7 @@ struct AIPaneActionsTests {
     @Test("a failed summary offers Retry, the app's word for it, where the error shows, and it runs the summary again")
     func failedSummaryOffersRetry() async {
         let model = makeModel()
-        model.summaryError = "The model stopped answering."
+        model.summaryError = AIFailure(message: "The model stopped answering.", asked: .onDevice)
         model.summariseOperation = { _, _ in Summary(text: "second try") }
         let hosted = HostedWindow(SummaryPane().environment(model))
         defer { hosted.close() }
@@ -101,7 +101,7 @@ struct AIPaneActionsTests {
         #expect(HostedAccessibility.press(endingWith: "Overview.Button.StopSummary", in: hosted.host))
         #expect(!model.isSummarising)
 
-        model.summaryError = "The model stopped answering."
+        model.summaryError = AIFailure(message: "The model stopped answering.", asked: .onDevice)
         let failed = await waitUntil { item("Overview.Button.RetrySummary", in: hosted)?.name == "Retry" }
         #expect(failed)
         #expect(HostedAccessibility.words(in: hosted.host).contains("The model stopped answering."))
@@ -153,8 +153,8 @@ struct AIPaneActionsTests {
         model.aiUnavailableReason = nil
         model.smartChapters = [Chapter(title: "The budget", start: 0)]
         model.actionItems = [ActionItem(task: "Send the budget")]
-        model.chaptersError = "Chapter generation failed: the model stopped answering."
-        model.actionItemsError = "Action item extraction failed: the model stopped answering."
+        model.chaptersError = AIFailure(message: "Chapter generation failed: the model stopped answering.", asked: .onDevice)
+        model.actionItemsError = AIFailure(message: "Action item extraction failed: the model stopped answering.", asked: .onDevice)
         let hosted = HostedWindow(VStack {
             OverviewChapters()
             OverviewActionItems()

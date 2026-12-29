@@ -186,9 +186,9 @@ struct AppModelAIFailureTests {
     @Test("clearing derived artifacts drops the AI errors too")
     func clearDerivedArtifactsClearsErrors() {
         let model = makeModel()
-        model.actionItemsError = "boom"
-        model.chaptersError = "boom"
-        model.summaryError = "boom"
+        model.actionItemsError = AIFailure(message: "boom")
+        model.chaptersError = AIFailure(message: "boom")
+        model.summaryError = AIFailure(message: "boom")
 
         model.clearDerivedArtifacts()
 

@@ -46,10 +46,12 @@ struct AIFailureNote: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
             AIStatusNote(message: failure.message, kind: .failure)
-            TryAnotherModel(failure: failure, place: place, ask: ask)
-                .sheetButton()
-                .controlSize(.small)
-                .fixedSize()
+            if failure.asked != nil {
+                TryAnotherModel(failure: failure, place: place, ask: ask)
+                    .sheetButton()
+                    .controlSize(.small)
+                    .fixedSize()
+            }
         }
         .inspectorRow(vertical: DS.Spacing.small)
     }
