@@ -339,7 +339,12 @@ public actor SummaryService {
                 let session = LanguageModelSession(instructions: instructions)
                 do {
                     if brief { return try await session.respond(to: prompt, generating: GenerableBriefSummary.self, options: limit).content.draft }
-                    guard let heard else { return try await session.respond(to: prompt, generating: GenerableSummary.self, options: limit).content.draft }
+                    guard let heard else {
+                        let form = try await session.respond(to: prompt, generating: GenerableSummary.self, options: limit).content
+                        var draft = form.draft
+                        if form.isTalk, options.actionItems { draft.actionItems = await SummaryService.homework(in: prompt) }
+                        return draft
+                    }
                     return try await session.respond(to: prompt, generating: GenerableMeetingSummary.self, options: limit).content.draft(heard: heard)
                 } catch where LanguageModelFactory.isDeclined(error) || SummaryService.isUnfinished(error) {
                     ParolaLog.error(.ai, "on-device summary model failed", [.error: .error(error)])
@@ -364,6 +369,16 @@ public actor SummaryService {
             },
             lookup: lookup
         ))
+    }
+
+    /// What a lecture asks of its listeners. A question of its own: in one form with the rest it takes tasks from a meeting, or lends some to a lecture.
+    @available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
+    private static func homework(in prompt: String) async -> [String] {
+        let session = LanguageModelSession(instructions: "You read the transcript of a lecture and find what the speaker asks the listeners to do after it. Most lectures ask for nothing.")
+        let lines = prompt.components(separatedBy: promptHeader).last ?? prompt
+        let answer = try? await session.respond(to: lines, generating: GenerableHomework.self, options: GenerationOptions(maximumResponseTokens: 300)).content
+        guard let answer, answer.asksForSomething else { return [] }
+        return MeetingSummary.stated(answer.asked.compactMap(MeetingSummary.said), in: .actionItems)
     }
 
     /// The form as the model is sent it, for sizing: it takes its share of the window.
@@ -439,7 +454,7 @@ public actor SummaryService {
         }
         var out = textInstructionsBase
         if options.actionItems {
-            out += "\n\nACTION ITEMS:\nOne action per line starting with '- '."
+            out += "\n\nACTION ITEMS:\nOne action per line starting with '- '. A lecture, a story or small talk has none, except what the listeners are asked to do."
         }
         out += optionSentences(for: options)
         return out + headingReminder(for: options, headings: ["SUMMARY:", "CHAPTERS:"] + (options.actionItems ? ["ACTION ITEMS:"] : []))
@@ -496,17 +511,18 @@ public actor SummaryService {
     A two-to-four-sentence paragraph in plain prose. No bullet points, no headings inside the paragraph.
 
     CHAPTERS:
-    One line per chapter, in the form "MM:SS  Short title". Three to six words for the title. Five to ten chapters total, fewer if the transcript is short.
+    One line per chapter, in the form "MM:SS  Short title". Three to six words for the title. As many chapters as you are asked for.
     """
 
     private static let structuredInstructionsBase = """
-    You summarise transcripts. Produce a two-to-four-sentence summary plus five to ten chapter markers. Each chapter has a start time copied from the timestamps in the transcript (MM:SS, or H:MM:SS past an hour) and a three-to-six-word title.
+    You summarise transcripts. Produce a two-to-four-sentence summary plus chapter markers, as many as you are asked for. Each chapter has a start time copied from the timestamps in the transcript (MM:SS, or H:MM:SS past an hour) and a title of three to six words that says what is talked about there, the way somebody would write it in the transcript's language. The action items are all the things somebody in the recording says they will do or that have to be done after it.
     """
 
     static let promptHeader = "Transcript follows. Each line is prefixed with its timestamp.\n\n"
 
     static func buildPrompt(for transcript: Transcript, options: SummaryOptions = .default, part: TranscriptWindows.Part? = nil) -> String {
-        let note = part.map { "This is part \($0.index) of \($0.count) of a longer transcript. Mark \($0.chapters) chapter\($0.chapters == 1 ? "" : "s") for this part only.\n" } ?? ""
+        let note = part.map { "This is part \($0.index) of \($0.count) of a longer transcript. Mark \($0.chapters) chapter\($0.chapters == 1 ? "" : "s") for this part only.\n" }
+            ?? "Mark \(TranscriptWindows.wholeChapterCount(of: transcript)) chapters.\n"
         return note + promptHeader + transcript.segments.compactMap { line(for: $0, options: options) }.joined()
     }
 
@@ -731,23 +747,44 @@ public actor SummaryService {
 @available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
 @Generable
 struct GenerableSummary: Sendable {
+    /// In plain words: the names of an enum's cases rub off on the titles.
+    private static let plans = ["people planning or working together", "a note or reminder to oneself"]
+    private static let talk = "a lecture or talk"
+    private static let kinds = plans + [talk, "an interview", "a story or small talk"]
+
+    /// Settled before anything is listed: asked for action items alone, the model makes some out of a lecture too.
+    @Guide(description: "What kind of recording this is.", .anyOf(Self.kinds))
+    var kind: String
+
     // The lists come first: asked for the text first, the model often starts on the chapters inside it and never finishes.
-    @Guide(description: "Five to ten chapter markers covering the transcript in order.", .maximumCount(10))
+    @Guide(description: "Chapter markers covering the transcript in order, as many as asked for.", .maximumCount(10))
     var chapters: [GenerableChapter]
 
-    @Guide(description: "Concrete action items, one per entry; empty when none.", .maximumCount(12))
+    @Guide(description: "Concrete action items, each a short task that names what is to be done, one per entry; empty when nobody plans anything.", .maximumCount(12))
     var actionItems: [String]
 
     @Guide(description: "The summary itself, two to four sentences, laid out as the instructions ask.")
     var summary: String
 
+    var isTalk: Bool { kind == Self.talk }
+
     var draft: SummaryDraft {
         SummaryDraft(
             text: summary.trimmingCharacters(in: .whitespacesAndNewlines),
             chapters: chapters.compactMap(\.chapter),
-            actionItems: actionItems.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            actionItems: MeetingSummary.stated((Self.plans.contains(kind) ? actionItems : []).compactMap(MeetingSummary.said), in: .actionItems)
         )
     }
+}
+
+@available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
+@Generable
+struct GenerableHomework: Sendable {
+    @Guide(description: "True only when the speaker asks the listeners to do something after the lecture, such as reading a chapter or bringing something.")
+    var asksForSomething: Bool
+
+    @Guide(description: "What the listeners are asked to do, one per entry, in the transcript's language; empty when nothing.", .maximumCount(5))
+    var asked: [String]
 }
 
 @available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
@@ -777,7 +814,7 @@ struct GenerableChapter: Sendable {
     @Guide(description: "Where the chapter starts, as MM:SS or H:MM:SS like the transcript's timestamps.")
     var start: String
 
-    @Guide(description: "Three to six words.")
+    @Guide(description: "What is talked about there, in three to six words of the transcript's language.")
     var title: String
 
     var chapter: Chapter? {
