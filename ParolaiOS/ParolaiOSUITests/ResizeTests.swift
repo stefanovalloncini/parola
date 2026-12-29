@@ -55,6 +55,16 @@ final class ResizeTests: XCTestCase {
         XCTAssertTrue(row("Grocery list").isHittable)
     }
 
+    func testLibraryIsThereWhenStartedUpright() throws {
+        try launch()
+        app.terminate()
+        XCUIDevice.shared.orientation = .portrait
+        defer { XCUIDevice.shared.orientation = .landscapeLeft }
+        app.launch()
+        XCTAssertTrue(row("Grocery list").waitForExistence(timeout: 15))
+        XCTAssertTrue(row("Grocery list").isHittable)
+    }
+
     private var window: CGRect { app.windows.firstMatch.frame }
     private var screen: CGSize {
         let size = home.frame.size

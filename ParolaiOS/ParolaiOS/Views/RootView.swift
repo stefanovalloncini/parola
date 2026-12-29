@@ -51,11 +51,12 @@ struct RootView: View {
                 showNewTake()
             }
             .onChange(of: model.recordingPage.isOpen) { _, _ in showNewTake() }
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { now in
+                let isFirst = width == 0
                 width = now
-                if before == 0 { arrangeColumns() }
+                if isFirst { arrangeColumns() }
             }
-            .onChange(of: isRoomy) { _, _ in arrangeColumns() }
+            .onChange(of: [isBesideList, isRoomy]) { _, _ in arrangeColumns() }
             .modifier(ScreenKeyboard(isUp: $isKeyboardOnScreen))
             .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
             .task(id: selectedEntry) { await rememberOpenRecording() }
@@ -161,8 +162,10 @@ struct RootView: View {
     private func arrangeColumns() {
         guard isBesideList, width > 0 else { return }
         let shows = model.pad.showsList(isRoomy: isRoomy, isReading: selectedEntry != nil)
-        guard shows != (columns != .detailOnly) else { return }
-        withAnimation(reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
+        // Left to the system, an upright iPad starts without the list.
+        let isFirst = columns == .automatic
+        guard isFirst || shows != (columns != .detailOnly) else { return }
+        withAnimation(isFirst || reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
     }
 
     /// Hidden or brought back by hand, the list stays so.
