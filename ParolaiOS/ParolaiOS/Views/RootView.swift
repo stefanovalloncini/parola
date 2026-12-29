@@ -163,7 +163,7 @@ struct RootView: View {
         guard isBesideList, width > 0 else { return }
         let shows = model.pad.showsList(isRoomy: isRoomy, isReading: selectedEntry != nil)
         // Left to the system, an upright iPad starts without the list.
-        let isFirst = columns == .automatic
+        let isFirst = columns == .automatic && !isRoomy
         guard isFirst || shows != (columns != .detailOnly) else { return }
         withAnimation(isFirst || reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
     }
