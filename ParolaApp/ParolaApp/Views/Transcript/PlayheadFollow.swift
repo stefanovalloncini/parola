@@ -167,7 +167,8 @@ private struct PlaybackPill: View {
         let playback = host.playback
         let readsHere = host.readingKey != nil && model.readingHighlights() != nil
         let isPlaying = playback.isPlaying
-        let shows = !readsHere && playback.player != nil && ReadingFollowRules.goOnShows(
+        // Without a target, Favorites only or the speaker filter keeps the line off the page.
+        let shows = !readsHere && playback.player != nil && metrics.target != nil && ReadingFollowRules.goOnShows(
             hasPlace: playback.hasPlace,
             isPlaying: isPlaying,
             isFollowing: playback.following,

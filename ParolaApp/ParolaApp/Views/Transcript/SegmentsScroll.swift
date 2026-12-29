@@ -580,7 +580,7 @@ private struct PlaybackFollower: View {
         Color.clear
             .frame(width: 0, height: 0)
             .onChange(of: playback.currentSegmentID) { _, id in segmentMoved(to: id) }
-            .onChange(of: playback.lineID, initial: true) { _, id in
+            .onChange(of: playback.lineID.flatMap { isShown($0) ? $0 : nil }, initial: true) { _, id in
                 playhead.expect(id.map { ReadingFollowMetrics.Target(key: $0, span: 0...1) })
             }
             .onChange(of: host.find.isOpen) { _, isOpen in
