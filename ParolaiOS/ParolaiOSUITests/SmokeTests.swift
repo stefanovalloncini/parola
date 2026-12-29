@@ -108,9 +108,9 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Testing the recorder from the smoke test."].waitForExistence(timeout: 10))
         app.buttons["Mark this moment"].tap()
         app.buttons["Pause recording"].tap()
-        XCTAssertTrue(app.buttons["Resume recording"].waitForExistence(timeout: 5))
-        app.buttons["Resume recording"].tap()
-        app.buttons["Stop and transcribe"].tap()
+        XCTAssertTrue(app.buttons["Resume recording"].firstMatch.waitForExistence(timeout: 5))
+        inFront("Resume recording")?.tap()
+        inFront("Stop and transcribe")?.tap()
         // Stop turns the page into the recording's own, whose title is a field to be typed in.
         let title = app.descendants(matching: .any)["Title"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 15))
@@ -118,6 +118,11 @@ final class SmokeTests: XCTestCase {
         title.typeText("First try\n")
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(row("First try").waitForExistence(timeout: 15))
+    }
+
+    /// The bar under the recording page has the same buttons.
+    private func inFront(_ label: String) -> XCUIElement? {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first(where: \.isHittable)
     }
 
     private func row(_ title: String) -> XCUIElement {

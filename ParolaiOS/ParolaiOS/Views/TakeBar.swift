@@ -14,11 +14,7 @@ struct TakeBar: View {
     private var isFinishing: Bool { coordinator.takePhase == .finishing }
 
     var body: some View {
-        Group {
-            if isBesideAnother { reference } else { bar }
-        }
-        // Under the page, which has the same buttons.
-        .accessibilityHidden(model.recordingPage.isOpen)
+        if isBesideAnother { reference } else { bar }
     }
 
     private var reference: some View {
