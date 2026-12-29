@@ -75,10 +75,7 @@ struct LiveTranscriptPanelView: View {
 
     private var emptyState: some View {
         VStack(spacing: DS.Spacing.small) {
-            Image(systemName: "waveform")
-                .font(.system(size: 28))
-                .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
-                .accessibilityHidden(true)
+            ListeningSymbol(name: "waveform", size: 28, color: DS.Color.secondaryText, isActive: true)
             Text(model.recording?.liveTextNote == .loading ? Self.loadingLine : "Waiting for speech…")
                 .font(DS.Font.body)
                 .multilineTextAlignment(.center)

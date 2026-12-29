@@ -139,6 +139,7 @@
 - Text that a text expander or another app puts into the question field in Chat and Ask Library is taken as typed, also while the cursor is elsewhere. It used to show there with Send greyed out.
 - While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
 - While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
+- Live Captions and the Live Transcript panel use much less power while nobody speaks.
 
 ## 1.2.1 — 2026-12-29
 

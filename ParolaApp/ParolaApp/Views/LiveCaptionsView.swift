@@ -159,9 +159,7 @@ struct LiveCaptionsView: View {
         } else if controller.state.isLoading {
             DSSpinner(size: .small)
         } else {
-            Image(systemName: "waveform")
-                .symbolEffect(.variableColor.iterative, isActive: controller.state.isActive)
-                .accessibilityHidden(true)
+            ListeningSymbol(name: "waveform", size: 15, weight: .medium, color: .white.opacity(0.6), isActive: controller.state.isActive)
         }
     }
 

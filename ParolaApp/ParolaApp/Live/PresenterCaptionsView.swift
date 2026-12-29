@@ -46,11 +46,10 @@ struct PresenterCaptionsView: View {
                 .multilineTextAlignment(.center)
         } else if caption.isEmpty {
             VStack(spacing: 24) {
-                Image(systemName: controller.state.isLoading ? "arrow.down.circle" : "waveform")
-                    .font(.system(size: fontSize / 2))
-                    .foregroundStyle(.white.opacity(0.4))
-                    .symbolEffect(.variableColor.iterative, isActive: controller.state.isActive)
-                    .accessibilityHidden(true)
+                ListeningSymbol(
+                    name: controller.state.isLoading ? "arrow.down.circle" : "waveform",
+                    size: fontSize / 2, color: .white.opacity(0.4), isActive: controller.state.isActive
+                )
                 Text(statusText)
                     .font(.system(size: fontSize / 2.4, weight: .medium))
                     .foregroundStyle(.white.opacity(0.5))
