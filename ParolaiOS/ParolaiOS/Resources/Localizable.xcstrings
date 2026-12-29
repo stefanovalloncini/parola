@@ -2432,6 +2432,34 @@
         }
       }
     },
+    "Nothing in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niente in %@"
+          }
+        }
+      }
+    },
     "Number of speakers": {
       "localizations": {
         "de": {
@@ -4058,6 +4086,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Salva"
+          }
+        }
+      }
+    },
+    "Search Everywhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar en todas partes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher partout"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca ovunque"
           }
         }
       }
@@ -14278,35 +14334,6 @@
         }
       }
     },
-    "Files you transcribe and takes you record land here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hier landen transkribierte Dateien und eigene Aufnahmen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aquí aparecen los archivos que transcribes y las grabaciones que haces."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les fichiers que vous transcrivez et les enregistrements que vous faites arrivent ici."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I file che trascrivi e le registrazioni che fai compaiono qui."
-          }
-        }
-      }
-    },
     "Finishing…": {
       "extractionState": "manual",
       "localizations": {
@@ -14771,64 +14798,6 @@
         }
       }
     },
-    "No Dictations Yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Diktate"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay dictados"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune dictée"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna dettatura"
-          }
-        }
-      }
-    },
-    "No Meetings Yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Meetings"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay reuniones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune réunion"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna riunione"
-          }
-        }
-      }
-    },
     "No Output": {
       "extractionState": "manual",
       "localizations": {
@@ -14883,35 +14852,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nessun parlato rilevato"
-          }
-        }
-      }
-    },
-    "No Transcriptions Yet": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Transkriptionen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún no hay transcripciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucune transcription"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ancora nessuna trascrizione"
           }
         }
       }
@@ -18694,35 +18634,6 @@
         }
       }
     },
-    "Dictations you make with the Parola keyboard land here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diktate mit der Parola-Tastatur erscheinen hier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Los dictados que haces con el teclado de Parola aparecen aquí."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les dictées faites avec le clavier Parola apparaissent ici."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le dettature fatte con la tastiera di Parola compaiono qui."
-          }
-        }
-      }
-    },
     "Discard Recording": {
       "extractionState": "manual",
       "localizations": {
@@ -19154,35 +19065,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "I sottotitoli in tempo reale hanno bisogno dell'accesso al microfono. Apri Impostazioni e attivalo per Parola."
-          }
-        }
-      }
-    },
-    "Meetings you record land here.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufgenommene Meetings erscheinen hier."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las reuniones que grabas aparecen aquí."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les réunions que vous enregistrez apparaissent ici."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le riunioni che registri compaiono qui."
           }
         }
       }
@@ -22476,6 +22358,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Traduzione di “%@” in corso. Questa può partire quando finisce."
+          }
+        }
+      }
+    },
+    "“%@” is in other recordings.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ kommt in anderen Aufnahmen vor."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” está en otras grabaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« %@ » se trouve dans d'autres enregistrements."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” è in altre registrazioni."
           }
         }
       }

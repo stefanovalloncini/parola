@@ -78,6 +78,8 @@ The original goes to Recently Deleted for 30 days. Until then **Restore Original
 
 The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.
 
+To sort a recording under meetings, hold it and choose **Move to Meetings**. Once the library holds more than one kind, buttons above the list show only one of them.
+
 To share, label, pin or delete several recordings at once, choose **Select** there, or draw two fingers down the list. What you delete can be brought back with **Undo** for a few seconds, and from **Recently Deleted** for 30 days.
 
 ## Share

@@ -155,28 +155,33 @@ struct RootView: View {
     }
 
     private func libraryColumn(isSidebar: Bool) -> some View {
-        VStack(spacing: 0) {
-            #if PAROLA_KEYBOARD
-            DictationSessionBanner(dictation: model.dictation)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.dictation.isActive)
-            #endif
-            banner
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
-            LibraryListView(
-                selection: $selectedEntry,
-                category: $category,
-                span: $span,
-                sort: sort,
-                picking: picking,
-                isSidebar: isSidebar,
-                zoomNamespace: zoomNamespace,
-                actions: .init(
-                    record: startRecording,
-                    importFile: { showingImporter = true }
-                )
+        LibraryListView(
+            selection: $selectedEntry,
+            category: $category,
+            span: $span,
+            sort: sort,
+            picking: picking,
+            isSidebar: isSidebar,
+            zoomNamespace: zoomNamespace,
+            actions: .init(
+                record: startRecording,
+                importFile: { showingImporter = true }
             )
+        )
+        // Beside the list rather than above it: the title shrinks only for a list it can see scroll.
+        .safeAreaBar(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                #if PAROLA_KEYBOARD
+                DictationSessionBanner(dictation: model.dictation)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.dictation.isActive)
+                #endif
+                banner
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
+            }
+            // Not up into the bar, where it would cover the large title.
+            .background(isSidebar ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
         }
         .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
         .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
@@ -312,7 +317,9 @@ struct RootView: View {
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
-                recordButton(side: isSidebar ? 36 : 44)
+                recordButton(side: isSidebar ? 36 : 56)
+                    // A bar's item brings five points of its own on each side, which a glass button fills and this one doesn't.
+                    .padding(.horizontal, isSidebar ? 0 : -5)
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -383,11 +390,11 @@ struct RootView: View {
         let isSaving = model.coordinator.takePhase == .finishing
         return Button(action: startRecording) {
             Image(systemName: "mic.fill")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.system(size: side > 44 ? 23 : 19, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
                 .frame(width: side, height: side)
                 .glassEffect(.regular.tint(DS.Color.recordingFill).interactive(), in: .circle)
-                .frame(width: 44, height: 44)
+                .frame(width: max(side, 44), height: max(side, 44))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)

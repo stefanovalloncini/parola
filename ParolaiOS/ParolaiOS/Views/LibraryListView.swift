@@ -96,7 +96,10 @@ struct LibraryListView: View {
     let actions: Actions
 
     @State private var groups: [LibraryDateGroups.Group] = []
+    /// The kinds of recording the library holds, offered as chips from two on.
+    @State private var kinds: [EntryCategory] = []
     @State private var resultCount = 0
+    @State private var rowsAreUnderBar = false
     @State private var cache = LibraryRowDisplayCache()
     @State private var renaming: LibraryEntry?
     @State private var renameText = ""
@@ -107,13 +110,7 @@ struct LibraryListView: View {
     private var isSearching: Bool { model.searchScores != nil }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if !model.libraryEntries.isEmpty {
-                filterChips
-                if isNarrowed { filterTags }
-            }
-            content
-        }
+        content
         .onAppear { recompute() }
         .onChange(of: model.libraryRevision) { _, _ in recompute() }
         .onChange(of: model.searchResults) { _, _ in recompute() }
@@ -164,6 +161,9 @@ struct LibraryListView: View {
     }
 
     private func recompute() {
+        let held = Set(model.libraryEntries.map(\.category))
+        kinds = EntryCategory.allCases.filter(held.contains)
+        if let category, kinds.count < 2 || !held.contains(category) { self.category = nil }
         let searching = model.searchResults != nil
         let earliest = span?.start()
         let filtered = (model.searchResults ?? model.libraryEntries).filter { entry in
@@ -206,57 +206,76 @@ struct LibraryListView: View {
 
     @ViewBuilder
     private var content: some View {
-        if groups.isEmpty {
-            if model.libraryRevision == 0 {
-                Color.clear
-            } else if isNarrowed {
-                ContentUnavailableView {
-                    Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
-                } description: {
-                    Text("No recording matches everything chosen here.")
-                } actions: {
-                    Button("Show All", action: showAll)
-                }
-            } else if isSearching {
-                ContentUnavailableView.search
-            } else if let category {
-                ContentUnavailableView(
-                    Self.emptyTitle(for: category),
-                    systemImage: Self.emptySymbol(for: category),
-                    description: Text(Self.emptyMessage(for: category))
-                )
-            } else {
-                EmptyLibraryView(isSidebar: isSidebar, canRecord: model.coordinator.takePhase != .finishing, actions: actions)
-            }
+        if model.libraryRevision == 0 {
+            Color.clear
+        } else if model.libraryEntries.isEmpty {
+            EmptyLibraryView(isSidebar: isSidebar, canRecord: model.coordinator.takePhase != .finishing, actions: actions)
         } else {
-            list
+            list.overlay { if groups.isEmpty { nothingFound } }
+        }
+    }
+
+    @ViewBuilder
+    private var nothingFound: some View {
+        if let category, !isNarrowed, model.searchResults?.isEmpty == false {
+            ContentUnavailableView {
+                Label("Nothing in \(String(localized: Self.label(for: category)))", systemImage: "magnifyingglass")
+            } description: {
+                Text("“\(model.currentQuery)” is in other recordings.")
+            } actions: {
+                Button("Search Everywhere", action: showAll).quietButton().buttonBorderShape(.capsule)
+            }
+        } else if isNarrowed {
+            ContentUnavailableView {
+                Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
+            } description: {
+                Text("No recording matches everything chosen here.")
+            } actions: {
+                Button("Show All", action: showAll).quietButton().buttonBorderShape(.capsule)
+            }
+        } else if isSearching {
+            ContentUnavailableView.search
         }
     }
 
     private var list: some View {
         List(selection: chosen) {
+            if kinds.count > 1 || isNarrowed { head }
             ForEach(groups) { group in
-                Section {
-                    ForEach(group.rows) { display in
-                        row(display)
-                            .tag(display.id)
-                            .selectionDisabled(isLeftOut(display.id))
+                if isSidebar {
+                    // A row and not the section's header: pinned, it would need a ground that a sidebar's glass doesn't have.
+                    if group.title != nil || isSearching {
+                        groupHeader(group)
+                            .padding(.top, DS.Spacing.regular)
+                            .selectionDisabled()
+                            .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin, bottom: 6, trailing: DS.Layout.screenMargin))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                } header: {
-                    groupHeader(group)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
-                        .background {
-                            if !isSidebar {
+                    rows(of: group)
+                } else {
+                    Section {
+                        rows(of: group)
+                    } header: {
+                        groupHeader(group)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
+                            .background {
                                 Color(.systemBackground)
                                     .padding(.horizontal, -DS.Layout.screenMargin)
-                                    .padding(.vertical, -DS.Spacing.small)
+                                    .padding(.bottom, -DS.Spacing.small)
+                                    .padding(.top, -DS.Spacing.medium)
                             }
-                        }
+                    }
                 }
             }
         }
         .listStyle(.plain)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { _, isUnder in rowsAreUnderBar = isUnder }
+        // The system's fade lets the rows show between the title, the clock and the pinned heading. A ground at rest would hide the large title.
+        .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+        .toolbarBackgroundVisibility(rowsAreUnderBar && !isSidebar ? .visible : .automatic, for: .navigationBar)
         .environment(\.editMode, Bindable(picking).mode)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
@@ -264,6 +283,14 @@ struct LibraryListView: View {
     private func open(_ id: LibraryEntry.ID) {
         if isSearching { model.searchHits.open(id) }
         selection = id
+    }
+
+    private func rows(of group: LibraryDateGroups.Group) -> some View {
+        ForEach(group.rows) { display in
+            row(display)
+                .tag(display.id)
+                .selectionDisabled(isLeftOut(display.id))
+        }
     }
 
     /// One set for both: the open recording's row, and the rows picked for an action. Two at once, as with a keyboard's Shift key, are picked.
@@ -292,17 +319,25 @@ struct LibraryListView: View {
         }
     }
 
-    private var filterChips: some View {
-        FilterChipRow(
-            items: Self.categories.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
-            allTitle: nil,
-            menuTitle: "Show",
-            clearHint: "Shows all transcripts",
-            selection: $category
-        )
-        .padding(.top, DS.Spacing.snug)
-        // A plain list brings a gap of its own above its first heading; a sidebar's doesn't.
-        .padding(.bottom, isSidebar ? DS.Spacing.snug : 0)
+    /// What the library can be narrowed to, and what it is narrowed to: it scrolls away with the recordings.
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if kinds.count > 1 {
+                FilterChipRow(
+                    items: kinds.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
+                    allTitle: nil,
+                    menuTitle: "Show",
+                    clearHint: "Shows all transcripts",
+                    selection: $category
+                )
+            }
+            if isNarrowed { filterTags }
+        }
+        .selectionDisabled()
+        // The first heading brings the gap of a section with it.
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: isSidebar ? 0 : -DS.Spacing.small, trailing: 0))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 
     private var filterTags: some View {
@@ -328,7 +363,7 @@ struct LibraryListView: View {
         }
     }
 
-    /// Without the keyboard no dictation can be made; one from before is in the whole list.
+    /// What a recording can be moved to: without the keyboard no dictation can be made.
     private static var categories: [EntryCategory] {
         EntryCategory.allCases.filter { KeyboardSupport.isIncluded || $0 != .dictation }
     }
@@ -338,30 +373,6 @@ struct LibraryListView: View {
         case .transcription: "Transcriptions"
         case .meeting: "Meetings"
         case .dictation: "Dictations"
-        }
-    }
-
-    static func emptyTitle(for category: EntryCategory) -> LocalizedStringResource {
-        switch category {
-        case .transcription: "No Transcriptions Yet"
-        case .meeting: "No Meetings Yet"
-        case .dictation: "No Dictations Yet"
-        }
-    }
-
-    static func emptySymbol(for category: EntryCategory) -> String {
-        switch category {
-        case .transcription: "waveform"
-        case .meeting: "person.2"
-        case .dictation: "keyboard"
-        }
-    }
-
-    static func emptyMessage(for category: EntryCategory) -> LocalizedStringResource {
-        switch category {
-        case .transcription: "Files you transcribe and takes you record land here."
-        case .meeting: "Meetings you record land here."
-        case .dictation: "Dictations you make with the Parola keyboard land here."
         }
     }
 
