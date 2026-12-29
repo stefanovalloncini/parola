@@ -57,9 +57,12 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         self.questions = questions
     }
 
-    /// An app is woken once per take.
+    /// An app is woken once per take, and the place it had in the last one says nothing about this one.
     func takeBegan() {
-        memory.withLock { $0.woken = [] }
+        memory.withLock { memory in
+            memory.woken = []
+            memory.last = nil
+        }
     }
 
     func currentAnchor(on geometry: ScreenGeometry) -> FieldAnchor? {

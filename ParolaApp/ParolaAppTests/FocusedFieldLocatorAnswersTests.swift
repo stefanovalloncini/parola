@@ -67,6 +67,16 @@ struct FocusedFieldLocatorAnswersTests {
         #expect(locator.currentAnchor(on: geometry) == found)
         #expect(locator.currentAnchor(on: geometry) == found, "it is left alone for a while")
     }
+
+    @Test("a hung app's place in the last take isn't where the next one begins")
+    func nextTakeForgets() {
+        let app = writtenField(), locator = app.locator
+        #expect(locator.currentAnchor(on: geometry) != nil)
+        app.hold(true)
+        _ = locator.currentAnchor(on: geometry)
+        locator.takeBegan()
+        #expect(locator.currentAnchor(on: geometry) == nil)
+    }
 }
 
 /// What may be read and refused goes by a few answers alone; the names are what Chrome, Firefox and TextEdit gave on 29 December 2026.
