@@ -480,9 +480,10 @@ extension AppModel {
     /// Why a recording has no text stays with it: its page says so to whoever opens it later.
     func keepTranscriptionFailure(_ error: any Error, of id: LibraryEntry.ID) {
         let reason = Self.errorDetail(from: Self.transcriptionFailureMessage(for: error))
+        // The page says it now, and also when the disk can't take it.
+        patchLibraryEntry(id: id) { $0.transcriptionFailure = reason }
         Task { [library] in
             guard (try? await library.setTranscriptionFailure(reason, for: id)) != nil else { return }
-            patchLibraryEntry(id: id) { $0.transcriptionFailure = reason }
             refreshLibrary()
         }
     }
@@ -504,13 +505,14 @@ extension AppModel {
             return
         }
         phase = .ready
-        // Its page says why, beside Try Again.
-        guard !hadNoText else {
-            return tellOutOfSight(.runFailed(
-                name: transcriptHeaderTitle, reason: Self.errorDetail(from: Self.transcriptionFailureMessage(for: error))
-            ))
+        let title = transcriptHeaderTitle
+        guard hadNoText else { return reportRunFailure(error, name: title, retry: nil, keepsEarlierTranscript: true) }
+        // Its page says why, beside Try Again, to whoever has it in front of them.
+        if transcriptIsOnScreen, transcriptPaneMode == .transcript {
+            tellOutOfSight(.runFailed(name: title, reason: Self.errorDetail(from: Self.transcriptionFailureMessage(for: error))))
+        } else {
+            reportRunFailure(error, name: title, retry: .rerun(rerun, title: title))
         }
-        reportRunFailure(error, name: transcriptHeaderTitle, retry: nil, keepsEarlierTranscript: true)
     }
 
     nonisolated static func keptTranscriptDetail(for error: any Error, bundle: Bundle = .main) -> String {

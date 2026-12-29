@@ -392,6 +392,32 @@ extension TranscriberMockSuites {
             }
         }
 
+        @Test("a first transcription that fails is told on another page, and on its own page by the page alone", arguments: [true, false])
+        func firstFailureIsTold(elsewhere: Bool) async throws {
+            try await withMocksCleared(.transcriber) {
+                await MockTranscriberRegistry.shared.install(engineID: .appleSpeech, response: MockTranscriberResponse(
+                    failure: MockTranscriberFailure(code: .transcriptionFailed, message: "the engine went down")
+                ))
+                let model = makeModel("retranscribe-firstfail")
+                let wav = try makeWAV("firstfail")
+                defer { try? FileManager.default.removeItem(at: wav) }
+                let entry = try await model.library.add(
+                    transcript: Transcript(segments: [], language: "en", modelName: ""), audioSource: wav, title: "Board meeting"
+                )
+                await model.refreshLibraryAndWait()
+                #expect(await load(model, entry.id))
+                if elsewhere { model.openQueue() }
+
+                model.retranscribeCurrentEntry(model: Self.appleSpeech, language: "en")
+                if elsewhere { model.openQueue() }
+                #expect(await waitUntil(timeoutMs: 10_000) { model.retranscribeRequest == nil && model.fileTranscribeTask == nil })
+
+                #expect(model.libraryEntry(id: entry.id)?.manifest.transcriptionFailure?.contains("the engine went down") == true)
+                #expect((model.exportNotice?.message.contains("the engine went down") == true) == elsewhere)
+                #expect((model.exportNotice?.actions.map(\.title) ?? []) == (elsewhere ? ["Retry"] : []))
+            }
+        }
+
         @Test("a cancelled re-run leaves every last thing about the old take alone")
         func cancelledRunKeepsTheOldTake() async throws {
             try await withMocksCleared(.transcriber) {
