@@ -1650,6 +1650,7 @@ private struct TranscriptScrollView<Header: View>: View {
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
+    @Environment(PlaybackController.self) private var playback
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasArrived = false
     @State private var height: CGFloat = 0
@@ -1767,6 +1768,7 @@ private struct TranscriptScrollView<Header: View>: View {
             .overlay(alignment: .bottom) {
                 if showsWayBack {
                     GoOnCapsule(following: following) {
+                        if let left = following.left { return playback.seek(to: left) }
                         following.follows = true
                         if let line = following.line { show(id: line, by: proxy) }
                     }
@@ -1813,6 +1815,7 @@ private struct PlaybackScrollFollower: View {
                 guard following.follows, !following.isTouched, PlaybackFollow.scrolls(from: old, to: new), let line = following.line else { return }
                 show(line)
             }
+            .onChange(of: playback.left, initial: true) { _, left in following.leaves(left) }
     }
 }
 

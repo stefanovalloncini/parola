@@ -8,8 +8,10 @@ import SwiftUI
 final class PageFollowing {
     enum Side { case above, below }
 
-    /// Set while the player's line is off the screen.
+    /// Set while the line to go on at is off the screen.
     private(set) var side: Side?
+    /// Where to go on, while that isn't where the player is.
+    private(set) var left: Double?
     /// While a finger moves the player's line, its card stands where the way back is.
     var isPlayerHeld = false
     /// Off once a finger scrolls the page, until somebody plays or picks a place.
@@ -17,6 +19,7 @@ final class PageFollowing {
     @ObservationIgnored private(set) var isTouched = false
     /// The last of the page's lines that has begun where the player stands.
     @ObservationIgnored private(set) var line: TranscriptSegment.ID?
+    @ObservationIgnored private var leftLine: TranscriptSegment.ID?
     @ObservationIgnored private var time: Double?
     @ObservationIgnored private var lines: [TranscriptSegment] = []
     @ObservationIgnored private var places: [TranscriptSegment.ID: Int] = [:]
@@ -33,6 +36,7 @@ final class PageFollowing {
         // An edited page stands where it stood, and says nothing about it.
         see()
         moved(to: time)
+        leaves(left)
     }
 
     func saw(_ ids: [TranscriptSegment.ID]) {
@@ -52,6 +56,13 @@ final class PageFollowing {
     func moved(to time: Double?) {
         self.time = time
         line = time.flatMap { time in Self.lastBegun(at: time, in: lines)?.id }
+        settle()
+    }
+
+    /// Somebody went elsewhere, or has listened there by now.
+    func leaves(_ place: Double?) {
+        if place != left { left = place }
+        leftLine = place.flatMap { Self.lastBegun(at: $0, in: lines)?.id }
         settle()
     }
 
@@ -84,14 +95,14 @@ final class PageFollowing {
 
     private func settle() {
         var now: Side?
-        if let seen, let index = line.flatMap({ places[$0] }) {
+        if let seen, let index = (leftLine ?? line).flatMap({ places[$0] }) {
             now = index < seen.lowerBound ? .above : index > seen.upperBound ? .below : nil
         }
         if now != side { side = now }
     }
 }
 
-/// The way back to the player's line while it is off the screen.
+/// The way back to where somebody listens, while that line is off the screen.
 struct GoOnCapsule: View {
     let following: PageFollowing
     let goOn: () -> Void
@@ -105,7 +116,7 @@ struct GoOnCapsule: View {
                         Image(systemName: shown == .above ? "arrow.up" : "arrow.down")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(DS.Color.accentInk)
-                        GoOnWords()
+                        GoOnWords(left: following.left)
                     }
                     .padding(.horizontal, DS.Spacing.medium)
                     .frame(height: 40)
@@ -131,10 +142,11 @@ struct GoOnCapsule: View {
 }
 
 private struct GoOnWords: View {
+    let left: Double?
     @Environment(PlaybackController.self) private var playback
 
     var body: some View {
-        Text("Go on at \(ClockTime.string(playback.currentTime))")
+        Text("Go on at \(ClockTime.string(left ?? playback.currentTime))")
             .font(.subheadline.weight(.medium))
             .monospacedDigit()
     }

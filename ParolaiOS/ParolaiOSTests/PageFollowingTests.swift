@@ -24,6 +24,20 @@ struct PageFollowingTests {
         #expect(page.side == .above && page.firstSeen?.id == 114, "an edit elsewhere moves nothing")
     }
 
+    @Test("somebody who looks elsewhere is shown the way back to where they listened, until they listen there")
+    func lookElsewhere() {
+        let page = PageFollowing()
+        page.show(lines)
+        page.saw([100, 101, 102])
+        page.moved(to: 12)
+        page.leaves(155)
+        #expect(page.side == .below && page.left == 155 && page.line == 101)
+        page.saw([114, 115, 116])
+        #expect(page.side == nil)
+        page.leaves(nil)
+        #expect(page.side == .above)
+    }
+
     @Test("with one speaker's lines on the page, the place is the last of them that has begun")
     func filtered() {
         let page = PageFollowing()

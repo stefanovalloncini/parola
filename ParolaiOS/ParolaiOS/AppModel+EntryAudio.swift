@@ -91,6 +91,7 @@ extension AppModel {
         playback.setRate(settings.playbackRate)
         playback.onRateChanged = { [weak self] in self?.settings.playbackRate = $0 }
         playback.onPlace = { [weak self] id, time, duration in self?.places.keep(time, of: id, duration: duration) }
+        playback.placeOf = { [weak self] in self?.places[$0] }
         playback.takeRuns = { [weak self] in self?.coordinator.hasTake ?? false }
         playback.onRefused = { [weak self] in
             self?.lastError = String(localized: "Parola is recording. Playing waits until the recording is over.")
