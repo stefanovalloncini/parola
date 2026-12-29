@@ -56,7 +56,7 @@ struct SpeakersSheet: View {
             spokenSeconds = Dictionary(uniqueKeysWithValues: SpeakerStats.compute(for: transcript).map { ($0.speaker, $0.durationSeconds) })
             suggestions = await model.peopleStore.suggestions(limit: 8)
         }
-        .onDisappear { if played != nil { playback.pause() } }
+        .onDisappear { if played != nil, playback.playsOneLine { playback.pause() } }
     }
 
     private var isUnchanged: Bool { isApplying || drafts.renames.isEmpty }
@@ -151,7 +151,7 @@ struct SpeakersSheet: View {
 
     /// The longest line somebody says is the one to know them by.
     private func voiceButton(_ speaker: String) -> some View {
-        let isPlaying = played == speaker && playback.isPlaying
+        let isPlaying = played == speaker && playback.playsOneLine
         return Button {
             if isPlaying { return playback.pause() }
             guard let line = transcript.segments.filter({ $0.speaker == speaker }).max(by: { $0.duration < $1.duration }) else { return }

@@ -64,6 +64,9 @@ final class PlaybackController {
 
     var hasAudio: Bool { player != nil }
 
+    /// Whether what plays is one line by itself, and not the recording.
+    var playsOneLine: Bool { isPlaying && stopsAt != nil }
+
     var follow: PlaybackFollow { PlaybackFollow(segmentID: currentSegmentID, calls: calls, hasPlace: hasPlace) }
 
     func isActive(segment id: TranscriptSegment.ID) -> Bool { currentSegmentID == id }
