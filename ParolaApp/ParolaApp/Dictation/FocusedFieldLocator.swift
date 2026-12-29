@@ -115,11 +115,9 @@ final class FocusedFieldLocator: FieldAnchorProviding {
             let shown = field.map { $0.intersection(window) } ?? window
             field = shown.isNull ? nil : shown
         }
-        if let caret = CaretFinder.caret(in: element, within: field, asking: ask) ?? field.flatMap(CaretFinder.caret(heldBy:)) {
-            return Reading(caret: caret, field: field)
-        }
+        if let caret = CaretFinder.caret(in: element, within: field, asking: ask) { return Reading(caret: caret, field: field) }
         guard let role = ask.role(of: element), textRoles.contains(role) else { return nil }
-        return Reading(field: field)
+        return Reading(caret: field.flatMap(CaretFinder.caret(heldBy:)), field: field)
     }
 
     private func window(on geometry: ScreenGeometry) -> CGRect? {

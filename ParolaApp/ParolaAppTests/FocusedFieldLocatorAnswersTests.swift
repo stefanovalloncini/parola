@@ -87,6 +87,13 @@ struct FocusedFieldLocatorAnswersTests {
             #expect(!app.asked.contains(kAXValueAttribute))
         }
     }
+
+    @Test("a check box is no caret, a page's hidden field of its size is")
+    func smallButtonIsNoCaret() {
+        let small = CGRect(x: 400, y: 300, width: 13, height: 13)
+        #expect(ScriptedApp(role: kAXCheckBoxRole, frame: small).locator.currentAnchor(on: geometry) == nil)
+        #expect(ScriptedApp(role: kAXTextAreaRole, frame: small).locator.currentAnchor(on: geometry)?.source == .caret)
+    }
 }
 
 /// What may be read and refused goes by a few answers alone; the names are what Chrome, Firefox and TextEdit gave on 29 December 2026.
