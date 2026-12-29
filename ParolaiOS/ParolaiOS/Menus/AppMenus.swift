@@ -23,28 +23,6 @@ extension AppModel {
     /// Whether the library and an open recording are what one looks at.
     var isPageInFront: Bool { messagePages.count <= 1 && lastError == nil && !recordingPage.isOpen && settings.onboardingComplete }
 
-    /// The keys of the menus that count from the first press on, for whatever holds the focus of a page.
-    var appKeys: [KeyFocus.Key] {
-        [
-            .init(input: "n", modifiers: .command) { self.startRecordingByKey() },
-            .init(input: "o", modifiers: .command) { self.menu.send(.importFiles) },
-            .init(input: ",", modifiers: .command) { self.menu.send(.settings) },
-            .init(input: "f", modifiers: [.command, .alternate]) { self.menu.send(.searchLibrary) },
-        ]
-    }
-
-    var pageKeys: [KeyFocus.Key] {
-        [
-            .init(input: " ") { self.playByKey() },
-            .init(input: "z", modifiers: .command) { self.menu.send(.undo) },
-            .init(input: "z", modifiers: [.command, .shift]) { self.menu.send(.redo) },
-            .init(input: "f", modifiers: .command) { self.menu.send(.find) },
-            .init(input: UIKeyCommand.inputDownArrow, modifiers: [.command, .alternate]) { self.menu.send(.nextLine) },
-            .init(input: UIKeyCommand.inputUpArrow, modifiers: [.command, .alternate]) { self.menu.send(.previousLine) },
-            .init(input: "4", modifiers: [.command, .alternate]) { self.menu.send(.show(.notes)) },
-        ]
-    }
-
     fileprivate func startRecordingByKey() {
         guard UIApplication.shared.sheetsOpen == 0, isPageInFront, !coordinator.takePhase.isBusy else { return }
         NotificationCenter.default.post(name: .parolaStartRecording, object: nil)

@@ -91,10 +91,7 @@ struct TranscriptDetailView: View {
                     .id(loaded.entry.manifest.contentID)
                     .toolbar { toolbarContent(loaded) }
                     .background {
-                        KeyFocus(
-                            isActive: !hasFieldOpen && (lineEdits?.hasHistory == true || PadLayout.isPad && !model.menu.isTyping && !model.menu.isPicking && model.menuPage != nil),
-                            undoManager: lineEdits?.undoManager, keys: model.pageKeys + model.appKeys
-                        )
+                        KeyFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen && !model.menu.isPicking, undoManager: lineEdits?.undoManager)
                     }
                     .shareSheet(sharing)
                     .task(id: TranscriptFind.Search(query: query, rule: find.rule)) {

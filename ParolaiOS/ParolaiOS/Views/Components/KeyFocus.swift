@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// Holds the focus of a page without fields, for what iOS brings only to where that is: the offer to undo after a shake, and keys.
-///
-/// The menu bar has most of these keys as well. iPadOS builds it when a key is pressed for the first time, and that press is lost on it.
+/// Holds the focus of a page without fields, for what iOS brings only to where that is: the offer to undo after a shake, and keys that no menu has. The menu bar shows no key that is taken here.
 struct KeyFocus: UIViewRepresentable {
     struct Key {
         /// As `UIKeyCommand` names it.
@@ -28,7 +26,6 @@ struct KeyFocus: UIViewRepresentable {
         override var keyCommands: [UIKeyCommand]? {
             keys.map { key in
                 let command = UIKeyCommand(input: key.input, modifierFlags: key.modifiers, action: #selector(pressed))
-                // Return would otherwise go to the list beside the page.
                 command.wantsPriorityOverSystemBehavior = true
                 return command
             }
