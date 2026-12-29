@@ -140,6 +140,8 @@ struct FilterChipRow<Value: Hashable>: View {
             Label(selectedTitle, systemImage: "line.3.horizontal.decrease")
                 .foregroundStyle(DS.Color.accentInk)
         }
+        // Its words begin where the page's do: the button keeps room for a fill it doesn't have.
+        .padding(.leading, -DS.Spacing.medium)
         .padding(.horizontal, margin)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

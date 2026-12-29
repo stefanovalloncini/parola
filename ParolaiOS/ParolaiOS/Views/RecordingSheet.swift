@@ -423,6 +423,8 @@ struct RecordingSheet: View {
             }
             downloadProgress
         }
+        // The page has the height for them, and would else cut them in the largest text.
+        .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize && !isCramped)
     }
 
     /// Whether the person has made fewer than three recordings.

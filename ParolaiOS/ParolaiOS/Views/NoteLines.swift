@@ -55,7 +55,7 @@ struct NoteLines: View {
             time(row.note)
                 .font(.subheadline.monospacedDigit())
                 .frame(minWidth: timeWidth, minHeight: 44, alignment: .leading)
-            TextField("Note", text: text(of: row), prompt: row.note == nil ? Text("Type a note…") : nil, axis: .vertical)
+            TextField("Note", text: text(of: row), prompt: row.note == nil ? Text(typeSize.isAccessibilitySize ? "Note" : "Type a note…") : nil, axis: .vertical)
                 .font(.body)
                 .focused($focused, equals: row.id)
                 .submitLabel(.next)

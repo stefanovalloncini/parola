@@ -307,7 +307,7 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
-        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty))
+        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty, hasSearch: !Self.hasColumns && !isRecording && !picking.isOn))
         .safeAreaBar(edge: .bottom) {
             if isRecording {
                 // Beside the recording's own page on an iPad there would be two clocks. It keeps its place, or the rows would jump.
@@ -610,6 +610,10 @@ private struct FileRuns: Equatable {
 private struct LibraryFoot: ViewModifier {
     let isAway: Bool
     let hasGround: Bool
+    /// The search field grows with the text, out of the bar that holds it.
+    let hasSearch: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
     /// What the bar takes while it is there, and what it takes now.
     @State private var room: CGFloat = 0
     @State private var taken: CGFloat = 0
@@ -618,6 +622,7 @@ private struct LibraryFoot: ViewModifier {
 
     private static let fade: CGFloat = 14
 
+    private var taller: CGFloat { hasGround && hasSearch && typeSize.isAccessibilitySize ? max(0, (line - 27) / 2) : 0 }
     private var kept: CGFloat { isAway ? room : isKept ? max(0, room - taken) : 0 }
 
     func body(content: Content) -> some View {
@@ -627,7 +632,7 @@ private struct LibraryFoot: ViewModifier {
                     Color.clear.frame(height: 0).overlay(alignment: .top) { ground }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kept).allowsHitTesting(false) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kept + taller).allowsHitTesting(false) }
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
                 taken = max(0, inset - Self.windowInset)
                 guard !isAway else { return }
