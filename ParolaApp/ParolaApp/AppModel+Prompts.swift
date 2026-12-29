@@ -154,13 +154,21 @@ extension AppModel {
             work: { [weak self] in
                 guard let self else { throw CancellationError() }
                 let model = try await self.makeLanguageModel(for: .prompts, picked: picked, instructions: prompt.instructions, about: transcript)
-                let result = try await PromptRunner.run(
-                    prompt, on: transcript, model: model, budget: budget, answer: .brief, features: features
+                let answer = try await PromptRunner.answer(
+                    prompt, on: transcript, model: model, budget: budget, length: .brief, features: features
                 )
-                return ActionItemParser.parse(result)
+                return (items: ActionItemParser.parse(answer.text), leftOut: answer.leftOut)
             },
-            land: { [weak self] items, entryID in
-                await self?.landActionItems(items, of: transcript, for: entryID, askedAt: artifacts)
+            land: { [weak self] found, entryID in
+                guard let self else { return }
+                await landActionItems(found.items, of: transcript, for: entryID, askedAt: artifacts)
+                guard !found.leftOut.isEmpty else { return }
+                let note = SummaryLeftOut.text(ofAnswer: found.leftOut)
+                if isOnScreen(entryID, askedAt: artifacts) {
+                    actionItemsError = AIFailure(message: note, asked: asked)
+                } else {
+                    noteAIFailure(note, of: entryID)
+                }
             },
             fail: { [weak self] error, entryID in
                 guard let self else { return }

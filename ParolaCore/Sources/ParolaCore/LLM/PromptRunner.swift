@@ -23,9 +23,21 @@ public enum PromptRunner {
         answer: AnswerLength? = nil,
         features: FeatureSet = .resolve()
     ) async throws -> String {
+        try await self.answer(prompt, on: transcript, model: model, budget: budget, length: answer, features: features).text
+    }
+
+    /// The same, with the stretches of the recording the model gave no answer about.
+    public static func answer(
+        _ prompt: Prompt,
+        on transcript: Transcript,
+        model: any LanguageModel,
+        budget: TokenBudget,
+        length: AnswerLength? = nil,
+        features: FeatureSet = .resolve()
+    ) async throws -> Answer {
         try features.require(.ai)
-        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: answer ?? prompt.answerLength)
-        return try await joinedAnswer(prompt, about: windows, in: prompt.answerLanguage(for: transcript), model: model).text
+        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: length ?? prompt.answerLength)
+        return try await joinedAnswer(prompt, about: windows, in: prompt.answerLanguage(for: transcript), model: model)
     }
 
     /// The answers about each window, in order. A window whose answer runs on is asked about in halves.
@@ -126,9 +138,7 @@ public enum PromptRunner {
         makeModel: @Sendable (_ instructions: String) async throws -> any LanguageModel
     ) async throws -> Answer {
         try features.require(.ai)
-        let model = try await makeModel(prompt.instructions)
-        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: prompt.answerLength)
-        let whole = try await joinedAnswer(prompt, about: windows, in: prompt.answerLanguage(for: transcript), model: model)
+        let whole = try await answer(prompt, on: transcript, model: makeModel(prompt.instructions), budget: budget, features: features)
         guard prompt.id == Prompt.followUpEmailID, EmailDraft.subjectLineCount(in: whole.text) > 1 else { return whole }
         let merge = Prompt.followUpEmailMerge
         do {
