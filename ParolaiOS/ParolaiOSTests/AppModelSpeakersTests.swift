@@ -164,6 +164,39 @@ struct AppModelSpeakersTests {
         #expect(drafts.other(whoIs: "Tom", among: speakers) == nil)
     }
 
+    @Test("a label that stands for another voice by now gets no name, whether it is renamed or merged into")
+    func voicesFoundAnew() async throws {
+        let (model, _) = try makeModel()
+        let page = twoSpeakerTranscript()
+        let entry = try await model.library.add(transcript: page, audioSource: nil)
+        let anew = try await model.library.mutateTranscript(for: entry.id) { stored in
+            for index in stored.segments.indices { stored.segments[index].speaker = index == 1 ? "SPEAKER_00" : "SPEAKER_01" }
+        }
+
+        #expect(await model.applySpeakerRenames(["SPEAKER_00": "Alice"], on: page, entryID: entry.id) == anew)
+        #expect(model.lastError != nil)
+        model.lastError = nil
+        #expect(await model.applySpeakerRenames(["SPEAKER_00": "SPEAKER_01"], on: page, entryID: entry.id) == anew)
+        #expect(model.lastError != nil)
+        #expect(try await model.library.load(entry.id).document.transcript == anew)
+
+        // The turn is still this speaker's, but the one it would be merged into is somebody else.
+        let split = try await model.library.mutateTranscript(for: entry.id) { stored in
+            stored = page
+            stored.segments[1].speaker = "SPEAKER_02"
+            stored.segments[2].speaker = "SPEAKER_01"
+        }
+        model.lastError = nil
+        #expect(await model.nameTurn(at: page.segments[0], "SPEAKER_01", on: page, entryID: entry.id) == page)
+        #expect(model.lastError != nil)
+        #expect(try await model.library.load(entry.id).document.transcript == split)
+        _ = try await model.library.mutateTranscript(for: entry.id) { $0 = anew }
+
+        model.lastError = nil
+        #expect(await model.applySpeakerRenames(["SPEAKER_00": "Alice"], on: anew, entryID: entry.id).segments[1].speaker == "Alice")
+        #expect(model.lastError == nil)
+    }
+
     @Test("a speaker merged into one without a name makes no person of the label")
     func mergeMintsNobody() async throws {
         let (model, _) = try makeModel()

@@ -11,6 +11,8 @@ struct NameSpeakerSheet: View {
     let onApply: (Transcript) -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    /// The names go to the voices as they were when this opened.
+    @State private var opened: Transcript
     @State private var name: String
     /// Chosen by hand. Until then it follows from the name.
     @State private var turnOnly: Bool?
@@ -33,6 +35,7 @@ struct NameSpeakerSheet: View {
         self.speaker = speaker
         self.edits = edits
         self.onApply = onApply
+        _opened = State(initialValue: transcript)
         _name = State(initialValue: speaker)
         hasOtherTurns = !everyTurn && SpeakerTurns(of: speaker, in: transcript.segments, chapters: []).count > 1
         others = transcript.uniqueSpeakers.filter { $0 != speaker }
@@ -110,9 +113,10 @@ struct NameSpeakerSheet: View {
         isApplying = true
         let turnOnly = onlyThisTurn
         Task {
-            onApply(turnOnly
-                ? await model.nameTurn(at: line, name, on: transcript, entryID: entryID, by: edits)
-                : await model.applySpeakerRenames([speaker: name], on: transcript, entryID: entryID, by: edits))
+            let updated = turnOnly
+                ? await model.nameTurn(at: line, name, on: opened, entryID: entryID, by: edits)
+                : await model.applySpeakerRenames([speaker: name], on: opened, entryID: entryID, by: edits)
+            if updated != opened { onApply(updated) }
             dismiss()
         }
     }

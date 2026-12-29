@@ -1,5 +1,6 @@
 import Foundation
 import ParolaCore
+import os
 
 /// Who said some lines and whose some tasks are, before and after somebody got another name.
 struct SpeakerChange: Equatable, Sendable {
@@ -143,21 +144,35 @@ private extension TranscriptSegment {
 }
 
 extension LineEdits {
+    /// The names were meant for other voices than those that go by these labels now.
+    struct OtherVoices: Error {
+        let stored: Transcript
+    }
+
     /// The speakers under other names, and those who end up under one name as one. Renames in what the library holds, and returns that.
-    func rename(_ names: [String: String]) async throws -> Transcript {
+    /// With what the person `seen` when they gave the names, only where each label still stands for the same voice.
+    func rename(_ names: [String: String], seen: Transcript? = nil) async throws -> Transcript {
         await reverting?.value
-        return try await make { stored in
+        let areOthers = OSAllocatedUnfairLock(initialState: false)
+        let made = try await make { stored in
+            if let seen, !stored.hasVoices(of: seen, named: Set(names.keys).union(names.values)) {
+                areOthers.withLock { $0 = true }
+                return nil
+            }
             let old = stored
             stored = stored.renamingSpeakers(names)
             return SpeakerChange(from: old, to: stored).map(LineChange.speakers)
-        }.stored
+        }
+        if areOthers.withLock(\.self) { throw OtherVoices(stored: made.stored) }
+        return made.stored
     }
 
     /// The one turn the line is part of under another name.
-    func nameTurn(at line: TranscriptSegment, _ name: String) async throws -> Transcript {
+    func nameTurn(at line: TranscriptSegment, _ name: String, seen: Transcript? = nil) async throws -> Transcript {
         await reverting?.value
         let made = try await make { stored in
-            guard let label = line.speaker, let held = stored.segments.first(where: { $0.isStill(line) }), held.speaker == label else { return nil }
+            guard let label = line.speaker, let held = stored.segments.first(where: { $0.isStill(line) }), held.speaker == label,
+                  seen.map({ stored.hasVoices(of: $0, named: [name]) }) ?? true else { return nil }
             let old = stored
             stored = stored.assigningSpeaker(name, toSegments: SpeakerTurns(of: label, in: stored.segments, chapters: []).lines(at: line.id))
             return SpeakerChange(from: old, to: stored).map(LineChange.speakers)

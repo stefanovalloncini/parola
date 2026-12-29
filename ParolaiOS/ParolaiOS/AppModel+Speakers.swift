@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import ParolaCore
+import os
 
 extension AppModel {
     /// Renames in what the library holds, not in the page's copy, which can lack a summary or a chat saved since; returns the result.
@@ -16,9 +17,12 @@ extension AppModel {
             names[label] = other ?? spelled[typed]
         }
         do {
-            let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).rename(names)
+            let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).rename(names, seen: transcript)
             refreshLibrary()
             return stored
+        } catch let changed as LineEdits.OtherVoices {
+            lastError = String(localized: "The speakers of this recording have changed, so your names weren't given. Look at them and try again.")
+            return changed.stored
         } catch {
             lastError = FailureText.message(for: error)
             return transcript
@@ -35,7 +39,7 @@ extension AppModel {
         guard others.speaker(named: typed) != nil || [label].speaker(named: typed) == nil else { return transcript }
         let name = await spelling(of: typed, among: others)
         do {
-            let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).nameTurn(at: line, name)
+            let stored = try await (edits ?? LineEdits(library: library, entryID: entryID)).nameTurn(at: line, name, seen: transcript)
             refreshLibrary()
             return stored
         } catch {
@@ -56,5 +60,15 @@ extension [String] {
     func speaker(named typed: String) -> String? {
         let name = Person.normalizedName(typed)
         return first { $0 == typed.trimmingCharacters(in: .whitespacesAndNewlines) } ?? first { Person.normalizedName($0) == name }
+    }
+}
+
+extension Transcript {
+    /// Whether each of these labels stands on the lines it stood on in `seen`: found anew, "Speaker 1" can be another voice.
+    func hasVoices(of seen: Transcript, named labels: Set<String>) -> Bool {
+        func lines(_ transcript: Transcript) -> [String: [Double]] {
+            Dictionary(grouping: transcript.segments.filter { labels.contains($0.speaker ?? "") }) { $0.speaker ?? "" }.mapValues { $0.map(\.start) }
+        }
+        return lines(self) == lines(seen)
     }
 }

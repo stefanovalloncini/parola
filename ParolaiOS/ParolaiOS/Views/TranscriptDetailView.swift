@@ -770,8 +770,8 @@ struct TranscriptDetailView: View {
         if hasPanel { openPanel(.speakers) } else { showingSpeakers = true }
     }
 
-    /// New labels would put a typed name on another voice, so they wait for it.
-    private var isNaming: Bool { (showingSpeakers || panel == .speakers) && !speakerDrafts.renames.isEmpty }
+    /// New labels would put a name on another voice than the one it was meant for, so they wait until the names are given.
+    private var isNaming: Bool { namingLine != nil || showingSpeakers || panel == .speakers }
 
     /// As a window folds, the sheet goes and comes back under someone who types.
     private func namesClosed() { if !showingSpeakers, panel != .speakers { speakerDrafts = SpeakerNameDrafts() } }
@@ -1114,6 +1114,8 @@ struct TranscriptDetailView: View {
     }
 
     private func detectSpeakers(_ people: Int?) {
+        // Its labels would wait for an open panel, and nobody would know why.
+        if panel == .speakers, speakerDrafts.renames.isEmpty { stopNaming() }
         if speakers.contains(where: LibraryPeople.isGiven) {
             speakerQuestion = SpeakerQuestion(people: people)
         } else {

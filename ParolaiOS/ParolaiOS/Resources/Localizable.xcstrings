@@ -7625,6 +7625,34 @@
         }
       }
     },
+    "The speakers of this recording have changed, so your names weren't given. Look at them and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Sprecher dieser Aufnahme haben sich geändert, deshalb wurden deine Namen nicht vergeben. Sieh sie dir an und versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los hablantes de esta grabación han cambiado, así que no se han puesto tus nombres. Míralos e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les intervenants de cet enregistrement ont changé, vos noms n'ont donc pas été attribués. Vérifiez-les et réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli speaker di questa registrazione sono cambiati, quindi i nomi non sono stati assegnati. Controllali e riprova."
+          }
+        }
+      }
+    },
     "The system translates on this device.": {
       "localizations": {
         "de": {
