@@ -194,6 +194,7 @@ final class EntryWindowSession {
         if let id = AppModel.revealTarget(for: position, in: transcript.segments) {
             playback.currentSegmentID = id
             playback.pendingRevealSegmentID = id
+            if let line = transcript.segments.first(where: { $0.id == id }) { playback.stand(at: line.start) }
         }
         guard AppModel.transcriptHasMatch(hit.word, caseSensitive: find.caseSensitive, wholeWords: find.wholeWords, in: transcript.segments) else { return }
         find.open(at: FindTarget(query: hit.word, segmentIndex: hit.segmentIndex, seconds: hit.seconds))
