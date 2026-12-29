@@ -175,7 +175,7 @@ public extension Prompt {
             promise: .everyFact
         ),
         Prompt(
-            id: UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!,
+            id: assistantID,
             name: "Assistant",
             instructions: "Answer the user's spoken request below. Reply with the answer only — no preamble, no salutation, no closing. Keep it under 2 sentences unless the question genuinely needs more.",
             isBuiltIn: true,
@@ -264,6 +264,7 @@ public extension Prompt {
     private static let paraphraseID = UUID(uuidString: "00000000-0000-0000-0000-000000000012")!
     private static let cleanupID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     private static let splitID = UUID(uuidString: "00000000-0000-0000-0000-00000000000C")!
+    private static let assistantID = UUID(uuidString: "00000000-0000-0000-0000-00000000000B")!
 
     /// The Follow-up email built-in.
     static let followUpEmailID = UUID(uuidString: "00000000-0000-0000-0000-000000000014")!
@@ -306,12 +307,12 @@ public extension Prompt {
         return promise == .everyFact && language == "en" ? self : naming(language: language)
     }
 
-    /// What its answer about `transcript` has to be in; nil for one that translates, one that keeps every line of a meeting in its own language, and
-    /// one somebody wrote, which may ask for anything.
+    /// What its answer about `transcript` has to be in, where the words and the transcript's own language leave no doubt; nil for one that translates,
+    /// one that keeps every line of a meeting in its own language, one that does what was said, and one somebody wrote, which may ask for anything.
     internal func answerLanguage(for transcript: Transcript) -> String? {
-        guard isBuiltIn, id != Self.cleanupID, id != Self.splitID else { return nil }
+        guard isBuiltIn, ![Self.cleanupID, Self.splitID, Self.assistantID].contains(id) else { return nil }
         if case .numbers = promise { return nil }
-        return WrittenLanguage.of(transcript)
+        return WrittenLanguage.surely(of: transcript)
     }
 
     /// The same prompt after a reply that got something wrong. It doesn't speak of that reply: a small model told of one writes about it.

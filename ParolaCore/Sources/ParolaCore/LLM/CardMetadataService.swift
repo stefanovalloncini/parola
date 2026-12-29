@@ -256,9 +256,7 @@ public enum CardMetadataService {
 
     /// The language to name in the instructions: the one the words are in, when the transcript says the same or the script leaves no doubt.
     static func writtenLanguage(of text: String, heard transcript: Transcript) -> String? {
-        guard let code = WrittenLanguage.of(text, heardIn: transcript) else { return nil }
-        let isSure = WrittenLanguage.isToldByScript(code) || transcript.language.lowercased().hasPrefix(code)
-        return isSure ? code : nil
+        WrittenLanguage.of(text, heardIn: transcript).flatMap { WrittenLanguage.isSure($0, of: transcript) ? $0 : nil }
     }
 
     private static func languageSentence(_ code: String?) -> String {

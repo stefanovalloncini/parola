@@ -34,6 +34,15 @@ enum WrittenLanguage {
         of(text, guess: TextLanguageGuess.dominantLanguage(of: text), heardIn: transcript)
     }
 
+    /// The same, only where the transcript's own language agrees or the script leaves no doubt: the recognizer takes Slovenian for Croatian.
+    static func surely(of transcript: Transcript) -> String? {
+        of(transcript).flatMap { isSure($0, of: transcript) ? $0 : nil }
+    }
+
+    static func isSure(_ code: String, of transcript: Transcript) -> Bool {
+        isToldByScript(code) || transcript.language.lowercased().hasPrefix(code)
+    }
+
     private static func of(_ text: String, guess: String?, heardIn transcript: Transcript) -> String? {
         let letters = Letters(text)
         guard letters.eastAsian > letters.other else { return guess }

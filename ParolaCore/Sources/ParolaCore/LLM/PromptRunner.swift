@@ -36,7 +36,9 @@ public enum PromptRunner {
         let found = try await TranscriptWindows.answers(about: windows) { part in
             let message = buildUserMessage(for: prompt, text: part.promptText)
             let answer = try await model.respond(to: message)
-            guard let language, WrittenLanguage.isOther(answer, than: language) else { return answer }
+            // A part of a meeting in two languages may be answered in its own.
+            guard let language, WrittenLanguage.isOther(answer, than: language),
+                  WrittenLanguage.isOther(answer, than: WrittenLanguage.of(part) ?? language) else { return answer }
             ParolaLog.notice(.ai, "a prompt was answered in another language, asking again", [.language: .safe(LanguageToken(language))])
             let again = try? await model.respond(to: message + "\n\n" + WrittenLanguage.reminder(language))
             try Task.checkCancellation()

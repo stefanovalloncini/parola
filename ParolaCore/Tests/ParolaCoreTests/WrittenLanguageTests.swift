@@ -157,6 +157,29 @@ struct WrittenLanguageTests {
         await #expect(throws: ReplyCutOff.self) { try await ask([english]) }
     }
 
+    @Test("a spoken request may ask for another language, a part of a meeting may be in its own, and Slovenian isn't asked for in Croatian")
+    func ownLanguageIsTaken() async throws {
+        let italian = "Allora, ragazzi, guardiamo insieme i numeri di questo mese e decidiamo che cosa fare con il bilancio. "
+        let english = "So let us look at the numbers for this month together and decide what to do with the budget. "
+        let slovenian = "Dobro, poglejmo si številke za ta mesec in se odločimo, kaj bomo naredili s proračunom. "
+        func calls(_ name: String, _ text: String, _ language: String, reply: String) async throws -> Int {
+            let model = Model([reply]), prompt = try #require(Prompt.builtIns.first { $0.name == name })
+            _ = try await PromptRunner.answer(prompt, on: transcript(text, language), budget: TokenBudget(tokens: 8_000), features: .all) { _ in model }
+            return model.asked.count
+        }
+        #expect(try await calls("Assistant", italian + "Scrivi una mail in inglese.", "it", reply: english) == 1)
+        #expect(try await calls("Bullet points", slovenian, "sl", reply: english) == 1)
+        #expect(try await calls("Bullet points", italian, "it", reply: english) == 2)
+
+        let meeting = Transcript(segments: (0..<90).map { index in
+            TranscriptSegment(id: index, start: Double(index) * 10, end: Double(index) * 10 + 9, text: index < 60 ? italian : english)
+        }, language: "it", modelName: "test")
+        let echo = Echo(), prompt = try #require(Prompt.builtIns.first { $0.name == "Extract questions" })
+        let answer = try await PromptRunner.answer(prompt, on: meeting, budget: TokenBudget(tokens: 700), features: .all) { _ in echo }
+        #expect(answer.text.contains("the budget") && answer.text.contains("il bilancio"))
+        #expect(echo.count <= answer.text.components(separatedBy: "\n\n").count + 1, "only the part with both in it may be asked about twice")
+    }
+
     /// Answers with the end of what it was asked about, and only `most` times.
     private final class Echo: LanguageModel {
         private let calls = OSAllocatedUnfairLock(initialState: 0)
