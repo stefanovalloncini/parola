@@ -145,24 +145,56 @@ enum TranscriptWindows {
         }
     }
 
-    /// Asks about `part`, and about each half of it when the answer runs on until the model's window is full, down to `smallestHalf`. A half that still
-    /// gets none is left out and said to be; the error is thrown only when nothing of the part got an answer.
+    /// How long one job goes on asking about halves. An answer that runs on takes minutes on this Mac and money online, and there are models and
+    /// services that cut off whatever they are asked.
+    struct Patience {
+        /// Answers in a row that may run on: enough to reach the shortest half of a full window, which is where a loop at its start sits.
+        static let inARow = 8
+        private var halvings: Int
+        private var ranOn = 0
+        private var hasAnswer = false
+
+        init(windows: Int) { halvings = max(24, 6 * windows) }
+
+        /// Nothing was answered yet, and nothing suggests that anything will be.
+        var isOver: Bool { !hasAnswer && ranOn >= Self.inARow }
+
+        mutating func heardAnswer() {
+            ranOn = 0
+            hasAnswer = true
+        }
+
+        mutating func heardNone() { ranOn += 1 }
+
+        mutating func allowsHalving() -> Bool {
+            guard halvings > 0, ranOn < Self.inARow else { return false }
+            halvings -= 1
+            return true
+        }
+    }
+
+    /// Asks about `part`, and about each half of it when the answer runs on until the model's window is full, down to `smallestHalf` and as far as
+    /// `patience` goes. A half that still gets none is left out and said to be; the error is thrown only when nothing of the part got an answer.
     static func answers<Answer>(
-        about part: Transcript, isolation: isolated (any Actor)? = #isolation, ask: (Transcript) async throws -> Answer
+        about part: Transcript, patience: inout Patience, isolation: isolated (any Actor)? = #isolation, ask: (Transcript) async throws -> Answer
     ) async throws -> Answers<Answer> {
         do {
-            return Answers(given: [try await ask(part)])
+            let answer = try await ask(part)
+            patience.heardAnswer()
+            return Answers(given: [answer])
         } catch where LanguageModelFactory.ranOn(error) {
             try Task.checkCancellation()
-            guard let halves = halves(of: part) else { throw error }
+            patience.heardNone()
+            guard let halves = halves(of: part), patience.allowsHalving() else { throw error }
             ParolaLog.notice(.ai, "an answer about part of a transcript ran on, asking about each half", [.count: .int(part.segments.count)])
             var found = Answers<Answer>()
             for half in halves {
                 do {
-                    let answers = try await answers(about: half, ask: ask)
+                    let answers = try await answers(about: half, patience: &patience, ask: ask)
                     found.given += answers.given
                     found.leftOut += answers.leftOut
                 } catch where LanguageModelFactory.ranOn(error) {
+                    if patience.isOver { throw error }
                     found.leave(out: half)
                 }
             }
@@ -177,12 +209,14 @@ enum TranscriptWindows {
     ) async throws -> Answers<Answer> {
         var found = Answers<Answer>()
         var failure: (any Error)?
+        var patience = Patience(windows: windows.count)
         for window in windows {
             do {
-                let answers = try await answers(about: window.transcript, ask: ask)
+                let answers = try await answers(about: window.transcript, patience: &patience, ask: ask)
                 found.given += answers.given
                 found.leftOut += answers.leftOut
             } catch where LanguageModelFactory.ranOn(error) {
+                if patience.isOver { throw error }
                 failure = error
                 found.leave(out: window.transcript)
             }

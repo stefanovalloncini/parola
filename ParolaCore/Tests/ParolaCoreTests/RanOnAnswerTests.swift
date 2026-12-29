@@ -68,7 +68,36 @@ struct RanOnAnswerTests {
     func nothingAnswered() async throws {
         let model = Model(most: 0)
         await #expect(throws: ReplyCutOff.self) { try await run("Translate to English", on: transcript(lines: 16), model) }
-        #expect(model.questions.count < 40)
+        #expect(model.questions.count <= 8)
+
+        // An hour's talk, with a service that charges for every one of them.
+        let online = Model(most: 0)
+        await #expect(throws: ReplyCutOff.self) {
+            try await PromptRunner.answer(
+                try #require(Prompt.builtIns.first { $0.name == "Translate to English" }), on: transcript(lines: 600), budget: .cloud(.openAI), features: .all
+            ) { _ in online }
+        }
+        #expect(online.questions.count <= 8, "\(online.questions.count)")
+    }
+
+    @Test("a long talk full of trouble is asked about a bounded number of times, and what is left out is said")
+    func manyTroubles() async throws {
+        let lines = (0..<400).map { index in
+            TranscriptSegment(
+                id: index, start: Double(index) * 10, end: Double(index) * 10 + 9,
+                text: "line \(index) \(index % 5 == 0 ? "loop" : "talk") " + String(repeating: "about the trip and the presents ", count: 3)
+            )
+        }
+        let talk = Transcript(segments: lines, language: "en", modelName: "test")
+        let model = Model(trouble: "loop")
+        let answer = try await run("Translate to English", on: talk, model)
+        let windows = await TranscriptWindows.split(
+            talk, budget: budget, instructions: "", answer: .asLongAsInput, line: { $0.text + "\n" }, render: { $0.promptText }
+        ).count
+        #expect(windows > 3 && model.questions.count <= windows + 2 + 2 * max(24, 6 * (windows + 2)), "\(model.questions.count) for \(windows)")
+        for (index, line) in lines.enumerated() where !answer.text.contains("LINE \(index) ") {
+            #expect(answer.leftOut.contains { $0.lowerBound <= line.start && $0.upperBound >= line.end }, "line \(index) is missing and nothing says so")
+        }
     }
 
     @Test("one endless line is cut at a sentence and answered, in Japanese too")

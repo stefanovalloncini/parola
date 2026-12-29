@@ -72,9 +72,10 @@ public enum SmartChapters {
             render: { prompt($0, .widest) }
         )
         let cap = transcript.segments.map(\.end).max()
+        var patience = TranscriptWindows.Patience(windows: windows.count)
         /// One response where the model answers, or one for each stretch it does answer about when it runs on over the whole.
         func markers(about window: Transcript, from: Double, before next: Double?, _ request: Ask) async throws -> [(response: String, chapters: [Chapter])] {
-            try await TranscriptWindows.answers(about: window) { piece in
+            try await TranscriptWindows.answers(about: window, patience: &patience) { piece in
                 let isWhole = piece.segments == window.segments
                 let start = isWhole || piece.segments.first?.start == window.segments.first?.start ? from : piece.segments.first?.start ?? from
                 let response = try await model.respond(
