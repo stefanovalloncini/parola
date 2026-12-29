@@ -25,17 +25,20 @@ struct SegmentCommandsTests {
         #expect(model.hasCurrentSegment)
     }
 
-    @Test("Edit Segment from Paragraphs brings the segments forward and asks that card for its field")
+    @Test("Edit Segment from Paragraphs asks for that card in front of the page, and leaves the layout alone")
     func editFromParagraphs() throws {
         model.settings.transcriptDisplayMode = .transcript
         model.chooseSegment(try #require(model.transcript?.segments[2]))
 
         model.editFocusedSegment()
 
-        #expect(model.settings.transcriptDisplayMode == .segments)
+        #expect(model.settings.transcriptDisplayMode == .transcript)
         #expect(model.transcriptPaneMode == .transcript)
         #expect(model.pendingSegmentEditID == 2)
-        #expect(model.pendingRevealSegmentID == 2)
+        #expect(model.lineEdit.lineOverParagraphs == 2)
+
+        model.pendingSegmentEditID = nil
+        #expect(model.lineEdit.lineOverParagraphs == nil, "the page is back when no card opened")
     }
 
     @Test("a pending edit is dropped once another segment is chosen")
@@ -169,6 +172,38 @@ struct SegmentCommandsTests {
         defer { hosted.close() }
         hosted.host.layoutSubtreeIfNeeded()
         #expect(model.pendingSegmentEditID == nil)
+    }
+
+    @Test("the caret stands where the click was with nothing selected, and the end of the edit brings Paragraphs back")
+    func editStartsAtTheClick() async throws {
+        model.playback.resumeFollowing()
+        model.beginEditing(try #require(model.transcript?.segments[1]), caret: .after("Second"))
+        #expect(!model.playback.following)
+        let hosted = try hostCard(1)
+        defer { hosted.close() }
+        await waitUntil { (hosted.window.firstResponder as? NSTextView)?.selectedRange() == NSRange(location: 6, length: 0) }
+        let editor = try #require(hosted.window.firstResponder as? NSTextView)
+        #expect(editor.string == "Second segment.")
+        #expect(editor.selectedRange() == NSRange(location: 6, length: 0))
+        #expect(model.lineEdit.lineOverParagraphs == 1)
+
+        editor.insertText("ary", replacementRange: editor.selectedRange())
+        hosted.window.makeFirstResponder(nil)
+        await waitUntil { model.lineEdit.lineOverParagraphs == nil }
+        #expect(model.lineEdit.lineOverParagraphs == nil)
+        #expect(model.transcript?.segments[1].text == "Secondary segment.")
+        #expect(model.playback.following)
+    }
+
+    @Test("the caret's place counts from the line's first letter, and stays inside a line that got shorter")
+    func caretPlaces() {
+        func offset(_ caret: LineEditing.Caret, _ text: String) -> Int? {
+            LineEditing.place(of: caret, in: text).map { text.distance(from: text.startIndex, to: $0) }
+        }
+        #expect(offset(.after(" And"), "  And then") == 5)
+        #expect(offset(.after("And then what"), "And then") == 8)
+        #expect(offset(.end, "And then") == 8)
+        #expect(offset(.all, "New segment") == nil)
     }
 
     @Test("a card leaves another segment's pending edit alone")

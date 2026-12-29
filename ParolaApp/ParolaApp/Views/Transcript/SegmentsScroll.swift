@@ -39,6 +39,8 @@ struct SegmentsScroll: View {
     private static let margin = DS.Spacing.large - DS.Spacing.medium
 
     let host: TranscriptHost
+    /// Set while the cards stand in front of Paragraphs for the correction of this line.
+    var corrected: TranscriptSegment.ID?
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,11 +64,12 @@ struct SegmentsScroll: View {
     @FocusState private var focusedRow: Int?
 
     private var speakerFilterBinding: Binding<SpeakerFilter?> {
-        Binding(get: { host.speakerFilter }, set: { host.speakerFilter = $0 })
+        Binding(get: { speakerFilter }, set: { host.speakerFilter = $0 })
     }
 
+    /// Paragraphs shows every speaker, so the line it asks for is there whatever the cards were last narrowed to.
     private var speakerFilter: SpeakerFilter? {
-        host.speakerFilter
+        corrected == nil ? host.speakerFilter : nil
     }
 
     var body: some View {
@@ -171,7 +174,7 @@ struct SegmentsScroll: View {
             .modifier(RunFollow(host: host, position: $scrollPosition, width: layout.width, inset: Self.margin + DS.Spacing.medium))
             .background {
                 WindowAnchorView(anchor: rowsWindow).frame(width: 0, height: 0)
-                PlaybackFollower(host: host, proxy: proxy, playhead: playhead, speakerFilter: speakerFilterBinding, pick: { ids in
+                PlaybackFollower(host: host, proxy: proxy, playhead: playhead, corrected: corrected, speakerFilter: speakerFilterBinding, pick: { ids in
                     selection.select(ids)
                     focusedRow = ids.first
                 }) { id in
@@ -213,6 +216,7 @@ struct SegmentsScroll: View {
                 deriveTask?.cancel()
                 qcTask?.cancel()
                 host.playback.keyFocusedSegmentID = nil
+                guard corrected == nil else { return }
                 let top = derived.visible.firstIndex { visible.ids.contains($0.id) }
                 host.playback.noteLayoutAnchor(
                     top.flatMap { $0 > 0 ? derived.visible[$0].id : nil }, in: host.entryID
@@ -559,6 +563,7 @@ private struct PlaybackFollower: View {
     let host: TranscriptHost
     let proxy: ScrollViewProxy
     let playhead: ReadingFollowMetrics
+    let corrected: TranscriptSegment.ID?
     let speakerFilter: Binding<SpeakerFilter?>
     let pick: ([TranscriptSegment.ID]) -> Void
     let isShown: (TranscriptSegment.ID) -> Bool
@@ -594,9 +599,17 @@ private struct PlaybackFollower: View {
     /// A layout switch picks the rows whose text the other layout had selected, else brings you to its playing or its top segment.
     private func landOnCurrentSegment() async {
         let playback = host.playback
-        guard playback.pendingRevealSegmentID == nil else { return }
+        guard corrected != nil || playback.pendingRevealSegmentID == nil else { return }
         await Task.yield()
         guard !Task.isCancelled else { return }
+        if let corrected {
+            guard await PendingReveal.waitUntil({ isShown(corrected) }) else { return }
+            // Rows that have only just come aren't laid out yet and the scroll misses them; the card opens once it is on screen.
+            for _ in 0..<40 {
+                proxy.scrollTo(corrected, anchor: .center)
+                guard host.pendingEditSegmentID == corrected, (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+            }
+        }
         let picked = playback.takeLayoutSelection(in: host.entryID)
         if let first = picked.first, await PendingReveal.waitUntil({ isShown(first) }) {
             pick(picked.filter(isShown))

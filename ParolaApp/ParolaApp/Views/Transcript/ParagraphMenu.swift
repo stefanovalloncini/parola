@@ -125,6 +125,7 @@ struct ParagraphMenu {
     var annotateItems: [MenuActionItem] {
         guard host.isEditable, let segment else { return [] }
         let model = model
+        let context = context
         let hasEntry = hasEntry
         let hasNote = host.note(for: segment.id)?.isEmpty == false
         let isFavorite = host.favorites.contains(segment.id)
@@ -132,7 +133,7 @@ struct ParagraphMenu {
         if offersEdit {
             items.append(MenuActionItem(
                 id: "edit", title: Text("Edit Segment"), symbol: "pencil", leaf: "Chunk.MenuItem.Edit"
-            ) { model.beginEditing(segment) })
+            ) { model.beginEditing(segment, caret: context.textBefore.map(LineEditing.Caret.after) ?? .end) })
         }
         items += [
             MenuActionItem(

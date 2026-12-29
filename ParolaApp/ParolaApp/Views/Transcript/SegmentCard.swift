@@ -53,6 +53,7 @@ struct SegmentCard: View {
     @State private var inlineEdit = InlineEdit()
     @State private var editedLine: EditedLine?
     @State private var draftText: String = ""
+    @State private var caretPlace: Int?
     @State private var renamingSpeaker: Bool = false
     @State private var draftSpeakerName: String = ""
     @State private var assigningSpeaker: Bool = false
@@ -126,8 +127,7 @@ struct SegmentCard: View {
         }
         .onChange(of: pendingEdit, initial: true) { _, pending in
             guard pending, isEditable else { return }
-            model.pendingSegmentEditID = nil
-            beginEditing()
+            beginEditing(caret: model.lineEdit.caret)
         }
         .onTranscriptReplaced {
             endEditing(.commit)
@@ -238,7 +238,7 @@ struct SegmentCard: View {
 
     /// With text selected, Copy and Look Up act on it; the card's own items follow.
     private func textMenu(_ context: TranscriptTextMenuContext) -> [[MenuActionItem]] {
-        guard let selected = context.selectedText else { return menuGroups }
+        guard let selected = context.selectedText else { return menuGroups(before: context.textBefore) }
         var selection = [
             MenuActionItem(id: "copySelection", title: Text("Copy"), symbol: "doc.on.doc", leaf: "Card.MenuItem.CopySelection") {
                 PersonalDataHider.copy(selected, of: model.transcript, from: model)
@@ -250,7 +250,7 @@ struct SegmentCard: View {
                 leaf: "Card.MenuItem.LookUp", perform: lookUp
             ))
         }
-        return [selection] + menuGroups
+        return [selection] + menuGroups(before: context.textBefore)
     }
 
     private func translationAttributed(_ text: String) -> AttributedString {
@@ -483,6 +483,7 @@ struct SegmentCard: View {
                 )
                 .padding(-DS.Spacing.snug)
                 .writingToolsBehavior(.complete)
+                .background { FieldCaret(place: caretPlace) }
                 .focused($editingFocus)
                 .onChange(of: editingFocus) { _, focused in
                     if !focused { endEditing(.commit) }
@@ -605,7 +606,10 @@ struct SegmentCard: View {
     }
 
     /// Everything the slot's `…` offers, for a right-click and VoiceOver too; a viewer offers what leaves the document alone.
-    private var menuGroups: [[MenuActionItem]] {
+    private var menuGroups: [[MenuActionItem]] { menuGroups(before: nil) }
+
+    /// `before` is the card's text up to the click, for the edit's caret.
+    private func menuGroups(before: String?) -> [[MenuActionItem]] {
         BodyProbe.hit("SegmentCard.menu", model)
         let libraryOnly = libraryOnlyReason != nil
         var start: [MenuActionItem] = []
@@ -624,7 +628,9 @@ struct SegmentCard: View {
         ) { readFromHere() })
         start += MarkMenuItems.items(at: segment, hasEntry: !libraryOnly, model: model, leafPrefix: "Card")
         let edit = [
-            MenuActionItem(id: "edit", title: Text("Edit Segment"), symbol: "pencil", leaf: "Card.MenuItem.Edit") { beginEditing() },
+            MenuActionItem(id: "edit", title: Text("Edit Segment"), symbol: "pencil", leaf: "Card.MenuItem.Edit") {
+                beginEditing(caret: before.map(LineEditing.Caret.after) ?? .end)
+            },
             MenuActionItem(
                 id: "note", title: note?.isEmpty == false ? Text("Edit Note…") : Text("Add Note…"), symbol: "note.text",
                 isEnabled: { !libraryOnly }, leaf: "Card.MenuItem.Note"
@@ -706,10 +712,12 @@ struct SegmentCard: View {
         Task { await model.readAloud(ReadAloudRequest(kind: .transcript, fromSegment: segment.id)) }
     }
 
-    private func beginEditing() {
+    private func beginEditing(caret: LineEditing.Caret = .end) {
         draftText = segment.text
         editedLine = EditedLine(transcript: model.openTranscriptID, segment: segment)
+        caretPlace = LineEditing.place(of: caret, in: draftText).map { draftText.utf16.distance(from: draftText.startIndex, to: $0) }
         inlineEdit.begin()
+        model.lineEdit.opened()
         Task { @MainActor in editingFocus = true }
     }
 
@@ -747,9 +755,11 @@ struct SegmentCard: View {
     }
 
     private func endEditing(_ ending: EditEnding) {
-        guard let line = editedLine,
-              let text = inlineEdit.end(ending, draft: draftText, original: line.segment.text) else { return }
-        model.editSegment(id: line.segment.id, newText: text, openedOn: line.transcript)
+        guard let line = editedLine, inlineEdit.isEditing else { return }
+        if let text = inlineEdit.end(ending, draft: draftText, original: line.segment.text) {
+            model.editSegment(id: line.segment.id, newText: text, openedOn: line.transcript)
+        }
+        model.lineEdit.ended()
     }
 
     nonisolated static func syntheticKaraokeTokens(_ text: String) -> [String] {

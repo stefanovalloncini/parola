@@ -262,10 +262,9 @@ final class AppModel {
     @ObservationIgnored var batchImportTask: Task<Void, Never>?
     /// A run the user stopped does not ring when its queue unwinds. Cleared when a wave starts.
     @ObservationIgnored var batchRunCancelled = false
-    /// Transcript ▸ Edit Segment names its segment here; the card opens its field when it shows, then clears it.
-    var pendingSegmentEditID: TranscriptSegment.ID?
     var editingSegmentNote: SegmentNoteTarget?
     @ObservationIgnored let playback = TranscriptPlayback()
+    @ObservationIgnored private(set) lazy var lineEdit = LineEditing(playback: playback)
     @ObservationIgnored let find: TranscriptFinder
     @ObservationIgnored let keptTranscriptRows = KeptTranscriptRows()
     @ObservationIgnored let loudness = EntryLoudness()

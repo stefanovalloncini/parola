@@ -6,6 +6,7 @@ import ParolaCore
 extension AppModel {
 
     func wireTranscriptSurfaces() {
+        lineEdit.layoutWillSwap = { [weak self] in self?.readAloud.layoutWillSwap() }
         playback.places = PlaybackPlaces(defaults: defaults)
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.onStartedPlaying = { [weak self] in self?.readAloud.mediaStartedPlaying() }

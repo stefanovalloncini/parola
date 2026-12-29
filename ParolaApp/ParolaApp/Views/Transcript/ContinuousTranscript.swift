@@ -3,6 +3,8 @@ import ParolaCore
 
 struct ContinuousTranscriptView: View {
     let host: TranscriptHost
+    /// A card stands in front of the page, which keeps its place meanwhile.
+    var isCovered = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,8 +28,8 @@ struct ContinuousTranscriptView: View {
                     .frame(maxWidth: .infinity)
             }
             .headerBandPage()
-            .headerBandSource(isActive: !host.isRunning)
-            .reportsTitleScroll(isActive: host.showsTitleHeading && !host.isRunning)
+            .headerBandSource(isActive: !host.isRunning && !isCovered)
+            .reportsTitleScroll(isActive: host.showsTitleHeading && !host.isRunning && !isCovered)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                 readingWidth.measured($0, inset: 2 * DS.Spacing.large, step: textStep, sideBySide: sideBySide)
             }
@@ -36,7 +38,7 @@ struct ContinuousTranscriptView: View {
             .onChange(of: host.entryID) { _, _ in
                 if host.startsAtTop { scrollPosition.scrollTo(edge: .top) }
             }
-            .readingFollow(metrics: follow, position: $scrollPosition, isEnabled: host.readingKey != nil) { target in
+            .readingFollow(metrics: follow, position: $scrollPosition, isEnabled: host.readingKey != nil && !isCovered) { target in
                 withAnimation(DS.Motion.follow(reduceMotion: reduceMotion)) {
                     proxy.scrollTo(target.key, anchor: .top)
                 }
@@ -46,6 +48,9 @@ struct ContinuousTranscriptView: View {
                     proxy.scrollTo(target.key, anchor: .center)
                 }
             }
+            .opacity(isCovered ? 0 : 1)
+            .allowsHitTesting(!isCovered)
+            .accessibilityHidden(isCovered)
         }
     }
 }
