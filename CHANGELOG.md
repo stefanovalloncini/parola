@@ -47,6 +47,24 @@
 
 ### iPhone and iPad
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
+- Naming one line changes that turn only when the person is already in the recording, and Parola says when two people would become one. Before, every line of that person changed, with no way back.
+- Undo takes back a speaker's name and a deleted note.
+- Search finds a sentence you half remember and opens at it.
+- Play from Here and the time beside a line play. Touching the text no longer loses your place: a new one counts after ten seconds of listening.
+- You can search the library while Parola records.
+- When a recording breaks off, a button opens what was saved, and after a full disk another opens Storage.
+- A file without sound is refused with the reason, and no longer becomes an empty recording. A recording without speech says so, and can be transcribed again from its page.
+- What came of detecting speakers stands under that recording's title. Hear a speaker's voice in Names…, and name one from its chip.
+- Share a part of a recording as sound.
+- Live Captions say that they aren't saved, and can be copied.
+- After a new recording, a filter that would hide it is cleared. Recover All in Recently Deleted brings back only what your search shows.
+- VoiceOver reads the times in a recording with one voice, and a line plays when activated.
+- The Italian texts say who speaks in plain words, and several others read less stiffly.
+- On an iPad, notes, the summary, Chat, speaker names and Ask Library stand beside the text, and you correct a line where it stands.
+- Changing the size of the window on an iPad no longer closes what is open or loses what you typed. Held upright, the text has the whole screen.
+- The iPad app has a menu bar and the Mac's keys. The first ⌘Z takes back the last correction.
+- Drop audio and video files on the iPad's window, or import several at once. Drag lines and recordings into other apps.
+- While a recording runs on an iPad, take notes for it under the one you are reading. Find in a transcript and listen at the same time.
 - Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.
 - The library is calmer: quieter signs, grey headings, no line after the last recording of a group. "Library" no longer fades while a message stands under it.
 - Touch and hold a recording to see its sound larger. In the largest text sizes the library shows the sound again.
