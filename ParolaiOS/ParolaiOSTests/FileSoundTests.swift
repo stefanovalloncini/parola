@@ -65,7 +65,12 @@ struct FileSoundTests {
         let whole = try Data(contentsOf: wav), wholeMemo = try Data(contentsOf: memo)
         let cut = try files.write(whole.prefix(whole.count / 2), as: "Cut.wav")
         let cutMemo = try files.write(wholeMemo.prefix(wholeMemo.count / 10), as: "Cut.m4a")
-        for file in [memo, flac, wav, renamed, cut, cutMemo] { #expect(await !FileSound.isMissing(in: file), "\(file.lastPathComponent)") }
+        var unclosed = whole
+        let sizes = try #require(whole.range(of: Data("data".utf8))).upperBound
+        for start in [4, sizes] { unclosed.replaceSubrange(start..<start + 4, with: Data(count: 4)) }
+        let open = try files.write(unclosed, as: "Unclosed.wav")
+        #expect(try AVAudioFile(forReading: wav).length == 8_000 && (try? AVAudioFile(forReading: open).length) != 8_000)
+        for file in [memo, flac, wav, renamed, cut, cutMemo, open] { #expect(await !FileSound.isMissing(in: file), "\(file.lastPathComponent)") }
         #expect(await !FileSound.isMissing(in: files.folder.appending(path: "Gone.m4a")), "a file that can't be read is no proof")
     }
 

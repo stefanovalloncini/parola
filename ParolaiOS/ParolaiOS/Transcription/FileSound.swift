@@ -14,7 +14,12 @@ nonisolated enum FileSound {
         // A file that can't be read at all, as while the iPhone is locked, says nothing about what is in it.
         guard let handle = try? FileHandle(forReadingFrom: file) else { return false }
         defer { try? handle.close() }
-        do { if try handle.read(upToCount: 1)?.isEmpty != false { return true } } catch { return false }
+        do {
+            guard let head = try handle.read(upToCount: 12), !head.isEmpty else { return true }
+            // A recorder that was closed before it finished leaves a WAV that says it is empty. The run reads it by its size.
+            let isWAV = head.prefix(4) == Data("RIFF".utf8) && head.suffix(4) == Data("WAVE".utf8)
+            if isWAV, try handle.seekToEnd() > RecordingScratch.emptyTakeBytes { return false }
+        } catch { return false }
 
         let finding = await look(in: file)
         guard finding != .sound else { return false }
