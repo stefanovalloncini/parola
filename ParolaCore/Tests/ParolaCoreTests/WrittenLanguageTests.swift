@@ -76,6 +76,32 @@ struct WrittenLanguageTests {
         #expect(!WrittenLanguage.isOther(answer, than: asked))
     }
 
+    @Test("a language the recognizer takes for its neighbour, or doesn't know, is never asked for twice", arguments: [
+        ("Gruppen går gjennom tallene for denne måneden og bestemmer hva de skal gjøre med budsjettet.", "no"),
+        ("Gruppa går gjennom tala for denne månaden og avgjer kva dei skal gjere med budsjettet.", "nn"),
+        ("Samtale om ferien i Danmark og planer for sommeren.", "nb"), ("Samtale om ferien i Norge og planer for sommeren.", "da"),
+        ("Grupa pregleda brojke za ovaj mesec i odlučuje šta da uradi sa budžetom.", "sr"),
+        ("Skupina pregleda številke za ta mesec in se odloči, kaj storiti s proračunom.", "sl"),
+        ("Kumpulan ini menyemak angka bulan ini dan memutuskan apa yang perlu dilakukan dengan bajet.", "ms"),
+        ("Die groep kyk na die syfers vir hierdie maand en besluit wat om met die begroting te doen.", "af"),
+        ("O grupo repasa os números deste mes e decide que facer co orzamento.", "gl"),
+        ("Група праглядае лічбы за гэты месяц і вырашае, што рабіць з бюджэтам.", "be"),
+        ("今次溫泉旅行大家都好開心，住嘅酒店喺山入面，仲有露天溫泉。", "yue"),
+        ("O grupo analisa os números deste mês e decide o que fazer com o orçamento.", "pt"),
+        ("El grup repassa els números d'aquest mes i decideix què fer amb el pressupost.", "ca"),
+    ])
+    func neighboursAreTaken(answer: String, asked: String) {
+        #expect(!WrittenLanguage.isOther(answer, than: asked))
+    }
+
+    @Test("Portuguese for Spanish, and English for Norwegian or Catalan, are still noticed")
+    func neighboursToldApart() {
+        #expect(WrittenLanguage.isOther("O grupo analisa os números deste mês e decide o que fazer com o orçamento.", than: "es"))
+        for code in ["no", "ca", "pt"] {
+            #expect(WrittenLanguage.isOther("The team reviews the numbers for this month and decides what to do next.", than: code))
+        }
+    }
+
     /// Gives its replies in turn and keeps what it was told.
     private final class Model: LanguageModel {
         private let state: OSAllocatedUnfairLock<(replies: [String], asked: [String])>

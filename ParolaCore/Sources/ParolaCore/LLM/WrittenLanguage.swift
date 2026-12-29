@@ -82,20 +82,34 @@ enum WrittenLanguage {
             return letters.hangul > letters.han || letters.han >= shortestSentence || chinese(answer) >= 0.95 && !isInJapaneseCharacters(answer)
         case "ko":
             return letters.han + letters.kana >= 4 && letters.hangul < letters.han + letters.kana || letters.isForeign(besides: letters.hangul)
-        case "zh", "zh-Hans", "zh-Hant":
+        case "zh", "zh-Hans", "zh-Hant", "yue":
             if letters.eastAsian >= 4, letters.isJapanese || letters.hangul > letters.han { return true }
-            if letters.han >= 8, code != "zh" {
+            if letters.han >= 8, code.hasPrefix("zh-") {
                 let other: NLLanguage = code == "zh-Hans" ? .traditionalChinese : .simplifiedChinese
                 if likelihoods(of: answer, among: [.simplifiedChinese, .traditionalChinese])[other] ?? 0 >= 0.95 { return true }
             }
             return letters.isForeign(besides: letters.han)
         default:
-            guard letters.other + letters.eastAsian >= shortestJudged else { return letters.eastAsian >= 4 && letters.eastAsian > letters.other }
+            if letters.eastAsian >= 4, letters.eastAsian > letters.other { return true }
+            guard letters.other >= shortestJudged, let own = recognized(as: code) else { return false }
             let likely = likelihoods(of: answer)
-            guard let best = likely.max(by: { $0.value < $1.value }), best.value >= 0.9 else { return false }
-            return best.key.rawValue.prefix(2) != code.prefix(2) && (likely.first { $0.key.rawValue.prefix(2) == code.prefix(2) }?.value ?? 0) < 0.02
+            guard let best = likely.max(by: { $0.value < $1.value }), best.value >= 0.9, !own.contains(best.key) else { return false }
+            return likely.filter { own.contains($0.key) }.allSatisfy { $0.value < 0.02 }
         }
     }
+
+    /// What the recognizer may call a text in `code`; nil for a language it doesn't know, whose texts it is just as sure are in a neighbour's:
+    /// Serbian in Croatian, Malay in Indonesian, Afrikaans in Dutch.
+    private static func recognized(as code: String) -> Set<NLLanguage>? {
+        let code = Locale.Language(identifier: code).languageCode?.identifier ?? code
+        if ["no", "nb", "nn", "da"].contains(code) { return [.norwegian, .danish] }
+        return known.contains(code) ? [NLLanguage(rawValue: code)] : nil
+    }
+
+    private static let known: Set<String> = [
+        "am", "ar", "bg", "bn", "ca", "cs", "de", "el", "en", "es", "fa", "fi", "fr", "gu", "he", "hi", "hr", "hu", "hy", "id", "is", "it", "ka", "kk", "km",
+        "kn", "lo", "ml", "mr", "my", "nl", "or", "pa", "pl", "pt", "ro", "ru", "si", "sk", "sv", "ta", "te", "th", "tr", "uk", "ur", "vi",
+    ]
 
     /// Letters under which a title or a line of names says too little about its language.
     private static let shortestJudged = 40
