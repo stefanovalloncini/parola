@@ -58,6 +58,12 @@ struct ExportSheetTests {
         #expect(model.exportSheetSpec.options.lines == [1])
         #expect(model.partSuffix([1]) == " 00.01–00.02")
 
+        let merged = try model.mergedExportSpec(overriding: ["format": .string("txt")])
+        #expect(merged.options.lines == [1] && merged.format == .txt)
+        model.closeExportSheet()
+        #expect(try model.mergedExportSpec(overriding: [:]).options.lines == nil)
+        model.openExportSheet(on: [1])
+
         model.saveExportSheetSpecAsPreset(name: "Mine")
         #expect(try #require(model.exportPresets.first { $0.name == "Mine" }).spec.options.lines == nil)
         model.openExportSheet()

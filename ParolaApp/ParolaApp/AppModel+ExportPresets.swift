@@ -261,9 +261,11 @@ extension AppModel {
             }
         }
         guard let data = try? JSONSerialization.data(withJSONObject: merged),
-              let decoded = try? JSONDecoder().decode(ExportSpec.self, from: data) else {
+              var decoded = try? JSONDecoder().decode(ExportSpec.self, from: data) else {
             throw AutomationError.invalidArgs(field: "spec", reason: "could not decode an ExportSpec from the given fields")
         }
+        // Which lines the sheet is open on isn't part of a spec's JSON.
+        decoded.options.lines = exportSheetOpen ? exportSheetSpec.options.lines : nil
         if raw["style"] != nil { return decoded.changing(style: decoded.style) }
         // Always mask: setExportSpec re-masks whatever it is handed, and the two commands must not
         // read the same JSON differently.
