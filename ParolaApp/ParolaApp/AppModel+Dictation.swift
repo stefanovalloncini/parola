@@ -652,7 +652,8 @@ extension AppModel {
         var configuration = dictationPipelineConfiguration(translatingInto: press == .translation ? settings.dictationTranslateTarget : nil)
         configuration.language = dictationBaseLanguage()
         configuration.initialPrompt = dictationInitialPrompt(language: configuration.language)
-        configuration.keepsAudio = dictationHistoryKeepsAudioNow && !secureInputIsOn()
+        configuration.beganInPasswordField = secureInputIsOn()
+        configuration.keepsAudio = dictationHistoryKeepsAudioNow && !configuration.beganInPasswordField
         lastDictationModel = configuration.modelName
         dictationController.notePress(press)
         switch press {

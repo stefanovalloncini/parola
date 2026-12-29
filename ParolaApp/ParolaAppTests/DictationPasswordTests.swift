@@ -195,6 +195,27 @@ struct DictationPasswordTests {
         model.abortDictation()
     }
 
+    @Test("a crash brings back a dictation's sound, never one that began in a password field")
+    func crashLeavesNothing() throws {
+        let model = makeModel()
+        model.secureInputIsOn = { true }
+        #expect(model.pressedPipelineConfiguration().beganInPasswordField)
+        #expect(!model.pressedPipelineConfiguration().keepsAudio)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("password-scratch-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let then = Date().addingTimeInterval(-3600)
+        let files = try [RecordingScratch.dictationPrefix, RecordingScratch.privatePrefix].map { prefix in
+            let url = folder.appendingPathComponent("\(prefix)-1.wav")
+            try Data(count: 40_000).write(to: url)
+            return (url: url, modified: then)
+        }
+        let found = AppModel.interruptedDictations(in: files, inUse: [], now: Date())
+        #expect(found.offered.map(\.url) == [files[0].url])
+        #expect(found.empty == [files[1].url])
+    }
+
     @Test("the speech of a dictation is always written on this Mac")
     func speechStaysHere() async {
         let recorder = MicDictationRecorder(model: "openai_whisper-tiny", language: "en")

@@ -70,6 +70,8 @@ public struct DictationPipelineConfiguration: Sendable {
     public var pasteDelayMs: Int
     /// Read per press: whether the take's audio is kept for the history.
     public var keepsAudio: Bool
+    /// Set when a password field had focus as the key went down: a crash leaves no audio of the take to bring back.
+    public var beganInPasswordField = false
     /// Off for a take whose text stays in the app: no app or page is read for it, so `bind` gets nil and the take's report names no app.
     public var readsTarget: Bool
     public var bind: (@Sendable (DictationTarget?) -> DictationTakeBinding)?
