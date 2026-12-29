@@ -61,6 +61,8 @@ public enum DictationCleanupFailure: Error, Sendable, Equatable, Codable {
     case replyCutOff
     /// The take was meant for another language.
     case notTranslated(DictationTranslationFailure)
+    /// The clean-up runs online, and the field may be a password field.
+    case maybePassword
     case unknown
 
     private struct Key: CodingKey {
@@ -83,6 +85,7 @@ public enum DictationCleanupFailure: Error, Sendable, Equatable, Codable {
         case .factsNotKept: "factsNotKept"
         case .replyCutOff: "replyCutOff"
         case .notTranslated: "notTranslated"
+        case .maybePassword: "maybePassword"
         case .unknown: "unknown"
         }
     }
@@ -101,6 +104,7 @@ public enum DictationCleanupFailure: Error, Sendable, Equatable, Codable {
         case "snippetNotKept": self = .snippetNotKept
         case "factsNotKept": self = .factsNotKept
         case "replyCutOff": self = .replyCutOff
+        case "maybePassword": self = .maybePassword
         case "notTranslated": self = (try? container.decode(DictationTranslationFailure.self, forKey: key)).map(Self.notTranslated) ?? .unknown
         case "serviceFailed":
             let payload = try? container.nestedContainer(keyedBy: Key.self, forKey: key)

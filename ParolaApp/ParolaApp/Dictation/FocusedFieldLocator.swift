@@ -2,6 +2,7 @@ import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 import os
+import ParolaDictation
 
 struct ScreenGeometry: Sendable {
     var primaryHeight: CGFloat
@@ -175,21 +176,25 @@ final class FocusedFieldLocator: FieldAnchorProviding {
 
     private static let secureProbeQueue = DispatchQueue(label: "app.parola.dictation.secure", qos: .userInitiated)
 
-    /// True when secure keyboard input is on or the focused control is a password field.
-    static func focusedFieldIsSecure() async -> Bool {
-        if IsSecureEventInputEnabled() { return true }
-        guard AXIsProcessTrusted() else { return false }
+    /// Whether a password may be going into the field in focus.
+    static func focusedFieldSecrecy() async -> DictationFieldSecrecy {
+        // Not behind the queue, which a hung app can hold.
+        if IsSecureEventInputEnabled() { return .secure }
         return await withCheckedContinuation { continuation in
-            secureProbeQueue.async { continuation.resume(returning: focusedElementIsSecure()) }
+            secureProbeQueue.async {
+                continuation.resume(returning: secrecy(
+                    secureInputIsOn: IsSecureEventInputEnabled(), isTrusted: AXIsProcessTrusted(), asking: AccessibilityQuestions()
+                ))
+            }
         }
     }
 
-    private static func focusedElementIsSecure() -> Bool {
-        guard let element = focusedElement() else { return false }
-        var ref: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &ref) == .success,
-              let subrole = ref as? String else { return false }
-        return subrole == kAXSecureTextFieldSubrole as String
+    /// Browsers and macOS's own password fields turn secure input on, so that answers at once, whatever the app in front is doing.
+    static func secrecy(secureInputIsOn: Bool, isTrusted: Bool, asking ask: AccessibilityQuestions) -> DictationFieldSecrecy {
+        if secureInputIsOn { return .secure }
+        guard isTrusted else { return .open }
+        guard let element = ask.focusedElement() else { return ask.focusIsUnknown ? .unknown : .open }
+        return ask.secrecy(of: element)
     }
 
     /// True only when Accessibility names a focused element that can't take text, like a Finder list or a button.
@@ -244,14 +249,16 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     }
 
     /// A password field, or an element that didn't say in time whether it is one: nothing may be read from either.
-    static func mayBeSecure(_ element: AXUIElement) -> Bool {
-        var subrole: CFTypeRef?
-        let error = AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole)
-        return mayBeSecure(error, subrole: subrole as? String)
+    static func mayBeSecure(_ element: AXUIElement) -> Bool { AccessibilityQuestions().secrecy(of: element) != .open }
+
+    static func secrecy(_ error: AXError, subrole: String?) -> DictationFieldSecrecy {
+        guard saysSomething(error) else { return .unknown }
+        return error == .success && subrole == kAXSecureTextFieldSubrole as String ? .secure : .open
     }
 
-    static func mayBeSecure(_ error: AXError, subrole: String?) -> Bool {
-        error == .cannotComplete || (error == .success && subrole == kAXSecureTextFieldSubrole as String)
+    /// Whether an app answered at all, if only that it has no such thing.
+    static func saysSomething(_ error: AXError) -> Bool {
+        [.success, .noValue, .attributeUnsupported, .notImplemented, .apiDisabled].contains(error)
     }
 
     /// The default AX messaging timeout is 6 s per call; a beachballing frontmost app would hold the probe queue that long.

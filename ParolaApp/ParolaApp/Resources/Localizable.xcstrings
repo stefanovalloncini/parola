@@ -1447,6 +1447,62 @@
         }
       }
     },
+    "Not cleaned up: this may be a password field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht bereinigt: Das ist vielleicht ein Passwortfeld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin limpiar: puede que sea un campo de contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non nettoyé : c'est peut-être un champ de mot de passe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza pulizia: potrebbe essere un campo password"
+          }
+        }
+      }
+    },
+    "Not edited: this may be a password field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht bearbeitet: Das ist vielleicht ein Passwortfeld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin editar: puede que sea un campo de contraseña"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non modifié : c'est peut-être un champ de mot de passe"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non modificato: potrebbe essere un campo password"
+          }
+        }
+      }
+    },
     "Not translated: %@ isn't on this Mac. Download it in Settings ▸ Keyboard Shortcuts.": {
       "localizations": {
         "de": {
@@ -1471,6 +1527,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non tradotto: %@ non è su questo Mac. Scaricalo in Impostazioni ▸ Scorciatoie da tastiera."
+          }
+        }
+      }
+    },
+    "Nothing was typed. Parola keeps no copy of what you say into a password field.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es wurde nichts geschrieben. Parola behält keine Kopie von dem, was du in ein Passwortfeld sprichst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha escrito nada. Parola no guarda ninguna copia de lo que dices en un campo de contraseña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n'a été écrit. Parola ne garde aucune copie de ce que vous dites dans un champ de mot de passe."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non è stato scritto niente. Parola non conserva copie di quello che dici in un campo password."
           }
         }
       }

@@ -110,11 +110,12 @@ struct FocusedElementRulesTests {
 
     @Test("a password field may not be read, nor one that didn't say in time what it is")
     func passwords() {
-        #expect(FocusedFieldLocator.mayBeSecure(.success, subrole: kAXSecureTextFieldSubrole))
-        #expect(FocusedFieldLocator.mayBeSecure(.cannotComplete, subrole: nil))
-        #expect(!FocusedFieldLocator.mayBeSecure(.success, subrole: kAXSearchFieldSubrole))
-        #expect(!FocusedFieldLocator.mayBeSecure(.noValue, subrole: nil))
-        #expect(!FocusedFieldLocator.mayBeSecure(.attributeUnsupported, subrole: nil))
+        #expect(FocusedFieldLocator.secrecy(.success, subrole: kAXSecureTextFieldSubrole) == .secure)
+        #expect(FocusedFieldLocator.secrecy(.cannotComplete, subrole: nil) == .unknown)
+        #expect(FocusedFieldLocator.secrecy(.invalidUIElement, subrole: nil) == .unknown)
+        #expect(FocusedFieldLocator.secrecy(.success, subrole: kAXSearchFieldSubrole) == .open)
+        #expect(FocusedFieldLocator.secrecy(.noValue, subrole: nil) == .open)
+        #expect(FocusedFieldLocator.secrecy(.attributeUnsupported, subrole: nil) == .open)
     }
 
     @Test("the text around the cursor is left out when the app counts its letters another way")

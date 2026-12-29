@@ -48,6 +48,7 @@ enum DictationEditText {
         case .emptyReply: String(localized: "Not edited: the reply was empty", bundle: bundle)
         case .factsNotKept: String(localized: "Not edited: the reply changed something you didn't ask for", bundle: bundle)
         case .replyCutOff: String(localized: "Not edited: the reply was cut off", bundle: bundle)
+        case .maybePassword: String(localized: "Not edited: this may be a password field", bundle: bundle)
         case .timedOut, .modelStopped, .snippetNotKept, .notTranslated, .unknown: String(localized: "Not edited: the model couldn't finish", bundle: bundle)
         }
     }
@@ -69,9 +70,9 @@ struct DictationEditProcessor: TextPostProcessor {
     }
 
     func processReporting(_ instruction: String) async -> ProcessedText {
+        guard target?.isSecure != true else { return await refuse(DictationEditText.secure()) }
         await editing(instruction)
         guard !busy else { return await refuse(DictationEditText.busy()) }
-        guard target?.isSecure != true else { return await refuse(DictationEditText.secure()) }
         let selected: String?
         switch await selection() {
         case .secure: return await refuse(DictationEditText.secure())
@@ -142,7 +143,8 @@ struct SelectionCheckingInserter: TextInserter {
 
 extension AppModel {
     /// The model an edit runs on follows the clean-up's pick; an online service the user picked for clean-up stands in when the text is too long for this Mac.
-    func dictationEditRunner() -> @Sendable (DictationEditRequest) async -> DictationEditOutcome {
+    /// With `staysOnMac` nothing goes to an online service.
+    func dictationEditRunner(staysOnMac: Bool = false) -> @Sendable (DictationEditRequest) async -> DictationEditOutcome {
         let preferred = resolvedLanguageModelChoice(for: .dictationCleanup)
         let picked = languageModelSelection[.dictationCleanup]
         let cloud: LanguageModelProviderChoice? = picked.isRemote && preferred == picked ? picked : nil
@@ -151,6 +153,7 @@ extension AppModel {
             guard let choice = request.model(preferred: preferred, cloud: cloud, budget: { TokenBudget(for: $0) }) else {
                 return .refused(DictationEditText.tooLong(onMac: preferred == .onDevice))
             }
+            guard !(staysOnMac && choice.isRemote) else { return .refused(DictationEditText.failed(.maybePassword)) }
             guard let self else { return .refused(DictationEditText.failed(.unknown)) }
             do {
                 let reply = try await request.reply(language: language) { try await self.editReply(to: $0, on: $1, choice: choice) }
@@ -203,7 +206,7 @@ extension AppModel {
         let workflows = configuration.workflows
         let pasteDelay = max(0, min(2000, settings.dictationPasteDelayMs))
         let keepsHistory = dictationHistoryIsOn
-        let run = dictationEditRunner()
+        let run = dictationEditRunner(), runOnMac = dictationEditRunner(staysOnMac: true)
         let reader = editSelectionReader
         let check = editSelectionCheck
         let busy = dictationController.state == .transcribing
@@ -213,7 +216,8 @@ extension AppModel {
         configuration.bind = { target in
             let box = EditSelectionBox()
             let processor = DictationEditProcessor(
-                target: target, busy: busy, read: box, selection: { await reader(target?.processID) }, run: run,
+                target: target, busy: busy, read: box, selection: { await reader(target?.processID) },
+                run: target?.secrecy == .unknown ? runOnMac : run,
                 editing: editing, refused: refused
             )
             let inserter = SelectionCheckingInserter(
@@ -249,7 +253,7 @@ extension AppModel {
         }
         let request = DictationEditRequest(prompt: prompt, selection: selected)
         let result: String, note: String?
-        switch await dictationEditRunner()(request) {
+        switch await dictationEditRunner(staysOnMac: target.secrecy == .unknown)(request) {
         case .refused(let message): return .refused(message)
         case .edited(let text, let doubts): (result, note) = (DictationEdit.result(text, shapedLike: selected), DictationEditText.check(doubts))
         }

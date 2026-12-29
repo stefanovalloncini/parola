@@ -155,9 +155,9 @@ final class SpokenQuestionController {
 
     // MARK: - The answer
 
-    /// A password field, and an app that can't say what it has selected or is no longer in front, count as nothing selected.
+    /// What may be a password field, and an app that can't say what it has selected or is no longer in front, count as nothing selected.
     private func selection(in target: DictationTarget?) async -> String? {
-        guard let target, !target.isSecure, case .text(let text) = await readSelection(target.processID),
+        guard let target, target.secrecy == .open, case .text(let text) = await readSelection(target.processID),
               !text.allSatisfy(\.isWhitespace) else { return nil }
         return text
     }

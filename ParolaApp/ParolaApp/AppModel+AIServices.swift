@@ -514,12 +514,21 @@ extension AppModel {
     }
 
     /// The dictation cleanup runner bound to this selection, built on the main actor and run off it; a failure names what ran, never quotes its error.
-    func dictationCleanupRunner() -> @Sendable (Prompt, String) async throws -> String? {
+    /// With `staysOnMac` it asks no online service.
+    func dictationCleanupRunner(staysOnMac: Bool = false) -> @Sendable (Prompt, String) async throws -> String? {
         { [weak self] prompt, input in
             guard let self else { return nil }
             let model: any LanguageModel
             do {
-                model = try await self.makeLanguageModel(for: .dictationCleanup, instructions: prompt.instructions)
+                if staysOnMac {
+                    let choice = await self.resolvedLanguageModelChoice(for: .dictationCleanup)
+                    guard !choice.isRemote else { throw DictationCleanupFailure.maybePassword }
+                    model = try await self.countedCleanupModel(choice, instructions: prompt.instructions)
+                } else {
+                    model = try await self.makeLanguageModel(for: .dictationCleanup, instructions: prompt.instructions)
+                }
+            } catch DictationCleanupFailure.maybePassword {
+                throw DictationCleanupFailure.maybePassword
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -535,6 +544,10 @@ extension AppModel {
                 throw await self.dictationCleanupFailure(building: false)
             }
         }
+    }
+
+    private func countedCleanupModel(_ choice: LanguageModelProviderChoice, instructions: String) async throws -> any LanguageModel {
+        aiJobs.counted(try await makeLanguageModel(choice: choice, task: .dictationCleanup, instructions: instructions))
     }
 
     /// Runs `prompt` on `sample` as dictation clean-up would, on its model, with no app and no context read. Nothing is kept.

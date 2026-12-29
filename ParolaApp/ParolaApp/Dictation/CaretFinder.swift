@@ -1,11 +1,14 @@
 import ApplicationServices
 import Foundation
+import ParolaDictation
 
 /// Asks another app one question after another. Each can block for the messaging timeout, so never on the main thread; after one that got no answer in time the rest go unasked.
 final class AccessibilityQuestions {
     typealias Answer = (error: AXError, value: CFTypeRef?)
 
     private(set) var wentUnanswered = false
+    /// Which element has focus couldn't be told, which isn't the same as none having it.
+    private(set) var focusIsUnknown = false
     private let answer: (AXUIElement, String, CFTypeRef?) -> Answer
 
     init(answer: @escaping (AXUIElement, String, CFTypeRef?) -> Answer = { AccessibilityQuestions.asked($0, $1, for: $2) }) {
@@ -33,9 +36,16 @@ final class AccessibilityQuestions {
         let systemWide = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(systemWide, FocusedFieldLocator.messagingTimeout)
         let (error, value) = answer(systemWide, kAXFocusedUIElementAttribute, nil)
+        focusIsUnknown = !FocusedFieldLocator.saysSomething(error)
         guard error == .success, let focused = Self.element(value) else { return nil }
         AXUIElementSetMessagingTimeout(focused, FocusedFieldLocator.messagingTimeout)
         return focused
+    }
+
+    /// What kind of field an element is, as far as passwords go.
+    func secrecy(of element: AXUIElement) -> DictationFieldSecrecy {
+        let (error, value) = answer(element, kAXSubroleAttribute, nil)
+        return FocusedFieldLocator.secrecy(error, subrole: value as? String)
     }
 
     func element(_ attribute: String, of element: AXUIElement) -> AXUIElement? { Self.element(value(attribute, of: element)) }

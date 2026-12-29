@@ -131,6 +131,8 @@ final class DictationController {
     @ObservationIgnored var targetReader: @Sendable ([String: [DictationWorkflow]]) async -> DictationTarget? = { workflows in
         await DictationController.readTarget(workflows: workflows)
     }
+    /// Whether a password may be going into the field in focus.
+    @ObservationIgnored var fieldSecrecy: @Sendable () async -> DictationFieldSecrecy = { await FocusedFieldLocator.focusedFieldSecrecy() }
     @ObservationIgnored private var pasteGate = PasteGate()
     @ObservationIgnored var menuPresenter: any DictationMenuPresenting = PopUpDictationMenuPresenter()
     @ObservationIgnored var menuApp: @MainActor () -> DictationMenuApp? = { DictationMenuApp.frontmost() }
@@ -284,7 +286,7 @@ final class DictationController {
                         var binding = bind(target)
                         binding.inserter = MenuClosingTextInserter(
                             base: GatedTextInserter(base: SoundingTextInserter(base: binding.inserter is InAppTextInserter ? binding.inserter : (override ?? binding.inserter), inserted: finished), gate: gate),
-                            closeMenu: closeMenu, pasteboardName: clipboard
+                            closeMenu: closeMenu, pasteboardName: clipboard, leavesCopy: target?.isSecure != true
                         )
                         return binding
                     }
@@ -307,6 +309,10 @@ final class DictationController {
             mediaConfigProvider: configuration.mediaConfigProvider,
             configurationProvider: provider,
             targetProvider: { [weak self] in await self?.withPage(await reader($0.workflows)) },
+            secrecyProvider: { [weak self] in
+                guard let look = await self?.fieldSecrecy else { return .unknown }
+                return await look()
+            },
             willListen: { [weak self] in
                 await MainActor.run { self?.modelDownloadCancelled = false }
                 await willListen?()
@@ -809,7 +815,7 @@ final class DictationController {
         lastCleanupFailure = report.cleanupFailure
         lastRecordID = appModel?.recordDictationTake(report)
         appModel?.ruleLists.watchForFix(after: report)
-        if report.outcome == .notInserted(reason: FixedFailureText.dictationHeldForLock) { heldText = report.finalText }
+        if report.outcome == .notInserted(reason: FixedFailureText.dictationHeldForLock), report.target?.isSecure != true { heldText = report.finalText }
     }
 
     /// A question's take ended, with why it brought no words when it didn't. Nothing of the last dictation shows with it.
@@ -1437,7 +1443,7 @@ final class DictationController {
             NSWorkspace.shared.frontmostApplication.map { ($0.processIdentifier, $0.bundleIdentifier, $0.localizedName) }
         },
         browserURL: (String) async -> URL? = { await BrowserURLResolver.shared.currentURLIfAllowed(for: $0) },
-        isSecure: () async -> Bool = { await FocusedFieldLocator.focusedFieldIsSecure() }
+        secrecy: () async -> DictationFieldSecrecy = { await FocusedFieldLocator.focusedFieldSecrecy() }
     ) async -> DictationTarget? {
         guard let app = frontmostApp() else { return nil }
         var url: URL?
@@ -1445,7 +1451,7 @@ final class DictationController {
             url = await browserURL(bundleID)
         }
         return DictationTarget(
-            processID: app.processID, bundleID: app.bundleID, appName: app.name, url: url, isSecure: await isSecure()
+            processID: app.processID, bundleID: app.bundleID, appName: app.name, url: url, secrecy: await secrecy()
         )
     }
 }
@@ -1476,10 +1482,12 @@ private struct MenuClosingTextInserter: TextInserter {
     let base: any TextInserter
     let closeMenu: @Sendable () async -> Bool
     let pasteboardName: NSPasteboard.Name
+    var leavesCopy = true
 
     /// A menu that won't close would take the paste or the typed keys, so the text stays on the clipboard instead.
     func insert(_ text: String) async throws {
         guard await closeMenu() else {
+            guard leavesCopy else { throw TextInsertionError.passwordNotTyped }
             let name = pasteboardName, text = textAsInserted(text)
             await MainActor.run {
                 let pasteboard = NSPasteboard(name: name)

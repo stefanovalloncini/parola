@@ -95,6 +95,7 @@ extension DictationCleanupFailure {
         case .factsNotKept: String(localized: "Not cleaned up: the reply changed what you said", bundle: bundle)
         case .replyCutOff: String(localized: "Not cleaned up: the reply was cut off", bundle: bundle)
         case .notTranslated(let reason): reason.note(bundle: bundle)
+        case .maybePassword: String(localized: "Not cleaned up: this may be a password field", bundle: bundle)
         case .unknown: String(localized: "Not cleaned up", bundle: bundle)
         }
     }
