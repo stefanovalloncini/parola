@@ -3,18 +3,39 @@ import Foundation
 
 /// Asks another app one question after another. Each can block for the messaging timeout, so never on the main thread; after one that got no answer in time the rest go unasked.
 final class AccessibilityQuestions {
-    private(set) var wentUnanswered = false
+    typealias Answer = (error: AXError, value: CFTypeRef?)
 
-    func value(_ attribute: String, of element: AXUIElement) -> CFTypeRef? {
-        guard !wentUnanswered else { return nil }
-        var value: CFTypeRef?
-        return checked(AXUIElementCopyAttributeValue(element, attribute as CFString, &value)) ? value : nil
+    private(set) var wentUnanswered = false
+    private let answer: (AXUIElement, String, CFTypeRef?) -> Answer
+
+    init(answer: @escaping (AXUIElement, String, CFTypeRef?) -> Answer = { AccessibilityQuestions.asked($0, $1, for: $2) }) {
+        self.answer = answer
     }
 
-    func value(_ attribute: String, of element: AXUIElement, for parameter: CFTypeRef) -> CFTypeRef? {
+    func value(_ attribute: String, of element: AXUIElement, for parameter: CFTypeRef? = nil) -> CFTypeRef? {
         guard !wentUnanswered else { return nil }
+        let (error, value) = answer(element, attribute, parameter)
+        if error == .cannotComplete { wentUnanswered = true }
+        return error == .success ? value : nil
+    }
+
+    private static func asked(_ element: AXUIElement, _ attribute: String, for parameter: CFTypeRef?) -> Answer {
         var value: CFTypeRef?
-        return checked(AXUIElementCopyParameterizedAttributeValue(element, attribute as CFString, parameter, &value)) ? value : nil
+        let error = if let parameter {
+            AXUIElementCopyParameterizedAttributeValue(element, attribute as CFString, parameter, &value)
+        } else {
+            AXUIElementCopyAttributeValue(element, attribute as CFString, &value)
+        }
+        return (error, value)
+    }
+
+    func focusedElement() -> AXUIElement? {
+        let systemWide = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(systemWide, FocusedFieldLocator.messagingTimeout)
+        let (error, value) = answer(systemWide, kAXFocusedUIElementAttribute, nil)
+        guard error == .success, let focused = Self.element(value) else { return nil }
+        AXUIElementSetMessagingTimeout(focused, FocusedFieldLocator.messagingTimeout)
+        return focused
     }
 
     func element(_ attribute: String, of element: AXUIElement) -> AXUIElement? { Self.element(value(attribute, of: element)) }
@@ -62,11 +83,6 @@ final class AccessibilityQuestions {
         guard let length = value("AXLengthForTextMarkerRange", of: element, for: all) as? Int,
               let offset = value("AXLengthForTextMarkerRange", of: element, for: before) as? Int else { return nil }
         return (frame, offset, length)
-    }
-
-    private func checked(_ result: AXError) -> Bool {
-        if result == .cannotComplete { wentUnanswered = true }
-        return result == .success
     }
 
     private static func wrapped(_ value: CFTypeRef?) -> AXValue? {

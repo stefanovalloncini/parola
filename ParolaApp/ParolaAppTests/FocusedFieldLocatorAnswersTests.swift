@@ -1,7 +1,73 @@
 import ApplicationServices
 import Foundation
+import os
 import Testing
 @testable import Parola
+
+/// The locator against an app whose answers the test writes.
+@Suite("Focused field locator, asked")
+struct FocusedFieldLocatorAnswersTests {
+    // @unchecked is safe: everything in it is guarded by the lock.
+    private final class ScriptedApp: @unchecked Sendable {
+        private let state = OSAllocatedUnfairLock(uncheckedState: (values: [String: CFTypeRef](), isHeld: false, asked: [String]()))
+        private let element = AXUIElementCreateApplication(ProcessInfo.processInfo.processIdentifier)
+
+        init(role: String, subrole: String? = nil, frame: CGRect, selection: CFRange? = nil, letter: CGRect? = nil) {
+            var origin = frame.origin, size = frame.size
+            var values: [String: CFTypeRef] = [
+                kAXFocusedUIElementAttribute: element, kAXRoleAttribute: role as CFString,
+                kAXPositionAttribute: AXValueCreate(.cgPoint, &origin)!, kAXSizeAttribute: AXValueCreate(.cgSize, &size)!,
+            ]
+            if let subrole { values[kAXSubroleAttribute] = subrole as CFString }
+            if var selection { values[kAXSelectedTextRangeAttribute] = AXValueCreate(.cfRange, &selection) }
+            if var letter { values[kAXBoundsForRangeParameterizedAttribute] = AXValueCreate(.cgRect, &letter) }
+            values[kAXStringForRangeParameterizedAttribute] = "x" as CFString
+            let written = values
+            state.withLockUnchecked { $0.values = written }
+        }
+
+        var asked: [String] { state.withLock { $0.asked } }
+        func hold(_ held: Bool) { state.withLock { $0.isHeld = held } }
+
+        func questions() -> AccessibilityQuestions {
+            AccessibilityQuestions { [self] _, attribute, _ in
+                let (value, isHeld) = state.withLockUnchecked { state in
+                    state.asked.append(attribute)
+                    return (state.values[attribute], state.isHeld)
+                }
+                guard !isHeld else {
+                    Thread.sleep(forTimeInterval: TimeInterval(FocusedFieldLocator.messagingTimeout))
+                    return (.cannotComplete, nil)
+                }
+                return value.map { (.success, $0) } ?? (.attributeUnsupported, nil)
+            }
+        }
+
+        var locator: FocusedFieldLocator { FocusedFieldLocator(isTrusted: { true }, questions: { self.questions() }) }
+    }
+
+    private let geometry = ScreenGeometry(
+        primaryHeight: 982, screens: [(NSRect(x: 0, y: 0, width: 1512, height: 982), NSRect(x: 0, y: 0, width: 1512, height: 944))]
+    )
+    private let field = CGRect(x: 300, y: 200, width: 500, height: 120)
+
+    private func writtenField(subrole: String? = nil) -> ScriptedApp {
+        ScriptedApp(
+            role: kAXTextAreaRole, subrole: subrole, frame: field,
+            selection: CFRange(location: 5, length: 0), letter: CGRect(x: 340, y: 210, width: 8, height: 18)
+        )
+    }
+
+    @Test("an app that hangs keeps the sign where its caret was")
+    func hungApp() {
+        let app = writtenField(), locator = app.locator
+        let found = locator.currentAnchor(on: geometry)
+        #expect(found?.source == .caret)
+        app.hold(true)
+        #expect(locator.currentAnchor(on: geometry) == found)
+        #expect(locator.currentAnchor(on: geometry) == found, "it is left alone for a while")
+    }
+}
 
 /// What may be read and refused goes by a few answers alone; the names are what Chrome, Firefox and TextEdit gave on 29 December 2026.
 @Suite("What a focused element says")

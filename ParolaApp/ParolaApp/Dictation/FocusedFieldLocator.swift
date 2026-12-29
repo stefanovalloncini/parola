@@ -46,6 +46,16 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     private static let wakingTime: Duration = .milliseconds(300)
 
     private let memory = OSAllocatedUnfairLock(uncheckedState: Memory())
+    private let isTrusted: @Sendable () -> Bool
+    private let questions: @Sendable () -> AccessibilityQuestions
+
+    init(
+        isTrusted: @escaping @Sendable () -> Bool = { AXIsProcessTrusted() },
+        questions: @escaping @Sendable () -> AccessibilityQuestions = { AccessibilityQuestions() }
+    ) {
+        self.isTrusted = isTrusted
+        self.questions = questions
+    }
 
     /// An app is woken once per take.
     func takeBegan() {
@@ -53,7 +63,7 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     }
 
     func currentAnchor(on geometry: ScreenGeometry) -> FieldAnchor? {
-        guard AXIsProcessTrusted() else { return Self.anchor(window: window(on: geometry), on: geometry) }
+        guard isTrusted() else { return Self.anchor(window: window(on: geometry), on: geometry) }
         let front = geometry.frontProcess ?? 0
         let (rests, last) = memory.withLock { memory in
             (memory.slow[front].map { $0.until > .now } ?? false, memory.last?.process == front ? memory.last?.anchor : nil)
@@ -61,10 +71,11 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         if rests { return last ?? Self.anchor(window: window(on: geometry), on: geometry) }
 
         let started = ContinuousClock.now
-        let ask = AccessibilityQuestions()
+        let ask = questions()
         var reading = Self.reading(asking: ask)
-        let wasCutShort = ask.wentUnanswered
-        let isSlow = wasCutShort || started.duration(to: .now) > Self.slowRound
+        let isSlow = ask.wentUnanswered || started.duration(to: .now) > Self.slowRound
+        // The focus itself is the first question, and the one a hung app leaves open.
+        let wasCutShort = ask.wentUnanswered || (reading == nil && isSlow)
         if reading == nil, !isSlow { reading = readingOnceAwake(front) }
         let anchor = Self.anchor(caret: reading?.caret, field: reading?.field, window: reading?.caret == nil ? window(on: geometry) : nil, on: geometry)
         return memory.withLock { memory in
@@ -84,7 +95,7 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     /// Chrome and Electron describe their pages only once a client asks the application for its role, some 20 ms later. Electron's own switch, AXManualAccessibility, would put Visual Studio Code in its screen reader mode.
     private func readingOnceAwake(_ process: pid_t) -> Reading? {
         guard process > 0, memory.withLock({ $0.woken.insert(process).inserted }) else { return nil }
-        let ask = AccessibilityQuestions()
+        let ask = questions()
         guard ask.role(of: AXUIElementCreateApplication(process)) != nil else { return nil }
         let deadline = ContinuousClock.now + Self.wakingTime
         while ContinuousClock.now < deadline, !ask.wentUnanswered {
@@ -95,7 +106,7 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     }
 
     private static func reading(asking ask: AccessibilityQuestions) -> Reading? {
-        guard let element = focusedElement() else { return nil }
+        guard let element = ask.focusedElement() else { return nil }
         var field = ask.frame(of: element).flatMap { CaretFinder.isFinite($0) && $0.height > 0 ? $0 : nil }
         if let window = ask.element(kAXWindowAttribute, of: element).flatMap({ ask.frame(of: $0) }) {
             let shown = field.map { $0.intersection(window) } ?? window
@@ -245,18 +256,5 @@ final class FocusedFieldLocator: FieldAnchorProviding {
     /// The default AX messaging timeout is 6 s per call; a beachballing frontmost app would hold the probe queue that long.
     static let messagingTimeout: Float = 0.25
 
-    private static func focusedElement() -> AXUIElement? {
-        let systemWide = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(systemWide, messagingTimeout)
-        var ref: CFTypeRef?
-        let result = AXUIElementCopyAttributeValue(
-            systemWide,
-            kAXFocusedUIElementAttribute as CFString,
-            &ref
-        )
-        guard result == .success, let value = ref, CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        let element = value as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, messagingTimeout)
-        return element
-    }
+    private static func focusedElement() -> AXUIElement? { AccessibilityQuestions().focusedElement() }
 }
