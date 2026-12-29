@@ -3165,6 +3165,34 @@
         }
       }
     },
+    "Part of It…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen Teil …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une partie…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una parte…"
+          }
+        }
+      }
+    },
     "Part of this recording's picture couldn't be read, so it was left as it was.": {
       "localizations": {
         "de": {
@@ -4258,30 +4286,30 @@
         }
       }
     },
-    "Tap the last line to share.": {
+    "Tap the first and the last line": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tippe auf die letzte Zeile, die du teilen möchtest."
+            "value": "Tippe auf erste und letzte Zeile"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toca la última línea que quieras compartir."
+            "value": "Toca la primera y la última línea"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Touchez la dernière ligne à partager."
+            "value": "Touchez la première et la dernière ligne"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tocca l'ultima riga da condividere."
+            "value": "Tocca la prima e l'ultima riga"
           }
         }
       }

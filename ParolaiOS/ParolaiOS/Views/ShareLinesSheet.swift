@@ -1,44 +1,45 @@
 import SwiftUI
 import ParolaCore
 
-/// A part of a transcript to share. It begins with the line it was opened on and ends with the line that is tapped.
+/// A part of a transcript to share, from the line it was opened on to the line that is tapped.
 struct ShareLinesSheet: View {
     let entryID: LibraryEntry.ID
-    /// The first line to share and every one after it.
     let lines: [TranscriptSegment]
+    let first: TranscriptSegment.ID
     let showsSpeakers: Bool
     let slots: [String: Int]
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var last = 0
+    @State private var part: ClosedRange<Int>?
     @State private var sharing = TranscriptSharing()
 
     var body: some View {
         NavigationStack {
-            List {
-                Text("Tap the last line to share.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .listRowInsets(Self.insets)
-                    .listRowSeparator(.hidden)
-                ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-                    row(line, isChosen: index <= last, opensTurn: index == 0 || lines[index - 1].speaker != line.speaker)
-                        .contentShape(Rectangle())
-                        .onTapGesture { last = index }
-                        .accessibilityAction { last = index }
+            ScrollViewReader { proxy in
+                List {
+                    ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
+                        row(line, isChosen: chosen.contains(index), opensTurn: index == 0 || lines[index - 1].speaker != line.speaker)
+                            .contentShape(Rectangle())
+                            .onTapGesture { part = Self.part(chosen, tappedAt: index) }
+                            .accessibilityAction { part = Self.part(chosen, tappedAt: index) }
+                    }
                 }
+                .listStyle(.plain)
+                .onAppear { proxy.scrollTo(first, anchor: .top) }
             }
-            .listStyle(.plain)
             .tint(DS.Color.accentInk)
             .navigationTitle(Text(verbatim: stretch))
+            .navigationSubtitle(Text("Tap the first and the last line"))
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareMenu(formats: ShareFormat.words) { format in
-                        sharing.share(format, of: entryID, lines: Set(lines.prefix(last + 1).map(\.id)), from: model.library) {
+                        sharing.share(format, of: entryID, lines: Set(lines[chosen].map(\.id)), from: model.library) {
                             model.lastError = FailureText.message(for: $0)
                         }
                     } label: {
@@ -56,9 +57,22 @@ struct ShareLinesSheet: View {
         top: DS.Spacing.small, leading: DS.Layout.screenMargin, bottom: DS.Spacing.small, trailing: DS.Layout.screenMargin
     )
 
+    private var chosen: ClosedRange<Int> {
+        if let part { return part }
+        let index = lines.firstIndex { $0.id == first } ?? 0
+        return index...index
+    }
+
+    /// A line before or after the part stretches it that far; one inside moves the nearer end.
+    static func part(_ part: ClosedRange<Int>, tappedAt index: Int) -> ClosedRange<Int> {
+        if index < part.lowerBound { return index...part.upperBound }
+        if index > part.upperBound { return part.lowerBound...index }
+        return index - part.lowerBound < part.upperBound - index ? index...part.upperBound : part.lowerBound...index
+    }
+
     private var stretch: String {
-        guard let first = lines.first, lines.indices.contains(last) else { return "" }
-        return "\(TranscriptDetailView.segmentTimecode(first.start)) – \(TranscriptDetailView.segmentTimecode(lines[last].end))"
+        guard lines.indices.contains(chosen.upperBound) else { return "" }
+        return "\(TranscriptDetailView.segmentTimecode(lines[chosen.lowerBound].start)) – \(TranscriptDetailView.segmentTimecode(lines[chosen.upperBound].end))"
     }
 
     private func row(_ line: TranscriptSegment, isChosen: Bool, opensTurn: Bool) -> some View {

@@ -127,7 +127,7 @@ struct TranscriptDetailView: View {
                     }
                     .sheet(item: $sharingFrom) { first in
                         ShareLinesSheet(
-                            entryID: loaded.entry.id, lines: Array(filtered.drop { $0.id != first.id }),
+                            entryID: loaded.entry.id, lines: filtered, first: first.id,
                             showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), slots: DS.speakerSlots(labels: speakers)
                         )
                         .environment(model)
@@ -528,9 +528,9 @@ struct TranscriptDetailView: View {
         let formats = ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: !transcriptIsEmpty)
         if !formats.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareMenu(formats: formats) { format in
+                ShareMenu(formats: formats, share: { format in
                     sharing.share(format, of: entryID, from: model.library) { model.lastError = FailureText.message(for: $0) }
-                } label: {
+                }, sharePart: transcriptIsEmpty ? nil : { sharingFrom = following.firstSeen ?? filtered.first }) {
                     ShareSymbol(isSlow: sharing.isSlow)
                 }
                 .accessibilityLabel(Text("Share"))
@@ -1084,7 +1084,7 @@ private struct TranscriptHeader: View {
             .buttonStyle(.plain)
             .accessibilityAddTraits(.isHeader)
             .accessibilityHint(Text("Rename"))
-            Text(meta)
+            facts
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             if let summary, !summary.isEmpty {
@@ -1146,11 +1146,19 @@ private struct TranscriptHeader: View {
         }
     }
 
-    /// When and how long, then who and in what language, each on a line of its own.
-    private var meta: String {
-        let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)]
-        let who = [speakerCount >= 2 ? String(localized: "\(speakerCount) speakers") : nil, LanguageDisplay.name(for: entry.language)]
-        return [when, who].map { $0.compactMap(\.self).joined(separator: " · ") }.filter { !$0.isEmpty }.joined(separator: "\n")
+    /// In one line where it fits, else when and how long over who and in what language. In the largest sizes each fact has its own line.
+    @ViewBuilder
+    private var facts: some View {
+        let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)].compactMap(\.self)
+        let who = [speakerCount >= 2 ? String(localized: "\(speakerCount) speakers") : nil, LanguageDisplay.name(for: entry.language)].compactMap(\.self)
+        if typeSize.isAccessibilitySize {
+            Text(verbatim: (when + who).joined(separator: "\n"))
+        } else {
+            ViewThatFits(in: .horizontal) {
+                Text(verbatim: (when + who).joined(separator: " · ")).lineLimit(1)
+                Text(verbatim: [when, who].filter { !$0.isEmpty }.map { $0.joined(separator: " · ") }.joined(separator: "\n"))
+            }
+        }
     }
 }
 
