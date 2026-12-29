@@ -220,7 +220,7 @@ struct MainWindowTests {
             "Email",
             "Code",
             "Near field",
-            "Compact pill next to the field you're dictating into.",
+            "A small sign at the text cursor. Point at it to stop or cancel.",
             "Pick an app to give it a custom dictation workflow.",
             "Choose a folder to watch for new audio and video files.",
             "Pick %@ again to refresh permissions.",
