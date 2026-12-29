@@ -33,6 +33,21 @@ struct SoundCheckTests {
         }
     }
 
+    /// Reads what there is and gets stuck on two seconds of it.
+    private actor StuckEngine: Transcriber {
+        static let engineID = EngineID.appleSpeech
+        static let capabilities = EngineCapabilities.whisperKitDefaults
+        func load(model: String) async throws {}
+        func unload() async {}
+        func loadedModelName() async -> String? { "test" }
+        func transcribe(url: URL, options: TranscriptionOptions, handlers: TranscribeHandlers) async throws -> Transcript {
+            Transcript(
+                segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "ok")], language: "en", modelName: "test", sourceURL: url,
+                skippedAudio: SkippedAudio(seconds: 2, places: 1, lostByModel: true)
+            )
+        }
+    }
+
     private static let rate = 48_000.0
 
     private func scratch() throws -> URL {
@@ -66,7 +81,7 @@ struct SoundCheckTests {
         return url
     }
 
-    private func run(_ file: URL, on engine: FirstChannelEngine, in folder: URL, ffmpeg: String? = nil) async throws -> Transcript {
+    private func run(_ file: URL, on engine: any Transcriber, in folder: URL, ffmpeg: String? = nil) async throws -> Transcript {
         let registry = EngineRegistry()
         await registry.register(engineID: .appleSpeech, capabilities: .whisperKitDefaults) { _ in engine }
         let session = TranscriptionSession(
@@ -134,6 +149,12 @@ struct SoundCheckTests {
         let missing = SoundCheck.look(at: cut, hearsOneChannel: true).missingSeconds
 
         #expect(missing > 8 && missing < 12, "\(missing)")
+
+        let ofWhole = try await run(whole, on: StuckEngine(), in: folder)
+        #expect(ofWhole.skippedAudio == SkippedAudio(seconds: 2, places: 1, lostByModel: true))
+        let ofCut = try #require(try await run(cut, on: StuckEngine(), in: folder).skippedAudio)
+        #expect(ofCut.lostByModel == nil, "the sound isn't complete, whatever the model did")
+        #expect(ofCut.places == 2 && ofCut.seconds > 10)
     }
 
     @Test("sound that starts late in a video keeps its place in time")

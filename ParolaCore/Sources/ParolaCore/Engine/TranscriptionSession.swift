@@ -383,8 +383,8 @@ public actor TranscriptionSession {
             Double(engineElapsed.components.seconds)
             + Double(engineElapsed.components.attoseconds) / 1e18
         transcript.skippedAudio = SkippedAudio.joined(skippedAudio, lostByEngine)
-        if transcript.skippedAudio == nil, checked.missingSeconds > 0 {
-            transcript.skippedAudio = SkippedAudio(seconds: checked.missingSeconds, places: 1)
+        if checked.missingSeconds > 0, transcript.skippedAudio == nil || transcript.skippedAudio?.lostByModel == true {
+            transcript.skippedAudio = SkippedAudio.joined(SkippedAudio(seconds: checked.missingSeconds, places: 1), transcript.skippedAudio)
         }
         transcript.audioTrack = played?.readsChosen == true ? options.audioTrack : nil
         if readURL != prepared { transcript.sourceURL = prepared }

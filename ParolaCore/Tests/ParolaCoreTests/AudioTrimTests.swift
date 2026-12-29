@@ -237,6 +237,11 @@ struct AudioTrimTests {
         await #expect(throws: TrimRefusal.skippedAudio) {
             _ = try await AudioTrim.check(media: url, transcript: skipped, duration: 10)
         }
+        skipped.skippedAudio?.lostByModel = true
+        _ = try await AudioTrim.check(media: url, transcript: skipped, duration: 10)
+        await #expect(throws: TrimRefusal.readsShort, "whatever the note says, the file has to hold what the entry promises") {
+            _ = try await AudioTrim.check(media: url, transcript: skipped, duration: 12)
+        }
         let link = folder.appendingPathComponent("link.wav")
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: url)
         await #expect(throws: TrimRefusal.notAFile) {
