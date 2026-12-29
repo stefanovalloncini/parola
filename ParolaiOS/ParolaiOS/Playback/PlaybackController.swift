@@ -14,6 +14,10 @@ final class PlaybackController {
     private(set) var currentSegmentID: TranscriptSegment.ID?
     private(set) var currentWordID: WordTiming.ID?
     private(set) var rate: Float = 1
+    /// Goes up when somebody plays or picks a place, wherever they do it: the page then shows the player's line again.
+    private(set) var calls = 0
+    /// Whether the player stands at a place, rather than at the start because nobody touched it yet.
+    private(set) var hasPlace = false
 
     /// Whose page loaded the player last: a page that is gone can still have work landing.
     @ObservationIgnored private(set) var entryID: LibraryEntry.ID?
@@ -22,7 +26,9 @@ final class PlaybackController {
     @ObservationIgnored private var statusObserver: NSKeyValueObservation?
     @ObservationIgnored private var durationTask: Task<Void, Never>?
     @ObservationIgnored private var indexTask: Task<Void, Never>?
-    @ObservationIgnored private var hasTicked = false
+    /// Whether somebody played or moved the player since its audio was loaded. One only opened says nothing about where they were.
+    @ObservationIgnored private var isMoved = false
+    @ObservationIgnored private var lastToldPlace: TimeInterval = 0
     @ObservationIgnored private var unindexedSegments: [TranscriptSegment] = []
     @ObservationIgnored private var seekGeneration = 0
     @ObservationIgnored private var pendingSeek: Int?
@@ -32,6 +38,8 @@ final class PlaybackController {
     @ObservationIgnored var seekHoldLimit: Duration = .milliseconds(750)
     @ObservationIgnored var skipsSilences: () -> Bool = { false }
     @ObservationIgnored var onRateChanged: (Float) -> Void = { _ in }
+    /// Told where somebody is in a recording: when it stops, moves or closes, and every few seconds while it plays, as iOS can close the app at any time.
+    @ObservationIgnored var onPlace: (_ entryID: LibraryEntry.ID, _ time: TimeInterval, _ duration: TimeInterval) -> Void = { _, _, _ in }
     @ObservationIgnored private let remote: any RemoteControlling
     /// What the Lock Screen names while this plays.
     @ObservationIgnored var title: () -> String = { "" }
@@ -47,7 +55,7 @@ final class PlaybackController {
 
     var hasAudio: Bool { player != nil }
 
-    var follow: PlaybackFollow { PlaybackFollow(segmentID: currentSegmentID, isPlaying: isPlaying) }
+    var follow: PlaybackFollow { PlaybackFollow(segmentID: currentSegmentID, calls: calls, hasPlace: hasPlace) }
 
     func isActive(segment id: TranscriptSegment.ID) -> Bool { currentSegmentID == id }
 
@@ -62,13 +70,14 @@ final class PlaybackController {
 
     /// For a page about to be made again by a change of layout: the next load of the same audio goes on from here.
     func keepPlace() {
-        guard hasTicked, let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
+        guard hasPlace, let url = (player?.currentItem?.asset as? AVURLAsset)?.url else { return }
         keptPlace = (url, currentTime, isPlaying)
     }
 
     func load(audioURL: URL?, transcript: Transcript, of entryID: LibraryEntry.ID? = nil) {
         let place = keptPlace
         keptPlace = nil
+        if entryID != self.entryID { tellPlace() }
         tearDown()
         self.entryID = entryID
         unindexedSegments = transcript.segments
@@ -107,6 +116,7 @@ final class PlaybackController {
                 guard let self, self.player?.timeControlStatus == .paused, self.isPlaying else { return }
                 self.isPlaying = false
                 self.showOnRemote()
+                self.tellPlace()
             }
         }
         if let place, place.url == audioURL {
@@ -138,6 +148,8 @@ final class PlaybackController {
     func play() {
         guard let player else { return }
         stopsAt = nil
+        isMoved = true
+        calls += 1
         Self.takeSound()
         if duration > 0, currentTime >= duration - 0.05 {
             seekGeneration += 1
@@ -163,6 +175,7 @@ final class PlaybackController {
         player?.pause()
         isPlaying = false
         showOnRemote()
+        tellPlace()
     }
 
     /// Stops and gives the Lock Screen back: the page closes, or a recording begins.
@@ -190,6 +203,19 @@ final class PlaybackController {
     }
 
     func seek(to time: TimeInterval) {
+        guard player != nil else { return }
+        isMoved = true
+        calls += 1
+        move(to: time)
+        tellPlace()
+    }
+
+    /// Puts the player at a place nobody picked just now: the page stays where it is.
+    func stand(at time: TimeInterval) {
+        move(to: time)
+    }
+
+    private func move(to time: TimeInterval) {
         guard let player else { return }
         stopsAt = nil
         let t = CMTime(seconds: max(0, time), preferredTimescale: 1000)
@@ -219,8 +245,9 @@ final class PlaybackController {
 
     private func observerTick(_ time: TimeInterval) {
         // The player reports its place once as it loads. Until someone plays or seeks, that marks and scrolls to nothing.
-        guard pendingSeek == nil, hasTicked else { return }
+        guard pendingSeek == nil, hasPlace else { return }
         tick(to: time)
+        if isPlaying, abs(time - lastToldPlace) >= Self.tellsPlaceEvery { tellPlace() }
         if let stopsAt {
             if time >= stopsAt { pause() }
         } else {
@@ -232,9 +259,17 @@ final class PlaybackController {
     private func skipSilence(at time: TimeInterval) {
         guard isPlaying, skipsSilences(),
               let target = SilenceSkip.target(at: time, in: index?.segments ?? unindexedSegments, duration: duration) else { return }
-        seek(to: target)
+        move(to: target)
         // A seek to the very end leaves the player running with nothing to play.
         if target >= duration { pause() }
+    }
+
+    private static let tellsPlaceEvery: TimeInterval = 10
+
+    private func tellPlace() {
+        guard isMoved, let entryID, duration > 0 else { return }
+        lastToldPlace = currentTime
+        onPlace(entryID, currentTime, duration)
     }
 
     private func showOnRemote() {
@@ -276,11 +311,11 @@ final class PlaybackController {
     private func installIndex(_ built: TranscriptIndex) {
         index = built
         unindexedSegments = []
-        if hasTicked { tick(to: currentTime) }
+        if hasPlace { tick(to: currentTime) }
     }
 
     private func tick(to time: TimeInterval) {
-        hasTicked = true
+        if !hasPlace { hasPlace = true }
         currentTime = time
         let segID = index?.segmentID(at: time) ?? TranscriptIndex.segmentID(at: time, scanning: unindexedSegments)
         if segID != currentSegmentID { currentSegmentID = segID }
@@ -320,7 +355,9 @@ final class PlaybackController {
         durationTask = nil
         indexTask?.cancel()
         indexTask = nil
-        hasTicked = false
+        hasPlace = false
+        isMoved = false
+        lastToldPlace = 0
         index = nil
         unindexedSegments = []
         pendingSeek = nil
@@ -346,12 +383,11 @@ final class PlaybackController {
 
 struct PlaybackFollow: Equatable {
     let segmentID: TranscriptSegment.ID?
-    let isPlaying: Bool
+    var calls = 0
+    var hasPlace = true
 
-    /// A new line, or the line already marked when playback starts; nil leaves the list where it is.
-    static func scrollTarget(from old: PlaybackFollow, to new: PlaybackFollow) -> TranscriptSegment.ID? {
-        guard let id = new.segmentID else { return nil }
-        if id != old.segmentID { return id }
-        return new.isPlaying && !old.isPlaying ? id : nil
+    /// Whether the page goes to the player's line: at each new one, and when somebody plays or picks a place.
+    static func scrolls(from old: PlaybackFollow, to new: PlaybackFollow) -> Bool {
+        new.calls != old.calls || (new.segmentID != nil && new.segmentID != old.segmentID)
     }
 }

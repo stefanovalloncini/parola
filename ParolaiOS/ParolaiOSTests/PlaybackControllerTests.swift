@@ -140,25 +140,35 @@ struct PlaybackControllerTests {
         controller.load(audioURL: sampleAudioURL, transcript: Fixtures.makeTranscript())
         let before = controller.follow
         controller.play()
-        let target = PlaybackFollow.scrollTarget(from: before, to: controller.follow)
-        #expect(target == 0)
+        #expect(PlaybackFollow.scrolls(from: before, to: controller.follow))
         controller.pause()
     }
 
-    @Test("resuming on the line already marked still scrolls to it")
-    func resumeOnSameLineScrolls() {
-        let paused = PlaybackFollow(segmentID: 3, isPlaying: false)
-        let playing = PlaybackFollow(segmentID: 3, isPlaying: true)
-        #expect(PlaybackFollow.scrollTarget(from: paused, to: playing) == 3)
+    @Test("somebody who plays or picks a place calls the page back to the line; a place the app puts the player at doesn't")
+    func whatCallsThePage() {
+        let controller = PlaybackController()
+        controller.load(audioURL: sampleAudioURL, transcript: Fixtures.makeTranscript())
+        controller.stand(at: 0.2)
+        #expect(controller.hasPlace && controller.currentSegmentID == 0)
+        var before = controller.follow
+        controller.stand(at: 0.4)
+        #expect(!PlaybackFollow.scrolls(from: before, to: controller.follow))
+        controller.seek(to: 0.4)
+        #expect(PlaybackFollow.scrolls(from: before, to: controller.follow), "a tap on the line already marked")
+        before = controller.follow
+        controller.play()
+        #expect(PlaybackFollow.scrolls(from: before, to: controller.follow))
+        before = controller.follow
+        controller.pause()
+        #expect(!PlaybackFollow.scrolls(from: before, to: controller.follow))
     }
 
-    @Test("a new line scrolls, pausing or a gap between lines does not")
+    @Test("a new line scrolls, a gap between lines does not")
     func followTargets() {
-        let playing = PlaybackFollow(segmentID: 3, isPlaying: true)
-        #expect(PlaybackFollow.scrollTarget(from: playing, to: PlaybackFollow(segmentID: 4, isPlaying: true)) == 4)
-        #expect(PlaybackFollow.scrollTarget(from: playing, to: PlaybackFollow(segmentID: 3, isPlaying: false)) == nil)
-        #expect(PlaybackFollow.scrollTarget(from: playing, to: PlaybackFollow(segmentID: nil, isPlaying: true)) == nil)
-        #expect(PlaybackFollow.scrollTarget(from: playing, to: playing) == nil)
+        let before = PlaybackFollow(segmentID: 3)
+        #expect(PlaybackFollow.scrolls(from: before, to: PlaybackFollow(segmentID: 4)))
+        #expect(!PlaybackFollow.scrolls(from: before, to: PlaybackFollow(segmentID: nil)))
+        #expect(!PlaybackFollow.scrolls(from: before, to: before))
     }
 
     @Test("toggle alternates the play state")
@@ -198,7 +208,7 @@ struct PlaybackControllerTests {
         let before = controller.follow
         controller._simulateObserverTickForTest(0)
         #expect(controller.currentSegmentID == nil)
-        #expect(PlaybackFollow.scrollTarget(from: before, to: controller.follow) == nil)
+        #expect(!PlaybackFollow.scrolls(from: before, to: controller.follow) && !controller.hasPlace)
 
         controller.keepPlace()
         controller.load(audioURL: sampleAudioURL, transcript: Fixtures.makeTranscript())

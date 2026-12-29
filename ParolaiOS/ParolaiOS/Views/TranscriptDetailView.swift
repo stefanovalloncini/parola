@@ -35,6 +35,7 @@ struct TranscriptDetailView: View {
     @State private var showingChapters = false
     @State private var trimming = false
     @State private var filtered: [TranscriptSegment] = []
+    @State private var following = PageFollowing()
     @State private var transcriptIsEmpty = false
     @State private var shareText = ""
     @State private var shareTextTask: Task<Void, Never>?
@@ -266,6 +267,10 @@ struct TranscriptDetailView: View {
                 transcript: result.document.transcript,
                 of: entryID
             )
+            if !playback.hasPlace, let left = model.places[entryID] {
+                following.follows = false
+                playback.stand(at: left)
+            }
             showCitedLine()
         } catch {
             loadError = FailureText.message(for: error)
@@ -452,6 +457,8 @@ struct TranscriptDetailView: View {
             placeInTarget: isFinding ? find.currentPlaceInLine : nil,
             targetMatchID: isFinding ? find.targetMatchID : citedLine,
             citedLine: citedLine,
+            following: following,
+            showsWayBack: playback.hasAudio && !isFinding,
             favorites: favorites,
             notes: loaded.entry.segmentNotes,
             measure: measure,
@@ -884,6 +891,7 @@ struct TranscriptDetailView: View {
         if speaker != selectedSpeaker { selectedSpeaker = speaker }
         transcriptIsEmpty = !transcript.segments.contains { !Self.displayText($0.text).isEmpty }
         filtered = Self.visibleSegments(transcript.segments, speaker: speaker)
+        following.show(filtered)
         find.linesChanged(filtered, resetsPosition: resetsPosition)
     }
 
@@ -1184,6 +1192,9 @@ private struct TranscriptScrollView<Header: View>: View {
     let placeInTarget: Int?
     let targetMatchID: TranscriptSegment.ID?
     let citedLine: TranscriptSegment.ID?
+    let following: PageFollowing
+    /// Whether the player is there to go on with.
+    let showsWayBack: Bool
     let favorites: Set<Int>
     let notes: [String: String]
     let measure: CGFloat?
@@ -1268,7 +1279,9 @@ private struct TranscriptScrollView<Header: View>: View {
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
-            .background { PlaybackScrollFollower(proxy: proxy) }
+            .background { PlaybackScrollFollower(following: following) { show(id: $0, by: proxy) } }
+            .onScrollTargetVisibilityChange(idType: TranscriptSegment.ID.self, threshold: 0.2) { following.saw($0) }
+            .onScrollPhaseChange { _, phase in following.scrolled(phase) }
             .keepsPlace(as: showSpeaker, in: segments.lazy.map(\.id), proxy: proxy)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 56
@@ -1276,27 +1289,42 @@ private struct TranscriptScrollView<Header: View>: View {
                 titleVisible = visible
             }
             .onChange(of: targetMatchID) { _, id in
-                guard let id else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(id, anchor: .center)
+                if let id { show(id: id, by: proxy) }
+            }
+            .overlay(alignment: .bottom) {
+                if showsWayBack {
+                    GoOnCapsule(following: following) {
+                        following.follows = true
+                        if let line = following.line { show(id: line, by: proxy) }
+                    }
+                    .padding(.bottom, DS.Spacing.small)
                 }
             }
+        }
+    }
+
+    /// In the upper half, with more of what comes than of what was.
+    private static var eyeLine: UnitPoint { UnitPoint(x: 0.5, y: 0.35) }
+
+    private func show(id: TranscriptSegment.ID, by proxy: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+            proxy.scrollTo(id, anchor: Self.eyeLine)
         }
     }
 }
 
 private struct PlaybackScrollFollower: View {
-    let proxy: ScrollViewProxy
+    let following: PageFollowing
+    let show: (TranscriptSegment.ID) -> Void
     @Environment(PlaybackController.self) private var playback
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Color.clear
-            .onChange(of: playback.follow) { old, new in
-                guard let id = PlaybackFollow.scrollTarget(from: old, to: new) else { return }
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                    proxy.scrollTo(id, anchor: .center)
-                }
+            .onChange(of: playback.follow, initial: true) { old, new in
+                following.moved(to: new.hasPlace ? playback.currentTime : nil)
+                if new.calls != old.calls { following.follows = true }
+                guard following.follows, !following.isTouched, PlaybackFollow.scrolls(from: old, to: new), let line = following.line else { return }
+                show(line)
             }
     }
 }

@@ -56,6 +56,7 @@ extension AppModel {
             guard let self else { return }
             // The samples of a take made small a moment ago lie in its original too.
             if takeCompression.waiting[outcome.entry.id] != nil { takeCompression.add(outcome.original.id) }
+            places.trimmed(outcome.entry.id, by: outcome.plan)
             refreshLibrary()
             coordinator.speakers.lookAgain()
         }
@@ -63,6 +64,7 @@ extension AppModel {
             guard let self else { return }
             // Made small after its trim, so the original is one that was still waiting for it.
             if outcome.replaced.manifest.audioFilename != outcome.entry.manifest.audioFilename { takeCompression.add(outcome.entry.id) }
+            places.forget(outcome.entry.id)
             refreshLibrary()
             coordinator.speakers.lookAgain()
         }
@@ -71,6 +73,7 @@ extension AppModel {
     func connectPlayback() {
         playback.setRate(settings.playbackRate)
         playback.onRateChanged = { [weak self] in self?.settings.playbackRate = $0 }
+        playback.onPlace = { [weak self] id, time, duration in self?.places.keep(time, of: id, duration: duration) }
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.title = { [weak self] in
             guard let self, let entry = libraryEntries.first(where: { $0.id == self.playback.entryID }) else { return String(localized: "Transcript") }

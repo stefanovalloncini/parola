@@ -9,4 +9,10 @@ extension View {
                 .ignoresSafeArea(edges: [.bottom, .horizontal])
         }
     }
+
+    /// Something small that floats over the lines of a page. On glass their words would run into its own.
+    func floatingGround(in shape: some InsettableShape) -> some View {
+        background { shape.fill(Color(.tertiarySystemBackground)).shadow(color: .black.opacity(0.16), radius: 10, y: 3) }
+            .overlay { shape.strokeBorder(Color.primary.opacity(0.08)) }
+    }
 }

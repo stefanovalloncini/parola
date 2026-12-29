@@ -1,0 +1,123 @@
+import Observation
+import ParolaCore
+import SwiftUI
+
+/// Whether a transcript's page goes along with the player, and where the player's line is while it doesn't.
+@MainActor
+@Observable
+final class PageFollowing {
+    enum Side { case above, below }
+
+    /// Set while the player's line is off the screen.
+    private(set) var side: Side?
+    /// Off once a finger scrolls the page, until somebody plays or picks a place.
+    @ObservationIgnored var follows = true
+    @ObservationIgnored private(set) var isTouched = false
+    /// The last of the page's lines that has begun where the player stands.
+    @ObservationIgnored private(set) var line: TranscriptSegment.ID?
+    @ObservationIgnored private var time: Double?
+    @ObservationIgnored private var lines: [TranscriptSegment] = []
+    @ObservationIgnored private var places: [TranscriptSegment.ID: Int] = [:]
+    @ObservationIgnored private var onScreen: [TranscriptSegment.ID] = []
+    @ObservationIgnored private var seen: ClosedRange<Int>?
+
+    var firstSeen: TranscriptSegment? { seen.map { lines[$0.lowerBound] } }
+
+    func show(_ lines: [TranscriptSegment]) {
+        self.lines = lines
+        places = Dictionary(lines.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first })
+        // An edited page stands where it stood, and says nothing about it.
+        see()
+        moved(to: time)
+    }
+
+    func saw(_ ids: [TranscriptSegment.ID]) {
+        // Between two lines, or on a title that fills the screen, the page is still where it was.
+        guard !ids.isEmpty else { return }
+        onScreen = ids
+        see()
+        settle()
+    }
+
+    private func see() {
+        let indexes = onScreen.compactMap { places[$0] }
+        seen = if let first = indexes.min(), let last = indexes.max() { first...last } else { nil }
+    }
+
+    /// Nil while the player stands at no place.
+    func moved(to time: Double?) {
+        self.time = time
+        line = time.flatMap { time in Self.lastBegun(at: time, in: lines)?.id }
+        settle()
+    }
+
+    func scrolled(_ phase: ScrollPhase) {
+        isTouched = phase == .tracking || phase == .interacting
+        if phase == .interacting { follows = false }
+    }
+
+    nonisolated static func lastBegun(at time: Double, in lines: [TranscriptSegment]) -> TranscriptSegment? {
+        var low = 0, high = lines.count
+        while low < high {
+            let middle = (low + high) / 2
+            if lines[middle].start <= time { low = middle + 1 } else { high = middle }
+        }
+        return low > 0 ? lines[low - 1] : lines.first
+    }
+
+    private func settle() {
+        var now: Side?
+        if let seen, let index = line.flatMap({ places[$0] }) {
+            now = index < seen.lowerBound ? .above : index > seen.upperBound ? .below : nil
+        }
+        if now != side { side = now }
+    }
+}
+
+/// The way back to the player's line while it is off the screen.
+struct GoOnCapsule: View {
+    let following: PageFollowing
+    let goOn: () -> Void
+    @State private var shown: PageFollowing.Side?
+
+    var body: some View {
+        ZStack {
+            if let shown {
+                Button(action: goOn) {
+                    HStack(spacing: DS.Spacing.snug) {
+                        Image(systemName: shown == .above ? "arrow.up" : "arrow.down")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(DS.Color.accentInk)
+                        GoOnWords()
+                    }
+                    .padding(.horizontal, DS.Spacing.medium)
+                    .frame(height: 40)
+                    .floatingGround(in: .capsule)
+                    .padding(.vertical, 2)
+                    .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                .transition(.opacity)
+            }
+        }
+        .animation(DS.Motion.crossfade, value: shown)
+        .task(id: following.side) {
+            // While the page goes along with the player, each new line is off the screen for a moment.
+            if following.side != nil {
+                guard (try? await Task.sleep(for: .milliseconds(400))) != nil else { return }
+            }
+            shown = following.side
+        }
+    }
+}
+
+private struct GoOnWords: View {
+    @Environment(PlaybackController.self) private var playback
+
+    var body: some View {
+        Text("Go on at \(ClockTime.string(playback.currentTime))")
+            .font(.subheadline.weight(.medium))
+            .monospacedDigit()
+    }
+}

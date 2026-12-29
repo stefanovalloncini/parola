@@ -24,6 +24,7 @@ final class AppModel {
     let trims: AudioTrims
     @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
+    @ObservationIgnored let places: PlaybackPlaces
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
     let downloadGate: CellularDownloadGate
@@ -162,6 +163,7 @@ final class AppModel {
         askLibrary = AskLibrary(library: store)
         translations = Translations(library: store, defaults: defaults)
         trims = AudioTrims(library: store)
+        places = PlaybackPlaces(defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
