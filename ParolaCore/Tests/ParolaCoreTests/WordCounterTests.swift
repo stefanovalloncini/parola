@@ -31,6 +31,16 @@ struct WordCounterTests {
         #expect(WordCounter.count("iPhone を 買いました") >= 4)
     }
 
+    @Test("lines counted on many threads at once count as they do one after another")
+    func countsFromManyThreads() async {
+        let lines = ["今日は先週の温泉旅行のお話をしたいと思います。", "大家好，今天想和大家聊聊上周的温泉旅行。", "วันนี้ฉันจะเล่าเรื่องการเดินทางไปบ่อน้ำพุร้อน", "We met at 東京 yesterday"]
+        let alone = lines.map { WordCounter.count($0) }
+        await withTaskGroup(of: Bool.self) { group in
+            for round in 0..<400 { group.addTask { WordCounter.count(lines[round % 4]) == alone[round % 4] } }
+            for await same in group { #expect(same) }
+        }
+    }
+
     @Test("a name made of the opening words is as long in Japanese as in English, and unchanged there")
     func openings() {
         #expect(WordCounter.opening(of: "So  the budget is set and we meet again", words: 4) == "So the budget is")

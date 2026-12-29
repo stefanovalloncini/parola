@@ -18,24 +18,28 @@ public enum SegmentLengthLimit {
         let maximum: Int
         /// What stands between two tokens: a space, or nothing in Chinese, Japanese and other text without spaces.
         let gap: String
+        /// Characters in the tokens before each one, and in all of them.
+        private let passed: [Int]
 
         init(_ segment: TranscriptSegment, maximum: Int) {
             self.maximum = maximum
             words = segment.words
-            guard WordCounter.hasUnspacedLetters(segment.text) else {
-                tokens = segment.text.split(whereSeparator: \.isWhitespace).map(String.init)
+            let spaced = segment.text.split(whereSeparator: \.isWhitespace)
+            if WordCounter.hasUnspacedLetters(segment.text) {
+                let timed = segment.words?.map(\.word) ?? []
+                tokens = timed.joined() == segment.text ? timed : WordCounter.pieces(of: segment.text)
+                gap = ""
+            } else {
+                tokens = spaced.map(String.init)
                 gap = " "
-                return
             }
-            let timed = segment.words?.map(\.word) ?? []
-            tokens = timed.joined() == segment.text ? timed : WordCounter.pieces(of: segment.text)
-            gap = ""
+            passed = tokens.reduce(into: [0]) { $0.append($0[$0.count - 1] + $1.count) }
         }
 
         var timed: [WordTiming]? { words?.count == tokens.count ? words : nil }
 
         func length(_ range: Range<Int>) -> Int {
-            tokens[range].reduce(0) { $0 + $1.count } + gap.count * max(range.count - 1, 0)
+            passed[range.upperBound] - passed[range.lowerBound] + gap.count * max(range.count - 1, 0)
         }
 
         /// A comma counts only when neither side is left a scrap.
