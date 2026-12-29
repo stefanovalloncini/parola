@@ -156,7 +156,10 @@ actor CohereTranscriber: Transcriber {
         var decoded: [CohereWindows.Decoded] = []
         for range in ranges where range.count >= CohereWindows.shortestChunkSamples {
             let samples = try Self.samples(of: audio, from: range.lowerBound, count: range.count)
-            for chunk in try await decode(samples, at: range, models: models, language: language, lost: lost) {
+            let chunks = try await CohereWindows.decoded(samples, at: range, lost: lost) {
+                try await decodeOnce($0, at: $1, models: models, language: language)
+            }
+            for chunk in chunks {
                 decoded.append(chunk)
                 partial.add(seek: chunk.range.lowerBound, text: chunk.text)
                 if !chunk.text.isEmpty { handlers.onLines?([LiveLine(start: chunk.timeOffset, text: chunk.text)]) }
@@ -165,36 +168,6 @@ actor CohereTranscriber: Transcriber {
             handlers.onProgress?(Double(range.upperBound) / Double(CohereWindows.sampleRate))
         }
         return decoded
-    }
-
-    /// One window, or its two halves when the whole of it fills the decoder, which drops what is said after that point.
-    private func decode(
-        _ samples: [Float],
-        at range: Range<Int>,
-        models: CoherePipeline.LoadedModels,
-        language: CohereAsrConfig.Language?,
-        lost: LostAudio
-    ) async throws -> [CohereWindows.Decoded] {
-        let whole = try await decodeOnce(samples, at: range, models: models, language: language)
-        guard whole.filled else { return [whole.chunk] }
-        guard let cut = CohereWindows.halfway(in: samples) else {
-            Self.noteLostEnd(of: whole.chunk, in: lost)
-            return [whole.chunk]
-        }
-        let middle = range.lowerBound + cut
-        let head = try await decodeOnce(Array(samples[..<cut]), at: range.lowerBound..<middle, models: models, language: language)
-        let tail = try await decodeOnce(Array(samples[cut...]), at: middle..<range.upperBound, models: models, language: language)
-        for half in [head, tail] where half.filled { Self.noteLostEnd(of: half.chunk, in: lost) }
-        return [head.chunk, tail.chunk]
-    }
-
-    private static func noteLostEnd(of chunk: CohereWindows.Decoded, in lost: LostAudio) {
-        let seconds = CohereWindows.lostEnd(of: chunk)
-        ParolaLog.notice(
-            .engineCohere, "a window filled the decoder and lost its end",
-            [.offset: .seconds(chunk.end - seconds), .audioSeconds: .seconds(seconds)]
-        )
-        lost.add(seconds: seconds)
     }
 
     private func decodeOnce(

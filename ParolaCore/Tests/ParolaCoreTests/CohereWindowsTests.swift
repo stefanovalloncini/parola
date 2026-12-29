@@ -41,6 +41,44 @@ struct CohereWindowsTests {
         #expect(CohereWindows.lostEnd(of: untimed) == 20)
     }
 
+    @Test("a window the decoder fills over laughter is cut down to the seconds of it, and the talk on both sides is kept")
+    func loopTakesItsOwnSecondsOnly() async throws {
+        let rate = CohereWindows.sampleRate
+        // Laughter from 13 to 15 s of a 20 s window that starts at 40 s; quiet at every whole second.
+        let laughter = 53 * rate..<55 * rate
+        let samples = (0..<20 * rate).map { $0 % rate < 1_600 ? 0 : Float(0.2) }
+        let lost = LostAudio()
+        var calls: [Range<Int>] = []
+
+        let chunks = try await CohereWindows.decoded(samples, at: 40 * rate..<60 * rate, lost: lost) { part, range in
+            #expect(part.count == range.count)
+            calls.append(range)
+            let filled = range.overlaps(laughter)
+            let seconds = Double(range.count) / Double(rate)
+            return (CohereWindows.Decoded(range: range, text: filled ? "は" : "talk", timings: [timing(filled ? "は" : "talk", 0, filled ? 0.5 : seconds)]), filled)
+        }
+
+        #expect(chunks.map(\.range.lowerBound).first == 40 * rate && chunks.last?.range.upperBound == 60 * rate)
+        #expect(zip(chunks, chunks.dropFirst()).allSatisfy { $0.range.upperBound == $1.range.lowerBound })
+        let heard = chunks.filter { $0.text == "talk" }.reduce(0) { $0 + $1.range.count }
+        #expect(heard >= 14 * rate, "\(Double(heard) / Double(rate)) s of the 18 beside the laughter")
+        #expect(chunks.filter { $0.text != "talk" }.allSatisfy { $0.range.overlaps(laughter) && $0.range.count <= CohereWindows.shortestCutSamples })
+        let skipped = try #require(lost.skipped)
+        #expect(skipped.seconds < 6, "\(skipped.seconds)")
+        #expect(calls.count <= 12)
+    }
+
+    @Test("a window that doesn't fill the decoder is asked for once")
+    func ordinaryWindowIsDecodedOnce() async throws {
+        let lost = LostAudio()
+        var calls = 0
+        let chunks = try await CohereWindows.decoded([Float](repeating: 0.1, count: 320_000), at: 0..<320_000, lost: lost) { _, range in
+            calls += 1
+            return (CohereWindows.Decoded(range: range, text: "Hello", timings: []), false)
+        }
+        #expect(calls == 1 && chunks.count == 1 && lost.skipped == nil)
+    }
+
     @Test("a file that reads as ended before its end is counted as lost; one within a second of its length isn't")
     func shortReadsAreCounted() {
         let short = LostAudio(), whole = LostAudio()
@@ -49,6 +87,10 @@ struct CohereWindowsTests {
         whole.noteShortRead(100, of: nil)
         #expect(short.skipped == SkippedAudio(seconds: 30, places: 1))
         #expect(whole.skipped == nil)
+        let model = LostAudio()
+        model.add(seconds: 7)
+        #expect(model.skipped == SkippedAudio(seconds: 7, places: 1, lostByModel: true), "the file can be read there")
+        #expect(SkippedAudio.joined(short.skipped, model.skipped) == SkippedAudio(seconds: 37, places: 2))
         #expect(SkippedAudio.joined(short.skipped, SkippedAudio(seconds: 2, places: 3)) == SkippedAudio(seconds: 32, places: 4))
     }
 

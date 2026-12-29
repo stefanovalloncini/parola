@@ -5,6 +5,13 @@ import Foundation
 /// words, since no loop outlives its window and a "yeah" now and then over ten minutes is speech.
 enum CohereLoops {
     static func cut(_ words: [CohereWindows.Word]) -> [CohereWindows.Word] {
+        // A loop leaves the heads too few frames to time it, so all of a window's Japanese can be one word.
+        let words = words.map { word in
+            guard word.spaceless else { return word }
+            var word = word
+            word.text = UnspacedLoops.cut(word.text)
+            return word
+        }
         let spoken = words.indices.compactMap { index -> (index: Int, key: String)? in
             let key = words[index].text.lowercased().filter { $0.isLetter || $0.isNumber }
             return key.isEmpty ? nil : (index, key)
