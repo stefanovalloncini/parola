@@ -56,7 +56,7 @@ struct TranscriptTitleTests {
         #expect(TranscriptMeta.line(createdAt: nil, seconds: nil, speakers: 2, language: "unknown") == "2 speakers")
         #expect(TranscriptMeta.line(createdAt: nil, seconds: nil, speakers: 0, language: nil).isEmpty)
         let italian = TranscriptMeta.line(createdAt: nil, seconds: nil, speakers: 4, language: nil, bundle: try italianBundle())
-        #expect(italian == "4 speaker")
+        #expect(italian == "4 voci")
     }
 
     @Test(

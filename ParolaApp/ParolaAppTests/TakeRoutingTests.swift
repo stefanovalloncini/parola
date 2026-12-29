@@ -471,6 +471,8 @@ struct TakeRoutingTests {
         #expect(failed)
         #expect(model.phase == .ready)
         #expect(model.selectedEntryID == entry.id)
+        // The take is called failed at once, and gets its Retry when what landed is saved.
+        await waitUntil { model.recording?.failure != nil }
         #expect(model.recording?.failure?.audioURL == wav)
         await waitUntil { !model.hasPendingTakeWork }
     }

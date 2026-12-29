@@ -786,7 +786,7 @@ struct StageStateTests {
             == "Preparazione di Whisper Turbo · 42%")
         #expect(StageFacts.transcribingLine(stage: .preparingAudio, progress: nil, bundle: it) == "Preparazione dell'audio…")
         #expect(StageFacts.transcribingLine(stage: .checkingLanguages, progress: 0.42, bundle: it) == "Ricerca di altre lingue… · 42%")
-        #expect(StageFacts.transcribingLine(stage: .checkingSignOffs, progress: 0.42, bundle: it) == "Controllo i finali… · 42%")
+        #expect(StageFacts.transcribingLine(stage: .checkingSignOffs, progress: 0.42, bundle: it) == "Controllo delle ultime frasi… · 42%")
         #expect(StageFacts.transcribingLine(stage: .preparingAudio, progress: nil, preparing: 0.37, bundle: it) == "Preparazione dell'audio… · 37%")
         #expect(TakeSavedNotice.message(title: "Sync", category: .meeting, bundle: it) == "“Sync” salvata in Riunioni")
         #expect(TakeSavedNotice.message(title: "Sync", category: .transcription, bundle: it) == "“Sync” salvata in Trascrizioni")
