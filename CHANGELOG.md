@@ -30,6 +30,11 @@
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
+- Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.
+- The library is calmer: quieter signs, grey headings, no line after the last recording of a group. "Library" no longer fades while a message stands under it.
+- Touch and hold a recording to see its sound larger. In the largest text sizes the library shows the sound again.
+- A tap on a recording in Recently Deleted offers Recover or Delete.
+- Above a transcript, tap a speaker to see only their lines, and again to see everyone's.
 - A recording has the same colour and shape everywhere: in the library, the player and the widgets, on the Lock Screen and while its text is written. In the dark it is brighter.
 - The recording page shows the sound larger, and stands still when you mark a moment or write a note.
 - The Dynamic Island shows the whole time and the sound as it comes in.
