@@ -17,6 +17,13 @@ struct DictationPasswordTests {
         func stopAndTranscribe() async throws -> String { "hunter two send" }
     }
 
+    private struct LiveRecorder: DictationRecorder {
+        let words: AsyncStream<String>
+        func start() async throws {}
+        func stopAndTranscribe() async throws -> String { "anna hunter two" }
+        func partials() async -> AsyncStream<String> { words }
+    }
+
     private struct Spy: TextInserter {
         let texts = OSAllocatedUnfairLock(initialState: [String]())
         func insert(_ text: String) async throws { texts.withLock { $0.append(text) } }
@@ -192,6 +199,30 @@ struct DictationPasswordTests {
         #expect(await waitUntil { model.dictationState == .listening })
         controller.simulateRelease()
         #expect(await waitUntil { model.dictationHistory.records.count == 1 })
+        model.abortDictation()
+    }
+
+    @Test("a take that moves into a password field shows no more words, not even in the field after it")
+    func wordsOnTheWay() async {
+        let model = makeModel(), isPassword = OSAllocatedUnfairLock(initialState: false)
+        model.secureInputIsOn = { isPassword.withLock { $0 } }
+        let controller = model.dictationController, words = AsyncStream<String>.makeStream()
+        controller.recorderFactory = { _ in LiveRecorder(words: words.stream) }
+        controller.inserterFactory = { Spy() }
+        controller.fieldSecrecy = { .open }
+        model.settings.dictationEnabled = true
+        controller.simulatePress()
+        #expect(await waitUntil { model.dictationState == .listening })
+        words.continuation.yield("anna")
+        #expect(await waitUntil { controller.partialText == "anna" })
+        isPassword.withLock { $0 = true }
+        words.continuation.yield("anna hunter")
+        #expect(await waitUntil { controller.partialText.isEmpty })
+        isPassword.withLock { $0 = false }
+        words.continuation.yield("anna hunter two")
+        await settle()
+        #expect(controller.partialText.isEmpty)
+        words.continuation.finish()
         model.abortDictation()
     }
 

@@ -1095,10 +1095,14 @@ final class DictationController {
         recentDictation = ""
         partialTask = Task { @MainActor [weak self] in
             let stream = await coord.partials()
+            var metPassword = false
             for await text in stream {
                 guard let self else { return }
-                if self.partialText != text {
-                    self.partialText = text
+                // Each text holds the whole take, so a password would come back in the next field.
+                metPassword = metPassword || self.appModel?.secureInputIsOn() == true
+                let shown = metPassword ? "" : text
+                if self.partialText != shown {
+                    self.partialText = shown
                 }
             }
         }
