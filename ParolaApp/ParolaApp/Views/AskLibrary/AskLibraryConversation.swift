@@ -142,6 +142,7 @@ private struct ArrivingAnswer: View {
     var body: some View {
         if arriving.live.replyID == nil {
             ChatThinkingIndicator(isActive: true)
+                .accessibilityElement()
                 .accessibilityLabel("Answering")
         } else {
             let passages = arriving.passages
