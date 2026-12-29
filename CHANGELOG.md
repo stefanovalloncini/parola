@@ -11,7 +11,7 @@
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
 - The preview in Export shows a document in a normal typeface.
-- The built-in prompts' names are spelled one way in every menu.
+- The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 

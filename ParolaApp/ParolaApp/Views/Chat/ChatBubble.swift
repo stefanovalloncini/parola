@@ -15,7 +15,7 @@ struct ChatBubble: View {
         }
     }
 
-    private var shown: String { Self.displayText(message.text) }
+    private var shown: String { message.role == .user ? Self.question(message.text) : Self.displayText(message.text) }
 
     private var userBubble: some View {
         HStack(spacing: 0) {
@@ -38,6 +38,12 @@ struct ChatBubble: View {
 
     static func displayText(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// A built-in prompt goes by its name, as in Ask Library: what it tells the model is nothing the person wrote.
+    static func question(_ text: String, bundle: Bundle = .main) -> String {
+        let text = displayText(text)
+        return Prompt.builtIns.first { displayText($0.instructions) == text }?.displayName(bundle: bundle) ?? text
     }
 }
 
