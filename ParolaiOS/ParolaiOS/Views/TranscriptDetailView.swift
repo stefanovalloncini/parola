@@ -1410,7 +1410,9 @@ struct TranscriptDetailView: View {
         following.show(filtered)
         find.linesChanged(filtered, resetsPosition: resetsPosition)
         // Its line is not on the page any more, and the words would be nowhere to be seen.
-        if let draft = lineDraft, !draft.isSaving, !filtered.contains(where: { $0.id == draft.line.id }) { goOnInSheet(draft) }
+        if let draft = lineDraft, !draft.isSaving, !filtered.contains(where: { $0.id == draft.line.id }) {
+            if draft.hasChanges { goOnInSheet(draft) } else { lineDraft = nil }
+        }
     }
 
     static func visibleSegments(_ segments: [TranscriptSegment], speaker: String?) -> [TranscriptSegment] {
