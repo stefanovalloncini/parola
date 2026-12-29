@@ -32,13 +32,17 @@ public struct TranscriptPart: Sendable, Equatable {
     /// From its first line to the end of its last one.
     public var span: Range<Double> { stretches[0].lowerBound..<(stretches.map(\.upperBound).max() ?? stretches[0].upperBound) }
 
-    /// The stretches with a breath on either side, so no first or last sound is clipped; it takes at most half of the pause to the next line.
+    /// Whether a moment of the recording is in one of its stretches, not merely between two of them.
+    public func holds(_ time: Double) -> Bool { stretches.contains { $0.contains(time) } }
+
+    /// The stretches with a breath on either side, so no first or last sound is clipped; it takes at most half of the pause to the next line,
+    /// and none where another line is spoken over the edge.
     public func sound(in transcript: Transcript, breath: Double = 0.25) -> [Range<Double>] {
         stretches.map { stretch in
-            let before = transcript.segments.last { $0.end <= stretch.lowerBound && $0.start < stretch.lowerBound }?.end ?? 0
-            let after = transcript.segments.first { $0.start >= stretch.upperBound }?.start ?? .infinity
+            let before = transcript.segments.filter { $0.start < stretch.lowerBound }.map(\.end).max() ?? 0
+            let after = transcript.segments.filter { $0.end > stretch.upperBound }.map(\.start).min() ?? .infinity
             return max(0, stretch.lowerBound - min(breath, max(0, stretch.lowerBound - before) / 2))
-                ..< stretch.upperBound + min(breath, (after - stretch.upperBound) / 2)
+                ..< stretch.upperBound + min(breath, max(0, after - stretch.upperBound) / 2)
         }
     }
 }

@@ -25,6 +25,10 @@ public struct TrimPlan: Sendable, Equatable {
     /// Nil when nothing would be removed, or less than `shortestKept` would be left. A range that reaches the end runs
     /// to `duration`, whatever its upper bound.
     public init?(removing ranges: [Range<Double>], duration: Double, sampleRate: Double) {
+        self.init(removing: ranges, keepingAtLeast: Self.shortestKept, duration: duration, sampleRate: sampleRate)
+    }
+
+    init?(removing ranges: [Range<Double>], keepingAtLeast shortest: Double, duration: Double, sampleRate: Double) {
         guard duration.isFinite, duration > 0, sampleRate.isFinite, sampleRate > 0 else { return nil }
         let clamped = ranges.compactMap { range -> Range<Double>? in
             guard !range.lowerBound.isNaN, !range.upperBound.isNaN else { return nil }
@@ -43,7 +47,7 @@ public struct TrimPlan: Sendable, Equatable {
         }
         guard !merged.isEmpty else { return nil }
         let removedSeconds = merged.reduce(0) { $0 + ($1.upperBound - $1.lowerBound) }
-        guard duration - removedSeconds >= Self.shortestKept else { return nil }
+        guard duration - removedSeconds >= shortest else { return nil }
         self.duration = duration
         self.sampleRate = sampleRate
         self.removed = merged

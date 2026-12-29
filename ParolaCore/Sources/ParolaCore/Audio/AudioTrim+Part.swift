@@ -1,10 +1,13 @@
+import AVFoundation
 import Foundation
 
 extension AudioTrim {
-    /// The kind of file a part of `media` is written as, which a compressed sound changes to AAC.
+    /// The kind of file a part of `media` is written as, which a compressed sound changes to MPEG-4. Reads the file's header: a `.wav` or `.caf` can hold either.
     public static func partExtension(of media: URL) -> String {
         let own = media.pathExtension.lowercased()
-        return ["wav", "aif", "aiff", "aifc", "caf", "mov", "mp4", "m4v"].contains(own) ? own : "m4a"
+        if ["mov", "mp4", "m4v"].contains(own) { return own }
+        let format = (try? AVAudioFile(forReading: media))?.fileFormat.settings[AVFormatIDKey] as? AudioFormatID
+        return format == kAudioFormatLinearPCM ? pcmExtension(of: media) : "m4a"
     }
 
     /// Writes `stretches` of a recording one after another to `destination`, with its picture when it has one, in the quality a trim keeps.
@@ -31,16 +34,10 @@ extension AudioTrim {
 }
 
 extension TrimPlan {
-    /// A plan that leaves only `stretches`; one shorter than ``shortestKept`` grows at its end. Nil when that is the whole recording.
+    /// A plan that leaves only `stretches`, however short: a longer part would hold somebody else's words. Nil when that is the whole recording, or nothing.
     public init?(keeping stretches: [Range<Double>], duration: Double, sampleRate: Double) {
         guard duration.isFinite, duration > 0 else { return nil }
-        var kept = stretches.map { max(0, min($0.lowerBound, duration))..<max(0, min($0.upperBound, duration)) }.sorted { $0.lowerBound < $1.lowerBound }
-        guard let last = kept.last else { return nil }
-        let missing = Self.shortestKept - kept.reduce(0) { $0 + ($1.upperBound - $1.lowerBound) }
-        if missing > 0 {
-            let end = min(duration, last.upperBound + missing)
-            kept[kept.count - 1] = max(0, min(last.lowerBound, end - Self.shortestKept))..<end
-        }
+        let kept = stretches.map { max(0, min($0.lowerBound, duration))..<max(0, min($0.upperBound, duration)) }.sorted { $0.lowerBound < $1.lowerBound }
         var removed: [Range<Double>] = []
         var from = 0.0
         for stretch in kept {
@@ -48,6 +45,6 @@ extension TrimPlan {
             from = max(from, stretch.upperBound)
         }
         if from < duration { removed.append(from..<duration) }
-        self.init(removing: removed, duration: duration, sampleRate: sampleRate)
+        self.init(removing: removed, keepingAtLeast: 1 / sampleRate, duration: duration, sampleRate: sampleRate)
     }
 }

@@ -78,11 +78,12 @@ extension AppModel {
     /// `lines` nil exports the file as it is.
     func exportAudio(of id: LibraryEntry.ID, lines: Set<TranscriptSegment.ID>? = nil) {
         guard let entry = libraryEntry(id: id), Self.hasStoredAudio(entry) else { return }
-        let stored = URL(fileURLWithPath: entry.manifest.audioFilename ?? "")
-        let fileExtension = lines == nil ? stored.pathExtension : AudioTrim.partExtension(of: stored)
         let name = TranscriptShareFile.safeName(for: LibraryEntryDisplay.listTitle(for: entry, showsAITitle: settings.showAITitles)) + partSuffix(lines)
-        let types = UTType(filenameExtension: fileExtension).map { [$0] } ?? []
         Task { [weak self] in
+            let stored = entry.bundleURL.appendingPathComponent(entry.manifest.audioFilename ?? "", isDirectory: false)
+            let part = lines == nil ? nil : try? await OffMain.io { AudioTrim.partExtension(of: stored) }
+            let fileExtension = part ?? stored.pathExtension
+            let types = UTType(filenameExtension: fileExtension).map { [$0] } ?? []
             guard let self, let url = await filePicker.chooseSaveDestination(
                 suggestedName: fileExtension.isEmpty ? name : "\(name).\(fileExtension)", allowedTypes: types,
                 message: PersonalDataHider(self).notHiddenNote

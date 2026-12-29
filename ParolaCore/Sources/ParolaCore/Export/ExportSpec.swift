@@ -390,16 +390,16 @@ public struct ExportSpec: Sendable, Codable, Hashable {
         out.actionItems = nil
         out.chatHistory = nil
         out.otherTranslations = nil
-        let span = TranscriptPart(lines, of: transcript)?.span
-        out.chapters = transcript.chapterList.filter { span?.contains($0.start) == true }
+        let part = TranscriptPart(lines, of: transcript)
+        out.chapters = transcript.chapterList.filter { part?.holds($0.start) == true }
         return out
     }
 
     /// The notes about the recording that belong to what this export covers.
     public func covering(_ notes: [TakeNote], of transcript: Transcript) -> [TakeNote] {
         guard let lines = options.lines else { return notes }
-        guard let span = TranscriptPart(lines, of: transcript)?.span else { return [] }
-        return notes.filter { span.contains($0.time) }
+        let part = TranscriptPart(lines, of: transcript)
+        return notes.filter { part?.holds($0.time) == true }
     }
 
     /// The hidden copy of what this export writes, with its own title and notes, and what was found in it. `whole` is what a search of the
