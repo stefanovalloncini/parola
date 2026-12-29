@@ -38,6 +38,8 @@ struct RecordingSheet: View {
     @State private var finishingTakesLong = false
     /// Over and saved, and on its way out: it must not look like recording again.
     @State private var hasEnded = false
+    /// Said when the phone is nearly full.
+    @State private var room: String?
     @State private var height: CGFloat = 0
     @State private var width: CGFloat = 0
     @FocusState private var focusedNote: TakeNote.ID?
@@ -130,6 +132,13 @@ struct RecordingSheet: View {
         }
         .interactiveDismissDisabled(focusedNote != nil)
         .presentationDragIndicator(.visible)
+        .task(id: runs) {
+            while runs, !Task.isCancelled {
+                room = RecordingRoom.note(free: await RecordingRoom.freeBytes())
+                try? await Task.sleep(for: .seconds(20))
+            }
+            room = nil
+        }
         .task(id: isFinishing) {
             finishingTakesLong = false
             guard isFinishing, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
@@ -359,6 +368,7 @@ struct RecordingSheet: View {
                         .multilineTextAlignment(.center)
                         .padding(.horizontal, DS.Spacing.large)
                 }
+                if let room, runs { Text(verbatim: room).font(.footnote.weight(.medium)).padding(.horizontal, DS.Spacing.large) }
                 if saysItCanBeLeft, notesTakeThePage { leaveNote.fixedSize(horizontal: false, vertical: true) }
                 if coordinator.modelIsMissing, !isFinishing {
                     Text(coordinator.savesAudioOnly
