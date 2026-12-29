@@ -22,7 +22,9 @@ private struct FieldTextSync: NSViewRepresentable {
 }
 
 private final class FieldTextSyncView: NSView {
-    var text: Binding<String>?
+    var text: Binding<String>? {
+        didSet { if field == nil { needsLayout = true } }
+    }
     private weak var field: NSTextField?
     private var watching: NSKeyValueObservation?
 
@@ -44,7 +46,8 @@ private final class FieldTextSyncView: NSView {
     private func watchField() {
         guard let window, field?.window !== window else { return }
         let place = convert(bounds, to: nil)
-        field = Self.fields(in: window.contentView).first { $0.convert($0.bounds, to: nil).intersects(place) }
+        // Selectable text is an NSTextField too, and a long answer runs on behind the question.
+        field = Self.fields(in: window.contentView).first { $0.isEditable && $0.convert($0.bounds, to: nil).intersects(place) }
         watching = field?.cell?.observe(\.stringValue) { [weak self] _, _ in
             // A turn later, as SwiftUI sets the field too, and by then the binding has the same words.
             DispatchQueue.main.async { self?.handOver() }

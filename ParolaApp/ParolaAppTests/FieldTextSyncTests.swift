@@ -28,8 +28,35 @@ struct FieldTextSyncTests {
         }
     }
 
+    /// A conversation taller than its page: the answer's text runs on behind the question field.
+    private struct LongChat: View {
+        let drafts: Drafts
+
+        var body: some View {
+            VStack(spacing: 0) {
+                ScrollView {
+                    Text(verbatim: String(repeating: "They agreed on the square and the band. ", count: 200)).textSelection(.enabled)
+                }
+                Page(drafts: drafts)
+            }
+        }
+    }
+
     private func field(in view: NSView) -> NSTextField? {
-        (view as? NSTextField) ?? view.subviews.lazy.compactMap(field(in:)).first
+        ((view as? NSTextField).flatMap { $0.isEditable ? $0 : nil }) ?? view.subviews.lazy.compactMap(field(in:)).first
+    }
+
+    @Test("a long answer above the field isn't taken for it")
+    func longAnswer() async throws {
+        let drafts = Drafts()
+        let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("field-text-long"))
+        let hosted = HostedWindow(LongChat(drafts: drafts).environment(model), width: 420, height: 320)
+        defer { hosted.close() }
+        let field = try #require(field(in: hosted.host))
+        await settle(for: .milliseconds(50))
+        field.cell?.setAccessibilityValue("Who brings the tables?")
+        await waitUntil(timeoutMs: 5000) { drafts.texts[0] == "Who brings the tables?" }
+        #expect(drafts.texts[0] == "Who brings the tables?")
     }
 
     @Test("they reach the draft every time, and never the draft of another recording")
