@@ -74,6 +74,8 @@ struct FilterChipRow<Value: Hashable>: View {
     let menuTitle: LocalizedStringKey
     var clearHint: LocalizedStringKey?
     var margin: CGFloat = DS.Layout.screenMargin
+    /// Gives a name to one that has none, from the menu that holding its chip opens.
+    var naming: (Value) -> (() -> Void)? = { _ in nil }
     @Binding var selection: Value?
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -102,6 +104,10 @@ struct FilterChipRow<Value: Hashable>: View {
                     clearHint: clearHint
                 ) {
                     selection = selection == item.value ? nil : item.value
+                }
+                .contentShape(.contextMenuPreview, .capsule)
+                .contextMenu {
+                    if let name = naming(item.value) { Button("Name…", systemImage: "pencil", action: name) }
                 }
                 .id(item.value)
             }

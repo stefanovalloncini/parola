@@ -513,6 +513,7 @@ struct TranscriptDetailView: View {
             transcript: loaded.document.transcript,
             speakerCount: speakerCount,
             speakers: speakers,
+            onNameSpeaker: { speaker in namingLine = loaded.document.transcript.segments.first { $0.speaker == speaker } },
             selectedSpeaker: $selectedSpeaker,
             part: $part,
             openAside: { show(part: $0) }
@@ -1465,6 +1466,7 @@ private struct TranscriptHeader: View {
     /// Nil until it is known; what stands beside it in the facts waits for it.
     let speakerCount: Int?
     let speakers: [String]
+    let onNameSpeaker: (String) -> Void
     @Binding var selectedSpeaker: String?
     @Binding var part: TranscriptPart
     let openAside: (TranscriptPart) -> Void
@@ -1539,7 +1541,7 @@ private struct TranscriptHeader: View {
                 .padding(.top, DS.Spacing.small)
             }
             if showsSpeakerChips {
-                SpeakerChipRow(speakers: speakers, selection: $selectedSpeaker)
+                SpeakerChipRow(speakers: speakers, selection: $selectedSpeaker, name: onNameSpeaker)
                     .padding(.top, DS.Spacing.small)
                     .padding(.horizontal, -DS.Layout.screenMargin)
             }
@@ -1594,6 +1596,7 @@ extension EnvironmentValues {
 private struct SpeakerChipRow: View {
     let speakers: [String]
     @Binding var selection: String?
+    let name: (String) -> Void
     @Environment(\.speakerSlots) private var slots
 
     var body: some View {
@@ -1602,6 +1605,7 @@ private struct SpeakerChipRow: View {
             menuTitle: "Speaker",
             clearHint: "Shows what everyone says",
             margin: DS.Layout.screenMargin,
+            naming: { speaker in LibraryPeople.isGiven(speaker) ? nil : { name(speaker) } },
             selection: $selection
         )
     }

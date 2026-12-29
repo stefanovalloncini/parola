@@ -12,7 +12,10 @@ struct SpeakersSheet: View {
     let close: () -> Void
     let onApply: (Transcript) -> Void
     @Environment(AppModel.self) private var model
+    @Environment(PlaybackController.self) private var playback
     @Environment(\.isBesidePage) private var isBesidePage
+    /// Whose voice was asked for last.
+    @State private var played: String?
     @State private var spokenSeconds: [String: Double] = [:]
     @State private var suggestions: [Person] = []
     @State private var isApplying: Bool = false
@@ -53,6 +56,7 @@ struct SpeakersSheet: View {
             spokenSeconds = Dictionary(uniqueKeysWithValues: SpeakerStats.compute(for: transcript).map { ($0.speaker, $0.durationSeconds) })
             suggestions = await model.peopleStore.suggestions(limit: 8)
         }
+        .onDisappear { if played != nil { playback.pause() } }
     }
 
     private var isUnchanged: Bool { isApplying || drafts.renames.isEmpty }
@@ -132,6 +136,7 @@ struct SpeakersSheet: View {
                 }
             }
             Spacer(minLength: 0)
+            if playback.hasAudio, !model.coordinator.hasTake { voiceButton(speaker) }
             if isMerged {
                 Button("Keep Separate") { drafts.keepSeparate(speaker) }
                     .font(.subheadline)
@@ -142,6 +147,26 @@ struct SpeakersSheet: View {
             }
         }
         .listRowBackground(focused == speaker ? DS.Color.selectionWash : nil)
+    }
+
+    /// The longest line somebody says is the one to know them by.
+    private func voiceButton(_ speaker: String) -> some View {
+        let isPlaying = played == speaker && playback.isPlaying
+        return Button {
+            if isPlaying { return playback.pause() }
+            guard let line = transcript.segments.filter({ $0.speaker == speaker }).max(by: { $0.duration < $1.duration }) else { return }
+            played = speaker
+            playback.play(from: line.start, to: line.end)
+        } label: {
+            Image(systemName: isPlaying ? "stop.fill" : "play.fill")
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .hoverEffect(.highlight)
+        .padding(.trailing, -DS.Spacing.small)
+        .accessibilityLabel(isPlaying ? Text("Stop") : Text("Hear \(drafts.name(of: speaker))"))
     }
 
     /// The label a new name replaces, and how long the speaker talks.

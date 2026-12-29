@@ -71,6 +71,8 @@ final class UserSettings {
     var recordingsWaitingForSpeakers: [LibraryEntry.ID: SpeakerRequest] {
         didSet { defaults.writeJSON(recordingsWaitingForSpeakers, forKey: "recordingsWaitingForSpeakers") }
     }
+    /// Whoever has once looked for speakers, or sent the offer away, knows of them.
+    var knowsOfSpeakers: Bool { didSet { defaults.set(knowsOfSpeakers, forKey: "knowsOfSpeakers") } }
     /// What there is to say about a recording's speakers, until its page has shown it.
     var speakerMessages: [LibraryEntry.ID: String] {
         didSet { defaults.writeJSON(speakerMessages, forKey: "speakerMessages") }
@@ -112,6 +114,7 @@ final class UserSettings {
         takesWaitingForText = defaults.dictionary(forKey: "takesWaitingForText") as? [LibraryEntry.ID: Int] ?? [:]
         detectsSpeakers = defaults.bool(forKey: "diarize")
         recordingsWaitingForSpeakers = defaults.readJSON([LibraryEntry.ID: SpeakerRequest].self, forKey: "recordingsWaitingForSpeakers") ?? [:]
+        knowsOfSpeakers = defaults.bool(forKey: "knowsOfSpeakers")
         speakerMessages = defaults.readJSON([LibraryEntry.ID: String].self, forKey: "speakerMessages") ?? [:]
         readsTakesAgain = defaults.object(forKey: "readsTakesAgain") == nil ? true : defaults.bool(forKey: "readsTakesAgain")
         initialPrompt = defaults.string(forKey: "initialPrompt") ?? ""

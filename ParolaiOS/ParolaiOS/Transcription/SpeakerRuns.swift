@@ -128,6 +128,7 @@ final class SpeakerRuns {
 
     func ask(for id: LibraryEntry.ID, people: Int?) {
         messageWasSeen(about: id)
+        settings.knowsOfSpeakers = true
         waiting[id] = SpeakerRequest(people: people, isAsked: true)
         passedOver.remove(id)
         if let attempt, attempt.entryID == id || !attempt.request.isAsked { end(attempt, as: .makesWay) }
@@ -135,7 +136,10 @@ final class SpeakerRuns {
     }
 
     func settingChanged() {
-        if settings.detectsSpeakers { return fetchAhead() }
+        if settings.detectsSpeakers {
+            settings.knowsOfSpeakers = true
+            return fetchAhead()
+        }
         waiting = waiting.filter(\.value.isAsked)
         if let attempt, !attempt.request.isAsked { end(attempt, as: .stopped) }
     }
