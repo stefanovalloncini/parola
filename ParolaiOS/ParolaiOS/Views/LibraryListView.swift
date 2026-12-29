@@ -378,15 +378,19 @@ struct LibraryListView: View {
 
     private func row(_ display: LibraryRowDisplay) -> some View {
         let entry = display.entry
+        let work = model.textWork(on: entry.id)
         return HStack(spacing: DS.Spacing.regular) {
             EntryTile(kind: display.sourceKind)
                 .matchedTransitionSource(id: entry.id, in: zoomNamespace)
             VStack(alignment: .leading, spacing: 3) {
                 titleLine(display)
-                if let meta = Self.meta(for: display, isRunning: model.coordinator.transcribingEntryID == entry.id, isWaiting: model.settings.takesWaitingForText[entry.id] != nil, isDetecting: model.coordinator.speakers.runningID == entry.id) {
-                    metaLine(meta, of: display)
+                if let meta = Self.meta(for: display, isRunning: work == .writing, isWaiting: work == .waiting, isDetecting: model.coordinator.speakers.runningID == entry.id) {
+                    metaLine(meta, of: display, work: work)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if work == .writing, let note = model.backgroundRuns.foregroundOnlyNote {
+                    Text(verbatim: note).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !display.labels.isEmpty { LabelNames(names: display.labels) }
                 if isSearching, let snippet = display.excerpt {
@@ -435,13 +439,13 @@ struct LibraryListView: View {
 
     /// The sound stands at the end of the line where the facts leave it the room.
     @ViewBuilder
-    private func metaLine(_ meta: String, of display: LibraryRowDisplay) -> some View {
+    private func metaLine(_ meta: String, of display: LibraryRowDisplay, work: TextWork?) -> some View {
         if let sound = SoundPictures.Key(display.entry), !typeSize.isAccessibilitySize {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {
                     Text(meta).lineLimit(1)
                     Spacer(minLength: DS.Spacing.regular)
-                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind)
+                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind, work: work)
                         .frame(width: 72, height: 20)
                 }
                 Text(meta).lineLimit(1)

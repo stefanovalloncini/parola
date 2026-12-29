@@ -49,6 +49,8 @@ struct TranscriptDetailView: View {
     @State private var titleVisible = false
     @State private var renaming = false
     @State private var renameText = ""
+    /// Nobody has named this recording and its text is still to come: its title is a field.
+    @State private var takesName = false
     @State private var confirmingDelete = false
     @State private var confirmingAudioDelete = false
     @State private var confirmingTranscribeAgain = false
@@ -252,8 +254,8 @@ struct TranscriptDetailView: View {
         }
         .onDisappear {
             guard playback.entryID == entryID else { return }
-            playback.stepAside()
-            playback.cancelIndexing()
+            playback.pageClosed()
+            model.takeCompression.run()
         }
         .onChange(of: model.askLibrary.cited) { _, _ in showCitedLine() }
         .onChange(of: model.searchHits.opened) { _, _ in showFoundWords() }
@@ -274,6 +276,7 @@ struct TranscriptDetailView: View {
             lineEdits?.close()
             lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
             install(result)
+            takesName = Openings.plainTitle(for: result.entry) != nil && (Self.isUntranscribed(result.document) || model.coordinator.landed == entryID)
             recomputeFiltered()
             playback.load(
                 audioURL: result.document.audioURL,
@@ -372,6 +375,7 @@ struct TranscriptDetailView: View {
             entry: loaded.entry,
             title: title,
             onTitle: startRenaming,
+            nameField: takesName ? nameField(for: listedEntry ?? loaded.entry) : nil,
             summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary,
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
@@ -414,7 +418,7 @@ struct TranscriptDetailView: View {
                 WorkCapsule(stop: { model.stopPrompt() }) { Text("Working on “\(running.name)”…") }
             } else if let run = model.translations.run, run.entryID == entryID {
                 WorkCapsule(stop: { model.translations.stop() }) { TranslationProgress(run: run) }
-            } else if model.coordinator.transcribingEntryID == loaded.entry.id, !Self.isUntranscribed(loaded.document) {
+            } else if model.writingEntryID == loaded.entry.id, !Self.isUntranscribed(loaded.document) {
                 VStack(spacing: DS.Spacing.small) {
                     WorkCapsule(stop: { model.coordinator.cancelFileTranscription() }) {
                         RunWords(phase: model.coordinator.phase, progress: model.coordinator.progress)
@@ -442,7 +446,7 @@ struct TranscriptDetailView: View {
                 )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
-                TakeBar(replacesPlayer: playback.hasAudio).barBackdrop()
+                TakeBar(replacesPlayer: playback.hasAudio, isBesideAnother: hSize == .regular && vSize == .regular).barBackdrop()
             } else if playback.hasAudio, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,
@@ -451,7 +455,9 @@ struct TranscriptDetailView: View {
                     speakerSlots: DS.speakerSlots(labels: speakers),
                     chapters: chapters,
                     silences: silences,
-                    onHold: { [following] in following.isPlayerHeld = $0 }
+                    onHold: { [following] in following.isPlayerHeld = $0 },
+                    // The page of a recording without text draws its sound large.
+                    showsSound: !(transcriptIsEmpty && part == .transcript && vSize != .compact)
                 )
                 .barBackdrop()
             }
@@ -483,14 +489,7 @@ struct TranscriptDetailView: View {
             segments: filtered,
             heads: heads,
             isEmpty: transcriptIsEmpty,
-            media: transcriptIsEmpty ? loaded.document.audioURL : nil,
-            kind: EntrySourceKind(entry: loaded.entry),
-            offersTranscribe: Self.isUntranscribed(loaded.document),
-            isBusy: model.coordinator.isOccupied,
-            run: isBeingWritten ? model.coordinator : nil,
-            isWaiting: model.textIsComing(for: loaded.entry.id),
-            failure: model.coordinator.transcriptionFailure(of: loaded.entry.id),
-            onTranscribe: { transcribe(loaded) },
+            withoutText: withoutText(loaded),
             showSpeaker: showSpeaker,
             search: find.applied,
             matchingSet: find.matchSet,
@@ -512,6 +511,24 @@ struct TranscriptDetailView: View {
             onRenameSpeaker: { if $0.speaker == nil { showingSpeakers = true } else { namingLine = $0 } },
             onIgnorePhrase: { ignoringPhrase = $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         )
+    }
+
+    private func withoutText(_ loaded: LoadedEntry) -> RecordingWithoutText? {
+        guard transcriptIsEmpty, let media = loaded.document.audioURL else { return nil }
+        let coordinator = model.coordinator
+        let text: RecordingWithoutText.TextState = !Self.isUntranscribed(loaded.document) ? .nothingHeard
+            : model.writingEntryID == entryID || awaitsText ? .written
+            : model.textIsComing(for: entryID) ? .waiting : .missing
+        return RecordingWithoutText(
+            media: media, kind: EntrySourceKind(entry: loaded.entry), text: text, failure: coordinator.transcriptionFailure(of: entryID),
+            canTranscribe: !coordinator.isOccupied || coordinator.isModelInstalled(model.settings.modelName),
+            onTranscribe: { transcribe(loaded) }
+        )
+    }
+
+    private func nameField(for entry: LibraryEntry) -> NameField {
+        let isUnnamed = Openings.plainTitle(for: entry) != nil
+        return NameField(goesBy: model.openings.title(for: entry) ?? title, name: isUnnamed ? nil : title) { rename(to: $0) }
     }
 
     @ToolbarContentBuilder
@@ -699,6 +716,11 @@ struct TranscriptDetailView: View {
 
     private func transcribe(_ loaded: LoadedEntry) {
         guard let audio = loaded.document.audioURL else { return }
+        if model.coordinator.isOccupied, Self.isUntranscribed(loaded.document) {
+            model.coordinator.waitsForText(entryID)
+            model.coordinator.transcribeWaitingTakes()
+            return
+        }
         Task {
             // Labels that land after this would count as an edit, and the new text would be thrown away for them.
             await model.coordinator.speakers.makeWay()
@@ -1063,6 +1085,7 @@ private struct TranscriptHeader: View {
     let entry: LibraryEntry
     let title: String
     let onTitle: () -> Void
+    let nameField: NameField?
     /// The line Apple Intelligence wrote with the title.
     let summary: String?
     let labels: [String]
@@ -1081,17 +1104,21 @@ private struct TranscriptHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
-            Button(action: onTitle) {
-                Text(title)
-                    .font(.title2.weight(.bold))
-                    .tracking(-0.3)
-                    .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
-                    .multilineTextAlignment(.leading)
-                    .contentShape(Rectangle())
+            if let nameField {
+                nameField
+            } else {
+                Button(action: onTitle) {
+                    Text(title)
+                        .font(.title2.weight(.bold))
+                        .tracking(-0.3)
+                        .lineLimit(typeSize.isAccessibilitySize ? 6 : 3)
+                        .multilineTextAlignment(.leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint(Text("Rename"))
             }
-            .buttonStyle(.plain)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityHint(Text("Rename"))
             facts
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -1210,44 +1237,12 @@ private struct WorkCapsule<Words: View>: View {
     }
 }
 
-private struct WaitingForText: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        let download = model.speechModelOnItsWay
-        ContentUnavailableView {
-            Label("Waiting for its text", systemImage: "hourglass")
-        } description: {
-            if let download {
-                Text(verbatim: download.title + "\n" + DownloadText.line(for: download)).monospacedDigit()
-            } else {
-                Text("Parola writes it as soon as it can. You can leave this page.")
-            }
-        } actions: {
-            if let download, download.state == .metered {
-                Button("Download Now") { model.downloadAnyway(download.id) }
-                    .buttonStyle(.borderedProminent)
-            }
-        }
-    }
-}
-
 private struct TranscriptScrollView<Header: View>: View {
     let header: Header
     let segments: [TranscriptSegment]
     let heads: [TranscriptSegment.ID: LineHead]
     let isEmpty: Bool
-    /// The sound to draw where there are no words.
-    let media: URL?
-    let kind: EntrySourceKind
-    let offersTranscribe: Bool
-    let isBusy: Bool
-    /// Set while this recording's text is being made.
-    let run: TranscriptionCoordinator?
-    /// The text comes by itself, once a model is here or nothing else runs.
-    let isWaiting: Bool
-    let failure: String?
-    let onTranscribe: () -> Void
+    let withoutText: RecordingWithoutText?
     let showSpeaker: Bool
     let search: TranscriptFind.Search
     let matchingSet: Set<TranscriptSegment.ID>
@@ -1272,8 +1267,6 @@ private struct TranscriptScrollView<Header: View>: View {
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.verticalSizeClass) private var vSize
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -1281,32 +1274,8 @@ private struct TranscriptScrollView<Header: View>: View {
                 VStack(alignment: .leading, spacing: 0) {
                     header
                         .padding(.bottom, DS.Spacing.large)
-                    // On its side the phone has room for Transcribe or for the sound, and the player shows the sound.
-                    if let media, vSize != .compact {
-                        PageSound(media: media, kind: kind)
-                            .frame(height: typeSize.isAccessibilitySize ? 56 : 96)
-                            .padding(.bottom, DS.Spacing.large)
-                    }
-                    if isEmpty, offersTranscribe, let run {
-                        RunningText(phase: run.phase, progress: run.progress, stop: { run.cancelFileTranscription() })
-                    } else if isEmpty, offersTranscribe, isWaiting {
-                        WaitingForText()
-                            .frame(maxWidth: .infinity, minHeight: 280)
-                    } else if isEmpty, offersTranscribe {
-                        ContentUnavailableView {
-                            Text("Not transcribed").bold()
-                        } description: {
-                            if let failure {
-                                Text(failure)
-                            } else {
-                                Text("This recording hasn’t been transcribed yet.")
-                            }
-                        } actions: {
-                            Button("Transcribe", action: onTranscribe)
-                                .buttonStyle(.borderedProminent)
-                                .disabled(isBusy)
-                        }
-                        .frame(maxWidth: .infinity)
+                    if isEmpty, let withoutText {
+                        withoutText
                     } else if isEmpty {
                         ContentUnavailableView(
                             "No Speech Detected",
@@ -1341,6 +1310,7 @@ private struct TranscriptScrollView<Header: View>: View {
                         .scrollTargetLayout()
                     }
                 }
+                .animation(reduceMotion ? nil : DS.Motion.crossfade, value: isEmpty)
                 .padding(.horizontal, DS.Layout.screenMargin)
                 .padding(.bottom, DS.Spacing.large)
                 .frame(maxWidth: measure ?? .infinity, alignment: .leading)

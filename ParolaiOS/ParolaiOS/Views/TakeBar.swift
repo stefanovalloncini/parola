@@ -5,6 +5,8 @@ import SwiftUI
 struct TakeBar: View {
     /// Says so where the player would be.
     var replacesPlayer = false
+    /// Beside the library, whose own bar has the time and Stop: two clocks would not tick as one.
+    var isBesideAnother = false
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -12,17 +14,43 @@ struct TakeBar: View {
     private var isFinishing: Bool { coordinator.takePhase == .finishing }
 
     var body: some View {
+        Group {
+            if isBesideAnother { reference } else { bar }
+        }
+        // Under the page, which has the same buttons.
+        .accessibilityHidden(model.recordingPage.isOpen)
+    }
+
+    private var reference: some View {
+        HStack(spacing: DS.Spacing.regular) {
+            sign
+            if replacesPlayer {
+                note(Text("Playing waits until the recording is over."), alignment: .leading)
+            }
+            Spacer(minLength: 0)
+            Button("Show the Recording") { model.recordingPage.isOpen = true }
+                .quietButton()
+                .buttonBorderShape(.capsule)
+        }
+        .frame(minHeight: 56)
+        .padding(.horizontal, DS.Layout.screenMargin)
+        .padding(.vertical, DS.Spacing.small)
+    }
+
+    private var bar: some View {
         VStack(spacing: DS.Spacing.small) {
             if replacesPlayer { note(Text("Playing waits until the recording is over.")) }
             HStack(spacing: DS.Spacing.small) {
-                Button { model.recordingPage.isOpen = true } label: {
-                    summary
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                TimelineView(.periodic(from: .now, by: 1)) { _ in
+                    Button { model.recordingPage.isOpen = true } label: {
+                        summary
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Show the Recording"))
+                    .accessibilityValue(isFinishing ? Text("Finishing…") : Text(verbatim: ClockTime.string(coordinator.takeSeconds())))
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Show the Recording"))
-                .accessibilityValue(isFinishing ? Text("Finishing…") : Text(verbatim: ClockTime.string(coordinator.takeSeconds())))
                 if !isFinishing { buttons }
             }
             .padding(.leading, DS.Spacing.medium)
@@ -35,15 +63,15 @@ struct TakeBar: View {
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .frame(maxWidth: 560)
         .padding(.horizontal, DS.Layout.screenMargin)
-        .padding(.vertical, DS.Spacing.small)
+        .padding(.top, DS.Spacing.small)
         .frame(maxWidth: .infinity)
     }
 
-    private func note(_ text: Text) -> some View {
+    private func note(_ text: Text, alignment: TextAlignment = .center) -> some View {
         text
             .font(.footnote)
             .foregroundStyle(.secondary)
-            .multilineTextAlignment(.center)
+            .multilineTextAlignment(alignment)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -53,11 +81,9 @@ struct TakeBar: View {
             if isFinishing {
                 Text("Finishing the recording…").font(.subheadline)
             } else {
-                TimelineView(.periodic(from: .now, by: 1)) { _ in
-                    Text(verbatim: ClockTime.string(coordinator.takeSeconds()))
-                        .font(.body.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(coordinator.isPaused ? Color.secondary : Color.primary)
-                }
+                Text(verbatim: ClockTime.string(coordinator.takeSeconds()))
+                    .font(.body.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(coordinator.isPaused ? Color.secondary : Color.primary)
                 sound
             }
         }
@@ -100,7 +126,10 @@ struct TakeBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Resume recording"))
         }
-        Button { coordinator.stopRecording() } label: {
+        Button {
+            model.recordingPage.opensWhenSaved = true
+            coordinator.stopRecording()
+        } label: {
             Image(systemName: "stop.fill")
                 .font(.system(size: 16))
                 .foregroundStyle(DS.Color.onAccent)

@@ -111,7 +111,13 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.buttons["Resume recording"].waitForExistence(timeout: 5))
         app.buttons["Resume recording"].tap()
         app.buttons["Stop and transcribe"].tap()
-        XCTAssertTrue(row("Recording —").waitForExistence(timeout: 15))
+        // Stop turns the page into the recording's own, whose title is a field to be typed in.
+        let title = app.descendants(matching: .any)["Title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        title.tap()
+        title.typeText("First try\n")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("First try").waitForExistence(timeout: 15))
     }
 
     private func row(_ title: String) -> XCUIElement {

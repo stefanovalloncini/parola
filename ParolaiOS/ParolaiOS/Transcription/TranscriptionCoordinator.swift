@@ -64,10 +64,12 @@ final class TranscriptionCoordinator {
     private(set) var savesAudioOnly = false
     @ObservationIgnored private var downloadQuestion: Task<Bool, Never>?
     private(set) var savedTakes = 0
+    /// Where the last take went; nil from the start of a new one until it is saved.
+    private(set) var landed: LibraryEntry.ID?
     private(set) var interruptionNote: String?
     private(set) var transcribingEntryID: LibraryEntry.ID?
     private(set) var entryTranscriptionFailure: String?
-    private var failedEntryID: LibraryEntry.ID?
+    private(set) var failedEntryID: LibraryEntry.ID?
     /// The last entry run's result was dropped, since the entry was edited while it ran.
     @ObservationIgnored private var entryChangedMeanwhile = false
     @ObservationIgnored private var captureNeedsRestart = false
@@ -118,6 +120,8 @@ final class TranscriptionCoordinator {
     struct FinishedRun: Identifiable, Equatable {
         let id: LibraryEntry.ID
         let name: String
+        /// It was in the library already, and its row showed how far its text was.
+        var hadRow = false
     }
 
     @TaskLocal nonisolated static var runToken = -1
@@ -552,7 +556,7 @@ final class TranscriptionCoordinator {
         if activeRun?.token == token { activeRun = nil }
         if case .saved(let id) = end {
             forgetFinishedRuns([id])
-            finishedRuns.append(FinishedRun(id: id, name: runName ?? ""))
+            finishedRuns.append(FinishedRun(id: id, name: runName ?? "", hadRow: transcribingEntryID == id))
         }
         runObserver?.fileRunEnded(runID: token, end: end)
         downloadGate?.forgetAnswer(for: settings.modelName)
@@ -761,6 +765,7 @@ final class TranscriptionCoordinator {
         notes.leave()
         resetPause()
         takeMarkers = []
+        landed = nil
         endedSeconds = nil
         takeFileFailure = nil
         captureIsUp = false
@@ -1305,7 +1310,10 @@ final class TranscriptionCoordinator {
                         endTake(take, outcome: .discarded)
                         return
                     }
-                    if generation == recordingGeneration { phase = ended }
+                    if generation == recordingGeneration {
+                        landed = entry.id
+                        phase = ended
+                    }
                     let textFollows = extras.writesAfterStop && final.sourceURL != nil
                     endTake(take, outcome: fileFailure == nil ? .saved : .stopped, text: textFollows ? nil : processed.text)
                     savedTakes += 1

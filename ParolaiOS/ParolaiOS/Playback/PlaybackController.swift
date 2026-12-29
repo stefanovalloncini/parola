@@ -182,6 +182,13 @@ final class PlaybackController {
         tellPlace()
     }
 
+    /// Its page is gone, so the audio is nobody's: it may be stored smaller now.
+    func pageClosed() {
+        stepAside()
+        cancelIndexing()
+        entryID = nil
+    }
+
     /// Stops and gives the Lock Screen back: the page closes, or a recording begins.
     func stepAside() {
         pause()

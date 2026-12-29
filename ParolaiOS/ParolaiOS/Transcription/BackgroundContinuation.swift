@@ -150,6 +150,8 @@ struct RunNotification: Equatable {
     var title: String
     var body: String
     var entryID: LibraryEntry.ID?
+    /// About the recording that runs, or has just ended.
+    var isAboutTake = false
 }
 
 @MainActor
@@ -525,8 +527,8 @@ private final class SystemTaskHandle: ContinuedTaskHandle {
 @MainActor
 final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterDelegate {
     private nonisolated static let entryKey = "entryID"
+    private nonisolated static let takeKey = "take"
     var onOpenEntry: (@MainActor (LibraryEntry.ID) -> Void)?
-    /// A notice that names no recording is about the one that runs, or has just ended.
     var onOpenTake: (@MainActor () -> Void)?
 
     func install() {
@@ -550,6 +552,7 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
         content.title = "Parola"
         content.body = body
         content.sound = .default
+        content.userInfo = [Self.takeKey: true]
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: Self.pauseNoticeDelay, repeats: false)
         center.add(UNNotificationRequest(identifier: Self.pauseNoticeID, content: content, trigger: trigger))
     }
@@ -566,6 +569,7 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
         content.body = notification.body
         content.sound = .default
         if let entryID = notification.entryID { content.userInfo = [Self.entryKey: entryID] }
+        if notification.isAboutTake { content.userInfo[Self.takeKey] = true }
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }
@@ -575,9 +579,10 @@ final class SystemRunNotifier: NSObject, RunNotifying, UNUserNotificationCenterD
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if let id = response.notification.request.content.userInfo[Self.entryKey] as? String {
+        let about = response.notification.request.content.userInfo
+        if let id = about[Self.entryKey] as? String {
             Task { @MainActor in onOpenEntry?(id) }
-        } else {
+        } else if about[Self.takeKey] != nil {
             Task { @MainActor in onOpenTake?() }
         }
         completionHandler()

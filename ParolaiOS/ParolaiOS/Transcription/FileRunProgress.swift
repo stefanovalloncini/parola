@@ -11,6 +11,15 @@ final class FileRunProgress {
     private(set) var fraction: Double?
     private(set) var lines: [LiveLine] = []
 
+    /// The part of the recording that has its text. The checks after the reading go over all of it again.
+    var written: Double {
+        switch stage {
+        case nil, .preparingAudio: 0
+        case .transcribing: fraction ?? 0
+        case .checkingSignOffs, .checkingLanguages, .detectingSpeakers, .mixingTracks: 1
+        }
+    }
+
     func clear() {
         enter(nil)
         if !lines.isEmpty { lines = [] }

@@ -2,6 +2,11 @@ import Foundation
 import SwiftUI
 import ParolaCore
 
+/// What is happening to the text of a recording, without anyone doing more for it.
+enum TextWork {
+    case writing, waiting
+}
+
 extension AppModel {
     func refreshModelList(scan: @escaping @Sendable () -> ModelScan = { ModelStore.shared.scan() }) {
         speakerModels.refresh()
@@ -117,6 +122,25 @@ extension AppModel {
     var speechModelOnItsWay: Download? {
         guard let current = downloadLane.current, ModelCatalog.variant(id: current.id) != nil else { return nil }
         return current
+    }
+
+    /// The recording whose text is being written. While somebody is still asked about its model, none is.
+    var writingEntryID: LibraryEntry.ID? { asksAboutRun ? nil : coordinator.transcribingEntryID }
+
+    /// A run stands still until the question about its model has an answer.
+    var asksAboutRun: Bool {
+        switch downloadGate.pending?.purpose {
+        case .savedRecording, .transcribingAgain, .file: true
+        default: false
+        }
+    }
+
+    func textWork(on id: LibraryEntry.ID) -> TextWork? {
+        if writingEntryID == id {
+            if case .downloadingModel = coordinator.filePhase { return .waiting }
+            return .writing
+        }
+        return settings.takesWaitingForText[id] == nil ? nil : .waiting
     }
 
     /// Whether a recording gets its text without anyone doing something: a model is here, or on its way.

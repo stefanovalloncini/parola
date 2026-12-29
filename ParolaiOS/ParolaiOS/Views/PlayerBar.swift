@@ -11,6 +11,8 @@ struct PlayerBar: View {
     var silences: [Range<Double>] = []
     /// Told when a finger takes the line and when it lets go.
     var onHold: (Bool) -> Void = { _ in }
+    /// Off where the page draws the sound itself, with its times.
+    var showsSound = true
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
@@ -25,7 +27,7 @@ struct PlayerBar: View {
 
     var body: some View {
         Group {
-            if vSize == .compact { oneRow } else { twoRows }
+            if vSize == .compact { oneRow } else if showsSound { twoRows } else { transport.frame(maxWidth: .infinity) }
         }
         // Any larger and the times run into the buttons.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)

@@ -560,6 +560,46 @@ struct RecordingModelLoadTests {
         #expect(try await library.load(id).document.transcript.text == "The first text.")
     }
 
+    @Test("a name given while the text is written stays, and so does the text", .timeLimit(.minutes(1)))
+    func namedWhileWritten() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let (coord, library) = try makeCoordinator(session: soundOnly(audio))
+        let empty = Transcript(segments: [], language: "auto", modelName: "")
+        let id = try await library.add(transcript: empty, audioSource: audio, title: "Recording", source: .microphone).id
+        coord.transcribeFile = { url, options, _ in
+            try await library.renameEntry(id, to: "Plans for the garden")
+            return Self.words("Roses first.", model: options.model, from: url)
+        }
+        #expect(await coord.transcribeEntry(id, audio: audio, replacing: try library.edits(of: id)))
+        let written = try await library.load(id)
+        #expect(written.entry.title == "Plans for the garden")
+        #expect(written.document.transcript.text == "Roses first.")
+        #expect(coord.finishedRuns.last?.hadRow == true)
+    }
+
+    @Test("a take says where it went once it is saved, and a discarded one went nowhere", .timeLimit(.minutes(1)))
+    func landsSomewhere() async throws {
+        let audio = try makeAudio(bytes: 20_000)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let session = soundOnly(audio)
+        let (coord, library) = try makeCoordinator(session: session, transcribes: false)
+        coord.startRecording()
+        while await !session.loading { await Task.yield() }
+        coord.stopRecording()
+        #expect(coord.landed == nil)
+        await session.release()
+        try await pollUntil { coord.phase == .idle }
+        #expect(coord.landed == (await library.list().first?.id) && coord.landed != nil)
+
+        coord.makeStreamingSession = { LoadingSession(load: .cancelsOnItsOwn) }
+        coord.startRecording()
+        #expect(coord.landed == nil)
+        coord.cancelRecording()
+        coord.reset()
+        #expect(coord.phase == .idle && coord.landed == nil)
+    }
+
     @Test("a new recording stops the run for the last one, which goes on once it is over", .timeLimit(.minutes(1)))
     func runMakesWay() async throws {
         let audio = try makeAudio(bytes: 20_000)

@@ -47,7 +47,7 @@ struct TakeSoundBars: View {
     private func bars(_ samples: [Float]) -> some View {
         WaveformHistory(
             samples: Array(samples.suffix(count)),
-            barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: barWidth, fill: .secondary
+            barWidth: barWidth, spacing: spacing, maxHeight: height, idleHeight: barWidth, fill: DS.KindTile.foot(of: .audio)
         )
     }
 }

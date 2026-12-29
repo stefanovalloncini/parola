@@ -1,29 +1,29 @@
 import ParolaCore
 import SwiftUI
 
-/// A recording on its way to its text: the step it is at, and the words so far with more on the way.
+/// Text on its way: one sentence, and the words so far with more to come.
 struct RunningText: View {
     let phase: TranscriptionCoordinator.Phase
     let progress: FileRunProgress
+    /// Where no sound is drawn to show it, a bar says how far it is.
+    let showsStep: Bool
     let stop: () -> Void
     @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.large) {
             VStack(alignment: .leading, spacing: DS.Spacing.regular) {
-                RunStep(phase: phase, progress: progress)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityAddTraits(.updatesFrequently)
-                Text("You can leave this page while it is written.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                if let note = model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote {
-                    Text(verbatim: note)
-                        .font(.footnote)
+                if showsStep {
+                    RunStep(phase: phase, progress: progress)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.updatesFrequently)
                 }
+                sentence
+                    .font(showsStep ? .subheadline : .body)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("Stop", action: stop)
                     .quietButton()
                     .buttonBorderShape(.capsule)
@@ -40,5 +40,19 @@ struct RunningText: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// That Parola has to stay open counts more than the step, and a step nobody waits for less than that one can go.
+    @ViewBuilder
+    private var sentence: some View {
+        if case .downloadingModel = phase, !showsStep {
+            RunWords(phase: phase, progress: progress)
+        } else if let note = model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote {
+            Text(verbatim: note)
+        } else if showsStep || progress.stage == .transcribing {
+            Text("You can use the rest of Parola meanwhile.")
+        } else {
+            RunWords(phase: phase, progress: progress)
+        }
     }
 }

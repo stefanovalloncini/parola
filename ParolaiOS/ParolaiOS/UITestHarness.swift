@@ -1,5 +1,5 @@
 #if DEBUG
-import Foundation
+import AVFoundation
 import os
 import ParolaCore
 import Translation
@@ -33,14 +33,23 @@ enum UITestHarness {
         let model = AppModel(
             libraryURL: libraryURL, defaults: defaults,
             crashReportsDirectory: root.appending(path: "Crashes"), exportsURL: root.appending(path: "Exports"),
-            downloadGate: isOnMobileData ? CellularDownloadGate(path: MobileData(), isInstalled: { _ in false }) : CellularDownloadGate(),
+            downloadGate: CellularDownloadGate(path: MobileData(), isInstalled: { _ in !isOnMobileData }),
             connection: connection
         )
         let audio = root.appending(path: "audio", directoryHint: .isDirectory)
+        model.coordinator.isModelInstalled = { _ in !isOnMobileData }
         model.coordinator.makeStreamingSession = { ScriptedTake(audioFolder: audio) }
         model.coordinator.requestMicrophonePermission = { true }
-        model.coordinator.transcribeFile = { url, _, _ in
-            try await Task.sleep(for: .seconds(4))
+        model.coordinator.transcribeFile = { [weak coordinator = model.coordinator] url, _, _ in
+            let token = TranscriptionCoordinator.runToken
+            let seconds = (try? AVAudioFile(forReading: url)).map { Double($0.length) / $0.fileFormat.sampleRate } ?? 1
+            try await Task.sleep(for: .seconds(1))
+            coordinator?.runStageReported(.transcribing, token: token)
+            for step in 1...10 {
+                try await Task.sleep(for: .milliseconds(400))
+                coordinator?.runPositionReported(seconds * Double(step) / 10, token: token)
+                if step == 6 { coordinator?.runLinesReported([LiveLine(start: 0, text: ScriptedTake.line)], token: token) }
+            }
             return Transcript(segments: [segment(id: 0, start: 0, text: ScriptedTake.line, speaker: nil)], language: "en", modelName: "uitest", sourceURL: url)
         }
         model.coordinator.audioSession = SilentAudioSession()
@@ -54,6 +63,9 @@ enum UITestHarness {
         Task {
             await seed(model.library, audioFolder: audio)
             model.refreshLibrary()
+            if ProcessInfo.processInfo.environment["PAROLA_UITEST_FILE"] != nil, let file = try? soundWAV(seconds: 40, named: "Interview.wav", in: audio) {
+                model.coordinator.startFileTranscription(at: file)
+            }
         }
         return model
     }
@@ -77,8 +89,8 @@ enum UITestHarness {
     static let memoTitle = "Voice memo"
 
     private static func seed(_ library: LibraryStore, audioFolder: URL) async {
-        guard let meetingAudio = try? silentWAV(seconds: 30, named: "meeting.wav", in: audioFolder),
-              let memoAudio = try? silentWAV(seconds: 5, named: "memo.wav", in: audioFolder) else { return }
+        guard let meetingAudio = try? soundWAV(seconds: 30, named: "meeting.wav", in: audioFolder),
+              let memoAudio = try? soundWAV(seconds: 5, named: "memo.wav", in: audioFolder) else { return }
         let lines: [(String, String)] = [
             ("Anna", "Good morning, let's look at the budget for the spring launch."),
             ("Marco", "The budget is fine but the printer quote came in high."),
@@ -118,7 +130,13 @@ enum UITestHarness {
         return TranscriptSegment(id: id, start: start, end: start + 4, text: text, speaker: speaker, words: words)
     }
 
-    static func silentWAV(seconds: Int, named name: String, in folder: URL) throws -> URL {
+    /// How loud somebody speaking is, with a pause now and then.
+    static func loudness(at time: Double) -> Float {
+        let sentence = max(0, sin(time * 0.9) + 0.75) / 1.75
+        return Float(sentence * (0.35 + 0.65 * abs(sin(time * 7.3) * cos(time * 2.9))))
+    }
+
+    static func soundWAV(seconds: Int, named name: String, in folder: URL) throws -> URL {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: name)
         let sampleRate: UInt32 = 16_000
@@ -129,7 +147,10 @@ enum UITestHarness {
         data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16)); append(UInt16(1)); append(UInt16(1))
         append(sampleRate); append(sampleRate * 2); append(UInt16(2)); append(UInt16(16))
         data.append(contentsOf: Array("data".utf8)); append(bytes)
-        data.append(Data(count: Int(bytes)))
+        for index in 0..<Int(bytes / 2) {
+            let time = Double(index) / Double(sampleRate)
+            append(Int16(sin(time * 1_100) * Double(loudness(at: time)) * 12_000))
+        }
         try data.write(to: url)
         return url
     }
@@ -174,7 +195,7 @@ private struct IdleKeepAlive: DictationKeepAlive {
     func stop() {}
 }
 
-/// Hears one line a moment after it starts, if it may have a model, and saves it with silent audio when stopped.
+/// Hears one line a moment after it starts, if it may have a model, and saves it with made-up sound when stopped.
 private final class ScriptedTake: StreamingTranscriber {
     static let line = "Testing the recorder from the smoke test."
 
@@ -208,7 +229,7 @@ private final class ScriptedTake: StreamingTranscriber {
             var ticks = 0
             while !Task.isCancelled {
                 if !state.withLock({ $0.isPaused }) {
-                    meter.record(0.2 + Float(ticks % 5) * 0.1)
+                    meter.record(UITestHarness.loudness(at: Double(ticks) / 10) * 0.6)
                     backlog.heard(1_600)
                 }
                 if ticks == 100, ProcessInfo.processInfo.environment["PAROLA_UITEST_TAKE_FAILS"] != nil {
@@ -231,11 +252,11 @@ private final class ScriptedTake: StreamingTranscriber {
     }
 
     func stop() async {
-        let audio = try? UITestHarness.silentWAV(seconds: 3, named: "parola-recording-\(UUID().uuidString).wav", in: audioFolder)
+        let audio = try? UITestHarness.soundWAV(seconds: max(3, Int(backlog.heardSeconds)), named: "parola-recording-\(UUID().uuidString).wav", in: audioFolder)
         let hasModel = state.withLock { $0.hasModel }
         let transcript = Transcript(
             segments: hasModel ? [UITestHarness.segment(id: 0, start: 0, text: Self.line, speaker: nil)] : [],
-            language: "en", modelName: hasModel ? "uitest" : "", sourceURL: audio, durationSeconds: 3
+            language: "en", modelName: hasModel ? "uitest" : "", sourceURL: audio, durationSeconds: max(3, backlog.heardSeconds)
         )
         end(with: transcript)
     }

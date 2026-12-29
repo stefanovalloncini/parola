@@ -23,6 +23,8 @@ struct RecordingDiscardGate {
 
 struct RecordingSheet: View {
     var onChooseModel: () -> Void = {}
+    /// The recording is over, and this page about to close.
+    var onEnded: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,6 +36,8 @@ struct RecordingSheet: View {
     /// The take ended under someone who was writing: the sheet stays until they tap Done.
     @State private var waitsForWriter = false
     @State private var finishingTakesLong = false
+    /// Over and saved, and on its way out: it must not look like recording again.
+    @State private var hasEnded = false
     @State private var height: CGFloat = 0
     @State private var width: CGFloat = 0
     @FocusState private var focusedNote: TakeNote.ID?
@@ -78,7 +82,11 @@ struct RecordingSheet: View {
                     }
                 }
             }
-            .onAppear { model.recordingPage.isShown = true }
+            .onAppear {
+                model.recordingPage.isShown = true
+                // Told already, on a page of its own, while this one was closed.
+                model.dictation.takeRefusal = nil
+            }
             .onDisappear { model.recordingPage.isShown = false }
             .alert(discardQuestion, isPresented: Binding(get: { gate.isConfirming }, set: { if !$0 { gate.keep() } })) {
                 Button("Discard", role: .destructive) { gate.confirm(discard: discard) }
@@ -101,7 +109,7 @@ struct RecordingSheet: View {
                 }
                 // Stopped from the Lock Screen under the question, it is being saved: a late tap must not throw it away.
                 if !isRunning(phase) { gate.keep() }
-                if phase == .idle, !waitsForWriter { dismiss() }
+                if phase == .idle, !waitsForWriter { end() }
                 if !isRunning(phase) { showingPocketMode = false }
             }
             .sheet(isPresented: $showingCatchUp) {
@@ -152,11 +160,17 @@ struct RecordingSheet: View {
         }
     }
 
-    /// Back to what the end of the take would have shown: the library, or why it failed.
+    /// Back to what the end of the take would have shown: its own page, or why it failed.
     private func finishWriting() {
         focusedNote = nil
         waitsForWriter = false
-        if coordinator.takePhase == .idle { dismiss() }
+        if coordinator.takePhase == .idle { end() }
+    }
+
+    private func end() {
+        hasEnded = true
+        onEnded()
+        dismiss()
     }
 
     private func discard() {
@@ -165,7 +179,7 @@ struct RecordingSheet: View {
         dismiss()
     }
 
-    private var isFinishing: Bool { coordinator.takePhase == .finishing }
+    private var isFinishing: Bool { coordinator.takePhase == .finishing || hasEnded }
 
     private var isPreparing: Bool {
         switch coordinator.takePhase {
@@ -306,6 +320,7 @@ struct RecordingSheet: View {
             .contentTransition(.numericText())
             .foregroundStyle(coordinator.isPaused ? Color.secondary : Color.primary)
             .accessibilityLabel(Text("Recording time"))
+            .accessibilityValue(Text(verbatim: ClockTime.string(coordinator.takeSeconds())))
     }
 
     @ViewBuilder

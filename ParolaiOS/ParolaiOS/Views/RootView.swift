@@ -18,6 +18,8 @@ struct RootView: View {
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
     @State private var showingImporter = false
+    /// The page of the file being written, which has no recording yet.
+    @State private var showingFileRun = false
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
@@ -36,14 +38,21 @@ struct RootView: View {
         .onChange(of: selectedEntry) { _, _ in
             followWidth()
             forgetOpenedRun()
+            model.recordingPage.opensWhenSaved = false
         }
-        .onChange(of: model.coordinator.finishedRuns) { _, _ in forgetOpenedRun() }
+        .onChange(of: FileRuns(model.coordinator)) { before, now in
+            if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
+                showingFileRun = false
+                if now.finished.count > before.finished.count, let run = now.finished.last { selectedEntry = run.id }
+            }
+            forgetOpenedRun()
+        }
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
                 .presentationDetents([.large])
                 .pageMessages()
         }
-        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }))
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: { selectedEntry = $0 }))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
@@ -181,31 +190,54 @@ struct RootView: View {
     }
 
     private var banner: some View {
-        VStack(spacing: DS.Spacing.small) {
+        let fileName = model.coordinator.runName ?? ""
+        return VStack(spacing: DS.Spacing.small) {
             if let offer = model.deletions.offer {
                 DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
             }
             runBanner
         }
+        .sheet(isPresented: $showingFileRun) { FileRunSheet(name: fileName) }
     }
 
+    /// For files that have no row yet, and for a model on its way. A recording's row shows how far its text is.
     @ViewBuilder
     private var runBanner: some View {
         let coordinator = model.coordinator
-        // The bar at the foot speaks for a recording that runs, and what failed beside it is told when it is over.
-        let phase = !isRecording ? coordinator.phase : coordinator.filePhase.isBusy ? coordinator.filePhase : .idle
+        let hasRow = coordinator.transcribingEntryID != nil
+        let phase = bannerPhase(hasRow: hasRow)
         if phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
             finished
         } else {
             StatusBanner(
                 phase: phase, progress: coordinator.progress,
-                name: coordinator.transcribingEntryID.flatMap { plainTitle(of: $0) } ?? coordinator.runName,
+                name: hasRow ? nil : coordinator.runName,
                 copying: coordinator.copyingName, waiting: coordinator.waitingFiles,
-                note: model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
+                note: hasRow ? nil : model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
+                open: bannerTarget(phase, hasRow: hasRow),
                 stop: { coordinator.cancelFileTranscription() },
                 dismiss: { coordinator.reset() }
             )
         }
+    }
+
+    private func bannerPhase(hasRow: Bool) -> TranscriptionCoordinator.Phase {
+        let coordinator = model.coordinator
+        // The bar at the foot speaks for a recording that runs, and what failed beside it is told when it is over.
+        let phase = !isRecording ? coordinator.phase : coordinator.filePhase.isBusy ? coordinator.filePhase : .idle
+        guard phase.isBusy else { return phase }
+        if case .downloadingModel = phase { return phase }
+        return hasRow || model.asksAboutRun ? .idle : phase
+    }
+
+    private func bannerTarget(_ phase: TranscriptionCoordinator.Phase, hasRow: Bool) -> (() -> Void)? {
+        if case .failed = phase {
+            let isTake = model.coordinator.takePhase != .idle
+            guard let id = isTake ? model.coordinator.landed : model.coordinator.failedEntryID, model.libraryEntries.contains(where: { $0.id == id }) else { return nil }
+            return { selectedEntry = id }
+        }
+        if hasRow { return { selectedEntry = model.coordinator.transcribingEntryID } }
+        return phase.isBusy ? { showingFileRun = true } : nil
     }
 
     private var finishedElsewhere: [TranscriptionCoordinator.FinishedRun] {
@@ -218,7 +250,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var finished: some View {
-        let runs = finishedElsewhere
+        let runs = finishedElsewhere.filter { !$0.hadRow }
         if let run = runs.first {
             ReadyBanner(
                 text: runs.count > 1 ? String(localized: "\(runs.count) recordings are ready")
@@ -232,7 +264,7 @@ struct RootView: View {
                 open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
         } else if let download = model.speechModelOnItsWay {
-            DownloadBanner(download: download) { model.downloadAnyway(download.id) }
+            DownloadBanner(download: download, open: { showingSettings = true }) { model.downloadAnyway(download.id) }
         }
     }
 
@@ -388,6 +420,18 @@ struct RootView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Record"))
+    }
+}
+
+/// Watched as one: a run that ends and the recording it leaves come in the same moment, and the page of the first turns into the second.
+private struct FileRuns: Equatable {
+    let isRunning: Bool
+    let finished: [TranscriptionCoordinator.FinishedRun]
+
+    @MainActor
+    init(_ coordinator: TranscriptionCoordinator) {
+        isRunning = coordinator.filePhase.isBusy
+        finished = coordinator.finishedRuns
     }
 }
 

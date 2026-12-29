@@ -2348,6 +2348,62 @@
         }
       }
     },
+    "Its text comes after the one that is being written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text kommt nach dem, der gerade geschrieben wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su texto llega después del que se está escribiendo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son texte arrive après celui en cours de rédaction."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il testo arriva dopo quello che Parola sta scrivendo."
+          }
+        }
+      }
+    },
+    "Its text comes after the recording that runs now.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text kommt nach der laufenden Aufnahme."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su texto llega después de la grabación en curso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son texte arrive après l’enregistrement en cours."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il testo arriva dopo la registrazione in corso."
+          }
+        }
+      }
+    },
     "It writes down what it hears, on this device. You can change it later.": {
       "localizations": {
         "de": {
@@ -4001,34 +4057,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola taglia video in file .mov, .mp4 e .m4v, e questa registrazione è in un altro tipo di file."
-          }
-        }
-      }
-    },
-    "Parola writes it as soon as it can. You can leave this page.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parola schreibt ihn, sobald es geht. Du kannst diese Seite verlassen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parola lo escribe en cuanto puede. Puedes salir de esta página."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parola l'écrit dès que possible. Vous pouvez quitter cette page."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parola lo scrive appena può. Puoi lasciare questa pagina."
           }
         }
       }
@@ -11043,6 +11071,34 @@
         }
       }
     },
+    "You can use the rest of Parola meanwhile.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst Parola währenddessen weiter benutzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras tanto puedes usar el resto de Parola."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez utiliser le reste de Parola pendant ce temps."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intanto puoi usare il resto di Parola."
+          }
+        }
+      }
+    },
     "You see the words as they are spoken. The model needs battery and memory meanwhile, and if iOS closes Parola for it, the recording ends there. You keep what was recorded until then.": {
       "localizations": {
         "de": {
@@ -16845,35 +16901,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” in corso…"
-          }
-        }
-      }
-    },
-    "You can leave this page while it is written.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du kannst diese Seite währenddessen verlassen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puedes salir de esta página mientras se escribe."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous pouvez quitter cette page pendant la rédaction."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puoi lasciare questa pagina mentre viene scritto."
           }
         }
       }

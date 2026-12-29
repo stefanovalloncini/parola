@@ -69,6 +69,8 @@ struct StatusBanner: View {
     var waiting = 0
     /// What the person should know while it runs, such as that the app has to stay open.
     var note: String?
+    /// Opens what it names.
+    var open: (() -> Void)?
     var stop: (() -> Void)?
     var dismiss: (() -> Void)?
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -99,6 +101,7 @@ struct StatusBanner: View {
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .opensOnTap(open)
             if let dismiss { bannerButton("Dismiss", action: dismiss) }
         }
         .accessibilityElement(children: .combine)
@@ -127,6 +130,7 @@ struct StatusBanner: View {
             .foregroundStyle(title == nil ? .primary : .secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opensOnTap(open)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.updatesFrequently)
             if phase.isBusy, let stop { bannerButton("Stop", action: stop) }
@@ -218,7 +222,7 @@ struct ReadyBanner: View {
     let dismiss: () -> Void
 
     var body: some View {
-        MessageBanner(symbol: "checkmark.circle.fill", tint: DS.Color.accentInk, text: text, title: "Open", action: open, dismiss: dismiss)
+        MessageBanner(symbol: "checkmark.circle.fill", tint: DS.Color.accentInk, text: text, title: "Open", action: open, opensOnTap: true, dismiss: dismiss)
     }
 }
 
@@ -250,6 +254,8 @@ private struct MessageBanner: View {
     let text: String
     let title: LocalizedStringKey
     var action: (() -> Void)?
+    /// Its action opens what it names, so all of it does.
+    var opensOnTap = false
     let dismiss: () -> Void
 
     var body: some View {
@@ -261,6 +267,7 @@ private struct MessageBanner: View {
                 .font(.subheadline)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .opensOnTap(opensOnTap ? action : nil)
             if let action { bannerButton(title, action: action) }
             Button(action: dismiss) {
                 Image(systemName: "xmark")
@@ -282,6 +289,7 @@ private struct MessageBanner: View {
 /// A model on its way, or waiting for Wi-Fi, while nothing else is going on.
 struct DownloadBanner: View {
     let download: Download
+    let open: () -> Void
     let downloadAnyway: () -> Void
 
     var body: some View {
@@ -301,6 +309,7 @@ struct DownloadBanner: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .opensOnTap(open)
             .accessibilityElement(children: .combine)
             if download.state == .metered { bannerButton("Download Now", action: downloadAnyway) }
         }
@@ -310,6 +319,18 @@ struct DownloadBanner: View {
 }
 
 private extension View {
+    @ViewBuilder
+    func opensOnTap(_ open: (() -> Void)?) -> some View {
+        if let open {
+            contentShape(Rectangle())
+                .onTapGesture(perform: open)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction(.default, open)
+        } else {
+            self
+        }
+    }
+
     func bannerCard() -> some View {
         padding(.horizontal, DS.Spacing.medium)
             .padding(.vertical, DS.Spacing.regular)
