@@ -2442,6 +2442,90 @@
         }
       }
     },
+    "The model got stuck on %@ of this recording, in %lld places, so words spoken there may be missing. The sound itself is complete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell ist an %@ dieser Aufnahme hängen geblieben, an %lld Stellen; dort gesprochene Wörter können fehlen. Der Ton selbst ist vollständig."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo se atascó en %@ de esta grabación, en %lld lugares, así que pueden faltar palabras dichas ahí. El sonido está completo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle a buté sur %@ de cet enregistrement, à %lld endroits : des mots prononcés là peuvent manquer. Le son est complet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello si è bloccato su %@ di questa registrazione, in %lld punti: le parole dette lì potrebbero mancare. L'audio è completo."
+          }
+        }
+      }
+    },
+    "The model got stuck on %@ of this recording, so words spoken there may be missing. The sound itself is complete.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell ist an %@ dieser Aufnahme hängen geblieben; dort gesprochene Wörter können fehlen. Der Ton selbst ist vollständig."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo se atascó en %@ de esta grabación, así que pueden faltar palabras dichas ahí. El sonido está completo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle a buté sur %@ de cet enregistrement : des mots prononcés là peuvent manquer. Le son est complet."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello si è bloccato su %@ di questa registrazione: le parole dette lì potrebbero mancare. L'audio è completo."
+          }
+        }
+      }
+    },
+    "The model wrote the title in another language, so it was left out. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Modell hat den Titel in einer anderen Sprache geschrieben, deshalb wurde er nicht übernommen. Versuche es noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modelo escribió el título en otro idioma, así que no se ha usado. Inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le modèle a écrit le titre dans une autre langue, il n'a donc pas été repris. Réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il modello ha scritto il titolo in un'altra lingua, quindi non è stato usato. Riprova."
+          }
+        }
+      }
+    },
     "The text is ready sooner when you stop. Off, Parola transcribes once you are done.": {
       "localizations": {
         "de": {

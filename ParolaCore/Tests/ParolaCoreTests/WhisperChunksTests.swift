@@ -523,7 +523,7 @@ struct WhisperChunksTests {
         _ = await WhisperChunks.transcribe(Self.voice(46), options: options, kit: kit, pieces: pieces, lost: whole)
 
         #expect(texts == [" The first part of what was said here.", " The last part of what was said here."])
-        #expect(lost.skipped == SkippedAudio(seconds: 25, places: 1))
+        #expect(lost.skipped == SkippedAudio(seconds: 25, places: 1, lostByModel: true))
         #expect(whole.skipped == nil)
     }
 
