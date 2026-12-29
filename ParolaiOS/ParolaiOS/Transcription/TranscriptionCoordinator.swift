@@ -66,6 +66,9 @@ final class TranscriptionCoordinator {
     private(set) var savedTakes = 0
     /// Where the last take went; nil from the start of a new one until it is saved.
     private(set) var landed: LibraryEntry.ID?
+    /// What a take failed of, as far as something can be done about it.
+    enum TakeFailure { case diskIsFull, model, other }
+    private(set) var takeFailure = TakeFailure.other
     private(set) var interruptionNote: String?
     private(set) var transcribingEntryID: LibraryEntry.ID?
     private(set) var entryTranscriptionFailure: String?
@@ -815,6 +818,7 @@ final class TranscriptionCoordinator {
         resetPause()
         takeMarkers = []
         landed = nil
+        takeFailure = .other
         endedSeconds = nil
         takeFileFailure = nil
         captureIsUp = false
@@ -919,12 +923,14 @@ final class TranscriptionCoordinator {
                 activityStage = .saving
                 publishActivity(elapsed: elapsed)
                 let reason = takeFileFailure ?? FailureText.message(for: error)
+                if takeFileFailure == nil, writesLiveText, Self.isAboutModel(error) { takeFailure = .model }
                 let landing = await landInterruptedTake(from: session, reason: reason, extras: takeExtras)
-                endTake(generation, outcome: landing.isSaved ? .saved : .stopped)
+                endTake(generation, outcome: landing.entryID == nil ? .stopped : .saved)
                 transcribeWaitingTakes()
                 if takeFileFailure == nil { postTakeNotice?(landing.message) }
                 guard generation == recordingGeneration else { return }
                 deactivateAudioSessionIfIdle()
+                landed = landing.entryID
                 phase = .failed(message: landing.message)
             }
         }
@@ -936,6 +942,7 @@ final class TranscriptionCoordinator {
         ParolaLog.error(.audioRecording, "a take's file stopped taking writes; stopping the take")
         let message = FailureText.message(for: CaptureInterrupted(url: RecordingScratch.directory, reason: reason))
         takeFileFailure = message
+        if reason == FixedFailureText.recordingDiskFull { takeFailure = .diskIsFull }
         postTakeNotice?(message)
         stopRecording()
     }
@@ -1315,6 +1322,7 @@ final class TranscriptionCoordinator {
             finishingSession = nil
             streamingTask = nil
             deactivateAudioSessionIfIdle()
+            if writesLiveText, [FixedFailureText.engineOutOfMemory, FixedFailureText.engineStopped].contains(msg) { takeFailure = .model }
             phase = .failed(message: msg)
             if let failed {
                 activityStage = .saving
@@ -1448,9 +1456,10 @@ final class TranscriptionCoordinator {
         let extras = takeExtras
         Task {
             let landing = await landInterruptedTake(from: session, reason: reason, extras: extras)
-            endTake(take, outcome: landing.isSaved ? .saved : .stopped)
+            endTake(take, outcome: landing.entryID == nil ? .stopped : .saved)
             transcribeWaitingTakes()
             postTakeNotice?(landing.message)
+            if generation == recordingGeneration { landed = landing.entryID }
             guard landing.message != reason, generation == recordingGeneration, takePhase == .failed(message: reason) else { return }
             phase = .failed(message: landing.message)
         }
@@ -1598,7 +1607,17 @@ final class TranscriptionCoordinator {
     /// What became of a take that broke off, worded for the person after the reason it did.
     private struct InterruptedLanding {
         var message: String
-        var isSaved = false
+        var entryID: LibraryEntry.ID?
+    }
+
+    private var writesLiveText: Bool { !savesAudioOnly && !writesAfterStop }
+
+    private static func isAboutModel(_ error: any Error) -> Bool {
+        switch error as? ParolaError {
+        case .modelNotFound, .unknownModel, .modelDownloadFailed, .modelChecksumMismatch, .engineFailed, .engineLoadFailed, .modelLoadFailed,
+             .engineNotRegistered, .unsupportedForEngine, .languageNotKnown: true
+        default: false
+        }
     }
 
     private static var comesBack: String {
@@ -1615,13 +1634,14 @@ final class TranscriptionCoordinator {
         let transcript = await StreamingTranscriptionSession.finishedTake(
             segments: extras.lines, options: currentOptions, modelName: extras.lines.isEmpty ? "" : extras.model, audioURL: audio
         )
+        let entry: LibraryEntry
         do {
-            _ = try await land(await postProcessed(transcript), audio: audio, extras: extras, isLiveText: !extras.lines.isEmpty)
+            entry = try await land(await postProcessed(transcript), audio: audio, extras: extras, isLiveText: !extras.lines.isEmpty)
         } catch {
             return InterruptedLanding(message: reason + " " + Self.comesBack)
         }
         onSalvage?()
-        return InterruptedLanding(message: reason + " " + String(localized: "The recording was saved to your library."), isSaved: true)
+        return InterruptedLanding(message: reason + " " + String(localized: "The recording was saved to your library."), entryID: entry.id)
     }
 
     private func landNotesAlone(beside audio: URL?, reason: String, extras: TakeExtras) async -> InterruptedLanding {
@@ -1631,10 +1651,10 @@ final class TranscriptionCoordinator {
             return InterruptedLanding(message: reason)
         }
         let nothingHeard = Transcript(segments: [], language: settings.runLanguage ?? "auto", modelName: "")
-        guard (try? await land(nothingHeard, audio: nil, extras: extras)) != nil else { return InterruptedLanding(message: reason) }
+        guard let entry = try? await land(nothingHeard, audio: nil, extras: extras) else { return InterruptedLanding(message: reason) }
         if let audio { InflightRecovery.discard(audio) }
         onSalvage?()
-        return InterruptedLanding(message: reason + " " + String(localized: "Your notes were saved to your library."), isSaved: true)
+        return InterruptedLanding(message: reason + " " + String(localized: "Your notes were saved to your library."), entryID: entry.id)
     }
 
     /// A take started since owns the audio session; only an idle coordinator lets it go.

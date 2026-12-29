@@ -20,6 +20,8 @@ struct RootView: View {
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
+    /// Settings opens at the page that frees some room.
+    @State private var showsStorageFirst = false
     @State private var showingImporter = false
     /// The page of the file being written, which has no recording yet.
     @State private var showingFileRun = false
@@ -94,13 +96,16 @@ struct RootView: View {
         ZStack {
             if Self.hasColumns { splitView.takesDroppedFiles() } else { stackView }
         }
-        .sheet(isPresented: $showingSettings) {
-            SettingsSheet()
+        .sheet(isPresented: $showingSettings, onDismiss: { showsStorageFirst = false }) {
+            SettingsSheet(showsStorage: showsStorageFirst)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
                 .pageMessages()
         }
-        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, showStorage: {
+            showsStorageFirst = true
+            showingSettings = true
+        }, openRecording: show))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])

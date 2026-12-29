@@ -6,6 +6,9 @@ struct SettingsSheet: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingReset = false
     @State private var width: CGFloat = 0
+    @State private var showsStorage: Bool
+
+    init(showsStorage: Bool = false) { _showsStorage = State(initialValue: showsStorage) }
 
     /// In a page as wide as an iPad's, a row's name and its value would stand too far apart to be read as one.
     private static let widestRow: CGFloat = 600
@@ -22,6 +25,7 @@ struct SettingsSheet: View {
                     Button(role: .close) { dismiss() }
                 }
             }
+            .navigationDestination(isPresented: $showsStorage) { storage }
         }
         .closesOnEscape { dismiss() }
         .contentMargins(.horizontal, isWide ? (width - Self.widestRow) / 2 : nil, for: .scrollContent)
@@ -163,10 +167,7 @@ struct SettingsSheet: View {
                 SettingsRowLabel(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.plain)
             }
             NavigationLink {
-                StorageView()
-                    .environment(model)
-                    .navigationTitle("Storage")
-                    .navigationBarTitleDisplayMode(.inline)
+                storage
             } label: {
                 LabeledContent {
                     if let used = model.storage.totals.map({ $0.recordings + $0.recentlyDeleted + $0.models }) {
@@ -184,6 +185,13 @@ struct SettingsSheet: View {
         } footer: {
             Text("After a crash, Parola asks before sharing anything.")
         }
+    }
+
+    private var storage: some View {
+        StorageView()
+            .environment(model)
+            .navigationTitle("Storage")
+            .navigationBarTitleDisplayMode(.inline)
     }
 
     private static let speech = DS.KindTile.foot(of: .audio)

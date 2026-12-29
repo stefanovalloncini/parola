@@ -7,19 +7,18 @@ struct RecordingPagePresenting: ViewModifier {
     /// Closes whatever would hide the page.
     let closeOthers: () -> Void
     let chooseModel: () -> Void
+    let showStorage: () -> Void
     let openRecording: (LibraryEntry.ID) -> Void
     @Environment(AppModel.self) private var model
-    @State private var choosesModelNext = false
+    /// What is opened once the page has gone.
+    @State private var next: (() -> Void)?
 
     private var page: RecordingPage { model.recordingPage }
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: Bindable(page).isOpen, onDismiss: dismissed) {
-                RecordingSheet(onChooseModel: {
-                    choosesModelNext = true
-                    page.isOpen = false
-                }, onEnded: openLanded)
+                RecordingSheet(onChooseModel: { goOn(to: chooseModel) }, onShowStorage: { goOn(to: showStorage) }, onEnded: openLanded)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
                 .pageMessages(.quietSheet)
@@ -53,9 +52,13 @@ struct RecordingPagePresenting: ViewModifier {
     }
 
     private func dismissed() {
-        guard choosesModelNext else { return }
-        choosesModelNext = false
-        chooseModel()
+        next?()
+        next = nil
+    }
+
+    private func goOn(to other: @escaping () -> Void) {
+        next = other
+        page.isOpen = false
     }
 
     private var isAnythingPresented: Bool {
