@@ -156,7 +156,7 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Listen** with the screen off, by chapter, at another speed or without the pauses, and go on where you stopped.
 - **Drag along the sound** to see who speaks at each place and what they say.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
-- **Share** a transcript or a part of it as text, Word, PDF, Markdown or subtitles, or share the sound.
+- **Share** a transcript or a part of it as text, Word, PDF, Markdown, subtitles or sound.
 - **Translate** a transcript line by line on the device, and read it under the original or in its place.
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.

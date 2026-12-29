@@ -8,8 +8,11 @@ struct ShareLinesSheet: View {
     let first: TranscriptSegment.ID
     let showsSpeakers: Bool
     let slots: [String: Int]
+    /// What the recording's own sound goes out as, or its picture; nil where it is gone.
+    let media: ShareFormat?
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var part: ClosedRange<Int>?
     @State private var sharing = TranscriptSharing()
 
@@ -26,10 +29,10 @@ struct ShareLinesSheet: View {
                 }
                 .listStyle(.plain)
                 .onAppear { proxy.scrollTo(first, anchor: .top) }
+                .toolbar { ToolbarItem(placement: .principal) { stretch(proxy) } }
             }
             .tint(DS.Color.accentInk)
-            .navigationTitle(Text(verbatim: stretch))
-            .navigationSubtitle(Text("Tap the first and the last line"))
+            .navigationTitle(Text("Part of It…"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(Color(.systemBackground), for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
@@ -38,7 +41,7 @@ struct ShareLinesSheet: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    ShareMenu(formats: ShareFormat.words) { format in
+                    ShareMenu(formats: ShareFormat.words + [media].compactMap(\.self)) { format in
                         guard lines.indices.contains(chosen.upperBound) else { return }
                         sharing.share(format, of: entryID, lines: Set(lines[chosen].map(\.id)), from: model.library) {
                             model.lastError = FailureText.message(for: $0)
@@ -73,9 +76,39 @@ struct ShareLinesSheet: View {
         return index - part.lowerBound < part.upperBound - index ? index...part.upperBound : part.lowerBound...index
     }
 
-    private var stretch: String {
-        guard lines.indices.contains(chosen.upperBound) else { return "" }
-        return "\(TranscriptDetailView.segmentTimecode(lines[chosen.lowerBound].start)) – \(TranscriptDetailView.segmentTimecode(lines[chosen.upperBound].end))"
+    /// The two times of the part. Each goes to its line, which may be many screens away.
+    private func stretch(_ proxy: ScrollViewProxy) -> some View {
+        VStack(spacing: 0) {
+            if lines.indices.contains(chosen.upperBound) {
+                let start = lines[chosen.lowerBound], end = lines[chosen.upperBound]
+                HStack(spacing: DS.Spacing.snug) {
+                    timeButton(start.start, "Go to the first line") { show(start.id, by: proxy) }
+                    Text(verbatim: "–")
+                    timeButton(end.end, "Go to the last line") { show(end.id, by: proxy) }
+                }
+                .font(.headline.monospacedDigit())
+            }
+            Text("Tap the first and the last line")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+    }
+
+    private func timeButton(_ time: Double, _ hint: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        let words = TranscriptDetailView.segmentTimecode(time)
+        return Button(action: action) {
+            Text(verbatim: words)
+                .foregroundStyle(DS.Color.accentInk)
+                .contentShape(Rectangle().inset(by: -DS.Spacing.small))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(hint))
+    }
+
+    private func show(_ line: TranscriptSegment.ID, by proxy: ScrollViewProxy) {
+        withAnimation(reduceMotion ? nil : .default) { proxy.scrollTo(line, anchor: .center) }
     }
 
     private func row(_ line: TranscriptSegment, isChosen: Bool, opensTurn: Bool) -> some View {

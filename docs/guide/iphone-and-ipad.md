@@ -102,7 +102,7 @@ To share, label, pin or delete several recordings at once, choose **Select** the
 
 **Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
 
-To share a part, choose **Part of It…** there, and tap the first and the last line you want. You can also hold a line and choose **Share from Here…**.
+To share a part, choose **Part of It…** there, and tap the first and the last line you want. The two times above the lines take you to each end. A part goes out in the same formats, also as sound: Parola cuts a copy, and the recording stays as it is. You can also hold a line and choose **Share from Here…**.
 
 ## What it doesn't do
 

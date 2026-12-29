@@ -152,7 +152,8 @@ struct TranscriptDetailView: View {
                     .sheet(item: $sharingFrom) { first in
                         ShareLinesSheet(
                             entryID: loaded.entry.id, lines: filtered, first: first.id,
-                            showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), slots: DS.speakerSlots(labels: speakers)
+                            showsSpeakers: Self.showsSpeakerLabels(speakerCount: speakers.count), slots: DS.speakerSlots(labels: speakers),
+                            media: ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: false).first
                         )
                         .environment(model)
                         .halfHeightSheet()

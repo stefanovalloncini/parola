@@ -2482,6 +2482,62 @@
         }
       }
     },
+    "Go to the first line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur ersten Zeile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la primera línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à la première ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai alla prima riga"
+          }
+        }
+      }
+    },
+    "Go to the last line": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur letzten Zeile"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir a la última línea"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aller à la dernière ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vai all'ultima riga"
+          }
+        }
+      }
+    },
     "Hear %@": {
       "localizations": {
         "de": {
@@ -4270,6 +4326,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo l'originale"
+          }
+        }
+      }
+    },
+    "Parola can't cut a part out of this recording. You can still share the whole recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kann aus dieser Aufnahme keinen Teil ausschneiden. Die ganze Aufnahme lässt sich weiterhin teilen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no puede recortar una parte de esta grabación. Puedes compartir la grabación entera."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne peut pas découper une partie de cet enregistrement. Vous pouvez toujours partager l'enregistrement entier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non può ritagliare una parte di questa registrazione. Puoi comunque condividere la registrazione intera."
           }
         }
       }

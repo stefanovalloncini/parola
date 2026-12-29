@@ -156,15 +156,23 @@ final class TranscriptSharing {
         var transcript = loaded.document.transcript
         // The first words may lie outside the part.
         let title = lines == nil ? Openings.name(of: loaded.entry, saying: transcript) : Openings.publicName(of: loaded.entry)
+        var part: (stretches: [Range<Double>], of: Transcript)?
         if let lines {
+            // Without its lines a part would be the whole recording, with everybody's words.
+            guard let chosen = ParolaCore.TranscriptPart(lines, of: transcript) else { throw LibraryStore.LibraryError.staleContent(id) }
+            part = (chosen.sound(in: transcript), transcript)
             transcript.segments.removeAll { !lines.contains($0.id) }
             transcript.chapters = nil
         }
         await Task.detached(priority: .utility) { TranscriptShareFile.clearFolders() }.value
         if format == .audio || format == .video {
             guard let audio = loaded.document.audioURL else { throw CocoaError(.fileNoSuchFile) }
-            let copy = TranscriptShareFile.newFolder()
-                .appendingPathComponent(TranscriptShareFile.safeName(for: Openings.whole(title))).appendingPathExtension(audio.pathExtension)
+            let name = TranscriptShareFile.newFolder().appendingPathComponent(TranscriptShareFile.safeName(for: Openings.whole(title)))
+            if let part {
+                let cut = name.appendingPathExtension(await Task.detached { AudioTrim.partExtension(of: audio) }.value)
+                if try await write(part.stretches, of: audio, transcript: part.of, duration: loaded.entry.durationSeconds, to: cut) { return .file(cut) }
+            }
+            let copy = name.appendingPathExtension(audio.pathExtension)
             try await FileCopier.copy(from: audio, to: copy)
             return .file(copy)
         }
@@ -179,6 +187,27 @@ final class TranscriptSharing {
             let data = try Exporters.exporter(for: spec).render(transcript)
             return try TranscriptShareFile.write(title: Openings.whole(title), data: data, fileExtension: export.fileExtension)
         }.value)
+    }
+}
+
+private extension TranscriptSharing {
+    /// The sound of some lines, cut with what Trim cuts with; the recording is only read. False where they are all of it.
+    static func write(
+        _ stretches: [Range<Double>], of audio: URL, transcript: Transcript, duration: Double?, to file: URL
+    ) async throws -> Bool {
+        let stop = AudioTrim.Stop()
+        do {
+            try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try await withTaskCancellationHandler {
+                try await AudioTrim.writePart(stretches, of: audio, transcript: transcript, duration: duration, to: file, stop: stop)
+            } onCancel: { stop.stop() }
+            return true
+        } catch TrimRefusal.nothingToRemove where stretches.reduce(0, { $0 + $1.upperBound - $1.lowerBound }) >= (duration ?? .infinity) - 0.5 {
+            return false
+        } catch let refusal as TrimRefusal {
+            ParolaLog.error(.export, "a part of a recording was not cut out", [.error: .error(refusal)])
+            throw PresentedFailure(message: String(localized: "Parola can't cut a part out of this recording. You can still share the whole recording."))
+        }
     }
 }
 

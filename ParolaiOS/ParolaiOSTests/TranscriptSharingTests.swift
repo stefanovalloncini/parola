@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import Parola
@@ -81,5 +82,26 @@ struct TranscriptSharingTests {
         let written = try String(contentsOf: file, encoding: .utf8)
         #expect(written.contains("Good morning"))
         for shared in [part, partName, file.lastPathComponent, written] { #expect(!shared.contains("Hello"), "\(shared)") }
+    }
+
+    @Test("the sound of a part holds only its lines, and the recording stays as it is", .timeLimit(.minutes(1)))
+    func soundOfAPart() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("parola-sharing-\(UUID().uuidString)", isDirectory: true)
+        let library = LibraryStore(libraryURL: folder.appendingPathComponent("Library", isDirectory: true))
+        var transcript = spoken()
+        transcript.segments = (0..<4).map { TranscriptSegment(id: $0, start: Double($0) * 5 + 1, end: Double($0) * 5 + 4, text: "Line \($0)") }
+        let entry = try await library.add(transcript: transcript, audioSource: TestAudio.writeWav(samples: 20 * 16_000, named: "talk.wav", in: folder), title: "Talk")
+        let stored = try #require(try await library.load(entry.id).document.audioURL), before = try Data(contentsOf: stored)
+        func seconds(_ lines: Set<Int>) async throws -> Double {
+            guard case .file(let url) = try await TranscriptSharing.item(.audio, of: entry.id, lines: lines, from: library) else { return 0 }
+            #expect(url.lastPathComponent == "Talk.wav")
+            let file = try AVAudioFile(forReading: url)
+            return Double(file.length) / file.processingFormat.sampleRate
+        }
+
+        #expect(abs(try await seconds([1, 2]) - 8.5) < 0.01, "from 5.75 to 14.25: a breath on either side")
+        #expect(abs(try await seconds([0, 3]) - 7) < 0.01, "without the lines between them")
+        #expect(try Data(contentsOf: stored) == before)
+        await #expect(throws: LibraryStore.LibraryError.self) { try await seconds([9]) }
     }
 }
