@@ -49,6 +49,15 @@ struct PromptOutputSheet: View {
                     MarkdownText(text: shownText, style: .body)
                         .padding(DS.Spacing.regular)
                 }
+                if !output.leftOut.isEmpty {
+                    Label(SummaryLeftOut.text(ofAnswer: output.leftOut), systemImage: "text.badge.minus")
+                        .font(DS.Font.secondary)
+                        .foregroundStyle(DS.Color.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding([.horizontal, .top], DS.Spacing.regular)
+                        .padding(.bottom, output.unsaid.isEmpty ? DS.Spacing.regular : 0)
+                        .axLeaf("PromptOutput.Label.LeftOut")
+                }
                 if !output.unsaid.isEmpty {
                     Text("Not in the transcript: \(DictationEditText.list(output.unsaid))")
                         .font(DS.Font.secondary)

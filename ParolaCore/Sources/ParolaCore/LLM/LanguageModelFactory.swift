@@ -271,6 +271,11 @@ public enum LanguageModelFactory {
         return false
     }
 
+    /// Whether the model wrote on until its window was full or its reply was cut off, or never had room for the input: half the text may still get an answer.
+    static func ranOn(_ error: any Error) -> Bool {
+        error is ReplyCutOff || isContextOverflow(error)
+    }
+
     /// Whether the on-device model refused to answer or its safety check stopped the request.
     public static func isDeclined(_ error: any Error) -> Bool {
         #if canImport(FoundationModels)

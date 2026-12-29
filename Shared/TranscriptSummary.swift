@@ -33,4 +33,10 @@ enum SummaryLeftOut {
         let spans = stretches.map { "\(Timecode.format($0.lowerBound))–\(Timecode.format($0.upperBound))" }.formatted(.list(type: .and))
         return String(localized: "Left out, because the model couldn't summarize it: \(spans).", bundle: bundle)
     }
+
+    /// The same for a prompt's answer.
+    static func text(ofAnswer stretches: [Range<Double>], bundle: Bundle = .main) -> String {
+        let spans = stretches.map { "\(Timecode.format($0.lowerBound))–\(Timecode.format($0.upperBound))" }.formatted(.list(type: .and))
+        return String(localized: "Left out, because the model gave no answer about it: \(spans).", bundle: bundle)
+    }
 }

@@ -81,7 +81,7 @@ extension AppModel {
             work: work,
             land: { [weak self] answer, entryID in
                 guard let self else { return }
-                show(PromptOutput(promptName: name, text: answer.text, unsaid: answer.unsaid), of: entryID, askedAt: artifacts)
+                show(PromptOutput(promptName: name, text: answer.text, unsaid: answer.unsaid, leftOut: answer.leftOut), of: entryID, askedAt: artifacts)
             },
             fail: { [weak self] error, entryID in
                 guard let self else { return }

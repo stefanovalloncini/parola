@@ -24,22 +24,18 @@ public enum PromptRunner {
         features: FeatureSet = .resolve()
     ) async throws -> String {
         try features.require(.ai)
-        let windows = await TranscriptWindows.split(
-            transcript,
-            budget: budget,
-            instructions: prompt.instructions,
-            answer: answer ?? prompt.answerLength,
-            line: promptLine(for:),
-            render: { buildUserMessage(for: prompt, text: $0.promptText) }
-        )
-        guard windows.count > 1 else {
-            return try await model.respond(to: windows[0].text)
+        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: answer ?? prompt.answerLength)
+        return try await joinedAnswer(prompt, about: windows, model: model).text
+    }
+
+    /// The answers about each window, in order. A window whose answer runs on is asked about in halves.
+    private static func joinedAnswer(_ prompt: Prompt, about windows: [TranscriptWindows.Window], model: any LanguageModel) async throws -> Answer {
+        let found = try await TranscriptWindows.answers(about: windows) {
+            try await model.respond(to: buildUserMessage(for: prompt, text: $0.promptText))
         }
-        var answers: [String] = []
-        for window in windows {
-            answers.append(try await model.respond(to: window.text).trimmingCharacters(in: .whitespacesAndNewlines))
-        }
-        return answers.filter { !$0.isEmpty }.joined(separator: "\n\n")
+        guard found.given.count > 1 else { return Answer(text: found.given.first ?? "", leftOut: found.leftOut) }
+        let texts = found.given.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        return Answer(text: texts.joined(separator: "\n\n"), leftOut: found.leftOut)
     }
 
     /// Runs `prompt` over the transcript on a model `makeModel` sets up with the instructions it is given.
@@ -61,10 +57,13 @@ public enum PromptRunner {
         /// The numbers, times, dates and amounts in it that the transcript doesn't state, for someone to look at. Only a prompt that promises to
         /// state nothing new is checked.
         public var unsaid: [String]
+        /// Stretches of the recording the model gave no answer about, however short a piece it was asked for.
+        public var leftOut: [Range<Double>]
 
-        public init(text: String, unsaid: [String] = []) {
+        public init(text: String, unsaid: [String] = [], leftOut: [Range<Double>] = []) {
             self.text = text
             self.unsaid = unsaid
+            self.leftOut = leftOut
         }
     }
 
@@ -79,35 +78,33 @@ public enum PromptRunner {
     ) async throws -> Answer {
         let prompt = prompt.namingLanguage(of: transcript)
         guard prompt.promise == .nothingNew else {
-            return Answer(text: try await merged(prompt, on: transcript, budget: budget, features: features, makeModel: makeModel))
+            return try await merged(prompt, on: transcript, budget: budget, features: features, makeModel: makeModel)
         }
         try features.require(.ai)
-        let windows = await TranscriptWindows.split(
-            transcript, budget: budget, instructions: prompt.instructions, answer: prompt.answerLength, line: promptLine(for:),
-            render: { buildUserMessage(for: prompt, text: $0.promptText) }
-        )
+        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: prompt.answerLength)
         let model = try await makeModel(prompt.instructions)
-        var texts: [String] = [], unsaid: [String] = []
-        for window in windows {
-            let said = StatedFacts(in: window.transcript.promptText, language: transcript.language)
+        func answer(about part: Transcript) async throws -> Answer {
+            let message = buildUserMessage(for: prompt, text: part.promptText)
+            let said = StatedFacts(in: part.promptText, language: transcript.language)
             func check(_ text: String) -> Answer {
                 let reply = StatedFacts(in: text, language: StatedFacts.language(of: text, expecting: transcript.language))
                 return Answer(text: text.trimmingCharacters(in: .whitespacesAndNewlines), unsaid: said.phrasesAdded(by: reply))
             }
-            var answer = check(try await model.respond(to: window.text))
+            var answer = check(try await model.respond(to: message))
             if !answer.unsaid.isEmpty {
                 do {
                     let again = try await makeModel(prompt.asked(againAfter: [], madeUp: answer.unsaid).instructions)
-                    let second = check(try await again.respond(to: window.text))
+                    let second = check(try await again.respond(to: message))
                     if !second.text.isEmpty, second.unsaid.count < answer.unsaid.count { answer = second }
                 } catch {
                     try Task.checkCancellation()
                 }
             }
-            texts.append(answer.text)
-            unsaid += answer.unsaid.filter { !unsaid.contains($0) }
+            return answer
         }
-        return Answer(text: texts.filter { !$0.isEmpty }.joined(separator: "\n\n"), unsaid: unsaid)
+        let found = try await TranscriptWindows.answers(about: windows, ask: answer(about:))
+        let unsaid = found.given.flatMap(\.unsaid).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        return Answer(text: found.given.map(\.text).filter { !$0.isEmpty }.joined(separator: "\n\n"), unsaid: unsaid, leftOut: found.leftOut)
     }
 
     private static func merged(
@@ -116,17 +113,19 @@ public enum PromptRunner {
         budget: TokenBudget,
         features: FeatureSet,
         makeModel: @Sendable (_ instructions: String) async throws -> any LanguageModel
-    ) async throws -> String {
+    ) async throws -> Answer {
+        try features.require(.ai)
         let model = try await makeModel(prompt.instructions)
-        let reply = try await run(prompt, on: transcript, model: model, budget: budget, features: features)
-        guard prompt.id == Prompt.followUpEmailID, EmailDraft.subjectLineCount(in: reply) > 1 else { return reply }
+        let windows = await windows(of: transcript, for: prompt, budget: budget, answer: prompt.answerLength)
+        let whole = try await joinedAnswer(prompt, about: windows, model: model)
+        guard prompt.id == Prompt.followUpEmailID, EmailDraft.subjectLineCount(in: whole.text) > 1 else { return whole }
         let merge = Prompt.followUpEmailMerge
         do {
-            let merged = try await run(merge, on: reply, model: makeModel(merge.instructions), features: features)
-            return merged.allSatisfy(\.isWhitespace) ? reply : merged
+            let merged = try await run(merge, on: whole.text, model: makeModel(merge.instructions), features: features)
+            return merged.allSatisfy(\.isWhitespace) ? whole : Answer(text: merged, leftOut: whole.leftOut)
         } catch {
             try Task.checkCancellation()
-            return reply
+            return whole
         }
     }
 
@@ -134,6 +133,15 @@ public enum PromptRunner {
     /// instructions, so this carries only the input, marked as such unless the prompt answers it directly.
     public static func buildUserMessage(for prompt: Prompt, text: String) -> String {
         prompt.useSystemInstructions ? "Input:\n\(text)" : text
+    }
+
+    private static func windows(
+        of transcript: Transcript, for prompt: Prompt, budget: TokenBudget, answer: AnswerLength
+    ) async -> [TranscriptWindows.Window] {
+        await TranscriptWindows.split(
+            transcript, budget: budget, instructions: prompt.instructions, answer: answer, line: promptLine(for:),
+            render: { buildUserMessage(for: prompt, text: $0.promptText) }
+        )
     }
 
     /// A segment's share of `promptText`, counted as if it opened a new speaker's turn.

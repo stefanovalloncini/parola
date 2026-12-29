@@ -203,7 +203,7 @@ public actor SummaryService {
 
     private static func ranOn(_ error: any Error) -> Bool {
         if case FailureReason.modelError(let underlying) = error { return ranOn(underlying) }
-        return error is ReplyCutOff || LanguageModelFactory.isContextOverflow(error)
+        return LanguageModelFactory.ranOn(error)
     }
 
     /// The model was there and answered, but not with a summary: worth asking again, and then worth going on without that part.

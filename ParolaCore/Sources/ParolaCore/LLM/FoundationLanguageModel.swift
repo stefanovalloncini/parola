@@ -24,7 +24,15 @@ struct FoundationLanguageModel: LanguageModel {
 
     func respond(history: [ChatTurn]) async throws -> String {
         let (session, prompt) = try session(for: history)
-        let answer = try await session.respond(to: prompt).content
+        var answer = ""
+        for try await snapshot in session.streamResponse(to: prompt) {
+            answer = snapshot.content
+            guard !RunawayAnswer.isRunaway(answer) else {
+                ParolaLog.notice(.ai, "the on-device model wrote the same words over and over, stopped it", [.count: .int(answer.count)])
+                throw ReplyCutOff()
+            }
+        }
+        try Task.checkCancellation()
         conversation?.keep(session, after: history, answer: answer)
         return answer
     }

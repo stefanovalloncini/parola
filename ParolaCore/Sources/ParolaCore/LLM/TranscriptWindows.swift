@@ -133,6 +133,101 @@ enum TranscriptWindows {
         return (await fitted(kept, of: transcript, limit: limit, budget: budget, render: render), carried)
     }
 
+    /// What a model answered about a stretch of the transcript, in pieces where the whole of it got no answer.
+    struct Answers<Answer> {
+        var given: [Answer] = []
+        /// The stretches no answer covers.
+        var leftOut: [Range<Double>] = []
+
+        mutating func leave(out part: Transcript) {
+            guard let start = part.segments.first?.start, let end = part.segments.map(\.end).max(), end > start else { return }
+            leftOut.append(start..<end)
+        }
+    }
+
+    /// Asks about `part`, and about each half of it when the answer runs on until the model's window is full, down to `smallestHalf`. A half that still
+    /// gets none is left out and said to be; the error is thrown only when nothing of the part got an answer.
+    static func answers<Answer>(
+        about part: Transcript, isolation: isolated (any Actor)? = #isolation, ask: (Transcript) async throws -> Answer
+    ) async throws -> Answers<Answer> {
+        do {
+            return Answers(given: [try await ask(part)])
+        } catch where LanguageModelFactory.ranOn(error) {
+            try Task.checkCancellation()
+            guard let halves = halves(of: part) else { throw error }
+            ParolaLog.notice(.ai, "an answer about part of a transcript ran on, asking about each half", [.count: .int(part.segments.count)])
+            var found = Answers<Answer>()
+            for half in halves {
+                do {
+                    let answers = try await answers(about: half, ask: ask)
+                    found.given += answers.given
+                    found.leftOut += answers.leftOut
+                } catch where LanguageModelFactory.ranOn(error) {
+                    found.leave(out: half)
+                }
+            }
+            guard !found.given.isEmpty else { throw error }
+            return found
+        }
+    }
+
+    /// The same about each of `windows`: one that gets no answer at all is left out too, unless none gets any.
+    static func answers<Answer>(
+        about windows: [Window], isolation: isolated (any Actor)? = #isolation, ask: (Transcript) async throws -> Answer
+    ) async throws -> Answers<Answer> {
+        var found = Answers<Answer>()
+        var failure: (any Error)?
+        for window in windows {
+            do {
+                let answers = try await answers(about: window.transcript, ask: ask)
+                found.given += answers.given
+                found.leftOut += answers.leftOut
+            } catch where LanguageModelFactory.ranOn(error) {
+                failure = error
+                found.leave(out: window.transcript)
+            }
+        }
+        if let failure, found.given.isEmpty { throw failure }
+        return found
+    }
+
+    /// UTF-8 bytes a half must hold: some fifteen seconds of speech. A model that loses its way over less doesn't do so for its length.
+    static let smallestHalf = 200
+
+    /// A stretch cut in two between the lines nearest its middle, or inside its one line; nil when it is too short for that.
+    static func halves(of part: Transcript) -> [Transcript]? {
+        let sizes = part.segments.map(\.text.utf8.count), total = sizes.reduce(0, +)
+        guard total >= 2 * smallestHalf else { return nil }
+        guard part.segments.count > 1 else {
+            return part.segments.first.flatMap(halves).map { $0.map { part.windowed([$0]) } }
+        }
+        var passed = 0, cut = 1, nearest = Int.max
+        for index in 1..<sizes.count {
+            passed += sizes[index - 1]
+            guard abs(2 * passed - total) < nearest else { break }
+            nearest = abs(2 * passed - total)
+            cut = index
+        }
+        return [Array(part.segments[..<cut]), Array(part.segments[cut...])].map(part.windowed)
+    }
+
+    /// A line cut at the end of a sentence near its middle, else between two words.
+    private static func halves(of line: TranscriptSegment) -> [TranscriptSegment]? {
+        let text = Array(line.text), middle = text.count / 2, reach = text.count / 4
+        let sentence = (0..<reach).lazy.flatMap { [middle + $0, middle - $0] }.first { index in
+            index > 0 && index < text.count && ".!?。！？".contains(text[index - 1])
+        }
+        guard let cut = sentence ?? ScriptSpacing.firstCut(in: text, from: middle, before: text.count), cut > 0, cut < text.count else { return nil }
+        var head = line, tail = line
+        head.text = String(text[..<cut])
+        tail.text = String(text[cut...])
+        head.words = nil
+        tail.words = nil
+        head.end = line.start + line.duration * Double(cut) / Double(text.count)
+        tail.start = head.end
+        return [head, tail]
+    }
+
     /// Tokens left for a window's text once the instructions and the answer are set aside.
     static func inputLimit(budget: TokenBudget, instructions: String, answer: AnswerLength) async -> Int {
         // Short instructions are prose, which the estimate never undercounts; only a long block is worth asking the model about.

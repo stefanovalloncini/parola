@@ -51,6 +51,11 @@ struct PromptOutputSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.large) {
                     ReplyText(blocks: ChatMarkdown.blocks(shownText))
+                    if !output.leftOut.isEmpty {
+                        Text(verbatim: SummaryLeftOut.text(ofAnswer: output.leftOut))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                     if !output.unsaid.isEmpty {
                         Text("Not in the transcript: \(output.unsaid.joined(separator: ", "))")
                             .font(.footnote)

@@ -1045,6 +1045,8 @@ final class AppModel {
         let text: String
         /// What the text states and the transcript doesn't, for a prompt that should add nothing.
         var unsaid: [String] = []
+        /// Stretches of the recording the model gave no answer about.
+        var leftOut: [Range<Double>] = []
         var failure: AIFailure?
     }
 

@@ -14,17 +14,16 @@ extension AppModel {
 
     func runPrompt(_ prompt: Prompt, on transcript: Transcript, of entryID: LibraryEntry.ID) {
         write(prompt.displayName(), for: entryID) {
-            let answer = try await PromptRunner.answer(prompt, on: transcript, budget: .onDevice) {
+            try await PromptRunner.answer(prompt, on: transcript, budget: .onDevice) {
                 try await LanguageModelFactory.makeOnDevice(instructions: $0)
             }
-            return (answer.text, answer.unsaid)
         }
     }
 
     func generateYouTubeChapters(for transcript: Transcript, of entryID: LibraryEntry.ID) {
         write(String(localized: "YouTube Chapters"), for: entryID) {
             let model = try await LanguageModelFactory.makeOnDevice()
-            return (try await YouTubeChapters.generate(for: transcript, model: model, budget: .onDevice), [])
+            return PromptRunner.Answer(text: try await YouTubeChapters.generate(for: transcript, model: model, budget: .onDevice))
         }
     }
 
@@ -34,21 +33,23 @@ extension AppModel {
     }
 
     private func write(
-        _ name: String, for entryID: LibraryEntry.ID, answer: @escaping () async throws -> (text: String, unsaid: [String])
+        _ name: String, for entryID: LibraryEntry.ID, answer: @escaping () async throws -> PromptRunner.Answer
     ) {
         guard !isRunningPrompt else { return }
         promptOutputs[entryID] = nil
         let task = Task { [weak self] in
             let time = BackgroundTime(named: "Prompt")
             defer { time.end() }
-            let result: Result<(text: String, unsaid: [String]), any Error>
+            let result: Result<PromptRunner.Answer, any Error>
             do { result = .success(try await answer()) } catch { result = .failure(error) }
             // Stop has let go of this run already, and another may be going.
             guard let self, !Task.isCancelled else { return }
             runningPrompt = nil
             switch result {
             case .success(let written):
-                promptOutputs[entryID] = PromptOutput(entryID: entryID, promptName: name, text: written.text, unsaid: written.unsaid)
+                promptOutputs[entryID] = PromptOutput(
+                    entryID: entryID, promptName: name, text: written.text, unsaid: written.unsaid, leftOut: written.leftOut
+                )
             case .failure(let error):
                 lastError = FailureText.message(for: error)
             }

@@ -2572,6 +2572,34 @@
         }
       }
     },
+    "Left out, because the model gave no answer about it: %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgelassen, weil das Modell dazu keine Antwort gab: %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Omitido, porque el modelo no dio respuesta: %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laissé de côté, car le modèle n'a pas donné de réponse : %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tralasciato, perché il modello non ha dato risposta: %@."
+          }
+        }
+      }
+    },
     "Line by Line…": {
       "localizations": {
         "de": {
