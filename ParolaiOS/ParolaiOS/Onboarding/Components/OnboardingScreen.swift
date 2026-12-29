@@ -114,15 +114,17 @@ struct OnboardingHeader: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($headlineFocused)
                 .onboardingEntrance(order: 0, isActive: isActive)
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(lines.indices, id: \.self) { index in
-                    Text(lines[index])
-                        .font(isWide ? .title2 : .title3)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+            if !lines.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(lines.indices, id: \.self) { index in
+                        Text(lines[index])
+                            .font(isWide ? .title2 : .title3)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
+                .onboardingEntrance(order: 1, isActive: isActive)
             }
-            .onboardingEntrance(order: 1, isActive: isActive)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .onChange(of: isActive) { _, active in

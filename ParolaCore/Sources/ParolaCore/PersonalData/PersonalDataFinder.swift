@@ -88,7 +88,7 @@ public struct PersonalDataFinder: Sendable {
             guard let language = Self.language(of: field, chain) else { continue }
             let lookup = lookups[language] ?? WordLookup(language: language, limit: limit, makeTagger: makeTagger)
             lookups[language] = lookup
-            guard let ranges = await lookup.reading({ $0.people(text) }) else {
+            guard let answer = await lookup.reading({ $0.people(text) }), let ranges = answer else {
                 unanswered.insert(index)
                 continue
             }

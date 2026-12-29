@@ -66,8 +66,8 @@ struct FailureTextTests {
         #expect(FailureText.message(for: TranscriptChatSession.FailureReason.modelError(OllamaError.unreachable(address: "127.0.0.1:11434")), bundle: it)
             == "Chat non riuscita: Ollama non risponde all'indirizzo 127.0.0.1:11434.")
         #expect(FailureText.message(for: LibraryStore.LibraryError.inTrash("x"), bundle: it)
-            == "Questa trascrizione è in Eliminati di recente. Ripristinala per aprirla.")
-        #expect(FailureText.message(for: LibraryStore.LibraryError.notFound("x"), bundle: it) == "Questa trascrizione non è nella libreria.")
+            == "Questa registrazione è in Eliminati di recente. Recuperala per aprirla.")
+        #expect(FailureText.message(for: LibraryStore.LibraryError.notFound("x"), bundle: it) == "Questa registrazione non è nella libreria.")
         #expect(FailureText.message(for: CardMetadataService.Failure.tooShort, bundle: it)
             == "La trascrizione è troppo corta per un titolo e un riassunto.")
     }
@@ -114,10 +114,11 @@ struct FailureTextTests {
             ParolaError.transcriptionFailed("boom"),
             CloudLLMError.disabledByPolicy,
             SummaryService.FailureReason.modelError(CloudLLMError.unreachable(provider: .custom, address: "localhost:8080")),
-            LibraryStore.LibraryError.inTrash("x"),
         ]
         for error in errors {
             #expect(FailureText.message(for: error, bundle: en) == error.localizedDescription)
         }
+        #expect(FailureText.message(for: LibraryStore.LibraryError.inTrash("x"), bundle: en)
+            == "This recording is in Recently Deleted. Recover it to open it.", "on the iPhone the thing in the library is a recording")
     }
 }

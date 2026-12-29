@@ -5,6 +5,8 @@ import ParolaCore
 struct ShareMenu<Label: View>: View {
     let formats: [ShareFormat]
     let share: (ShareFormat) -> Void
+    /// Opens the page on which a part is chosen; nil where there is no part to choose.
+    var sharePart: (() -> Void)?
     @ViewBuilder let label: Label
 
     var body: some View {
@@ -20,6 +22,9 @@ struct ShareMenu<Label: View>: View {
                             }
                         }
                     }
+                }
+                if let sharePart {
+                    Section { Button("Part of It…", systemImage: "text.viewfinder", action: sharePart) }
                 }
             } label: {
                 label

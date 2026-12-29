@@ -9,6 +9,7 @@ struct RecordingLiveActivity: Widget {
             RecordingLockScreenView(state: context.shownState)
                 .padding(16)
                 .activityBackgroundTint(nil)
+                .widgetURL(ParolaWidgetLink.recording)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -37,6 +38,7 @@ struct RecordingLiveActivity: Widget {
             } minimal: {
                 RecordingDot(state: context.shownState)
             }
+            .widgetURL(ParolaWidgetLink.recording)
         }
     }
 }

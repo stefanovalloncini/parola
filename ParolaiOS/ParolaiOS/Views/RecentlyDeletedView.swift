@@ -9,8 +9,8 @@ struct RecentlyDeletedView: View {
     @State private var confirming: [LibraryEntry.ID] = []
     @State private var searchText = ""
     @State private var sortOrder: SortOrder = .recentlyDeleted
-    @State private var selected = Set<LibraryEntry.ID>()
-    @State private var editMode: EditMode = .inactive
+    @State private var picking = LibrarySelection()
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     enum SortOrder: String, CaseIterable, Identifiable {
         case recentlyDeleted
@@ -41,15 +41,24 @@ struct RecentlyDeletedView: View {
                     list
                 }
             }
-            .navigationTitle("Recently Deleted")
+            .navigationTitle(picking.isOn ? picking.title : Text("Recently Deleted"))
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(when: !model.deletedEntries.isEmpty, text: $searchText, prompt: "Search")
-            .environment(\.editMode, $editMode)
+            // While recordings are picked, the foot belongs to them, as in the library.
+            .searchable(
+                when: !model.deletedEntries.isEmpty, text: $searchText,
+                placement: isPhone && picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic, prompt: "Search"
+            )
             .toolbar { toolbarContent }
-            .confirmationDialog(
+            .safeAreaBar(edge: .bottom) {
+                if picking.isOn { foot.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            }
+            .onChange(of: visibleEntries.map(\.id), initial: true) { _, ids in
+                picking.list(ids, except: nil)
+                if ids.isEmpty, model.deletedEntries.isEmpty { picking.mode = .inactive }
+            }
+            .alert(
                 confirmationTitle,
-                isPresented: Binding(get: { !confirming.isEmpty }, set: { if !$0 { confirming = [] } }),
-                titleVisibility: .visible
+                isPresented: Binding(get: { !confirming.isEmpty }, set: { if !$0 { confirming = [] } })
             ) {
                 Button("Delete permanently", role: .destructive) { purgeConfirmed() }
                 Button("Cancel", role: .cancel) { confirming = [] }
@@ -59,8 +68,10 @@ struct RecentlyDeletedView: View {
         }
     }
 
+    private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
     private var list: some View {
-        List(selection: $selected) {
+        List(selection: Bindable(picking).chosen) {
             Section {
                 ForEach(visibleEntries) { entry in
                     row(entry)
@@ -73,61 +84,72 @@ struct RecentlyDeletedView: View {
             }
         }
         .listStyle(.plain)
+        .environment(\.editMode, Bindable(picking).mode)
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            if editMode.isEditing {
-                Button("Done", role: .confirm) { setEditing(false) }
-            } else {
-                Button("Edit") { setEditing(true) }
-                    .disabled(model.deletedEntries.isEmpty)
+        if picking.isOn {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(picking.hasAll ? "Deselect All" : "Select All") { picking.chooseAll(!picking.hasAll) }
+                    .disabled(picking.choosable.isEmpty)
             }
-        }
-        ToolbarItem(placement: .topBarLeading) {
-            Menu {
-                Picker("Sort", selection: $sortOrder) {
-                    ForEach(SortOrder.allCases) { order in
-                        Text(order.label).tag(order)
-                    }
-                }
-                .pickerStyle(.inline)
-                Divider()
-                Button { model.restoreAllDeleted() } label: {
-                    Label("Recover All", systemImage: "arrow.uturn.backward")
-                }
-                Button(role: .destructive) { confirming = visibleEntries.map(\.id) } label: {
-                    Label("Delete All…", systemImage: "trash")
-                }
-                .disabled(visibleEntries.isEmpty)
-            } label: {
-                Image(systemName: "ellipsis")
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Done", role: .confirm) { stopPicking() }
             }
-            .accessibilityLabel(Text("More"))
-            .disabled(model.deletedEntries.isEmpty)
-        }
-        ToolbarItem(placement: .topBarTrailing) {
-            Button(role: .close) { dismiss() }
-        }
-        if editMode.isEditing {
-            ToolbarItemGroup(placement: .bottomBar) {
-                Button("Recover") {
-                    for id in selected { model.restoreEntry(id) }
-                    selected = []
-                }
-                .disabled(selected.isEmpty)
-                Spacer()
-                Button("Delete", role: .destructive) { confirming = selectedOnScreen }
-                    .disabled(selectedOnScreen.isEmpty)
+        } else {
+            if !model.deletedEntries.isEmpty {
+                if isPhone { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
+                ToolbarItem(placement: .topBarTrailing) { moreMenu }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(role: .close) { dismiss() }
             }
         }
     }
 
-    private func setEditing(_ editing: Bool) {
-        withAnimation { editMode = editing ? .active : .inactive }
-        if !editing { selected = [] }
+    private var moreMenu: some View {
+        Menu {
+            Button("Select", systemImage: "checkmark.circle") { withAnimation { picking.mode = .active } }
+                .disabled(visibleEntries.isEmpty)
+            Divider()
+            Picker(selection: $sortOrder) {
+                ForEach(SortOrder.allCases) { order in
+                    Text(order.label).tag(order)
+                }
+            } label: {
+                Label("Sort", systemImage: "arrow.up.arrow.down")
+            }
+            .pickerStyle(.menu)
+            Divider()
+            Button { model.restoreAllDeleted() } label: {
+                Label("Recover All", systemImage: "arrow.uturn.backward")
+            }
+            Button(role: .destructive) { confirming = visibleEntries.map(\.id) } label: {
+                Label("Delete All…", systemImage: "trash")
+            }
+            .disabled(visibleEntries.isEmpty)
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel(Text("More"))
     }
+
+    private var foot: some View {
+        HStack(alignment: .top, spacing: 0) {
+            FootAction(title: "Recover", symbol: "arrow.uturn.backward") {
+                for id in picking.ids { model.restoreEntry(id) }
+                stopPicking()
+            }
+            FootAction(title: "Delete", symbol: "trash", role: .destructive) { confirming = picking.ids }
+        }
+        .disabled(picking.ids.isEmpty)
+        .padding(DS.Spacing.small)
+        .barBackdrop()
+    }
+
+    private func stopPicking() { withAnimation { picking.mode = .inactive } }
 
     private var confirmationTitle: LocalizedStringKey {
         confirming.count > 1 ? "Delete \(confirming.count) items permanently?" : "Delete permanently?"
@@ -135,12 +157,8 @@ struct RecentlyDeletedView: View {
 
     private func purgeConfirmed() {
         model.purgeDeleted(confirming)
-        selected.subtract(confirming)
         confirming = []
-    }
-
-    private var selectedOnScreen: [LibraryEntry.ID] {
-        visibleEntries.map(\.id).filter { selected.contains($0) }
+        stopPicking()
     }
 
     private var visibleEntries: [LibraryEntry] {
@@ -151,7 +169,7 @@ struct RecentlyDeletedView: View {
         } else {
             let needle = trimmed.lowercased()
             filtered = model.deletedEntries.filter {
-                LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed).lowercased().contains(needle)
+                model.openings.name(of: $0).lowercased().contains(needle)
             }
         }
         switch sortOrder {
@@ -160,9 +178,9 @@ struct RecentlyDeletedView: View {
         case .deletedEarliest:
             return filtered.sorted { ($0.deletedAt ?? .distantFuture) < ($1.deletedAt ?? .distantFuture) }
         case .titleAscending:
-            return LibrarySort.byTitle(filtered, .orderedAscending)
+            return LibrarySort.byName(filtered, .orderedAscending, name: model.openings.name)
         case .titleDescending:
-            return LibrarySort.byTitle(filtered, .orderedDescending)
+            return LibrarySort.byName(filtered, .orderedDescending, name: model.openings.name)
         }
     }
 
@@ -179,22 +197,11 @@ struct RecentlyDeletedView: View {
         return HStack(spacing: DS.Spacing.regular) {
             EntryTile(kind: EntrySourceKind(entry: entry))
             VStack(alignment: .leading, spacing: 3) {
-                Text(LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed))
+                Text(model.openings.name(of: entry))
                     .font(.body.weight(.semibold))
                     .lineLimit(2)
-                HStack(spacing: DS.Spacing.tight) {
-                    if let left {
-                        daysGauge(left, urgent: urgent)
-                            .padding(.trailing, DS.Spacing.tight)
-                        Text("\(left) days left")
-                            .foregroundStyle(urgent ? Color.red : Color.secondary)
-                    }
-                    if let duration = LibraryRowFormat.duration(entry.durationSeconds) {
-                        Text("· \(duration)").foregroundStyle(.secondary)
-                    }
-                }
-                .font(.subheadline.monospacedDigit())
-                .lineLimit(1)
+                facts(of: entry, left: left, urgent: urgent)
+                    .font(.subheadline.monospacedDigit())
                 if let kind = entry.replacedBy?.kind {
                     HStack(spacing: DS.Spacing.small) {
                         Image(systemName: "scissors").font(.caption2).frame(width: gaugeSide)
@@ -204,14 +211,14 @@ struct RecentlyDeletedView: View {
                     .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         // Beside a keyboard an iPad fills a selected row with the accent, and the days on it can't be read.
         .foregroundStyle(Color.primary, Color.secondary)
-        .listRowBackground(selected.contains(entry.id) ? DS.Color.selectionWash : Color.clear)
+        .listRowBackground(picking.chosen.contains(entry.id) ? DS.Color.selectionWash : Color.clear)
         .padding(.vertical, DS.Spacing.tight)
         .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin, bottom: 6, trailing: DS.Layout.screenMargin))
-        .listRowSeparator(.hidden)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 + DS.Spacing.regular }
         .accessibilityElement(children: .combine)
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { model.restoreEntry(entry.id) } label: {
@@ -225,6 +232,41 @@ struct RecentlyDeletedView: View {
             }
         }
         .tag(entry.id)
+    }
+
+    /// As in the library, the sound stands at the end of the line where the facts leave it the room.
+    @ViewBuilder
+    private func facts(of entry: LibraryEntry, left: Int?, urgent: Bool) -> some View {
+        let duration = LibraryRowFormat.duration(entry.durationSeconds)
+        let days = left.map { left in
+            HStack(spacing: DS.Spacing.small) {
+                daysGauge(left, urgent: urgent)
+                Text("\(left) days left").foregroundStyle(urgent ? Color.red : Color.secondary)
+            }
+        }
+        if typeSize.isAccessibilitySize {
+            days
+            if let duration { Text(verbatim: duration).foregroundStyle(Color.secondary) }
+        } else {
+            let line = HStack(spacing: DS.Spacing.tight) {
+                days
+                if let duration { Text(verbatim: left == nil ? duration : "· " + duration).foregroundStyle(Color.secondary) }
+            }
+            .lineLimit(1)
+            if let sound = SoundPictures.Key(entry) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        line
+                        Spacer(minLength: DS.Spacing.regular)
+                        RowSound(entry: entry, key: sound, kind: EntrySourceKind(entry: entry))
+                            .frame(width: 72, height: 20)
+                    }
+                    line
+                }
+            } else {
+                line
+            }
+        }
     }
 
     /// A small ring that empties as the days run out.

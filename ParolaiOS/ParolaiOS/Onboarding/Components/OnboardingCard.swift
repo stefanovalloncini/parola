@@ -50,13 +50,3 @@ struct OnboardingIconChip: View {
             .accessibilityHidden(true)
     }
 }
-
-extension Text {
-    func onboardingPill() -> some View {
-        font(.caption.weight(.semibold))
-            .foregroundStyle(DS.Color.accentInk)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 24)
-            .background(Capsule().fill(DS.Color.selectionWash))
-    }
-}

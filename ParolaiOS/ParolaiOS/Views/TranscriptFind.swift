@@ -79,6 +79,10 @@ final class TranscriptFindState {
     private(set) var matches: [TranscriptMatch] = []
     private(set) var matchSet: Set<TranscriptSegment.ID> = []
     var currentMatchIndex = 0
+    /// While the page stands where it opened: at a match nobody stepped to.
+    private(set) var isOpening = false
+    /// The line to begin at, in place of the first match.
+    @ObservationIgnored private var firstLine: TranscriptSegment.ID?
 
     @ObservationIgnored var debounce: Duration = TranscriptFind.debounce
     @ObservationIgnored private var lines: [TranscriptSegment] = []
@@ -96,11 +100,16 @@ final class TranscriptFindState {
         return matches.lazy.filter { $0.segmentID == current.segmentID && $0.range.lowerBound < current.range.lowerBound }.count
     }
 
+    /// The next search is already typed, and begins at `line`.
+    func open(at line: TranscriptSegment.ID) {
+        firstLine = line
+    }
+
     func searchChanged(_ raw: String) async {
         let search = TranscriptFind.Search(query: raw.trimmingCharacters(in: .whitespacesAndNewlines), rule: rule)
         var found: [TranscriptMatch] = []
         if !search.query.isEmpty {
-            try? await Task.sleep(for: debounce)
+            if firstLine == nil { try? await Task.sleep(for: debounce) }
             guard !Task.isCancelled else { return }
             let lines = lines, version = linesVersion
             found = await Task.detached(priority: .userInitiated) { TranscriptFind.matches(of: search, in: lines) }.value
@@ -108,7 +117,9 @@ final class TranscriptFindState {
             if version != linesVersion { found = TranscriptFind.matches(of: search, in: self.lines) }
         }
         replaced = nil
-        currentMatchIndex = 0
+        currentMatchIndex = firstLine.flatMap { line in found.firstIndex { $0.segmentID == line } } ?? 0
+        isOpening = firstLine != nil
+        firstLine = nil
         applied = search
         apply(found)
     }
@@ -125,11 +136,13 @@ final class TranscriptFindState {
 
     func retreat() {
         guard !matches.isEmpty else { return }
+        isOpening = false
         currentMatchIndex = (currentMatchIndex - 1 + matches.count) % matches.count
     }
 
     func advance() {
         guard !matches.isEmpty else { return }
+        isOpening = false
         currentMatchIndex = (currentMatchIndex + 1) % matches.count
     }
 

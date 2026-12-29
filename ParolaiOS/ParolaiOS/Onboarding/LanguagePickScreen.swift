@@ -26,7 +26,7 @@ struct LanguagePickScreen: View {
         }
         .sheet(isPresented: $showingFullList) {
             NavigationStack {
-                LanguagePicker(selection: $settings.language, compact: false)
+                LanguagePicker(selection: $settings.language)
                     .navigationTitle(Text("language.choose"))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -52,7 +52,7 @@ struct LanguagePickScreen: View {
         } label: {
             HStack(spacing: 12) {
                 OnboardingIconChip(symbol: "globe")
-                Text(LanguageCatalog.label(for: language))
+                Text(verbatim: LanguageCatalog.label(for: language))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)

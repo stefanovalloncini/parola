@@ -20,18 +20,25 @@ struct ListeningMenu: View {
                     if hasLines {
                         Toggle(isOn: Bindable(model.settings).skipSilences) { Label("Skip Silences", systemImage: "waveform.badge.minus") }
                     }
-                    Section("Playback Speed") {
-                        Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
-                            ForEach(TranscriptDetailView.playbackRates, id: \.self) { rate in
-                                Text(TranscriptDetailView.rateLabel(rate)).tag(rate)
-                            }
-                        }
-                        .labelsHidden()
-                    }
+                    Section("Playback Speed") { PlaybackSpeedPicker() }
                 }
             } label: {
                 Label("Playback", systemImage: "play.circle")
             }
         }
+    }
+}
+
+struct PlaybackSpeedPicker: View {
+    @Environment(PlaybackController.self) private var playback
+
+    var body: some View {
+        Picker("Playback Speed", selection: Binding(get: { playback.rate }, set: { playback.setRate($0) })) {
+            ForEach(TranscriptDetailView.playbackRates, id: \.self) { rate in
+                Text(TranscriptDetailView.rateLabel(rate)).tag(rate)
+            }
+        }
+        .pickerStyle(.inline)
+        .labelsHidden()
     }
 }

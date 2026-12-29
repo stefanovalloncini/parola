@@ -68,7 +68,7 @@ extension View {
 }
 
 /// Side margins bring a list's scroll bar in with its rows, into the middle of a wide window; this puts it back at the pane's edge.
-private struct ScrollerAtEdge: NSViewRepresentable {
+struct ScrollerAtEdge: NSViewRepresentable {
     let inset: CGFloat
 
     func makeNSView(context: Context) -> EdgeView {
@@ -81,13 +81,17 @@ private struct ScrollerAtEdge: NSViewRepresentable {
     }
 
     final class EdgeView: NSView {
+        /// Whose margin each list's scroll bar goes by. While one page gives way to another, the views of both can come upon the same list, and each would correct the other without end.
+        private static let owners = NSMapTable<NSScrollView, EdgeView>.weakToWeakObjects()
+
         var inset: CGFloat = 0
         private var waiting: Task<Void, Never>?
         private var resets: NSKeyValueObservation?
+        private weak var held: NSScrollView?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            place()
+            if window == nil { letGo() } else { place() }
         }
 
         override func layout() {
@@ -112,13 +116,31 @@ private struct ScrollerAtEdge: NSViewRepresentable {
         }
 
         /// The list sets its scroll bar's insets again once it has loaded, so they are put back whenever they change.
-        private func hold(_ scroll: NSScrollView) {
+        func hold(_ scroll: NSScrollView) {
+            if held !== scroll { letGo() }
+            held = scroll
             resets = scroll.observe(\.scrollerInsets, options: [.initial]) { [weak self] scroll, _ in
-                MainActor.assumeIsolated {
-                    guard let self, scroll.scrollerInsets.right != -self.inset else { return }
-                    scroll.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: -self.inset)
-                }
+                MainActor.assumeIsolated { self?.correct(scroll) }
             }
+        }
+
+        private func correct(_ scroll: NSScrollView) {
+            let owner = Self.owners.object(forKey: scroll)
+            guard owner == nil || owner === self else { return }
+            Self.owners.setObject(self, forKey: scroll)
+            guard scroll.scrollerInsets.right != -inset else { return }
+            scroll.scrollerInsets = NSEdgeInsets(top: 0, left: 0, bottom: 0, right: -inset)
+        }
+
+        /// Whoever else came upon the list takes it over now.
+        private func letGo() {
+            waiting?.cancel()
+            resets = nil
+            guard let scroll = held else { return }
+            held = nil
+            guard Self.owners.object(forKey: scroll) === self else { return }
+            Self.owners.removeObject(forKey: scroll)
+            scroll.scrollerInsets = scroll.scrollerInsets
         }
 
         /// The list this view lies behind: the sidebar is a table too, so it goes by the right edge, since a list reaches under an open sidebar on the left.

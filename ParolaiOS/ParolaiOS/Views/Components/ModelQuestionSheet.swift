@@ -36,7 +36,7 @@ struct ModelQuestionSheet: View {
     private var title: LocalizedStringKey {
         switch request.purpose {
         case .model: "Download \(request.label)?"
-        case .savedRecording, .file, .runningRecording, .captions: "Parola needs a model to write the text"
+        case .savedRecording, .transcribingAgain, .file, .runningRecording, .captions: "Parola needs a model to write the text"
         }
     }
 
@@ -44,6 +44,7 @@ struct ModelQuestionSheet: View {
         switch request.purpose {
         case .model: nil
         case .savedRecording: "Your recording is saved. Its text comes when the model is here."
+        case .transcribingAgain: "The recording keeps its text. Once the model is here, tap Transcribe Again."
         case .file: "Your file is kept. Its text comes when the model is here."
         case .runningRecording: "The recording goes on. Its text comes when the model is here."
         case .captions: "Live Captions start when the model is here."

@@ -81,23 +81,23 @@ struct OnboardingPagesTests {
         for id in [ultra, turbo, small] { #expect(ModelCatalog.canStream(id: id, for: .take)) }
     }
 
-    @Test("on a first run, card one is the first-run pick")
+    @Test("on a first run, card one is the first-run pick, which is the recommended model")
     func firstRunCards() {
         let pick = UserSettings.defaultModelID(configuration: unmanaged, memory: 8 << 30, languages: ["en"], isInstalled: { _ in false })
         #expect(pick == ultra)
-        #expect(cards(selected: pick, firstRunPick: pick) == [small, ultra])
+        #expect(cards(selected: pick, firstRunPick: pick) == [ultra, small])
     }
 
     @Test("a small phone is recommended Whisper Small, never the model that needs more memory than it has")
     func smallPhoneCards() {
-        #expect(cards(selected: small, firstRunPick: small, memory: 4 << 30) == [tiny, small])
+        #expect(cards(selected: small, firstRunPick: small, memory: 4 << 30) == [small, tiny])
     }
 
-    @Test("with the recommended model installed and picked, card one falls back to Whisper Small")
+    @Test("with the recommended model installed and picked, card two falls back to Whisper Small")
     func installedRecommendedCards() {
         let pick = UserSettings.defaultModelID(configuration: unmanaged, isInstalled: { $0 == ModelCatalog.ultraID })
         #expect(pick == ultra)
-        #expect(cards(selected: pick, firstRunPick: pick) == [small, ultra])
+        #expect(cards(selected: pick, firstRunPick: pick) == [ultra, small])
     }
 
     @Test("no card offers a model that doesn't speak the picked language, unless it is the one chosen")
@@ -107,30 +107,44 @@ struct OnboardingPagesTests {
                 selected: selected, firstRunPick: ultra, catalog: ModelCatalog.all, memory: 4 << 30, languages: ["ja"]
             ).map(\.id)
         }
-        #expect(cards(selected: small) == [tiny, small])
-        #expect(cards(selected: ultra) == [ultra, small])
+        #expect(cards(selected: small) == [small, tiny])
+        #expect(cards(selected: ultra) == [small, ultra])
     }
 
-    @Test("a model picked from More models takes card one's place")
-    func sheetPickReplacesCardOne() {
-        #expect(cards(selected: base, firstRunPick: tiny) == [base, ultra])
-        #expect(cards(selected: ultra, firstRunPick: base) == [base, ultra])
+    @Test("a model picked from More models takes card two's place")
+    func sheetPickReplacesCardTwo() {
+        #expect(cards(selected: base, firstRunPick: tiny) == [ultra, base])
+        #expect(cards(selected: ultra, firstRunPick: base) == [ultra, base])
     }
 
     @Test(
-        "a replayed pick that can't record stays card one and stays selected",
+        "a replayed pick that can't record stays on the page",
         arguments: ["apple-speech-analyzer", ModelCatalog.cohereID]
     )
     func unrecordableSelection(pick: String) {
         let shown = cards(selected: pick, firstRunPick: pick)
-        #expect(shown == [pick, ultra])
-        #expect(shown.first == pick)
+        #expect(shown == [ultra, pick])
     }
 
-    @Test("iPhone offers the Action Button, Control Center and the Lock Screen; iPad only Control Center")
+    @Test("the Action Button is offered only on an iPhone that has one, since the 15 Pro; iPad has only Control Center")
     func recordAnywhereChips() {
-        #expect(RecordAnywherePlace.places(for: .phone) == [.actionButton, .controlCenter, .lockScreen])
-        #expect(RecordAnywherePlace.places(for: .pad) == [.controlCenter])
+        for model in ["iPhone16,1", "iPhone17,5", "iPhone18,3"] {
+            #expect(RecordAnywherePlace.places(for: .phone, model: model) == [.actionButton, .controlCenter, .lockScreen], "\(model)")
+        }
+        for model in ["iPhone13,4", "iPhone15,5", "iPhone", ""] {
+            #expect(RecordAnywherePlace.places(for: .phone, model: model) == [.controlCenter, .lockScreen], "\(model)")
+        }
+        #expect(RecordAnywherePlace.places(for: .pad, model: "iPad16,3") == [.controlCenter])
+    }
+
+    @Test("a trip to Settings goes on from the page that led there")
+    func resumes() throws {
+        let defaults = try #require(UserDefaults(suiteName: "onboarding-\(UUID().uuidString)"))
+        #expect(OnboardingStep.opening(from: defaults) == .welcome)
+        defaults.set(OnboardingStep.microphone.rawValue, forKey: OnboardingStep.resumeKey)
+        #expect(OnboardingStep.opening(from: defaults) == .microphone)
+        defaults.set(9, forKey: OnboardingStep.resumeKey)
+        #expect(OnboardingStep.opening(from: defaults) == .welcome)
     }
 
     @Test("the welcome page names the device it runs on")

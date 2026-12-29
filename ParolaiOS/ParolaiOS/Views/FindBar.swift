@@ -7,6 +7,8 @@ struct FindBar: View {
     @Bindable var find: TranscriptFindState
     /// Nil while the lines can't be edited.
     let replace: ((_ all: Bool) -> Void)?
+    /// Not where the words are in it already, and the page is there to be read.
+    var opensKeyboard = true
     let undo: () -> Void
     let close: () -> Void
     @State private var isReplacing = false
@@ -25,7 +27,7 @@ struct FindBar: View {
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.vertical, DS.Spacing.snug)
         .barBackdrop()
-        .onAppear { focused = .query }
+        .onAppear { if opensKeyboard { focused = .query } }
         .onChange(of: isReplacing) { _, shown in focused = shown && !query.isEmpty ? .replacement : .query }
         .onChange(of: find.replaced) { _, count in
             if let count { AccessibilityNotification.Announcement(Self.outcome(count)).post() }

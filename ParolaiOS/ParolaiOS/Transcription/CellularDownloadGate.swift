@@ -21,6 +21,8 @@ enum DownloadPurpose: Equatable, Sendable {
     /// They asked for the model itself.
     case model
     case savedRecording
+    /// A recording that has its text, and would get another.
+    case transcribingAgain
     case file
     case runningRecording
     case captions
@@ -103,9 +105,14 @@ final class CellularDownloadGate {
 
     /// Whether the model may come down now. With "Wait for Wi-Fi" it may not, and is put in line.
     func allowsDownload(of modelName: String, for purpose: DownloadPurpose) async -> Bool {
+        await settledAnswer(of: modelName, for: purpose) == .now
+    }
+
+    /// The answer, with a model that waits for Wi-Fi put in line. The line has it only a moment later, so whoever waits with it goes by the answer.
+    func settledAnswer(of modelName: String, for purpose: DownloadPurpose) async -> DownloadAnswer {
         let answer = await answer(of: modelName, for: purpose)
         if answer == .onWiFi, !isInLine(modelName) { fetchOnWiFi(modelName) }
-        return answer == .now
+        return answer
     }
 
     func answer(of modelName: String, for purpose: DownloadPurpose) async -> DownloadAnswer {

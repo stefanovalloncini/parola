@@ -7,6 +7,7 @@ extension AppModel {
     func startBackgroundRuns() {
         runNotifier.install()
         runNotifier.onOpenEntry = { [weak self] id in self?.pendingOpenEntryID = id }
+        runNotifier.onOpenTake = { [recordingPage] in recordingPage.ask() }
         backgroundRuns.start(processing: ContinuedProcessingSubmitter(), notifier: runNotifier)
         backgroundRuns.modelIsInstalled = { [settings] in ModelStore.shared.isInstalled(settings.modelName) }
         backgroundRuns.timeNoteFor = { [settings] in ReadingSpeed.note(for: $0, model: settings.modelName) }
@@ -20,7 +21,7 @@ extension AppModel {
         }
         coordinator.postTakeNotice = { [backgroundRuns, runNotifier] body in
             guard !backgroundRuns.isForeground() else { return }
-            runNotifier.post(RunNotification(title: "Parola", body: body, entryID: nil))
+            runNotifier.post(RunNotification(title: "Parola", body: body, entryID: nil, isAboutTake: true))
         }
         coordinator.runGoesOnOutOfSight = { [backgroundRuns] in backgroundRuns.goesOnOutOfSight }
         coordinator.setPauseNotice = { [runNotifier] in runNotifier.setPauseNotice($0) }

@@ -75,46 +75,21 @@ struct LibrarySelecting: ViewModifier {
         let picked = picked
         let allPinned = !picked.isEmpty && picked.allSatisfy(\.pinned)
         return HStack(alignment: .top, spacing: 0) {
-            action("Share", "square.and.arrow.up", waits: showsWait, run: share)
+            FootAction(title: "Share", symbol: "square.and.arrow.up", waits: showsWait, run: share)
                 .disabled(makingFiles != nil || !picked.contains(where: AppModel.offersShare))
-            action("Labels", "tag") { labeling = Picked(entries: picked) }
+            FootAction(title: "Labels", symbol: "tag") { labeling = Picked(entries: picked) }
                 .disabled(picked.isEmpty)
-            action(allPinned ? "Unpin" : "Pin", allPinned ? "pin.slash" : "pin") {
+            FootAction(title: allPinned ? "Unpin" : "Pin", symbol: allPinned ? "pin.slash" : "pin") {
                 model.setPinned(!allPinned, for: selection.ids)
                 close()
             }
             .disabled(picked.isEmpty)
-            action("Delete", "trash", role: .destructive) {
+            FootAction(title: "Delete", symbol: "trash", role: .destructive) {
                 model.deleteEntries(selection.ids)
                 close()
             }
             .disabled(picked.isEmpty)
         }
-    }
-
-    private func action(
-        _ title: LocalizedStringKey, _ symbol: String, role: ButtonRole? = nil, waits: Bool = false, run: @escaping () -> Void
-    ) -> some View {
-        Button(role: role, action: run) {
-            VStack(spacing: DS.Spacing.tight) {
-                Image(systemName: symbol)
-                    .font(.system(size: 20))
-                    .opacity(waits ? 0 : 1)
-                    .overlay { if waits { ProgressView() } }
-                    .frame(height: 26)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .font(.caption)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(FootButtonStyle())
-        .hoverEffect(.highlight)
-        .accessibilityShowsLargeContentViewer { Label(title, systemImage: symbol) }
     }
 
     private var picked: [LibraryEntry] {
@@ -151,15 +126,5 @@ struct LibrarySelecting: ViewModifier {
                 if !Task.isCancelled { model.lastError = FailureText.message(for: error) }
             }
         }
-    }
-}
-
-private struct FootButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .foregroundStyle(configuration.role == .destructive ? Color.red : DS.Color.accentInk)
-            .opacity(!isEnabled ? DS.Opacity.disabled : configuration.isPressed ? 0.6 : 1)
     }
 }

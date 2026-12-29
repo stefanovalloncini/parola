@@ -25,7 +25,7 @@ final class TranscriptionCoordinator {
 
     /// The take's own phase, which its page shows; no file run changes it.
     private(set) var takePhase: Phase = .idle
-    private var filePhase: Phase = .idle
+    private(set) var filePhase: Phase = .idle
     /// What Parola is busy with, a take before a file run. Setting it sets the take's phase; a file run sets `filePhase`.
     private(set) var phase: Phase {
         get { takePhase == .idle || (filePhase.isBusy && !takePhase.isBusy) ? filePhase : takePhase }
@@ -64,10 +64,16 @@ final class TranscriptionCoordinator {
     private(set) var savesAudioOnly = false
     @ObservationIgnored private var downloadQuestion: Task<Bool, Never>?
     private(set) var savedTakes = 0
+    /// Where the last take went; nil from the start of a new one until it is saved.
+    private(set) var landed: LibraryEntry.ID?
     private(set) var interruptionNote: String?
     private(set) var transcribingEntryID: LibraryEntry.ID?
     private(set) var entryTranscriptionFailure: String?
-    private var failedEntryID: LibraryEntry.ID?
+    private(set) var failedEntryID: LibraryEntry.ID?
+    /// Takes with words whose audio is still to be read once more from start to end.
+    private(set) var waitingToBeReadWhole: Set<LibraryEntry.ID> = []
+    /// Where the file that failed last lies in the library, if it does.
+    private(set) var failedFileEntryID: LibraryEntry.ID?
     /// The last entry run's result was dropped, since the entry was edited while it ran.
     @ObservationIgnored private var entryChangedMeanwhile = false
     @ObservationIgnored private var captureNeedsRestart = false
@@ -118,6 +124,8 @@ final class TranscriptionCoordinator {
     struct FinishedRun: Identifiable, Equatable {
         let id: LibraryEntry.ID
         let name: String
+        /// It was in the library already, and its row showed how far its text was.
+        var hadRow = false
     }
 
     @TaskLocal nonisolated static var runToken = -1
@@ -400,6 +408,7 @@ final class TranscriptionCoordinator {
             onFileFailure?(message)
             return
         }
+        failedFileEntryID = nil
         filePhase = .failed(message: message)
     }
 
@@ -416,6 +425,7 @@ final class TranscriptionCoordinator {
         }
         // Claimed before the next await, so of two files that waited only one goes on.
         filePhase = .loadingModel(name: settings.modelName)
+        failedFileEntryID = nil
         transcribeGeneration += 1
         let generation = transcribeGeneration
         let task = Task { await performFileRun(audio: audio, digest: digest, generation: generation) }
@@ -456,11 +466,12 @@ final class TranscriptionCoordinator {
         await speakers.makeWay()
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
         do {
-            if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .file)) {
+            let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: .file) ?? .now
+            if answer != .now {
                 if Self.isImportCopy(audio) {
                     let entry = await landUntranscribed(audio: audio, digest: digest)
                     keepCopy = entry == nil
-                    if let entry, downloadGate.isInLine(settings.modelName) { waitsForText(entry.id) }
+                    if let entry, answer == .onWiFi { waitsForText(entry.id) }
                 }
                 finishRun(token: generation, .cancelled)
                 return .blocked
@@ -505,6 +516,7 @@ final class TranscriptionCoordinator {
                     ended = .failed(message: reason + " " + String(localized: "“\(title)” is in your library: open it and tap Transcribe."))
                     entryTranscriptionFailure = reason
                     failedEntryID = entry.id
+                    failedFileEntryID = entry.id
                     end = .landed(entryID: entry.id, .failed)
                 } else {
                     keepCopy = true
@@ -551,7 +563,7 @@ final class TranscriptionCoordinator {
         if activeRun?.token == token { activeRun = nil }
         if case .saved(let id) = end {
             forgetFinishedRuns([id])
-            finishedRuns.append(FinishedRun(id: id, name: runName ?? ""))
+            finishedRuns.append(FinishedRun(id: id, name: runName ?? "", hadRow: transcribingEntryID == id))
         }
         runObserver?.fileRunEnded(runID: token, end: end)
         downloadGate?.forgetAnswer(for: settings.modelName)
@@ -681,8 +693,10 @@ final class TranscriptionCoordinator {
             let title = entry.map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed) } ?? Self.runName(for: audio)
             await beginRun(token: generation, name: title, audio: audio)
             do {
-                if let downloadGate, !(await downloadGate.allowsDownload(of: settings.modelName, for: .savedRecording)) {
-                    if downloadGate.isInLine(settings.modelName), settings.takesWaitingForText[id] == nil, entry?.modelName.isEmpty == true { waitsForText(id) }
+                let hasText = entry?.modelName.isEmpty == false
+                let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: hasText ? .transcribingAgain : .savedRecording) ?? .now
+                if answer != .now {
+                    if answer == .onWiFi, !hasText, settings.takesWaitingForText[id] == nil { waitsForText(id) }
                     throw CancellationError()
                 }
                 try Task.checkCancellation()
@@ -758,6 +772,7 @@ final class TranscriptionCoordinator {
         notes.leave()
         resetPause()
         takeMarkers = []
+        landed = nil
         endedSeconds = nil
         takeFileFailure = nil
         captureIsUp = false
@@ -1302,7 +1317,10 @@ final class TranscriptionCoordinator {
                         endTake(take, outcome: .discarded)
                         return
                     }
-                    if generation == recordingGeneration { phase = ended }
+                    if generation == recordingGeneration {
+                        landed = entry.id
+                        phase = ended
+                    }
                     let textFollows = extras.writesAfterStop && final.sourceURL != nil
                     endTake(take, outcome: fileFailure == nil ? .saved : .stopped, text: textFollows ? nil : processed.text)
                     savedTakes += 1
@@ -1350,7 +1368,11 @@ final class TranscriptionCoordinator {
     /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
     private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true, starts: () -> Void = {}) async -> Bool {
         textRounds += 1
-        defer { textRounds -= 1 }
+        waitingToBeReadWhole.insert(entry.id)
+        defer {
+            textRounds -= 1
+            waitingToBeReadWhole.remove(entry.id)
+        }
         let landed = try? await library.edits(of: entry.id)
         onSalvage?()
         while true {

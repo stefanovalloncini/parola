@@ -18,8 +18,10 @@ final class AppModel {
     /// Nil in a build that isn't signed for iCloud.
     var iCloud: ICloudSync?
     let takeCompression: TakeCompression
+    let storage: RecordingStorage
     let summaries: SummaryRuns
     let askLibrary: AskLibrary
+    let searchHits = SearchHits()
     let catchUp = CatchUp()
     let intelligence: AppleIntelligence
     let chats: Chats
@@ -27,8 +29,10 @@ final class AppModel {
     let trims: AudioTrims
     @ObservationIgnored let sounds = SoundPictures()
     let playback = PlaybackController()
+    @ObservationIgnored let places: PlaybackPlaces
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
+    let recordingPage = RecordingPage()
     let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?
@@ -162,7 +166,9 @@ final class AppModel {
                 connect: ICloudSync.connecting(to: container)
             )
         }
-        takeCompression = TakeCompression(library: store, defaults: defaults)
+        let takeCompression = TakeCompression(library: store, defaults: defaults)
+        self.takeCompression = takeCompression
+        storage = RecordingStorage(library: store, compression: takeCompression)
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
@@ -173,6 +179,7 @@ final class AppModel {
         askLibrary = AskLibrary(library: store)
         translations = Translations(library: store, defaults: defaults)
         trims = AudioTrims(library: store)
+        places = PlaybackPlaces(defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -196,7 +203,7 @@ final class AppModel {
         backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
         takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
-        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.running?.entryID == id }
+        takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.isBusy(id) == true }
         takeCompression.compressed = { [weak self] in self?.refreshLibrary() }
         modelPreparation.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
@@ -227,6 +234,7 @@ final class AppModel {
         }
         connectPlayback()
         connectTrims()
+        connectStorage()
         coordinator.isPlaybackRunning = { [weak self] in self?.playback.isOutputActive ?? false }
         configureDictation()
         loadAutoExportRules()

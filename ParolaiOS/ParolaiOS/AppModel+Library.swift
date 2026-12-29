@@ -93,7 +93,7 @@ extension AppModel {
             self.labels.libraryChanged(active: active, deleted: deleted)
             self.people.libraryChanged(active: active)
             self.deletions.libraryChanged(deleted: deleted)
-            self.openings.libraryChanged(active: active)
+            self.openings.libraryChanged(active: active, deleted: deleted)
             self.libraryRevision &+= 1
             self.widgets.libraryLoaded()
         }
@@ -242,6 +242,7 @@ extension AppModel {
         if q.isEmpty {
             searchScores = nil
             searchSnippets = [:]
+            searchHits.found([], for: "")
             return
         }
         searchTask = Task { [weak self] in
@@ -249,6 +250,7 @@ extension AppModel {
             guard !Task.isCancelled, let self else { return }
             let matches = await library.search(q, snippetLimit: Self.searchSnippetLimit)
             guard !Task.isCancelled else { return }
+            searchHits.found(matches, for: q)
             searchScores = Dictionary(uniqueKeysWithValues: matches.map { ($0.entryID, $0.score) })
             searchSnippets = Dictionary(
                 matches.filter { !$0.snippet.isEmpty }.map { ($0.entryID, $0.snippet) },
@@ -285,6 +287,10 @@ extension AppModel {
             }
             guard outcome.recovered > 0 else { return }
             ParolaLog.notice(.appRecovery, "orphaned takes brought back", [.count: .int(outcome.recovered)])
+            // After a crash iOS starts the app again unseen, to end its Live Activity, while the person believes it still records.
+            if UIApplication.shared.applicationState == .background {
+                coordinator.postTakeNotice?(String(localized: "The recording stopped because Parola closed. What was recorded is in your library."))
+            }
             self?.refreshLibrary()
         }
     }

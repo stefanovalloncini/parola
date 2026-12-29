@@ -10,6 +10,12 @@
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
+- Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
@@ -38,6 +44,23 @@
 - Delete Audio also deletes the audio of a trimmed recording's original.
 - The widgets draw each recording by its own sound, as the library does, and This week shows how much you recorded each day.
 - The sheet for sending a file to Parola shows what you send the way the library will.
+- Stop opens the recording's own page, ready for a name. Its sound fills with colour as the text is written.
+- Swipe a running recording down and read another one meanwhile. A bar shows its time and stops it.
+- The recording page says how much room is left when the device is nearly full. Discarding asks in the middle of the screen and says how long the recording is, and a pause keeps the sound on screen.
+- After Wait for Wi-Fi, the text of an older recording comes once the model is here. It never did.
+- If Parola closes unexpectedly while it records, a notification says so. The recording up to then is in the library, as before.
+- Scroll ahead while a recording plays and the page stays with you; Go on at 2:05 takes you back. Parola remembers where you stopped in each recording.
+- A search result opens at the sentence that was found.
+- Transcripts are set in paragraphs, with a name where the speaker changes and times for a single voice.
+- Drag along the sound to see who speaks there and what they say. The speed is beside the player's buttons.
+- A recording without a name goes by its first words everywhere in the app. Tap its title to rename it.
+- Share has Part of It…, for the lines you choose.
+- Storage in Settings shows what recordings and models take, deletes audio while keeping the text, and makes old recordings smaller.
+- The language list has every language the speech models know.
+- The library's title and filters scroll away, and a search inside a filter can be widened to everything.
+- The introduction explains the speech model and a refused microphone, and offers the Action Button only where there is one.
+- Recently Deleted selects, recovers and deletes like the library.
+- What you record is called a recording everywhere, and a transcript is its text.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
 - A transcript opens at its top, with no line marked before you press Play.
 - With the phone on its side a transcript has the whole width, and the player takes one row.

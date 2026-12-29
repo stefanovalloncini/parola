@@ -8,8 +8,22 @@ enum RecordAnywherePlace: String, Identifiable, CaseIterable {
     var id: String { rawValue }
 
     /// iPad has no Action Button, and its Lock Screen takes widgets but no controls.
-    static func places(for idiom: UIUserInterfaceIdiom) -> [RecordAnywherePlace] {
-        idiom == .phone ? allCases : [.controlCenter]
+    static func places(for idiom: UIUserInterfaceIdiom, model: String = machine) -> [RecordAnywherePlace] {
+        guard idiom == .phone else { return [.controlCenter] }
+        return hasActionButton(model) ? allCases : [.controlCenter, .lockScreen]
+    }
+
+    /// Every iPhone since the 15 Pro, which calls itself iPhone16,1.
+    static func hasActionButton(_ model: String) -> Bool {
+        guard model.hasPrefix("iPhone"), let generation = Int(model.dropFirst(6).prefix { $0.isNumber }) else { return false }
+        return generation >= 16
+    }
+
+    static var machine: String {
+        if let simulated = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return simulated }
+        var system = utsname()
+        uname(&system)
+        return withUnsafeBytes(of: system.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
     }
 
     var title: LocalizedStringKey {

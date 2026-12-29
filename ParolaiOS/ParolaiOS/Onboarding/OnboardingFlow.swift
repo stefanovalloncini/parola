@@ -4,7 +4,7 @@ import ParolaCore
 struct OnboardingFlow: View {
     let onFinish: () -> Void
     @Environment(AppModel.self) private var model
-    @State private var step: OnboardingStep = .initialStep
+    @State private var step: OnboardingStep = .opening()
     @State private var firstRun = FirstRunDownload()
     @State private var finishToken = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -28,6 +28,7 @@ struct OnboardingFlow: View {
         .pageMessages(.root)
         .sensoryFeedback(.success, trigger: finishToken)
         .onAppear(perform: showPreview)
+        .onChange(of: step) { _, _ in UserDefaults.standard.removeObject(forKey: OnboardingStep.resumeKey) }
     }
 
     /// Pages move only by Continue, Back and Skip: the model page's question and the microphone prompt can't be swiped past.
@@ -77,6 +78,7 @@ struct OnboardingFlow: View {
     }
 
     private func finish() {
+        UserDefaults.standard.removeObject(forKey: OnboardingStep.resumeKey)
         finishToken &+= 1
         model.settings.onboardingComplete = true
         onFinish()

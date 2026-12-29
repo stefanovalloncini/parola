@@ -31,6 +31,7 @@ struct SettingsSheet: View {
             aboutSection
         }
         .formColors()
+        .task { await model.storage.measure().value }
     }
 
     private var recordingsSection: some View {
@@ -93,12 +94,12 @@ struct SettingsSheet: View {
                 }
             } else {
                 NavigationLink {
-                    LanguagePicker(selection: $settings.language, compact: false)
+                    LanguagePicker(selection: $settings.language, languages: capabilities.supportedLanguages)
                         .navigationTitle(Text("language.choose"))
                         .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     LabeledContent {
-                        Text(LanguageCatalog.label(for: settings.language))
+                        Text(verbatim: LanguageCatalog.label(for: settings.language))
                     } label: {
                         SettingsRowLabel(title: "settings.language", symbol: "globe", tint: Self.speech)
                     }
@@ -152,6 +153,20 @@ struct SettingsSheet: View {
             } label: {
                 SettingsRowLabel(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.plain)
             }
+            NavigationLink {
+                StorageView()
+                    .environment(model)
+                    .navigationTitle("Storage")
+                    .navigationBarTitleDisplayMode(.inline)
+            } label: {
+                LabeledContent {
+                    if let used = model.storage.totals.map({ $0.recordings + $0.recentlyDeleted + $0.models }) {
+                        Text(verbatim: AppFormat.byteSize(used))
+                    }
+                } label: {
+                    SettingsRowLabel(title: "Storage", symbol: "internaldrive", tint: Self.plain)
+                }
+            }
             Toggle(isOn: $settings.offerCrashReports) {
                 SettingsRowLabel(title: "Offer crash reports", symbol: "ladybug", tint: Self.plain)
             }
@@ -180,8 +195,11 @@ struct SettingsSheet: View {
         }
     }
 
-    private func rulesValue(_ count: Int) -> Text {
-        count == 0 ? Text("Off") : Text("\(count) on")
+    /// How many of the person's own entries are at work; nothing at all where they have made none.
+    @ViewBuilder
+    private func count(_ own: [Bool]) -> some View {
+        let on = own.count { $0 }
+        if !own.isEmpty { on == 0 ? Text("Off") : Text(verbatim: AppFormat.integer(on)) }
     }
 
     private var afterwardsSection: some View {
@@ -194,7 +212,7 @@ struct SettingsSheet: View {
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
                 LabeledContent {
-                    rulesValue(model.listedWordRules.filter(\.enabled).count)
+                    count(model.listedWordRules.map(\.enabled))
                 } label: {
                     SettingsRowLabel(
                         title: "Words", symbol: "character.book.closed",
@@ -209,7 +227,7 @@ struct SettingsSheet: View {
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
                 LabeledContent {
-                    rulesValue(model.ignoredSegmentRules.filter(\.enabled).count)
+                    count(model.ignoredSegmentRules.filter { !SuggestedIgnoredPhrases.defaults.contains($0.pattern) }.map(\.enabled))
                 } label: {
                     SettingsRowLabel(
                         title: "Ignored Phrases", symbol: "line.3.horizontal.decrease.circle",
@@ -225,7 +243,7 @@ struct SettingsSheet: View {
                         .navigationBarTitleDisplayMode(.inline)
                 } label: {
                     LabeledContent {
-                        rulesValue(model.snippets.filter(\.enabled).count)
+                        count(model.snippets.map(\.enabled))
                     } label: {
                         SettingsRowLabel(
                             title: "Snippets", symbol: "text.badge.plus",
@@ -241,7 +259,7 @@ struct SettingsSheet: View {
                     .navigationBarTitleDisplayMode(.inline)
             } label: {
                 LabeledContent {
-                    rulesValue(model.autoExportRules.filter(\.enabled).count)
+                    count(model.autoExportRules.map(\.enabled))
                 } label: {
                     SettingsRowLabel(title: "Auto-Export", symbol: "arrow.up.doc", tint: Self.writing)
                 }
@@ -254,12 +272,12 @@ struct SettingsSheet: View {
         } header: {
             Text("After Transcribing")
         } footer: {
-            if !model.intelligence.isOffered {
-                Text(isPad ? "Summaries, prompts and chat need Apple Intelligence, which this iPad doesn't have." : "Summaries, prompts and chat need Apple Intelligence, which this iPhone doesn't have.")
-            } else if let note = model.intelligence.note {
-                Text(verbatim: note)
-            } else {
-                Text("Apple Intelligence gives each transcript a short title and a one-line summary, on this device.")
+            if model.intelligence.isOffered {
+                if let note = model.intelligence.note {
+                    Text(verbatim: note)
+                } else {
+                    Text("Apple Intelligence gives each transcript a short title and a one-line summary, on this device.")
+                }
             }
         }
     }
@@ -284,10 +302,7 @@ struct SettingsSheet: View {
     private var aboutSection: some View {
         Section {
             HStack(spacing: 14) {
-                Image(systemName: "waveform.circle.fill")
-                    .font(.system(size: 44))
-                    .foregroundStyle(DS.Color.brand)
-                    .accessibilityHidden(true)
+                BrandMarkView(side: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "Parola")
                         .font(.headline)
@@ -311,6 +326,8 @@ struct SettingsSheet: View {
             Button { confirmingReset = true } label: {
                 SettingsRowLabel(title: "settings.showWelcomeAgain", symbol: "arrow.counterclockwise", tint: Self.plain)
             }
+            // It takes the place of every page, the bar of a running recording with them.
+            .disabled(model.coordinator.takePhase.isBusy)
             .confirmationDialog(
                 Text("settings.showWelcomeAgain.confirm"),
                 isPresented: $confirmingReset,
@@ -327,7 +344,12 @@ struct SettingsSheet: View {
         } header: {
             Text("About")
         } footer: {
-            Text(isPad ? "Your recordings and transcripts are kept on this iPad. Deleting Parola deletes them too." : "Your recordings and transcripts are kept on this iPhone. Deleting Parola deletes them too.")
+            VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                Text(isPad ? "Your recordings and transcripts are kept on this iPad. Deleting Parola deletes them too." : "Your recordings and transcripts are kept on this iPhone. Deleting Parola deletes them too.")
+                if !model.intelligence.isOffered {
+                    Text(isPad ? "Summaries, prompts and chat need Apple Intelligence, which this iPad doesn't have." : "Summaries, prompts and chat need Apple Intelligence, which this iPhone doesn't have.")
+                }
+            }
         }
     }
 
@@ -375,16 +397,25 @@ private struct SettingsRowLabel: View {
     let symbol: String
     let tint: Color
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The largest letters need the whole width. `Color.primary` by name: inside a button the plain style is the button's tint.
     var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 29, height: 29)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.settingsTile, style: .continuous).fill(tint))
+        Group {
+            if typeSize.isAccessibilitySize {
+                Text(title)
+            } else {
+                Label {
+                    Text(title)
+                } icon: {
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 29, height: 29)
+                        .background(RoundedRectangle(cornerRadius: DS.Radius.settingsTile, style: .continuous).fill(tint))
+                }
+            }
         }
-        .foregroundStyle(.primary)
+        .foregroundStyle(Color.primary)
     }
 }

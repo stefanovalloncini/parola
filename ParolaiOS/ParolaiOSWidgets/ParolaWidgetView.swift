@@ -11,7 +11,7 @@ struct ParolaWidgetView: View {
 
     var body: some View {
         content
-            .widgetURL(family == .accessoryCircular || entry.recording != .idle ? nil : snapshot.recents.first.map { ParolaWidgetLink.open($0.id) })
+            .widgetURL(entry.recording != .idle ? ParolaWidgetLink.recording : family == .accessoryCircular ? nil : snapshot.recents.first.map { ParolaWidgetLink.open($0.id) })
             .containerBackground(.fill.tertiary, for: .widget)
     }
 
@@ -312,6 +312,9 @@ struct WidgetSound: View {
 }
 
 enum ParolaWidgetLink {
+    /// The page of the recording that runs.
+    static let recording = URL(string: "parola://recording")
+
     static func open(_ id: String) -> URL {
         var components = URLComponents()
         components.scheme = AppIdentity.urlScheme

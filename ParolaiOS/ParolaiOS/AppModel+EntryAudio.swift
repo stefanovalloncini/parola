@@ -48,6 +48,23 @@ extension AppModel {
         return nil
     }
 
+    /// Why this recording's sound can't be deleted or made smaller from the Storage page now. Stricter than Delete Audio on its own page,
+    /// where the person sees what plays and what is being written.
+    func storageHold(on entry: LibraryEntry) -> RecordingStorage.Hold? {
+        let id = entry.id
+        if coordinator.transcribingEntryID == id || playback.entryID == id || trims.isBusy(id) { return .inUse }
+        // One that has words waits to be read again as a whole.
+        if settings.takesWaitingForText[id] != nil || coordinator.waitingToBeReadWhole.contains(id) { return .waitsForText }
+        if Self.hasNoWords(entry) { return .noWords }
+        return canDeleteAudio(of: entry) ? nil : .inUse
+    }
+
+    func connectStorage() {
+        storage.entries = { [weak self] in (self?.libraryEntries ?? [], self?.deletedEntries ?? []) }
+        storage.hold = { [weak self] in self?.storageHold(on: $0) ?? (self == nil ? .inUse : nil) }
+        storage.deleteAudio = { [weak self] in await self?.deleteAudio(of: $0) != nil }
+    }
+
     func connectTrims() {
         trims.blocker = { [weak self] in self?.trimBlocker(for: $0) }
         coordinator.speakers.isBeingTrimmed = { [weak self] in self?.trims.isBusy($0) ?? false }
@@ -56,6 +73,7 @@ extension AppModel {
             guard let self else { return }
             // The samples of a take made small a moment ago lie in its original too.
             if takeCompression.waiting[outcome.entry.id] != nil { takeCompression.add(outcome.original.id) }
+            places.trimmed(outcome.entry.id, by: outcome.plan)
             refreshLibrary()
             coordinator.speakers.lookAgain()
         }
@@ -63,6 +81,7 @@ extension AppModel {
             guard let self else { return }
             // Made small after its trim, so the original is one that was still waiting for it.
             if outcome.replaced.manifest.audioFilename != outcome.entry.manifest.audioFilename { takeCompression.add(outcome.entry.id) }
+            places.forget(outcome.entry.id)
             refreshLibrary()
             coordinator.speakers.lookAgain()
         }
@@ -71,10 +90,15 @@ extension AppModel {
     func connectPlayback() {
         playback.setRate(settings.playbackRate)
         playback.onRateChanged = { [weak self] in self?.settings.playbackRate = $0 }
+        playback.onPlace = { [weak self] id, time, duration in self?.places.keep(time, of: id, duration: duration) }
+        playback.takeRuns = { [weak self] in self?.coordinator.hasTake ?? false }
+        playback.onRefused = { [weak self] in
+            self?.lastError = String(localized: "Parola is recording. Playing waits until the recording is over.")
+        }
         playback.skipsSilences = { [weak self] in self?.settings.skipSilences ?? false }
         playback.title = { [weak self] in
             guard let self, let entry = libraryEntries.first(where: { $0.id == self.playback.entryID }) else { return String(localized: "Transcript") }
-            return LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+            return Openings.publicName(of: entry)
         }
     }
 
@@ -102,9 +126,9 @@ extension AppModel {
 }
 
 enum AudioDeletionCopy {
-    static func title(for entry: LibraryEntry?) -> String {
-        guard let entry else { return "" }
-        return String(localized: "Delete the audio of “\(LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed))”?")
+    static func title(for name: String?) -> String {
+        guard let name else { return "" }
+        return String(localized: "Delete the audio of “\(name)”?")
     }
 
     static var message: String { String(localized: "The audio file is deleted from your library, with its video if it has one, and can't be brought back. The transcript stays, but it can't be played or transcribed again.") }

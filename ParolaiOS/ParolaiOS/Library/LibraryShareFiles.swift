@@ -62,7 +62,7 @@ extension AppModel {
         for id in ids {
             try Task.checkCancellation()
             guard let entry = libraryEntries.first(where: { $0.id == id }), let item = await shareItem(for: id) else { continue }
-            files.append(try await LibraryShareFiles.write(item, named: LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed), in: folder))
+            files.append(try await LibraryShareFiles.write(item, named: Openings.whole(openings.name(of: entry)), in: folder))
         }
         return files
     }

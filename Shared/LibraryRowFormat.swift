@@ -51,6 +51,8 @@ enum LibraryRowFormat {
     static func when(_ date: Date, under bucket: LibraryDateBucket?, edges: LibraryDateGroups.Edges, locale: Locale) -> String {
         let calendar = edges.calendar
         let resolved = bucket ?? edges.bucket(for: date)
+        // Seven days ago was the same weekday, and would read like today.
+        let hasTodaysName = calendar.component(.weekday, from: date) == calendar.component(.weekday, from: edges.now)
         switch resolved {
         case .today, .yesterday:
             let time = shortTime(date, calendar: calendar, locale: locale)
@@ -58,10 +60,10 @@ enum LibraryRowFormat {
             return resolved == .today
                 ? String(localized: "Today \(time)", locale: locale)
                 : String(localized: "Yesterday \(time)", locale: locale)
-        case .previousWeek:
+        case .previousWeek where !hasTodaysName:
             let weekday = date.formatted(style(.dateTime.weekday(.abbreviated), calendar: calendar, locale: locale))
             return "\(weekday) \(shortTime(date, calendar: calendar, locale: locale))"
-        case .previousMonth, .month:
+        case .previousWeek, .previousMonth, .month:
             let thisYear = calendar.component(.year, from: date) == calendar.component(.year, from: edges.now)
             let day: Date.FormatStyle = thisYear
                 ? .dateTime.day().month(.abbreviated)

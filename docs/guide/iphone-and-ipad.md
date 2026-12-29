@@ -6,27 +6,37 @@ Get Parola for iPhone and iPad from the [App Store](https://apps.apple.com/app/i
 
 Tap the red microphone. The recording goes on when you lock the phone, and the Lock Screen shows the time and buttons to pause and stop.
 
-Parola saves the audio as it comes in and writes the text after you stop. For a long recording that takes a few minutes. If you stop from the Lock Screen, or iOS closes the app before the text is done, Parola goes on with it the next time you open it.
+To look something up meanwhile, swipe the recording page down. The recording goes on as a bar at the foot of the library and of every transcript, with its time and **Stop**. Tap the bar to bring the page back. Nothing plays while Parola records, as it would be heard in the recording.
+
+Parola saves the audio as it comes in and writes the text after you stop. **Stop** takes you to the recording's own page. Its title is ready to be typed in, and until you do, the recording goes by its first words. Its sound takes its colour from left to right as the text is written, there and in the library. For a long recording that takes a few minutes. If you stop from the Lock Screen, or iOS closes the app before the text is done, Parola goes on with it the next time you open it.
 
 To see the words as they are spoken, choose **While I record** in Settings, under **When to Write the Text**. The model then runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there; what was recorded until then is kept. The live words are quick and rough, so Parola reads the whole recording again after you stop, unless you switch off **Read it again after Stop** or the phone is in Low Power Mode. It leaves a transcript alone that you have changed meanwhile.
+
+When less than about two hours fit on the phone, the recording page says how much room there is.
 
 To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. After that the shortcut stops and says that the text is still being written. For longer ones, choose **While I record**.
 
 **Notes** opens a page to write on while it records. On an iPad the notes are open beside the recording from the start. On an iPhone, **Pocket mode** darkens the screen and ignores touches, so nothing gets pressed in your pocket. Hold for a second to leave it.
 
-You can start without opening the app first, from the Action Button, Control Center or the Lock Screen. Choose **Parola Record** there.
+You can start without opening the app first, from Control Center, the Lock Screen or the Action Button, which iPhones have since the 15 Pro. Choose **Parola Record** there.
 
 ![The recording page on an iPhone, with the time and the text as it is spoken](../../site/src/assets/shots/iphone-record-light.png)
 
 ## Transcribe a file
 
-Tap **+** in the library, or share an audio file from another app and choose Parola.
+Tap **+** in the library, or share an audio file from another app and choose Parola. Tap the message above the library to see the words written so far.
 
 If a transcription is long, keep an eye on the battery: when it's low, iOS may stop work in the background, and Parola tells you to keep it open.
 
 ## Read, correct and ask
 
 Tap a time to play from there. Hold a line to copy it, star it, or name its speaker.
+
+While a recording plays, the page goes along with it. Scroll to read ahead and the page stays where you are; **Go on at 2:05**, above the player, takes you back to the line being spoken.
+
+When you open a recording from a search, it opens at the sentence that was found, and the arrows beside the word go to the next one.
+
+A recording without a name is called by its first words. To name it, tap its title.
 
 To correct a line, hold it and choose **Edit Text…**. **Play** plays only that line, as often as you like. Save it without any words and Parola asks whether to delete it. While Parola is writing the text of a recording, its lines can't be edited.
 
@@ -52,9 +62,11 @@ The first time, Parola downloads the models for it, 11 MB. On mobile data it wai
 
 ## Listen
 
-A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. Within half a minute of the end, it starts from the beginning again.
 
-**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. The speed is beside it, and Parola remembers both. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+To find a place, drag along the sound. A card over your finger shows the time, who is speaking and how the line begins. The speed is at the right of the player.
+
+**Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. Parola remembers it, and the speed too. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
 
 ## Trim a recording
 
@@ -70,13 +82,15 @@ The original goes to Recently Deleted for 30 days. Until then **Restore Original
 
 The **⋯** menu in the library sorts the list and shows only one label, one person or the last days. Each choice stands above the list until you tap it away, and a search looks only through what is left.
 
+To sort a recording under meetings, hold it and choose **Move to Meetings**. Once the library holds more than one kind, buttons above the list show only one of them.
+
 To share, label, pin or delete several recordings at once, choose **Select** there, or draw two fingers down the list. What you delete can be brought back with **Undo** for a few seconds, and from **Recently Deleted** for 30 days.
 
 ## Share
 
 **Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
 
-To share a part, hold its first line, choose **Share from Here…** and tap the last line you want.
+To share a part, choose **Part of It…** there, and tap the first and the last line you want. You can also hold a line and choose **Share from Here…**.
 
 ## What it doesn't do
 
@@ -98,5 +112,7 @@ It has fewer [speech models](speech-models.md) to choose from than the Mac, and 
 Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared six recordings on an iPhone 12 Pro Max. Do the first download on Wi-Fi. After it the model gets ready, for half a minute to a minute; what you record meanwhile gets its text a little later.
 
 An hour of recording takes about 20 MB. While you record it takes ten times that, and Parola makes it smaller soon after the text is done.
+
+**Storage** in Settings shows how much the recordings and the models take and how much is free. Tick recordings in the list, the largest first, to delete their audio and keep the text. You can't play them or transcribe them again after that. A recording without text, or one that is in use, keeps its audio. Recordings made with the first versions of the app are still at full size: **Make Old Recordings Smaller** stores them like new ones.
 
 Your recordings are on the device and in its backups, nowhere else. If you delete the app, you delete them too.

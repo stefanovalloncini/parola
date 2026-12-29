@@ -1,6 +1,5 @@
 import SwiftUI
 import ParolaCore
-import Combine
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -18,9 +17,9 @@ struct RootView: View {
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
-    @State private var showingRecording = false
-    @State private var chooseModelAfterRecording = false
     @State private var showingImporter = false
+    /// The page of the file being written, which has no recording yet.
+    @State private var showingFileRun = false
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
@@ -39,27 +38,21 @@ struct RootView: View {
         .onChange(of: selectedEntry) { _, _ in
             followWidth()
             forgetOpenedRun()
+            model.recordingPage.opensWhenSaved = false
         }
-        .onChange(of: model.coordinator.finishedRuns) { _, _ in forgetOpenedRun() }
+        .onChange(of: FileRuns(model.coordinator)) { before, now in
+            if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
+                showingFileRun = false
+                if now.finished.count > before.finished.count, let run = now.finished.last { selectedEntry = run.id }
+            }
+            forgetOpenedRun()
+        }
         .sheet(isPresented: $showingSettings) {
             SettingsSheet()
                 .presentationDetents([.large])
                 .pageMessages()
         }
-        .sheet(isPresented: $showingRecording, onDismiss: {
-            if chooseModelAfterRecording {
-                chooseModelAfterRecording = false
-                showingSettings = true
-            }
-        }) {
-            RecordingSheet(onChooseModel: {
-                chooseModelAfterRecording = true
-                showingRecording = false
-            })
-            .presentationDetents([.large])
-            .presentationSizing(.page)
-            .pageMessages(.quietSheet)
-        }
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: { selectedEntry = $0 }))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
@@ -113,12 +106,6 @@ struct RootView: View {
                 picking.mode = .inactive
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .parolaStartRecording)) { _ in
-            startRecording()
-        }
-        .onAppear {
-            if model.coordinator.isRecordingSessionActive { showingRecording = true }
-        }
     }
 
     private func followWidth() {
@@ -130,12 +117,16 @@ struct RootView: View {
         layoutSize = room
     }
 
+    private var isRecording: Bool { model.coordinator.takePhase.isBusy }
+
     private func openPendingEntry() {
         guard let id = model.pendingOpenEntryID else { return }
         model.pendingOpenEntryID = nil
         Task {
             guard let loaded = try? await model.library.load(id), loaded.entry.deletedAt == nil else { return }
             closePages()
+            // A recording that runs goes on behind what was asked for.
+            if isRecording { model.recordingPage.isOpen = false }
             selectedEntry = id
         }
     }
@@ -145,38 +136,40 @@ struct RootView: View {
         showingSettings = false
         showingTrash = false
         showingAskLibrary = false
+        showingFileRun = false
         picking.mode = .inactive
     }
 
-    private func startRecording() {
-        closePages()
-        showingRecording = true
-        model.coordinator.startRecording()
-    }
+    private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
     private func libraryColumn(isSidebar: Bool) -> some View {
-        VStack(spacing: 0) {
-            #if PAROLA_KEYBOARD
-            DictationSessionBanner(dictation: model.dictation)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.dictation.isActive)
-            #endif
-            banner
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
-                .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
-            LibraryListView(
-                selection: $selectedEntry,
-                category: $category,
-                span: $span,
-                sort: sort,
-                picking: picking,
-                isSidebar: isSidebar,
-                zoomNamespace: zoomNamespace,
-                actions: .init(
-                    record: startRecording,
-                    importFile: { showingImporter = true }
-                )
+        LibraryListView(
+            selection: $selectedEntry,
+            category: $category,
+            span: $span,
+            sort: sort,
+            picking: picking,
+            isSidebar: isSidebar,
+            zoomNamespace: zoomNamespace,
+            actions: .init(
+                record: startRecording,
+                importFile: { showingImporter = true }
             )
+        )
+        // Beside the list rather than above it: the title shrinks only for a list it can see scroll.
+        .safeAreaBar(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                #if PAROLA_KEYBOARD
+                DictationSessionBanner(dictation: model.dictation)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.dictation.isActive)
+                #endif
+                banner
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.coordinator.phase)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: finishedElsewhere)
+                    .animation(reduceMotion ? DS.Motion.crossfade : DS.Motion.takeEntry, value: model.deletions.offer)
+            }
+            // Not up into the bar, where it would cover the large title.
+            .background(isSidebar ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
         }
         .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
         .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
@@ -184,7 +177,7 @@ struct RootView: View {
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
             // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
+            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
         .searchFocused($isTyping)
@@ -192,32 +185,60 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
+        .safeAreaBar(edge: .bottom) {
+            if isRecording { TakeBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
     }
 
     private var banner: some View {
-        VStack(spacing: DS.Spacing.small) {
+        let fileName = model.coordinator.runName ?? ""
+        return VStack(spacing: DS.Spacing.small) {
             if let offer = model.deletions.offer {
                 DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
             }
             runBanner
         }
+        .sheet(isPresented: $showingFileRun) { FileRunSheet(name: fileName) }
     }
 
+    /// For files that have no row yet, and for a model on its way. A recording's row shows how far its text is.
     @ViewBuilder
     private var runBanner: some View {
         let coordinator = model.coordinator
-        if coordinator.phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
+        let hasRow = coordinator.transcribingEntryID != nil
+        let phase = bannerPhase(hasRow: hasRow)
+        if phase == .idle, coordinator.copyingName == nil, coordinator.waitingFiles == 0 {
             finished
         } else {
             StatusBanner(
-                phase: coordinator.phase, progress: coordinator.progress,
-                name: coordinator.transcribingEntryID.flatMap { plainTitle(of: $0) } ?? coordinator.runName,
+                phase: phase, progress: coordinator.progress,
+                name: hasRow ? nil : coordinator.runName,
                 copying: coordinator.copyingName, waiting: coordinator.waitingFiles,
-                note: model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
-                stop: coordinator.takePhase.isBusy ? nil : { coordinator.cancelFileTranscription() },
+                note: hasRow ? nil : model.backgroundRuns.foregroundOnlyNote ?? model.backgroundRuns.timeNote,
+                open: bannerTarget(phase, hasRow: hasRow),
+                stop: { coordinator.cancelFileTranscription() },
                 dismiss: { coordinator.reset() }
             )
         }
+    }
+
+    private func bannerPhase(hasRow: Bool) -> TranscriptionCoordinator.Phase {
+        let coordinator = model.coordinator
+        // The bar at the foot speaks for a recording that runs, and what failed beside it is told when it is over.
+        let phase = !isRecording ? coordinator.phase : coordinator.filePhase.isBusy ? coordinator.filePhase : .idle
+        guard phase.isBusy else { return phase }
+        if case .downloadingModel = phase { return phase }
+        return hasRow || model.asksAboutRun ? .idle : phase
+    }
+
+    private func bannerTarget(_ phase: TranscriptionCoordinator.Phase, hasRow: Bool) -> (() -> Void)? {
+        if case .failed = phase {
+            let isTake = model.coordinator.takePhase != .idle
+            guard let id = isTake ? model.coordinator.landed : model.coordinator.failedFileEntryID, model.libraryEntries.contains(where: { $0.id == id }) else { return nil }
+            return { selectedEntry = id }
+        }
+        if hasRow { return { selectedEntry = model.coordinator.transcribingEntryID } }
+        return phase.isBusy ? { showingFileRun = true } : nil
     }
 
     private var finishedElsewhere: [TranscriptionCoordinator.FinishedRun] {
@@ -230,7 +251,7 @@ struct RootView: View {
 
     @ViewBuilder
     private var finished: some View {
-        let runs = finishedElsewhere
+        let runs = finishedElsewhere.filter { !$0.hadRow }
         if let run = runs.first {
             ReadyBanner(
                 text: runs.count > 1 ? String(localized: "\(runs.count) recordings are ready")
@@ -244,13 +265,13 @@ struct RootView: View {
                 open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
         } else if let download = model.speechModelOnItsWay {
-            DownloadBanner(download: download) { model.downloadAnyway(download.id) }
+            DownloadBanner(download: download, open: { showingSettings = true }) { model.downloadAnyway(download.id) }
         }
     }
 
     /// A recording nobody named would go by its date, which says less than "your recording".
     private func plainTitle(of id: LibraryEntry.ID) -> String? {
-        model.libraryEntries.first { $0.id == id }.flatMap(Openings.plainTitle)
+        model.libraryEntries.first { $0.id == id }.flatMap { Openings.ownName(of: $0) == nil ? model.openings.name(of: $0) : nil }
     }
 
     private func forgetOpenedRun() {
@@ -279,8 +300,8 @@ struct RootView: View {
                     .id(id)
             } else {
                 StartPage(
-                    canRecord: model.coordinator.takePhase != .finishing,
-                    record: startRecording, importFile: { showingImporter = true },
+                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
+                    record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
             }
@@ -297,14 +318,14 @@ struct RootView: View {
                 Button { showingAskLibrary = true } label: { Image(systemName: "sparkles") }
                     .accessibilityLabel(Text("Ask Library"))
             }
-            Button { showingLiveCaptions = true } label: { Image(systemName: "captions.bubble") }
+            Button { openLiveCaptions() } label: { Image(systemName: "captions.bubble") }
                 .accessibilityLabel(Text("Live Captions"))
             if !model.libraryEntries.isEmpty || !model.deletedEntries.isEmpty {
                 moreMenu
             }
         }
         // An iPhone's empty library has both buttons on its page.
-        if isSidebar || !model.libraryEntries.isEmpty {
+        if !isRecording, isSidebar || !model.libraryEntries.isEmpty {
             if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
@@ -312,9 +333,19 @@ struct RootView: View {
             }
             ToolbarSpacer(.fixed, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
-                recordButton(side: isSidebar ? 36 : 44)
+                recordButton(side: isSidebar ? 36 : 56)
+                    // A bar's item brings five points of its own on each side, which a glass button fills and this one doesn't.
+                    .padding(.horizontal, isSidebar ? 0 : -5)
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private func openLiveCaptions() {
+        if isRecording {
+            model.lastError = String(localized: "Live captions can't run while you're recording.")
+        } else {
+            showingLiveCaptions = true
         }
     }
 
@@ -378,22 +409,30 @@ struct RootView: View {
         .accessibilityLabel(Text("More"))
     }
 
-    /// Off while a recording left on its page is being saved: a tap would seem to start a new one.
     private func recordButton(side: CGFloat) -> some View {
-        let isSaving = model.coordinator.takePhase == .finishing
-        return Button(action: startRecording) {
+        Button(action: startRecording) {
             Image(systemName: "mic.fill")
-                .font(.system(size: 19, weight: .semibold))
+                .font(.system(size: side > 44 ? 23 : 19, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
                 .frame(width: side, height: side)
                 .glassEffect(.regular.tint(DS.Color.recordingFill).interactive(), in: .circle)
-                .frame(width: 44, height: 44)
+                .frame(width: max(side, 44), height: max(side, 44))
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
-        .disabled(isSaving)
-        .opacity(isSaving ? DS.Opacity.disabled : 1)
         .accessibilityLabel(Text("Record"))
+    }
+}
+
+/// Watched as one: a run that ends and the recording it leaves come in the same moment, and the page of the first turns into the second.
+private struct FileRuns: Equatable {
+    let isRunning: Bool
+    let finished: [TranscriptionCoordinator.FinishedRun]
+
+    @MainActor
+    init(_ coordinator: TranscriptionCoordinator) {
+        isRunning = coordinator.filePhase.isBusy
+        finished = coordinator.finishedRuns
     }
 }
 

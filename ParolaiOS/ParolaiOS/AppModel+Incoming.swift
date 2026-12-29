@@ -41,6 +41,10 @@ extension AppModel {
             return
         }
         #endif
+        if url.host?.lowercased() == "recording" {
+            recordingPage.ask()
+            return
+        }
         guard url.host?.lowercased() == "open",
               let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "entry" })?.value
         else { return }

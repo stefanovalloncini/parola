@@ -9,6 +9,11 @@ final class SmokeTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchEnvironment["PAROLA_UITEST"] = "1"
+        // iOS reopens an app that ends with a Live Activity up, and does it without this environment.
+        if app.state != .notRunning {
+            app.terminate()
+            if app.wait(for: .runningBackground, timeout: 3) { app.terminate() }
+        }
         app.launch()
     }
 
@@ -34,10 +39,11 @@ final class SmokeTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Recently Deleted")).firstMatch.tap()
         let deleted = app.staticTexts["Shopping list, 30 days left"]
         XCTAssertTrue(deleted.waitForExistence(timeout: 5))
-        app.navigationBars["Recently Deleted"].buttons["Edit"].tap()
+        app.navigationBars["Recently Deleted"].buttons["More"].tap()
+        app.buttons["Select"].tap()
         deleted.tap()
         app.buttons["Recover"].tap()
-        XCTAssertTrue(app.staticTexts["No Deleted Transcripts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No Deleted Recordings"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
         XCTAssertTrue(row("Shopping list").waitForExistence(timeout: 5))
     }
@@ -107,10 +113,21 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Testing the recorder from the smoke test."].waitForExistence(timeout: 10))
         app.buttons["Mark this moment"].tap()
         app.buttons["Pause recording"].tap()
-        XCTAssertTrue(app.buttons["Resume recording"].waitForExistence(timeout: 5))
-        app.buttons["Resume recording"].tap()
-        app.buttons["Stop and transcribe"].tap()
-        XCTAssertTrue(row("Recording —").waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["Resume recording"].firstMatch.waitForExistence(timeout: 5))
+        inFront("Resume recording")?.tap()
+        inFront("Stop and transcribe")?.tap()
+        // Stop turns the page into the recording's own, whose title is a field to be typed in.
+        let title = app.descendants(matching: .any)["Title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        title.tap()
+        title.typeText("First try\n")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(row("First try").waitForExistence(timeout: 15))
+    }
+
+    /// The bar under the recording page has the same buttons.
+    private func inFront(_ label: String) -> XCUIElement? {
+        app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.first(where: \.isHittable)
     }
 
     private func row(_ title: String) -> XCUIElement {

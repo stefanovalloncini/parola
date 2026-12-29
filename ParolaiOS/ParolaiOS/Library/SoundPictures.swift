@@ -1,7 +1,7 @@
 import Foundation
 import ParolaCore
 
-/// A recording as a few bars: how loud each stretch of it is, and who speaks in it.
+/// A recording as a few bars, for a row or a widget: how loud each stretch of it is beside the others, and who speaks in it.
 struct SoundPicture: Equatable, Sendable {
     let heights: [Double]
     /// Who speaks in each bar; nil in a pause, or where nobody was told apart.
@@ -10,7 +10,7 @@ struct SoundPicture: Equatable, Sendable {
     let labels: [String]
 
     nonisolated init(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double, count: Int) {
-        heights = peaks.barHeights(count: count, duration: duration)
+        heights = Self.spread(peaks.barHeights(count: count, duration: duration))
         speakers = SpeakerTimeline.speakers(in: SpeakerTimeline.spans(of: segments), duration: duration, count: count)
         var labels: [String] = []
         for segment in segments {
@@ -18,6 +18,19 @@ struct SoundPicture: Equatable, Sendable {
         }
         self.labels = labels
     }
+
+    /// An hour in a few bars comes out nearly level, so each picture is drawn from its own quietest bar to its own loudest. Silence stays a dot,
+    /// and a sound that is level stays so: less than `leastSpan` between its bars isn't drawn as if it were more.
+    nonisolated static func spread(_ heights: [Double]) -> [Double] {
+        let heard = heights.filter { $0 > 0 }
+        guard let low = heard.min(), let high = heard.max() else { return heights }
+        let span = max(high - low, leastSpan)
+        let foot = (high + low - span) / 2
+        return heights.map { $0 > 0 ? lowest + (1 - lowest) * ($0 - foot) / span : 0 }
+    }
+
+    nonisolated private static let leastSpan = 0.15
+    nonisolated private static let lowest = 0.2
 }
 
 /// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once; an open page waits for none of them.

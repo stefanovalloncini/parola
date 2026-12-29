@@ -40,12 +40,13 @@ enum LibrarySort: String, CaseIterable, Identifiable {
     }
 
     /// An entry never opened goes after every opened one; edited is the later of the last save and the creation.
-    func sorted(_ entries: [LibraryEntry]) -> [LibraryEntry] {
+    @MainActor
+    func sorted(_ entries: [LibraryEntry], name: (LibraryEntry) -> String) -> [LibraryEntry] {
         switch self {
         case .newestFirst: entries.sorted { $0.createdAt > $1.createdAt }
         case .oldestFirst: entries.sorted { $0.createdAt < $1.createdAt }
-        case .titleAscending: Self.byTitle(entries, .orderedAscending)
-        case .titleDescending: Self.byTitle(entries, .orderedDescending)
+        case .titleAscending: Self.byName(entries, .orderedAscending, name: name)
+        case .titleDescending: Self.byName(entries, .orderedDescending, name: name)
         case .longestFirst: entries.sorted { ($0.durationSeconds ?? 0) > ($1.durationSeconds ?? 0) }
         case .shortestFirst: entries.sorted { ($0.durationSeconds ?? 0) < ($1.durationSeconds ?? 0) }
         case .lastOpened:
@@ -62,10 +63,11 @@ enum LibrarySort: String, CaseIterable, Identifiable {
         }
     }
 
-    /// By the title the rows show, worked out once for each entry.
-    static func byTitle(_ entries: [LibraryEntry], _ order: ComparisonResult) -> [LibraryEntry] {
+    /// By the name the rows show, asked once for each entry.
+    @MainActor
+    static func byName(_ entries: [LibraryEntry], _ order: ComparisonResult, name: (LibraryEntry) -> String) -> [LibraryEntry] {
         entries
-            .map { (entry: $0, title: LibraryEntryDisplay.listTitle(for: $0, showsAITitle: .unlessNamed)) }
+            .map { (entry: $0, title: name($0)) }
             .sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == order }
             .map { $0.entry }
     }
@@ -94,7 +96,10 @@ struct LibraryListView: View {
     let actions: Actions
 
     @State private var groups: [LibraryDateGroups.Group] = []
+    /// The kinds of recording the library holds, offered as chips from two on.
+    @State private var kinds: [EntryCategory] = []
     @State private var resultCount = 0
+    @State private var rowsAreUnderBar = false
     @State private var cache = LibraryRowDisplayCache()
     @State private var renaming: LibraryEntry?
     @State private var renameText = ""
@@ -106,14 +111,7 @@ struct LibraryListView: View {
     private var isSearching: Bool { model.searchScores != nil }
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let sync = model.iCloud, let clash = sync.clashes.first { clashRow(sync.clashes.count, first: clash) }
-            if !model.libraryEntries.isEmpty {
-                filterChips
-                if isNarrowed { filterTags }
-            }
-            content
-        }
+        content
         .onAppear { recompute() }
         .onChange(of: model.libraryRevision) { _, _ in recompute() }
         .onChange(of: model.searchResults) { _, _ in recompute() }
@@ -125,8 +123,9 @@ struct LibraryListView: View {
         .onChange(of: span) { _, _ in recompute() }
         .onChange(of: model.coordinator.transcribingEntryID) { _, _ in listForPicking() }
         .onChange(of: sort) { _, _ in recompute() }
+        .onChange(of: model.openings.revision) { _, _ in if sort == .titleAscending || sort == .titleDescending { recompute() } }
         .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
-            TextField("Title", text: $renameText)
+            TextField(text: $renameText, prompt: renaming.map { Text(verbatim: model.openings.name(of: $0)) }) { Text("Title") }
             Button("Rename") {
                 if let renaming {
                     let name = renameText
@@ -137,7 +136,7 @@ struct LibraryListView: View {
             Button("Cancel", role: .cancel) { renaming = nil }
         }
         .alert(
-            AudioDeletionCopy.title(for: deletingAudio),
+            AudioDeletionCopy.title(for: deletingAudio.map(model.openings.name)),
             isPresented: Binding(get: { deletingAudio != nil }, set: { if !$0 { deletingAudio = nil } }),
             presenting: deletingAudio
         ) { entry in
@@ -185,6 +184,9 @@ struct LibraryListView: View {
     }
 
     private func recompute() {
+        let held = Set(model.libraryEntries.map(\.category))
+        kinds = EntryCategory.allCases.filter(held.contains)
+        if let category, kinds.count < 2 || !held.contains(category) { self.category = nil }
         let searching = model.searchResults != nil
         let earliest = span?.start()
         let filtered = (model.searchResults ?? model.libraryEntries).filter { entry in
@@ -193,7 +195,7 @@ struct LibraryListView: View {
                 && (model.labels.filter.map { LibraryLabel.contains($0, in: entry.labels) } ?? true)
                 && (model.people.filter.map { model.people.isHeard($0, in: entry.id) } ?? true)
         }
-        let ordered = searching ? filtered : sort.sorted(filtered)
+        let ordered = searching ? filtered : sort.sorted(filtered, name: model.openings.name)
         cache.prune(keeping: ordered.map(\.id))
         let headers = LibraryDateGroups.Headers(sortOrder: sort.shared, groupsByDate: !searching)
         let rows = ordered.map { entry in
@@ -227,59 +229,91 @@ struct LibraryListView: View {
 
     @ViewBuilder
     private var content: some View {
-        if groups.isEmpty {
-            if model.libraryRevision == 0 {
-                Color.clear
-            } else if isNarrowed {
-                ContentUnavailableView {
-                    Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
-                } description: {
-                    Text("No recording matches everything chosen here.")
-                } actions: {
-                    Button("Show All", action: showAll)
-                }
-            } else if isSearching {
-                ContentUnavailableView.search
-            } else if let category {
-                ContentUnavailableView(
-                    Self.emptyTitle(for: category),
-                    systemImage: Self.emptySymbol(for: category),
-                    description: Text(Self.emptyMessage(for: category))
-                )
-            } else {
-                EmptyLibraryView(isSidebar: isSidebar, canRecord: model.coordinator.takePhase != .finishing, actions: actions)
-            }
+        if model.libraryRevision == 0 {
+            Color.clear
+        } else if model.libraryEntries.isEmpty {
+            EmptyLibraryView(isSidebar: isSidebar, canRecord: !model.coordinator.takePhase.isBusy, actions: actions)
         } else {
-            list
+            list.overlay { if groups.isEmpty { nothingFound } }
+        }
+    }
+
+    @ViewBuilder
+    private var nothingFound: some View {
+        if let category, !isNarrowed, model.searchResults?.isEmpty == false {
+            ContentUnavailableView {
+                Label("Nothing in \(String(localized: Self.label(for: category)))", systemImage: "magnifyingglass")
+            } description: {
+                Text("“\(model.currentQuery)” is in other recordings.")
+            } actions: {
+                Button("Search Everywhere", action: showAll).quietButton().buttonBorderShape(.capsule)
+            }
+        } else if isNarrowed {
+            ContentUnavailableView {
+                Label("Nothing Found", systemImage: isSearching ? "magnifyingglass" : "line.3.horizontal.decrease")
+            } description: {
+                Text("No recording matches everything chosen here.")
+            } actions: {
+                Button("Show All", action: showAll).quietButton().buttonBorderShape(.capsule)
+            }
+        } else if isSearching {
+            ContentUnavailableView.search
         }
     }
 
     private var list: some View {
         List(selection: chosen) {
+            if kinds.count > 1 || isNarrowed { head }
             ForEach(groups) { group in
-                Section {
-                    ForEach(group.rows) { display in
-                        row(display)
-                            .tag(display.id)
-                            .selectionDisabled(isLeftOut(display.id))
+                if isSidebar {
+                    // A row and not the section's header: pinned, it would need a ground that a sidebar's glass doesn't have.
+                    if group.title != nil || isSearching {
+                        groupHeader(group)
+                            .padding(.top, DS.Spacing.regular)
+                            .selectionDisabled()
+                            .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin, bottom: 6, trailing: DS.Layout.screenMargin))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .accessibilityAddTraits(.isHeader)
                     }
-                } header: {
-                    groupHeader(group)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
-                        .background {
-                            if !isSidebar {
+                    rows(of: group)
+                } else {
+                    Section {
+                        rows(of: group)
+                    } header: {
+                        groupHeader(group)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            // A pinned heading has no ground of its own on iOS 26, and the rows run through it.
+                            .background {
                                 Color(.systemBackground)
                                     .padding(.horizontal, -DS.Layout.screenMargin)
-                                    .padding(.vertical, -DS.Spacing.small)
+                                    .padding(.bottom, -DS.Spacing.small)
+                                    .padding(.top, -DS.Spacing.medium)
                             }
-                        }
+                    }
                 }
             }
         }
         .listStyle(.plain)
+        .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 1 } action: { _, isUnder in rowsAreUnderBar = isUnder }
+        // The system's fade lets the rows show between the title, the clock and the pinned heading. A ground at rest would hide the large title.
+        .toolbarBackground(Color(.systemBackground), for: .navigationBar)
+        .toolbarBackgroundVisibility(rowsAreUnderBar && !isSidebar ? .visible : .automatic, for: .navigationBar)
         .environment(\.editMode, Bindable(picking).mode)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
+    }
+
+    private func open(_ id: LibraryEntry.ID) {
+        if isSearching { model.searchHits.open(id) }
+        selection = id
+    }
+
+    private func rows(of group: LibraryDateGroups.Group) -> some View {
+        ForEach(group.rows) { display in
+            row(display)
+                .tag(display.id)
+                .selectionDisabled(isLeftOut(display.id))
+        }
     }
 
     /// One set for both: the open recording's row, and the rows picked for an action. Two at once, as with a keyboard's Shift key, are picked.
@@ -288,7 +322,7 @@ struct LibraryListView: View {
             get: { picking.isOn ? picking.chosen : Set(selection.map { [$0] } ?? []) },
             set: { ids in
                 if ids.count > 1, !picking.isOn { picking.mode = .active }
-                if picking.isOn { picking.chosen = ids } else if let id = ids.first { selection = id }
+                if picking.isOn { picking.chosen = ids } else if let id = ids.first { open(id) }
             }
         )
     }
@@ -308,17 +342,26 @@ struct LibraryListView: View {
         }
     }
 
-    private var filterChips: some View {
-        FilterChipRow(
-            items: Self.categories.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
-            allTitle: nil,
-            menuTitle: "Show",
-            clearHint: "Shows all transcripts",
-            selection: $category
-        )
-        .padding(.top, DS.Spacing.snug)
-        // A plain list brings a gap of its own above its first heading; a sidebar's doesn't.
-        .padding(.bottom, isSidebar ? DS.Spacing.snug : 0)
+    /// What the library can be narrowed to, and what it is narrowed to: it scrolls away with the recordings.
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let sync = model.iCloud, let clash = sync.clashes.first { clashRow(sync.clashes.count, first: clash) }
+            if kinds.count > 1 {
+                FilterChipRow(
+                    items: kinds.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
+                    allTitle: nil,
+                    menuTitle: "Show",
+                    clearHint: "Shows all transcripts",
+                    selection: $category
+                )
+            }
+            if isNarrowed { filterTags }
+        }
+        .selectionDisabled()
+        // The first heading brings the gap of a section with it.
+        .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: isSidebar ? 0 : -DS.Spacing.small, trailing: 0))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 
     private var filterTags: some View {
@@ -344,7 +387,7 @@ struct LibraryListView: View {
         }
     }
 
-    /// Without the keyboard no dictation can be made; one from before is in the whole list.
+    /// What a recording can be moved to: without the keyboard no dictation can be made.
     private static var categories: [EntryCategory] {
         EntryCategory.allCases.filter { KeyboardSupport.isIncluded || $0 != .dictation }
     }
@@ -357,41 +400,21 @@ struct LibraryListView: View {
         }
     }
 
-    static func emptyTitle(for category: EntryCategory) -> LocalizedStringResource {
-        switch category {
-        case .transcription: "No Transcriptions Yet"
-        case .meeting: "No Meetings Yet"
-        case .dictation: "No Dictations Yet"
-        }
-    }
-
-    static func emptySymbol(for category: EntryCategory) -> String {
-        switch category {
-        case .transcription: "waveform"
-        case .meeting: "person.2"
-        case .dictation: "keyboard"
-        }
-    }
-
-    static func emptyMessage(for category: EntryCategory) -> LocalizedStringResource {
-        switch category {
-        case .transcription: "Files you transcribe and takes you record land here."
-        case .meeting: "Meetings you record land here."
-        case .dictation: "Dictations you make with the Parola keyboard land here."
-        }
-    }
-
     private func row(_ display: LibraryRowDisplay) -> some View {
         let entry = display.entry
+        let work = model.textWork(on: entry.id)
         return HStack(spacing: DS.Spacing.regular) {
             EntryTile(kind: display.sourceKind)
                 .matchedTransitionSource(id: entry.id, in: zoomNamespace)
             VStack(alignment: .leading, spacing: 3) {
                 titleLine(display)
-                if let meta = Self.meta(for: display, isRunning: model.coordinator.transcribingEntryID == entry.id, isWaiting: model.settings.takesWaitingForText[entry.id] != nil, isDetecting: model.coordinator.speakers.runningID == entry.id) {
-                    metaLine(meta, of: display)
+                if let meta = Self.meta(for: display, isRunning: work == .writing, isWaiting: work == .waiting, isDetecting: model.coordinator.speakers.runningID == entry.id) {
+                    metaLine(meta, of: display, work: work)
                         .font(.subheadline.monospacedDigit())
                         .foregroundStyle(.secondary)
+                }
+                if work == .writing, let note = model.backgroundRuns.foregroundOnlyNote {
+                    Text(verbatim: note).font(.footnote).foregroundStyle(.secondary)
                 }
                 if !display.labels.isEmpty { LabelNames(names: display.labels) }
                 if isSearching, let snippet = display.excerpt {
@@ -440,34 +463,36 @@ struct LibraryListView: View {
 
     /// The sound stands at the end of the line where the facts leave it the room.
     @ViewBuilder
-    private func metaLine(_ meta: String, of display: LibraryRowDisplay) -> some View {
+    private func metaLine(_ meta: String, of display: LibraryRowDisplay, work: TextStage?) -> some View {
         if let sound = SoundPictures.Key(display.entry), !typeSize.isAccessibilitySize {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 0) {
                     Text(meta).lineLimit(1)
                     Spacer(minLength: DS.Spacing.regular)
-                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind)
-                        .frame(width: 72, height: 16)
+                    RowSound(entry: display.entry, key: sound, kind: display.sourceKind, work: work)
+                        .frame(width: 72, height: 20)
                 }
                 Text(meta).lineLimit(1)
             }
+        } else if typeSize.isAccessibilitySize {
+            Text(meta.replacingOccurrences(of: Self.dot, with: "\n"))
         } else {
-            Text(meta).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+            Text(meta).lineLimit(1)
         }
     }
 
     private func titleLine(_ display: LibraryRowDisplay) -> some View {
-        let opening = model.openings.title(for: display.entry)
+        let isNamed = Openings.ownName(of: display.entry) != nil
+        let title = isNamed ? display.displayTitle : model.openings.name(of: display.entry)
+        let isLarge = typeSize.isAccessibilitySize
+        // Monochrome by name: inside a text the pin would be drawn in its own orange.
+        let pin = Text(Image(systemName: "pin.fill").symbolRenderingMode(.monochrome)).foregroundStyle(DS.Color.accentInk).accessibilityLabel(Text("Pinned"))
         return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.snug) {
-            Text(opening ?? display.displayTitle)
+            // In the largest text the pin is a letter of the title, so the lines under it keep their edge.
+            (display.pinned && isLarge ? Text("\(pin.font(.body)) \(title)") : Text(verbatim: title))
                 .font(.body.weight(.semibold))
-                .lineLimit(typeSize.isAccessibilitySize ? 4 : opening == nil ? 2 : 1)
-            if display.pinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 11))
-                    .foregroundStyle(DS.Color.accentInk)
-                    .accessibilityLabel(Text("Pinned"))
-            }
+                .lineLimit(isLarge ? 4 : isNamed ? 2 : 1)
+            if display.pinned, !isLarge { pin.font(.system(size: 11)) }
         }
     }
 
@@ -484,6 +509,9 @@ struct LibraryListView: View {
         }
     }
 
+    /// Between two facts on one line; the largest text gives each fact a line of its own.
+    private static let dot = " · "
+
     /// Without its words a recording says so: its row is otherwise like any that has been transcribed.
     static func meta(for display: LibraryRowDisplay, isRunning: Bool = false, isWaiting: Bool = false, isDetecting: Bool = false) -> String? {
         let manifest = display.entry.manifest
@@ -492,7 +520,7 @@ struct LibraryListView: View {
         let text = isRunning ? String(localized: "Transcribing…") : isDetecting ? String(localized: "Detecting speakers…")
             : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
         let parts = [display.when, display.duration, text].compactMap { $0 }.filter { !$0.isEmpty }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts.isEmpty ? nil : parts.joined(separator: dot)
     }
 
     private func shareFormats(of entry: LibraryEntry) -> [ShareFormat] {
@@ -505,7 +533,7 @@ struct LibraryListView: View {
 
     @ViewBuilder
     private func contextActions(for entry: LibraryEntry) -> some View {
-        Button { selection = entry.id } label: { Label("Open", systemImage: "arrow.up.forward.app") }
+        Button { open(entry.id) } label: { Label("Open", systemImage: "arrow.up.forward.app") }
         let formats = shareFormats(of: entry)
         if !formats.isEmpty {
             ShareMenu(formats: formats) { share(entry, as: $0) } label: {
@@ -518,7 +546,7 @@ struct LibraryListView: View {
         }
         Divider()
         Button {
-            renameText = LibraryEntryDisplay.listTitle(for: entry, showsAITitle: .unlessNamed)
+            renameText = Openings.ownName(of: entry) ?? ""
             renaming = entry
         } label: { Label("Rename…", systemImage: "pencil") }
         ForEach(Self.categories.filter { $0 != entry.category }, id: \.self) { target in
@@ -545,7 +573,7 @@ struct LibraryListView: View {
 
     private func preview(for display: LibraryRowDisplay) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.small) {
-            Text(model.openings.title(for: display.entry) ?? display.displayTitle).font(.headline).lineLimit(4)
+            Text(Openings.ownName(of: display.entry) == nil ? model.openings.name(of: display.entry) : display.displayTitle).font(.headline).lineLimit(4)
             if let meta = Self.meta(for: display, isWaiting: model.settings.takesWaitingForText[display.entry.id] != nil) {
                 Text(meta).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
             }

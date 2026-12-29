@@ -1,0 +1,126 @@
+import ParolaCore
+import SwiftUI
+
+/// The sound of a recording without text, as wide as its page. It is the page's player too: it fills as it plays and goes where the finger goes.
+/// While the text is written it takes its colour from left to right.
+struct PlayableSound: View {
+    let media: URL
+    let kind: EntrySourceKind
+    /// The part whose text is written; nil while nobody writes.
+    let written: Double?
+
+    @Environment(AppModel.self) private var model
+    @Environment(PlaybackController.self) private var playback
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var peaks: LoudnessPeaks?
+    @State private var width: CGFloat = 0
+    /// Where the finger is, until it lets go.
+    @State private var scrubbed: Double?
+
+    nonisolated private static let barWidth: CGFloat = 3
+    nonisolated private static let gap: CGFloat = 2
+
+    private var count: Int { max(0, Int((width + Self.gap) / (Self.barWidth + Self.gap))) }
+    private var time: Double { scrubbed ?? playback.currentTime }
+    private var ratio: Double { playback.duration > 0 ? min(1, max(0, time / playback.duration)) : 0 }
+    private var hasBegun: Bool { playback.isPlaying || time > 0 }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.small) {
+            SoundBars(heights: heights, colors: colors, width: Self.barWidth)
+                .overlay(alignment: .leading) {
+                    if hasBegun {
+                        Capsule().fill(Color.primary).frame(width: 2).offset(x: width * ratio - 1)
+                    }
+                }
+                .frame(height: typeSize.isAccessibilitySize ? 96 : 160)
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+                .contentShape(Rectangle())
+                .gesture(SpatialTapGesture().onEnded { playback.seek(to: time(at: $0.location.x)) })
+                .gesture(SidewaysPan(
+                    moved: { scrubbed = time(at: $0) },
+                    ended: {
+                        if let scrubbed { playback.seek(to: scrubbed) }
+                        scrubbed = nil
+                    }
+                ))
+            HStack {
+                Text(verbatim: ClockTime.string(time))
+                Spacer()
+                Text(verbatim: ClockTime.remaining(duration: playback.duration, elapsed: time))
+            }
+            .font(.footnote.monospacedDigit())
+            .foregroundStyle(.secondary)
+            .opacity(playback.duration > 0 ? 1 : 0)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        }
+        .allowsHitTesting(playback.duration > 0)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Playback position"))
+        .accessibilityValue(Text("\(ClockTime.string(time)) of \(ClockTime.string(playback.duration))"))
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: playback.skip(by: 5)
+            case .decrement: playback.skip(by: -5)
+            @unknown default: break
+            }
+        }
+        .task(id: media) { peaks = await model.sounds.peaks(for: media) }
+    }
+
+    /// A long recording takes a moment to be measured, and is a line of dots until then.
+    private var heights: [Double] {
+        peaks.map { $0.barHeights(count: count, duration: Double($0.levels.count) * LoudnessPeaks.secondsPerLevel) } ?? Array(repeating: 0, count: count)
+    }
+
+    private var colors: [Color] {
+        guard peaks != nil else { return Array(repeating: SoundFill.blank, count: count) }
+        let own = DS.KindTile.foot(of: kind)
+        if let written { return SoundFill.colors(count: count, part: written, own: own) }
+        return SoundFill.colors(count: count, part: hasBegun ? ratio : 1, own: own, ahead: own.opacity(0.35))
+    }
+
+    private func time(at x: CGFloat) -> Double {
+        width > 0 ? Double(min(1, max(0, x / width))) * playback.duration : 0
+    }
+}
+
+/// A sound that has its colour up to a part of it.
+enum SoundFill {
+    static let blank = Color.primary.opacity(0.2)
+
+    static func colors(count: Int, part: Double, own: Color, ahead: Color = blank) -> [Color] {
+        (0..<max(0, count)).map { (Double($0) + 0.5) / Double(count) <= part ? own : ahead }
+    }
+}
+
+/// A finger moving to the side; one moving up or down is the page's, which scrolls.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    let moved: (CGFloat) -> Void
+    let ended: () -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
+            let speed = pan.velocity(in: pan.view)
+            return abs(speed.x) > abs(speed.y)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began, .changed: moved(context.converter.localLocation.x)
+        case .ended, .cancelled, .failed: ended()
+        default: break
+        }
+    }
+}
