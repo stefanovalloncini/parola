@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class LineDraft {
-    let line: TranscriptSegment
+    private(set) var line: TranscriptSegment
     var text: String
     var isSaving = false
 
@@ -21,6 +21,13 @@ final class LineDraft {
     }
 
     var hasChanges: Bool { words != TranscriptDetailView.displayText(line.text) }
+
+    /// The library has `saved`, and the line is `line` there. False if more was typed meanwhile: that is still to be saved, on the line as it is now.
+    func isDone(with saved: String, as line: TranscriptSegment?) -> Bool {
+        guard words != saved, let line else { return true }
+        self.line = line
+        return false
+    }
 
     /// Saves the words of a page that is gone. If the line takes them no more, they have no field left to be copied from: then they are copied, and what to say comes back.
     func keep(in edits: LineEdits, copy: (String) -> Void = { UIPasteboard.general.string = $0 }) async -> String? {

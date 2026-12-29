@@ -205,6 +205,22 @@ struct LineEditsTests {
         #expect(copied == ["Hello again"])
     }
 
+    @Test("what is typed while a line is being saved is saved after it")
+    func typedWhileSaving() async throws {
+        let rig = try await makeRig()
+        let draft = LineDraft(line: Self.meeting().segments[0])
+        draft.text = "Hello world"
+        let words = draft.words
+        try await rig.edits.reword(draft.line, to: words)
+        draft.text += " again"
+
+        #expect(!draft.isDone(with: words, as: try await rig.stored().segments[0]))
+        #expect(draft.words == "Hello world again")
+        try await rig.edits.reword(draft.line, to: draft.words)
+        #expect(try await rig.stored().segments[0].text == "Hello world again")
+        #expect(draft.isDone(with: draft.words, as: try await rig.stored().segments[0]))
+    }
+
     @Test("a menu names the last correction, and each step back or forward takes one")
     func stepsAreNamed() async throws {
         let rig = try await makeRig()

@@ -1181,10 +1181,11 @@ struct TranscriptDetailView: View {
         guard !draft.words.isEmpty else { return goOnInSheet(draft) }
         guard !draft.isSaving else { return }
         draft.isSaving = true
+        let words = draft.words
         Task {
-            let isSaved = await editInSheet { try await $0.reword(draft.line, to: draft.words) }
+            let isSaved = await editInSheet { try await $0.reword(draft.line, to: words) }
             draft.isSaving = false
-            guard isSaved, lineDraft === draft else { return }
+            guard isSaved, lineDraft === draft, draft.isDone(with: words, as: filtered.first { $0.id == draft.line.id }) else { return }
             lineDraft = nil
             next()
         }
