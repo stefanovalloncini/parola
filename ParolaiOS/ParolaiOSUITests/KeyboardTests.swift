@@ -37,7 +37,7 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 of 1"].waitForExistence(timeout: 5))
         XCTAssertEqual(find.value as? String, "is f")
         XCTAssertFalse(app.buttons["Pause"].exists)
-        app.typeKey(.escape, modifierFlags: [])
+        app.buttons["Done"].tap()
         XCTAssertTrue(find.waitForNonExistence(timeout: 5))
     }
 
