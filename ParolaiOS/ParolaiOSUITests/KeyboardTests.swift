@@ -8,6 +8,8 @@ final class KeyboardTests: XCTestCase {
     private func launchOnMeeting() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "The keys are the iPad's.")
         continueAfterFailure = false
+        // Upright the library steps aside for the recording, and with it its buttons.
+        XCUIDevice.shared.orientation = .landscapeLeft
         app = XCUIApplication()
         app.launchEnvironment["PAROLA_UITEST"] = "1"
         if app.state != .notRunning {
@@ -52,6 +54,46 @@ final class KeyboardTests: XCTestCase {
         XCTAssertTrue(corrected.waitForExistence(timeout: 5))
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(corrected.waitForNonExistence(timeout: 5))
+    }
+
+    /// What is typed in a line is in the text before the page changes that line.
+    func testTypedLineIsSavedBeforeAJoinAndAReplace() throws {
+        try launchOnMeeting()
+        correct("The budget is fine", adding: " Typed first.")
+        hideKeyboard()
+        line("Then we ask a second printer").rightClick()
+        app.buttons["Join with Line Above"].tap()
+        XCTAssertTrue(line("came in high. Typed first. Then we ask").waitForExistence(timeout: 5))
+
+        correct("send the request", adding: " Soon.")
+        app.typeKey("f", modifierFlags: .command)
+        let find = app.textFields["Find in transcript"]
+        XCTAssertTrue(find.waitForExistence(timeout: 5))
+        find.typeText("request")
+        XCTAssertTrue(app.staticTexts["1 of 1"].waitForExistence(timeout: 5))
+        app.buttons["Find options"].tap()
+        app.buttons["Replace"].tap()
+        let replacement = app.textFields["Replace with"]
+        XCTAssertTrue(replacement.waitForExistence(timeout: 5))
+        replacement.typeText("mail")
+        app.buttons["Replace All"].tap()
+        XCTAssertTrue(line("send the mail today. Soon.").waitForExistence(timeout: 5))
+    }
+
+    /// It would lie over the next line. By its place: on a turned iPad the test is told where the key would be on an upright one.
+    private func hideKeyboard() {
+        guard app.keyboards.firstMatch.exists else { return }
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard"), size = home.frame.size
+        home.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: max(size.width, size.height) - 72, dy: min(size.width, size.height) - 63)).tap()
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 3)
+    }
+
+    private func correct(_ words: String, adding more: String) {
+        line(words).rightClick()
+        app.buttons["Edit Text…"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        app.typeText(more)
     }
 
     private func line(_ words: String) -> XCUIElement {

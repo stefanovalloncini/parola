@@ -303,7 +303,7 @@ struct TranscriptDetailView: View {
             hasLine: hasWords && playback.hasPlace,
             offersSummary: hasWords && (model.intelligence.isOffered || Self.summary(of: loaded) != nil), offersChat: hasWords && (model.intelligence.isOffered || hasChat),
             showsPanel: hasPanel ? panel != nil : nil, isFinding: isFinding, hasMatches: isFinding && !find.matches.isEmpty,
-            undoTitle: canEdit ? lineEdits?.undoTitle : nil, redoTitle: canEdit ? lineEdits?.redoTitle : nil, isCovered: isCovered
+            undoTitle: canUndo ? lineEdits?.undoTitle : nil, redoTitle: canUndo ? lineEdits?.redoTitle : nil, isCovered: isCovered
         )
     }
 
@@ -438,13 +438,18 @@ struct TranscriptDetailView: View {
             model.lastError = reason
             return
         }
-        playback.pause()
-        focusedNote = nil
-        Task {
-            await notes?.settled()
-            trimming = true
+        saveDraft {
+            playback.pause()
+            focusedNote = nil
+            Task {
+                await notes?.settled()
+                trimming = true
+            }
         }
     }
+
+    /// A line still being corrected goes first: saved during the run, it would throw the new text away.
+    private func askToTranscribeAgain() { saveDraft { confirmingTranscribeAgain = isRead } }
 
     private func jump(to chapter: Chapter) {
         playback.play(from: chapter.start)
@@ -512,7 +517,7 @@ struct TranscriptDetailView: View {
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
             missesWords: (loaded.entry.holdsLiveText || loaded.document.transcript.skippedAudio != nil) && model.coordinator.transcribingEntryID != entryID && !awaitsText,
-            onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = isRead },
+            onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { askToTranscribeAgain() },
             transcript: loaded.document.transcript,
             speakerCount: speakerCount,
             speakers: speakers,
@@ -642,6 +647,9 @@ struct TranscriptDetailView: View {
 
     /// A run in progress replaces every line, and one edited meanwhile would throw all of its work away.
     private var canEdit: Bool { !isBeingWritten }
+
+    /// Not under a line that is being corrected: it could be the one an undo changes, and would take the typed words no more.
+    private var canUndo: Bool { canEdit && lineDraft == nil }
 
     /// Whether something with a text field is open over the page or on it.
     private var hasFieldOpen: Bool {
@@ -1010,7 +1018,7 @@ struct TranscriptDetailView: View {
             Menu {
                 Button(action: startTrimming) { Label("Trim Audio…", systemImage: "scissors") }
                 if !Self.isUntranscribed(loaded.document) {
-                    Button { confirmingTranscribeAgain = true } label: { Label("Transcribe Again", systemImage: "waveform") }
+                    Button(action: askToTranscribeAgain) { Label("Transcribe Again", systemImage: "waveform") }
                         .disabled(model.coordinator.isOccupied || model.translations.run?.entryID == entryID)
                 }
                 if model.canDeleteAudio(of: listedEntry ?? loaded.entry) {
@@ -1028,7 +1036,7 @@ struct TranscriptDetailView: View {
     private func moreMenu(_ loaded: LoadedEntry) -> some View {
         Menu {
             quickActions
-            if let lineEdits, lineEdits.canUndo {
+            if let lineEdits, lineEdits.canUndo, lineDraft == nil {
                 Button { lineEdits.undo() } label: { Label("Undo Edit", systemImage: "arrow.uturn.backward") }
             }
             if !transcriptIsEmpty {
@@ -1139,10 +1147,11 @@ struct TranscriptDetailView: View {
 
     /// Where the line stands, with the ones around it in view, or in a sheet where the window is narrow.
     private func correct(_ line: TranscriptSegment) {
-        guard PadLayout.isPad, hSize == .regular else { return editingLine = line }
         guard lineDraft?.line.id != line.id else { return }
         saveDraft {
+            guard PadLayout.isPad, hSize == .regular else { return editingLine = line }
             playback.pause()
+            find.replaced = nil
             lineDraft = LineDraft(line: self.filtered.first { $0.id == line.id } ?? line)
         }
     }
@@ -1303,20 +1312,25 @@ struct TranscriptDetailView: View {
         find.replaced = nil
     }
 
+    /// What is typed in a line on the page is saved before the page changes it, here and in a join: afterwards the line would be another one, and refuse the words.
     private func replaceFound(all: Bool) {
-        guard !isEditing, let step = find.replacing(all: all) else { return }
-        Task {
-            if !step.lines.isEmpty {
-                guard await change({ try await $0.replace(step.lines, all: all) }) else { return }
+        saveDraft {
+            guard !isEditing, let step = find.replacing(all: all) else { return }
+            Task {
+                if !step.lines.isEmpty {
+                    guard await change({ try await $0.replace(step.lines, all: all) }) else { return }
+                }
+                find.replaced(step)
             }
-            find.replaced(step)
         }
     }
 
     private func join(_ line: TranscriptSegment) {
-        guard !isEditing, let lines = loaded?.document.transcript.segments,
-              let index = lines.firstIndex(where: { $0.id == line.id }), index > 0 else { return }
-        Task { await change { try await $0.join(line, to: lines[index - 1]) } }
+        saveDraft {
+            guard !isEditing, let lines = loaded?.document.transcript.segments,
+                  let index = lines.firstIndex(where: { $0.id == line.id }), index > 0 else { return }
+            Task { await change { try await $0.join(line, to: lines[index - 1]) } }
+        }
     }
 
     /// An edit made on the page itself: where the text is another by now, the page shows it and says that nothing was changed.
