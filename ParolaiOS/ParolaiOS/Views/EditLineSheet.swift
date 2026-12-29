@@ -84,7 +84,7 @@ struct EditLineSheet: View {
             }
         }
         .interactiveDismissDisabled(hasChanges)
-        .closesOnEscape(hasChanges ? nil : { dismiss() })
+        .closesOnEscape(takesFocus: false, hasChanges ? nil : { dismiss() })
         .halfHeightForm(detent: $detent)
         .onAppear {
             playback.pause()

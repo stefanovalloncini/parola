@@ -62,11 +62,11 @@ struct KeyFocus: UIViewRepresentable {
 }
 
 extension View {
-    /// Escape closes a sheet, also where no field has the keyboard.
-    func closesOnEscape(_ close: (() -> Void)?) -> some View {
+    /// Escape closes a sheet, also where no field has the keyboard. A sheet that opens to type in keeps the focus for its field.
+    func closesOnEscape(takesFocus: Bool = true, _ close: (() -> Void)?) -> some View {
         background {
             if let close {
-                KeyFocus(isActive: true, keys: [.init(input: UIKeyCommand.inputEscape, action: close)])
+                if takesFocus { KeyFocus(isActive: true, keys: [.init(input: UIKeyCommand.inputEscape, action: close)]) }
                 Button(action: close) { Color.clear.frame(width: 1, height: 1) }
                     .keyboardShortcut(.cancelAction)
                     .opacity(0)

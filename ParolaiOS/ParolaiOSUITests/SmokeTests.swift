@@ -91,6 +91,26 @@ final class SmokeTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Anna Rossi"].waitForExistence(timeout: 5))
     }
 
+    /// With its text as it was again, the page of a line leaves the keyboard to the field.
+    func testLetterTakenBackKeepsTheKeyboard() throws {
+        launch()
+        let meeting = row("Weekly sync")
+        XCTAssertTrue(meeting.waitForExistence(timeout: 15))
+        meeting.tap()
+        let line = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "The budget is fine")).firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 10))
+        line.press(forDuration: 1)
+        app.buttons["Edit Text…"].tap()
+        XCTAssertTrue(app.buttons["Save"].waitForExistence(timeout: 5))
+        app.typeText("a")
+        app.typeText(XCUIKeyboardKey.delete.rawValue)
+        // Long enough for something else to have taken it.
+        _ = app.buttons["Save"].waitForNonExistence(timeout: 1.5)
+        app.typeText(" Checked.\n")
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label ENDSWITH %@", "came in high. Checked.")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+    }
+
     func testPlayerBarPlaysAndPauses() throws {
         launch()
         let meeting = row("Weekly sync")
