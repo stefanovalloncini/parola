@@ -193,7 +193,11 @@ final class AppModel {
             if !isAsked { self?.runAutoExports(for: entry) }
         }
         coordinator.speakers.onRunEnded = { [weak self] in self?.takeCompression.run() }
-        coordinator.speakers.tell = { [weak self] in self?.lastError = $0 }
+        coordinator.speakers.tell = { [weak self] message, id in
+            guard let self, menuPage?.entryID == id else { return false }
+            lastError = message
+            return true
+        }
         backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
         takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }

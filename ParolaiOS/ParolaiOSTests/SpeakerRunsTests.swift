@@ -150,7 +150,7 @@ struct SpeakerRunsTests {
         let rig = try makeRig()
         rig.speakers.find = { _, _, _ in throw Failure() }
         var told: [String] = []
-        rig.speakers.tell = { told.append($0) }
+        rig.speakers.tell = { message, _ in told.append(message); return true }
 
         guard case .saved(let entry) = await rig.coordinator.transcribeImportedFile(at: rig.audio) else { throw Failure() }
         await rig.speakers.start()?.value
@@ -273,7 +273,7 @@ struct SpeakerRunsTests {
         let id = try await recording([nil, nil, nil], in: rig)
         rig.speakers.longestSeconds = 2
         var told: [String] = []
-        rig.speakers.tell = { told.append($0) }
+        rig.speakers.tell = { message, _ in told.append(message); return true }
         rig.speakers.find = { _, _, _ in
             Issue.record("nothing may be read")
             throw Failure()

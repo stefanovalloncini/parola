@@ -60,7 +60,7 @@ struct DetectSpeakersMenu: View {
     }
 }
 
-/// Why a recording that should have speakers has none, or none yet.
+/// Why a recording that should have speakers has none, or none yet, and what came of looking for them while its page was closed.
 struct SpeakersNote: View {
     let entry: LibraryEntry
     let transcript: Transcript
@@ -90,6 +90,7 @@ struct SpeakersNote: View {
 
     private var text: String? {
         let speakers = model.coordinator.speakers
+        if let message = speakers.message(about: entry.id) { return message }
         guard !transcript.segments.isEmpty, transcript.uniqueSpeakers.isEmpty, AppModel.hasStoredAudio(entry), model.speakerStep(for: entry.id) == nil else { return nil }
         if let heldUp { return StatusBannerCopy.waiting(for: heldUp) }
         if speakers.isTooLong(entry.durationSeconds ?? transcript.durationSeconds) {
@@ -120,7 +121,10 @@ private struct SpeakerDetection: ViewModifier {
                 if landing?.entryID == entryID { Task { await reload() } }
             }
             .onChange(of: isEditing) { _, isEditing in model.coordinator.speakers.openLine = isEditing ? entryID : nil }
-            .onDisappear { if model.coordinator.speakers.openLine == entryID { model.coordinator.speakers.openLine = nil } }
+            .onDisappear {
+                if model.coordinator.speakers.openLine == entryID { model.coordinator.speakers.openLine = nil }
+                model.coordinator.speakers.messageWasSeen(about: entryID)
+            }
     }
 }
 
