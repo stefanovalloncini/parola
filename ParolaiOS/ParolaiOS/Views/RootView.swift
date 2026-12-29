@@ -8,10 +8,11 @@ struct RootView: View {
     /// A large iPhone on its side is wide enough for two columns and too low to read in either.
     private var room: UserInterfaceSizeClass? { vSize == .compact ? .compact : hSize }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var zoomNamespace
     /// Follows `room`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
     @State private var layoutSize: UserInterfaceSizeClass?
     @State private var selectedEntry: LibraryEntry.ID?
+    /// While a page is over the library, and a moment before it comes.
+    @State private var isFootAway = false
     @State private var category: EntryCategory?
     @State private var span: LibrarySpan?
     @State private var sort: LibrarySort = .newestFirst
@@ -35,7 +36,8 @@ struct RootView: View {
             }
         }
         .onChange(of: room, initial: true) { _, _ in followWidth() }
-        .onChange(of: selectedEntry) { _, _ in
+        .onChange(of: selectedEntry) { _, id in
+            isFootAway = id != nil
             followWidth()
             forgetOpenedRun()
             model.recordingPage.opensWhenSaved = false
@@ -43,7 +45,7 @@ struct RootView: View {
         .onChange(of: FileRuns(model.coordinator)) { before, now in
             if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
                 showingFileRun = false
-                if now.finished.count > before.finished.count, let run = now.finished.last { selectedEntry = run.id }
+                if now.finished.count > before.finished.count, let run = now.finished.last { show(run.id) }
             }
             forgetOpenedRun()
         }
@@ -52,7 +54,7 @@ struct RootView: View {
                 .presentationDetents([.large])
                 .pageMessages()
         }
-        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: { selectedEntry = $0 }))
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
@@ -127,8 +129,18 @@ struct RootView: View {
             closePages()
             // A recording that runs goes on behind what was asked for.
             if isRecording { model.recordingPage.isOpen = false }
-            selectedEntry = id
+            show(id)
         }
+    }
+
+    /// Opens a recording over the library. The bar at the foot belongs to the whole stack and would lie over the page, the player's buttons under it, until it has come in: so it goes first.
+    private func show(_ id: LibraryEntry.ID) {
+        // Under the recording page nobody sees it, and a search takes its field away with the keyboard.
+        guard layoutSize == .compact, selectedEntry == nil, !isTyping, !model.recordingPage.isOpen else { return selectedEntry = id }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { isFootAway = true }
+        Task { selectedEntry = id }
     }
 
     /// The pages that would hide a transcript or a take asked for from outside the app.
@@ -144,13 +156,12 @@ struct RootView: View {
 
     private func libraryColumn(isSidebar: Bool) -> some View {
         LibraryListView(
-            selection: $selectedEntry,
+            selection: Binding(get: { selectedEntry }, set: { if let id = $0 { show(id) } else { selectedEntry = nil } }),
             category: $category,
             span: $span,
             sort: sort,
             picking: picking,
             isSidebar: isSidebar,
-            zoomNamespace: zoomNamespace,
             actions: .init(
                 record: startRecording,
                 importFile: { showingImporter = true }
@@ -185,6 +196,7 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
+        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty))
         .safeAreaBar(edge: .bottom) {
             if isRecording { TakeBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
         }
@@ -235,9 +247,9 @@ struct RootView: View {
         if case .failed = phase {
             let isTake = model.coordinator.takePhase != .idle
             guard let id = isTake ? model.coordinator.landed : model.coordinator.failedFileEntryID, model.libraryEntries.contains(where: { $0.id == id }) else { return nil }
-            return { selectedEntry = id }
+            return { show(id) }
         }
-        if hasRow { return { selectedEntry = model.coordinator.transcribingEntryID } }
+        if hasRow { return { model.coordinator.transcribingEntryID.map(show) } }
         return phase.isBusy ? { showingFileRun = true } : nil
     }
 
@@ -256,13 +268,13 @@ struct RootView: View {
             ReadyBanner(
                 text: runs.count > 1 ? String(localized: "\(runs.count) recordings are ready")
                     : plainTitle(of: run.id) == nil ? String(localized: "\(run.name) is ready") : String(localized: "Your recording is ready"),
-                open: runs.count == 1 ? { selectedEntry = run.id } : nil,
+                open: runs.count == 1 ? { show(run.id) } : nil,
                 dismiss: { model.coordinator.forgetFinishedRuns(runs.map(\.id)) }
             )
         } else if let written = writtenElsewhere {
             ReadyBanner(
                 text: String(localized: "“\(written.promptName)” is ready"),
-                open: { selectedEntry = written.entryID }, dismiss: { model.promptOutputs[written.entryID] = nil }
+                open: { show(written.entryID) }, dismiss: { model.promptOutputs[written.entryID] = nil }
             )
         } else if let download = model.speechModelOnItsWay {
             DownloadBanner(download: download, open: { showingSettings = true }) { model.downloadAnyway(download.id) }
@@ -284,7 +296,7 @@ struct RootView: View {
                 .navigationDestination(item: $selectedEntry) { id in
                     TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                         .id(id)
-                        .zoomTransition(sourceID: id, in: zoomNamespace, enabled: !reduceMotion)
+                        .toolbarVisibility(.hidden, for: .bottomBar)
                 }
         }
     }
@@ -308,8 +320,12 @@ struct RootView: View {
         }
     }
 
+    /// When a page has gone, iOS 26 brings an item without the bar's glass back long after the others. iOS 27 doesn't, and would show both glasses.
+    private static let needsBarGlass: Bool = if #available(iOS 27, *) { false } else { true }
+
     @ToolbarContentBuilder
     private func toolbarItems(isSidebar: Bool) -> some ToolbarContent {
+        let hasBarGlass = Self.needsBarGlass && !isSidebar
         ToolbarItem(placement: .topBarLeading) {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
@@ -334,10 +350,11 @@ struct RootView: View {
             ToolbarSpacer(.fixed, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 recordButton(side: isSidebar ? 36 : 56)
-                    // A bar's item brings five points of its own on each side, which a glass button fills and this one doesn't.
+                    // A bar's item brings five points of its own on each side. Without them the bar's glass is as large as the button and lies hidden behind it.
                     .padding(.horizontal, isSidebar ? 0 : -5)
+                    .padding(.vertical, hasBarGlass ? -5 : 0)
             }
-            .sharedBackgroundVisibility(.hidden)
+            .sharedBackgroundVisibility(hasBarGlass ? .automatic : .hidden)
         }
     }
 
@@ -436,13 +453,55 @@ private struct FileRuns: Equatable {
     }
 }
 
-private extension View {
-    @ViewBuilder
-    func zoomTransition(sourceID: some Hashable, in namespace: Namespace.ID, enabled: Bool) -> some View {
-        if enabled {
-            navigationTransition(.zoom(sourceID: sourceID, in: namespace))
-        } else {
-            self
+/// The bar at the foot of an iPhone's library, as the list sees it: the ground its rows end on, and the room it takes. That stays while the bar is away, or the last rows would jump as a page comes and stand elsewhere when it has gone.
+private struct LibraryFoot: ViewModifier {
+    let isAway: Bool
+    let hasGround: Bool
+    /// What the bar takes while it is there, and what it takes now.
+    @State private var room: CGFloat = 0
+    @State private var taken: CGFloat = 0
+    /// From when the bar goes until it has taken its room again.
+    @State private var isKept = false
+
+    private static let fade: CGFloat = 14
+
+    private var kept: CGFloat { isAway ? room : isKept ? max(0, room - taken) : 0 }
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .bottom) {
+                if hasGround {
+                    Color.clear.frame(height: 0).overlay(alignment: .top) { ground }
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kept).allowsHitTesting(false) }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
+                taken = max(0, inset - Self.windowInset)
+                guard !isAway else { return }
+                if isKept { isKept = taken < room } else { room = taken }
+            }
+            .toolbarVisibility(isAway ? .hidden : .automatic, for: .bottomBar)
+            .task(id: isAway) {
+                if isAway {
+                    isKept = true
+                } else if (try? await Task.sleep(for: .seconds(1))) != nil {
+                    isKept = false
+                    room = taken
+                }
+            }
+    }
+
+    /// Between the round buttons the rows would show.
+    private var ground: some View {
+        let page = Color(.systemBackground)
+        return VStack(spacing: 0) {
+            LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom).frame(height: Self.fade)
+            page.frame(height: 200)
         }
+        .allowsHitTesting(false)
+    }
+
+    private static var windowInset: CGFloat {
+        UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.bottom ?? 0
     }
 }

@@ -46,7 +46,8 @@ struct FindBar: View {
                     .onSubmit { find.advance() }
             }
             .findField()
-            if !query.isEmpty {
+            // Nothing has been counted before the first search has run.
+            if !query.isEmpty, !find.applied.query.isEmpty {
                 Text(counter)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)

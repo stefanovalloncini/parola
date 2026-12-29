@@ -14,17 +14,31 @@ struct PlayerBar: View {
     var onHold: (Bool) -> Void = { _ in }
     /// Off where the page draws the sound itself, with its times.
     var showsSound = true
+    /// Whether the player has this page's audio, and not still that of the page before. Until then the bar stands there with what the library knows.
+    var isReady = true
+    var expected = Expected(time: 0, duration: 0)
     @Environment(AppModel.self) private var model
     @Environment(PlaybackController.self) private var playback
     @State private var scrubValue: Double = 0
     @State private var isScrubbing = false
     @State private var peaks: LoudnessPeaks?
+    @State private var isLate = false
     @Environment(\.verticalSizeClass) private var vSize
 
     private var playSide: CGFloat { vSize == .compact ? 40 : 52 }
 
-    private var shownTime: Double { isScrubbing ? scrubValue : playback.currentTime }
-    private var isLoading: Bool { playback.duration <= 0 }
+    struct Expected: Equatable {
+        let time: Double
+        let duration: Double
+    }
+
+    /// Later than this the bar says that it is still waiting.
+    private static let patience: Duration = .milliseconds(500)
+
+    private var isLoading: Bool { !isReady || playback.duration <= 0 }
+    private var isPlaying: Bool { isReady && playback.isPlaying }
+    private var duration: Double { isLoading ? expected.duration : playback.duration }
+    private var shownTime: Double { isScrubbing ? scrubValue : isReady ? playback.currentTime : expected.time }
 
     var body: some View {
         Group {
@@ -35,8 +49,14 @@ struct PlayerBar: View {
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.top, vSize == .compact ? 0 : DS.Spacing.small)
         .padding(.bottom, vSize == .compact ? 0 : DS.Spacing.snug)
-        .disabled(isLoading)
-        .opacity(isLoading ? DS.Opacity.disabled : 1)
+        .allowsHitTesting(!isLoading)
+        .disabled(isLoading && isLate)
+        .opacity(isLoading && isLate ? DS.Opacity.disabled : 1)
+        .task(id: isLoading) {
+            isLate = false
+            guard isLoading else { return }
+            isLate = (try? await Task.sleep(for: Self.patience)) != nil
+        }
         .onChange(of: isScrubbing) { _, isHeld in onHold(isHeld) }
         .task(id: audioURL) {
             peaks = nil
@@ -80,7 +100,7 @@ struct PlayerBar: View {
     }
 
     private var remaining: some View {
-        time(ClockTime.remaining(duration: playback.duration, elapsed: shownTime))
+        time(ClockTime.remaining(duration: duration, elapsed: shownTime))
     }
 
     private func time(_ text: String) -> some View {
@@ -115,8 +135,9 @@ struct PlayerBar: View {
 
     private var scrubber: some View {
         LoudnessScrubber(
-            peaks: peaks,
-            duration: playback.duration,
+            // Its colours come with the text, and grey bars would turn into them.
+            peaks: isReady ? peaks : nil,
+            duration: duration,
             time: shownTime,
             isHeld: isScrubbing,
             favoriteTimes: favoriteTimes,
@@ -128,15 +149,15 @@ struct PlayerBar: View {
         )
         .frame(height: LoudnessScrubber.height)
         .overlay(alignment: .bottom) {
-            if !speakerSpans.isEmpty, playback.duration > 0 {
-                SpeakerBandStrip(spans: speakerSpans, duration: playback.duration, slots: speakerSlots)
+            if !speakerSpans.isEmpty, duration > 0 {
+                SpeakerBandStrip(spans: speakerSpans, duration: duration, slots: speakerSlots)
                     .equatable()
                     .frame(height: 3)
             }
         }
         .accessibilityElement()
         .accessibilityLabel(Text("Playback position"))
-        .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(playback.duration))"))
+        .accessibilityValue(Text("\(ClockTime.string(shownTime)) of \(ClockTime.string(duration))"))
         .accessibilityAdjustableAction { direction in
             switch direction {
             case .increment: playback.skip(by: 5)
@@ -148,7 +169,7 @@ struct PlayerBar: View {
 
     private var scrubbing: ScrubbingFinger {
         ScrubbingFinger(
-            time: shownTime, duration: playback.duration, isHeld: isScrubbing, slots: speakerSlots,
+            time: shownTime, duration: duration, isHeld: isScrubbing, slots: speakerSlots,
             onScrub: { time in
                 if !isScrubbing { isScrubbing = true }
                 scrubValue = time
@@ -174,15 +195,15 @@ struct PlayerBar: View {
 
     private var playButton: some View {
         Button { playback.toggle() } label: {
-            Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
+            Image(systemName: isPlaying ? "pause.fill" : "play.fill")
                 .font(.system(size: playSide * 0.42, weight: .semibold))
                 .foregroundStyle(DS.Color.onAccent)
-                .offset(x: playback.isPlaying ? 0 : 1.5)
+                .offset(x: isPlaying ? 0 : 1.5)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: playSide, height: playSide)
                 .background(Circle().fill(DS.Color.accentFill))
         }
-        .accessibilityLabel(playback.isPlaying ? Text("Pause") : Text("Play"))
+        .accessibilityLabel(isPlaying ? Text("Pause") : Text("Play"))
     }
 }
 

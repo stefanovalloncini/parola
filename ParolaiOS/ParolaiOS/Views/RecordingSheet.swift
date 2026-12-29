@@ -189,7 +189,11 @@ struct RecordingSheet: View {
     private func end() {
         hasEnded = true
         onEnded()
-        dismiss()
+        // Its page comes in under this one, and is there once this one goes.
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            dismiss()
+        }
     }
 
     private func discard() {

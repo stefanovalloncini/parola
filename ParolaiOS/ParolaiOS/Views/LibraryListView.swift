@@ -92,7 +92,6 @@ struct LibraryListView: View {
     let picking: LibrarySelection
     /// Beside an open transcript, whose row then stays marked.
     var isSidebar = false
-    let zoomNamespace: Namespace.ID
     let actions: Actions
 
     @State private var groups: [LibraryDateGroups.Group] = []

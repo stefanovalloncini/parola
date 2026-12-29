@@ -12,7 +12,7 @@ struct TranscriptDetailView: View {
     @Environment(\.undoManager) private var undoManager
     @State private var loaded: LoadedEntry?
     /// Kept apart from `loaded`: after a rename the reloaded entry compares equal to the old one (LibraryEntry compares by id).
-    @State private var title = ""
+    @State private var readTitle: String?
     @State private var loadError: String?
     @State private var showingChat: Bool = false
     @State private var showingSpeakers: Bool = false
@@ -69,11 +69,10 @@ struct TranscriptDetailView: View {
 
     var body: some View {
         Group {
-            if let loaded {
+            if let loaded = loaded ?? opening {
                 content(loaded)
                     // A trimmed recording is another one, often under the same file name.
                     .id(loaded.entry.manifest.contentID)
-                    .navigationBarTitleDisplayMode(.inline)
                     .toolbar { toolbarContent(loaded) }
                     .background { UndoFocus(isActive: lineEdits?.hasHistory == true && !hasFieldOpen) }
                     .shareSheet(sharing)
@@ -203,8 +202,8 @@ struct TranscriptDetailView: View {
                     }
                     .speakerDetection(of: entryID, isEditing: editingLine != nil, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
-                        guard let listedEntry else { return }
-                        title = Openings.name(of: listedEntry, saying: self.loaded?.document.transcript ?? loaded.document.transcript)
+                        guard let listedEntry, let read = self.loaded else { return }
+                        readTitle = Openings.name(of: listedEntry, saying: read.document.transcript)
                         if focusedNote == nil { notes?.adopt(listedEntry.takeNotes) }
                     }
                     .onChange(of: part) { _, shown in
@@ -236,9 +235,11 @@ struct TranscriptDetailView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                ProgressView()
+                LateSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        // From the first moment: a page that begins with a large title makes the library's travel to its edge, and its own header jump when the text is there.
+        .navigationBarTitleDisplayMode(.inline)
         .task(id: entryID) { await open() }
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
             // An undo during the run would have its text refused at the end.
@@ -266,6 +267,23 @@ struct TranscriptDetailView: View {
         }
     }
 
+    /// The page as the library's list knows it, until the file has been read: everything about the recording but its text.
+    private var opening: LoadedEntry? {
+        guard loadError == nil, let entry = listedEntry else { return nil }
+        let audio = entry.audioDeletedAt == nil && AppModel.hasStoredAudio(entry) ? entry.manifest.audioFilename.map(entry.bundleURL.appendingPathComponent) : nil
+        let transcript = Transcript(segments: [], language: entry.language, modelName: entry.modelName)
+        return LoadedEntry(entry: entry, document: ParolaDocument(transcript: transcript, audioURL: audio, manifest: entry.manifest))
+    }
+
+    private var isRead: Bool { loaded != nil }
+
+    private var title: String { readTitle ?? listedEntry.map(model.openings.name) ?? "" }
+
+    private func hasWords(_ page: LoadedEntry) -> Bool { isRead ? !transcriptIsEmpty : !AppModel.hasNoWords(page.entry) }
+
+    /// Whether the library's search found words in this recording and the page has still to go to them.
+    private var searchLeadsHere: Bool { isRead ? isFromSearch : model.searchHits.opened?.entryID == entryID }
+
     private func open() async {
         do {
             let result = try await model.library.load(entryID)
@@ -276,7 +294,7 @@ struct TranscriptDetailView: View {
             lineEdits?.close()
             lineEdits = LineEdits(library: model.library, entryID: entryID, undoManager: undoManager)
             install(result)
-            takesName = Openings.ownName(of: result.entry) == nil && (Self.isUntranscribed(result.document) || model.coordinator.landed == entryID)
+            takesName = asksForName(result)
             recomputeFiltered()
             playback.load(
                 audioURL: result.document.audioURL,
@@ -292,6 +310,10 @@ struct TranscriptDetailView: View {
         } catch {
             loadError = FailureText.message(for: error)
         }
+    }
+
+    private func asksForName(_ page: LoadedEntry) -> Bool {
+        Openings.ownName(of: page.entry) == nil && (Self.isUntranscribed(page.document) || model.coordinator.landed == entryID)
     }
 
     /// The recording was trimmed, or its original came back: every line, note and time on the page is another one.
@@ -369,26 +391,33 @@ struct TranscriptDetailView: View {
     }
 
     private func content(_ loaded: LoadedEntry) -> some View {
-        let showSpeaker = Self.showsSpeakerLabels(speakerCount: speakers.count)
+        // The row's sound knows who speaks in it.
+        let speakerCount = isRead ? speakers.count : SoundPictures.Key(loaded.entry).flatMap(model.sounds.shown)?.labels.count
+        let showSpeaker = Self.showsSpeakerLabels(speakerCount: speakerCount ?? 0)
+        let hasPlayer = isRead ? playback.hasAudio : loaded.document.audioURL != nil
         let measure = hSize == .regular ? DS.Layout.readingMeasure(typeSize) : nil
-        let header = TranscriptHeader(
+        var header = TranscriptHeader(
             entry: loaded.entry,
             title: title,
             onTitle: startRenaming,
-            nameField: takesName ? nameField(for: listedEntry ?? loaded.entry) : nil,
+            nameField: (isRead ? takesName : asksForName(loaded)) ? nameField(for: listedEntry ?? loaded.entry) : nil,
             summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary,
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
             missesWords: (loaded.entry.holdsLiveText || loaded.document.transcript.skippedAudio != nil) && model.coordinator.transcribingEntryID != entryID && !awaitsText,
             onTranscribe: loaded.document.audioURL == nil || model.coordinator.isOccupied ? nil : { confirmingTranscribeAgain = true },
             transcript: loaded.document.transcript,
-            speakerCount: speakers.count,
+            speakerCount: speakerCount,
             speakers: speakers,
-            showsSpeakerChips: showSpeaker && part == .transcript,
             selectedSpeaker: $selectedSpeaker,
-            parts: parts(of: loaded),
             part: $part
         )
+        // What is known before the text is read. The rest comes with the text, in its place under this.
+        let standIn = header
+        if isRead {
+            header.showsSpeakerChips = showSpeaker && part == .transcript
+            header.parts = parts(of: loaded)
+        }
         return Group {
             if part == .summary {
                 SummaryPane(
@@ -408,7 +437,7 @@ struct TranscriptDetailView: View {
                     measure: measure, titleVisible: $titleVisible
                 )
             } else {
-                transcript(loaded, header: header, showSpeaker: showSpeaker, measure: measure)
+                transcript(loaded, header: header, standIn: standIn, showSpeaker: showSpeaker, measure: measure)
             }
         }
         .environment(\.speakerSlots, DS.speakerSlots(labels: speakers))
@@ -438,16 +467,16 @@ struct TranscriptDetailView: View {
             }
         }
         .safeAreaBar(edge: .bottom) {
-            if isFinding {
+            if isFinding || !isRead && searchLeadsHere {
                 FindBar(
-                    query: $query, find: find,
-                    replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !isFromSearch,
+                    query: isRead ? $query : .constant(model.searchHits.opened?.query ?? ""), find: find,
+                    replace: canEdit ? { replaceFound(all: $0) } : nil, opensKeyboard: !searchLeadsHere,
                     undo: { lineEdits?.undo() }, close: endFinding
                 )
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             } else if model.coordinator.takePhase.isBusy, !writingNeedsTheRoom {
-                TakeBar(replacesPlayer: playback.hasAudio, isBesideAnother: hSize == .regular && vSize == .regular).barBackdrop()
-            } else if playback.hasAudio, !writingNeedsTheRoom {
+                TakeBar(replacesPlayer: hasPlayer, isBesideAnother: hSize == .regular && vSize == .regular).barBackdrop()
+            } else if hasPlayer, !writingNeedsTheRoom {
                 PlayerBar(
                     audioURL: loaded.document.audioURL,
                     kind: EntrySourceKind(entry: loaded.entry),
@@ -458,7 +487,9 @@ struct TranscriptDetailView: View {
                     silences: silences,
                     onHold: { [following] in following.isPlayerHeld = $0 },
                     // The page of a recording without text draws its sound large.
-                    showsSound: !(transcriptIsEmpty && part == .transcript && vSize != .compact)
+                    showsSound: hasWords(loaded) || part != .transcript || vSize == .compact,
+                    isReady: isRead,
+                    expected: .init(time: model.places[entryID] ?? 0, duration: loaded.entry.durationSeconds ?? 0)
                 )
                 .barBackdrop()
             }
@@ -483,12 +514,14 @@ struct TranscriptDetailView: View {
     }
 
     private func transcript(
-        _ loaded: LoadedEntry, header: TranscriptHeader, showSpeaker: Bool, measure: CGFloat?
+        _ loaded: LoadedEntry, header: TranscriptHeader, standIn: TranscriptHeader, showSpeaker: Bool, measure: CGFloat?
     ) -> some View {
         TranscriptScrollView(
             header: header,
+            standIn: standIn,
             segments: filtered,
             heads: heads,
+            isRead: isRead,
             isEmpty: transcriptIsEmpty,
             withoutText: withoutText(loaded),
             showSpeaker: showSpeaker,
@@ -498,8 +531,9 @@ struct TranscriptDetailView: View {
             targetMatchID: isFinding ? find.targetMatchID : citedLine,
             citedLine: citedLine,
             opensAtTarget: isFinding && find.isOpening,
+            waitsForTarget: searchLeadsHere,
             following: following,
-            showsWayBack: playback.hasAudio && !isFinding,
+            showsWayBack: isRead && playback.hasAudio && !isFinding,
             favorites: favorites,
             notes: loaded.entry.segmentNotes,
             measure: measure,
@@ -543,18 +577,19 @@ struct TranscriptDetailView: View {
                 .opacity(titleVisible ? 1 : 0)
                 .animation(.easeOut(duration: 0.2), value: titleVisible)
         }
-        if !transcriptIsEmpty {
+        if hasWords(loaded) {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if model.intelligence.isOffered { promptMenu(loaded) }
                 if model.intelligence.isOffered || hasChat {
                     Button { showingChat.toggle() } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right")
                     }
+                    .disabled(!isRead)
                     .accessibilityLabel(Text("Chat"))
                 }
             }
         }
-        let formats = ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: !transcriptIsEmpty)
+        let formats = ShareFormat.offered(for: listedEntry ?? loaded.entry, hasWords: hasWords(loaded))
         if !formats.isEmpty {
             ToolbarItem(placement: .topBarTrailing) {
                 ShareMenu(formats: formats, share: { format in
@@ -566,7 +601,7 @@ struct TranscriptDetailView: View {
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
-            moreMenu(loaded)
+            moreMenu(loaded).disabled(!isRead)
         }
     }
 
@@ -596,7 +631,7 @@ struct TranscriptDetailView: View {
                 Image(systemName: "sparkles")
             }
         }
-        .disabled(model.isRunningPrompt)
+        .disabled(model.isRunningPrompt || !isRead)
         .accessibilityLabel(Text("Prompts"))
     }
 
@@ -927,7 +962,7 @@ struct TranscriptDetailView: View {
     private func install(_ entry: LoadedEntry) {
         let old = loaded?.document.transcript
         loaded = entry
-        title = Openings.name(of: entry.entry, saying: entry.document.transcript)
+        readTitle = Openings.name(of: entry.entry, saying: entry.document.transcript)
         transcriptChanged(to: entry.document.transcript, from: old)
     }
 
@@ -1098,12 +1133,13 @@ private struct TranscriptHeader: View {
     let missesWords: Bool
     let onTranscribe: (() -> Void)?
     let transcript: Transcript
-    let speakerCount: Int
+    /// Nil until it is known; what stands beside it in the facts waits for it.
+    let speakerCount: Int?
     let speakers: [String]
-    let showsSpeakerChips: Bool
     @Binding var selectedSpeaker: String?
-    let parts: [TranscriptPart]
     @Binding var part: TranscriptPart
+    var showsSpeakerChips = false
+    var parts: [TranscriptPart] = []
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -1189,7 +1225,9 @@ private struct TranscriptHeader: View {
     @ViewBuilder
     private var facts: some View {
         let when = [AppFormat.longDateAndTime(entry.createdAt), LibraryRowFormat.duration(entry.durationSeconds)].compactMap(\.self)
-        let who = [speakerCount >= 2 ? String(localized: "\(speakerCount) speakers") : nil, LanguageDisplay.name(for: entry.language)].compactMap(\.self)
+        let who = speakerCount.map { count in
+            [count >= 2 ? String(localized: "\(count) speakers") : nil, LanguageDisplay.name(for: entry.language)].compactMap(\.self)
+        } ?? []
         if typeSize.isAccessibilitySize {
             Text(verbatim: (when + who).joined(separator: "\n"))
         } else {
@@ -1242,8 +1280,12 @@ private struct WorkCapsule<Words: View>: View {
 
 private struct TranscriptScrollView<Header: View>: View {
     let header: Header
+    /// Stands in for a page that opens at a target, until that is found.
+    let standIn: Header
     let segments: [TranscriptSegment]
     let heads: [TranscriptSegment.ID: LineHead]
+    /// False until the recording's file has been read: the header then stands alone.
+    let isRead: Bool
     let isEmpty: Bool
     let withoutText: RecordingWithoutText?
     let showSpeaker: Bool
@@ -1255,6 +1297,8 @@ private struct TranscriptScrollView<Header: View>: View {
     let citedLine: TranscriptSegment.ID?
     /// The page opened at the target, and is there without a ride.
     let opensAtTarget: Bool
+    /// The page is about to open at a target.
+    let waitsForTarget: Bool
     let following: PageFollowing
     /// Whether the player is there to go on with.
     let showsWayBack: Bool
@@ -1270,14 +1314,27 @@ private struct TranscriptScrollView<Header: View>: View {
     let onRenameSpeaker: (TranscriptSegment) -> Void
     let onIgnorePhrase: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasArrived = false
+
+    private var isOnItsWay: Bool { waitsForTarget && !hasArrived }
+
+    private func column(@ViewBuilder _ content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 0, content: content)
+            .padding(.horizontal, DS.Layout.screenMargin)
+            .padding(.bottom, DS.Spacing.large)
+            .frame(maxWidth: measure ?? .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
+                column {
                     header
                         .padding(.bottom, DS.Spacing.large)
-                    if isEmpty, let withoutText {
+                    if !isRead {
+                        LateSpinner().frame(maxWidth: .infinity, minHeight: 280)
+                    } else if isEmpty, let withoutText {
                         withoutText
                     } else if isEmpty {
                         ContentUnavailableView(
@@ -1314,10 +1371,15 @@ private struct TranscriptScrollView<Header: View>: View {
                     }
                 }
                 .animation(reduceMotion ? nil : DS.Motion.crossfade, value: isEmpty)
-                .padding(.horizontal, DS.Layout.screenMargin)
-                .padding(.bottom, DS.Spacing.large)
-                .frame(maxWidth: measure ?? .infinity, alignment: .leading)
-                .frame(maxWidth: .infinity)
+                .animation(reduceMotion || isOnItsWay ? nil : DS.Motion.crossfade, value: isRead)
+                .opacity(isOnItsWay ? 0 : 1)
+                .animation(DS.Motion.crossfade, value: isOnItsWay)
+            }
+            .overlay(alignment: .top) {
+                ZStack {
+                    if isOnItsWay { column { standIn }.allowsHitTesting(false) }
+                }
+                .animation(DS.Motion.crossfade, value: isOnItsWay)
             }
             .background { PlaybackScrollFollower(following: following) { show(id: $0, by: proxy) } }
             .onScrollTargetVisibilityChange(idType: TranscriptSegment.ID.self, threshold: 0.2) { following.saw($0) }
@@ -1332,9 +1394,19 @@ private struct TranscriptScrollView<Header: View>: View {
                 if let id, !opensAtTarget { show(id: id, by: proxy) }
             }
             .task(id: opensAtTarget ? targetMatchID : nil) {
-                // The lines are drawn first: a list can't scroll to one it doesn't have yet.
-                guard opensAtTarget, let id = targetMatchID, (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
-                proxy.scrollTo(id, anchor: Self.eyeLine)
+                guard opensAtTarget, let id = targetMatchID else { return }
+                for attempt in 0..<10 {
+                    // The lines are drawn first: a list can't scroll to one it doesn't have yet. It guesses the height of those above, and can miss.
+                    guard (try? await Task.sleep(for: .milliseconds(50))) != nil else { return }
+                    if attempt > 0, following.isOnScreen(id) { break }
+                    proxy.scrollTo(id, anchor: Self.eyeLine)
+                }
+                hasArrived = true
+            }
+            .task(id: isRead && waitsForTarget) {
+                // Where the words are found late or not at all, the page isn't kept back for them.
+                guard isRead, waitsForTarget, (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+                hasArrived = true
             }
             .overlay(alignment: .bottom) {
                 if showsWayBack {
@@ -1355,6 +1427,17 @@ private struct TranscriptScrollView<Header: View>: View {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             proxy.scrollTo(id, anchor: Self.eyeLine)
         }
+    }
+}
+
+/// For what is there at once nearly always: only a wait that can be felt shows a spinner.
+private struct LateSpinner: View {
+    @State private var isLate = false
+
+    var body: some View {
+        ProgressView()
+            .opacity(isLate ? 1 : 0)
+            .task { isLate = (try? await Task.sleep(for: .milliseconds(500))) != nil }
     }
 }
 
