@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import Observation
 import ParolaCore
 
@@ -11,7 +12,7 @@ struct SearchWords: Sendable {
 
     init(_ text: String) {
         query = LibrarySearchQuery(text)
-        words = query.plain.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
+        words = Self.words(in: query.plain)
         let long = words.filter { !Self.isShort($0) }
         telling = long.isEmpty && query.phrases.isEmpty ? words : long
     }
@@ -25,7 +26,12 @@ struct SearchWords: Sendable {
 
     /// The places of the words in `text`, each from where a word starts, as the search finds them. The ones that tell nothing only where no other is found.
     func ranges(in text: String) -> [Range<String.Index>] {
-        let found = (telling + query.phrases).flatMap { Self.places(of: $0, in: text, isWhole: false) }
+        let typed = query.plain.split(whereSeparator: \.isWhitespace).map { $0.trimmingCharacters(in: .punctuationCharacters) }.filter { !$0.isEmpty }
+        let found = query.phrases.flatMap { Self.places(of: $0, in: text, isWhole: false) } + typed.flatMap { typed in
+            let words = Self.words(in: typed).filter(telling.contains)
+            guard !words.isEmpty else { return [Range<String.Index>]() }
+            let whole = Self.places(of: typed, in: text, isWhole: false)
+            return whole.isEmpty ? words.flatMap { Self.places(of: $0, in: text, isWhole: false) } : whole
         }
         return found.isEmpty ? words.filter { !telling.contains($0) }.flatMap { Self.places(of: $0, in: text, isWhole: true) } : found
     }
@@ -37,6 +43,13 @@ struct SearchWords: Sendable {
             start = range.upperBound
         }
         return found
+    }
+
+    /// As the index cuts them, also where no space stands between them.
+    private static func words(in text: String) -> [String] {
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        return tokenizer.tokens(for: text.startIndex..<text.endIndex).map { String(text[$0]) }
     }
 
     /// Where the words stand closest together: the line that has the most of them with the one after it. A sentence often runs over two.
@@ -61,7 +74,7 @@ struct SearchWords: Sendable {
 
     /// Not a number or an abbreviation, and not Chinese or Japanese, where two characters are a word.
     private static func isShort(_ word: String) -> Bool {
-        word.count <= 3 && !word.contains(where: \.isNumber) && !word.contains(where: hasNoSpaces) && (word.count == 1 || word != word.uppercased())
+        word.count <= 3 && !word.contains(where: \.isNumber) && (word.count == 1 || !word.contains(where: hasNoSpaces) && word != word.uppercased())
     }
 
     private static func hasNoSpaces(_ character: Character) -> Bool { character.unicodeScalars.contains { $0.value >= 0x2E80 && $0.properties.isAlphabetic } }

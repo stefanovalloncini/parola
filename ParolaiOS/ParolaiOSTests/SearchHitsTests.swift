@@ -63,6 +63,10 @@ struct SearchHitsTests {
         let whole = await SearchHits.matches(for: "the quote of the printer", in: library, detailed: 25)
         #expect(whole.map(\.entryID) == [ids["Sync"]] && whole.first?.isPartial == false && whole.first?.firstHit?.segmentIndex == 2)
 
+        let (weather, found3) = try await self.library(["Weather": ["天気予報を見ました。", "明日は図書館に行きます。", "明日は天気がいいです。"], "Other": ["図書館です。"]])
+        let unspaced = await SearchHits.matches(for: "天気がいい", in: weather, detailed: 25)
+        #expect(unspaced.map(\.entryID) == [found3["Weather"]] && unspaced.first?.firstHit?.segmentIndex == 2, "words without a space between them")
+
         #expect(await SearchHits.matches(for: "asphalt", in: library, detailed: 25) == library.search("asphalt", snippetLimit: 25))
         #expect(await SearchHits.matches(for: "the", in: library, detailed: 25).count == 3)
     }
@@ -82,6 +86,9 @@ struct SearchHitsTests {
         #expect(marked("the city and heat", "The heat and the city") == ["city", "heat"], "a short word isn't marked beside a longer one that was found")
         #expect(marked("the zeppelin", "The door") == ["The"])
         #expect(marked("\"urban heat\" and", "Urban heat and more") == ["Urban heat"])
+        #expect(marked("天気がいい", "明日は天気がとてもいいです") == ["いい", "天気"], "words without a space between them")
+        #expect(marked("図書館", "今日は図書館に行きました") == ["図書館"])
+        #expect(marked("e-mail", "Send the e-mail") == ["e-mail"])
         #expect(marked("heat", "Wheat and heated stones") == ["heat"])
         #expect(marked("me", "Some meetings, me too") == ["me", "me"])
         #expect(marked("\"urban heat\"", "Urban heat stays") == ["Urban heat"])
