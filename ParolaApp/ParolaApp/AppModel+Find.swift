@@ -22,6 +22,7 @@ extension AppModel {
         if let target, let id = target.segmentID(in: transcript.segments) {
             currentSegmentID = id
             pendingRevealSegmentID = id
+            if let line = transcript.segments.first(where: { $0.id == id }) { playback.stand(at: line.start) }
         }
         guard Self.transcriptHasMatch(query, caseSensitive: find.caseSensitive, wholeWords: find.wholeWords, in: transcript.segments) else { return }
         if let target {

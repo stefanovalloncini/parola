@@ -604,7 +604,7 @@ private struct LibraryBrowseList: View, Equatable {
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, minHeight: MainWindowLayout.pageHeightFloor, maxHeight: .infinity)
         .onGeometryChange(for: Int.self) {
             RecentShelfRules.tileCount(contentWidth: EntryRowMetrics.shelfWidth(paneWidth: $0.size.width))
         } action: { tiles in

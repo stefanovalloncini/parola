@@ -10,6 +10,11 @@
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
