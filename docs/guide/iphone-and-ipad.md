@@ -6,9 +6,13 @@ Get Parola for iPhone and iPad from the [App Store](https://apps.apple.com/app/i
 
 Tap the red microphone. The recording goes on when you lock the phone, and the Lock Screen shows the time and buttons to pause and stop.
 
-Parola saves the audio as it comes in and writes the text after you stop. For a long recording that takes a few minutes. If you stop from the Lock Screen, or iOS closes the app before the text is done, Parola goes on with it the next time you open it.
+To look something up meanwhile, swipe the recording page down. The recording goes on as a bar at the foot of the library and of every transcript, with its time and **Stop**. Tap the bar to bring the page back. Nothing plays while Parola records, as it would be heard in the recording.
+
+Parola saves the audio as it comes in and writes the text after you stop. **Stop** takes you to the recording's own page. Its title is ready to be typed in, and until you do, the recording goes by its first words. Its sound takes its colour from left to right as the text is written, there and in the library. For a long recording that takes a few minutes. If you stop from the Lock Screen, or iOS closes the app before the text is done, Parola goes on with it the next time you open it.
 
 To see the words as they are spoken, choose **While I record** in Settings, under **When to Write the Text**. The model then runs during the recording. That takes more battery and memory, and if iOS closes Parola for it, the recording ends there; what was recorded until then is kept. The live words are quick and rough, so Parola reads the whole recording again after you stop, unless you switch off **Read it again after Stop** or the phone is in Low Power Mode. It leaves a transcript alone that you have changed meanwhile.
+
+When less than about two hours fit on the phone, the recording page says how much room there is.
 
 To record without any text, choose **Only when I ask** there. Parola then saves only the audio. Open a recording and tap **Transcribe** when you want its text. A shortcut that uses the text of a recording gets none then, and has to wait for it after **After I stop**: iOS gives it half a minute, enough for a short recording. After that the shortcut stops and says that the text is still being written. For longer ones, choose **While I record**.
 
@@ -20,7 +24,7 @@ You can start without opening the app first, from Control Center, the Lock Scree
 
 ## Transcribe a file
 
-Tap **+** in the library, or share an audio file from another app and choose Parola.
+Tap **+** in the library, or share an audio file from another app and choose Parola. Tap the message above the library to see the words written so far.
 
 If a transcription is long, keep an eye on the battery: when it's low, iOS may stop work in the background, and Parola tells you to keep it open.
 

@@ -141,6 +141,7 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 
 - **Record with the screen locked.** The Lock Screen shows the time and buttons to pause and stop.
 - **Start from** the Action Button, Control Center or a widget.
+- **Put a recording aside** and read another one while it goes on. A bar at the foot shows its time and stops it.
 - **Audio first**, then the text. Live text while you record is a switch, and so is saving only the audio.
 - **Live Captions** for what you say.
 - **Files** from other apps, through Share.
