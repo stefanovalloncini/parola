@@ -248,9 +248,12 @@ enum TranscriptWindows {
     /// A line cut at the end of a sentence near its middle, else between two words.
     private static func halves(of line: TranscriptSegment) -> [TranscriptSegment]? {
         let text = Array(line.text), middle = text.count / 2, reach = text.count / 4
-        let sentence = (0..<reach).lazy.flatMap { [middle + $0, middle - $0] }.first { index in
-            index > 0 && index < text.count && ".!?。！？".contains(text[index - 1])
+        /// The full stop of "3.5" or "example.com" ends nothing.
+        func isSentenceEnd(_ index: Int) -> Bool {
+            guard index > 0, index < text.count else { return false }
+            return "。！？".contains(text[index - 1]) || (".!?".contains(text[index - 1]) && text[index].isWhitespace)
         }
+        let sentence = (0..<reach).lazy.flatMap { [middle + $0, middle - $0] }.first(where: isSentenceEnd)
         guard let cut = sentence ?? ScriptSpacing.firstCut(in: text, from: middle, before: text.count), cut > 0, cut < text.count else { return nil }
         var head = line, tail = line
         head.text = String(text[..<cut])

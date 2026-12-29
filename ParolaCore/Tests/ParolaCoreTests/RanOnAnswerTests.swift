@@ -109,6 +109,11 @@ struct RanOnAnswerTests {
         #expect(halves.map(\.text).joined() == line.text)
         #expect(halves[0].segments[0].end == halves[1].segments[0].start)
 
+        let figures = String(repeating: "we paid 3.5 million at example.com ", count: 20)
+        let numbers = TranscriptSegment(id: 0, start: 0, end: 60, text: figures)
+        let ofNumbers = try #require(TranscriptWindows.halves(of: Transcript(segments: [numbers], language: "en", modelName: "test")))
+        #expect(ofNumbers.map(\.text).joined(separator: " ").split(separator: " ") == figures.split(separator: " "), "no number or address is cut in two")
+
         let answer = try await run("Translate to English", on: Transcript(segments: [line], language: "ja", modelName: "test"), Model(most: 400))
         #expect(answer.text.components(separatedBy: sentence).count - 1 == 40)
     }
