@@ -68,7 +68,7 @@ struct TranscriptionSessionPressureTests {
         let store = ModelStore(modelsDirectory: dir)
         try store.seedInstalledModel(Self.tiny)
         let session = TranscriptionSession(
-            modelStore: store, registry: registry, clock: clock, abandonGrace: abandonGrace
+            modelStore: store, registry: registry, clock: clock, abandonGrace: abandonGrace, observesMemoryPressure: false
         )
         let audioURL = dir.appendingPathComponent("input.wav")
         try Data("RIFFstub".utf8).write(to: audioURL)
