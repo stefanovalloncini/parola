@@ -19,6 +19,20 @@ struct UnspacedLoopsTests {
         #expect(UnspacedLoops.cut(text) == text)
     }
 
+    @Test("somebody who says no five times, or four prices alike, is heard out however Cohere cuts the words into pieces", arguments: [
+        ["い", "や", "い", "や", "い", "や", "い", "や", "い", "や、", "それ", "は", "違います。"],
+        ["値段", "は", "100", "円、", "100", "円、", "100", "円、", "100", "円、", "200", "円", "です。"],
+        ["はい、", "はい、", "はい、", "はい、", "はい、", "わかりました。"],
+    ])
+    func repeatedSpeechStays(pieces: [String]) {
+        func words(_ pieces: [String]) -> [CohereWindows.Word] {
+            pieces.enumerated().map { CohereWindows.Word(text: $1, start: Double($0) / 5, end: Double($0 + 1) / 5, confidence: 1, spaceless: true) }
+        }
+        #expect(CohereLoops.cut(words(pieces)).map(\.text) == pieces)
+        let loop = words(["音", "が"] + Array(repeating: ["カ", "タ"], count: 40).flatMap { $0 })
+        #expect(CohereLoops.cut(loop).map(\.text) == ["音", "が", "カ", "タ"])
+    }
+
     @Test("Cohere's untimed window and an untimed Whisper line lose the loop too")
     func enginesUseIt() {
         let loop = "音がするんです。" + String(repeating: "カタ", count: 90)
