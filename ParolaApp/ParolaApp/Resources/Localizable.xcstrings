@@ -859,6 +859,34 @@
         }
       }
     },
+    "No chapters yet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Kapitel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay capítulos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore de chapitres"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ancora nessun capitolo"
+          }
+        }
+      }
+    },
     "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.": {
       "localizations": {
         "de": {
@@ -1369,6 +1397,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "note dei segmenti"
+          }
+        }
+      }
+    },
+    "Show Outline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gliederung einblenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar esquema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le plan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra struttura"
           }
         }
       }

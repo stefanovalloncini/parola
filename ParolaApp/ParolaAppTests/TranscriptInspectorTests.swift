@@ -192,9 +192,26 @@ struct TranscriptInspectorTests {
         }
     }
 
-    @Test("with no AI chapters the speaker turns make the outline, eight at first and the rest on Show All")
-    func chaptersFallBackToTheOutline() async throws {
+    @Test("with no chapters one line offers to make them; the outline the speaker turns give waits in the section's menu")
+    func noChaptersOffersThem() async throws {
         try await withIsolatedDefaults { defaults in
+            let model = makeModel(defaults)
+            _ = try await open(Self.longTalk(), in: model)
+            let hosted = host(model)
+            defer { hosted.close() }
+
+            let drawn = await waitUntil { headings(hosted).contains("chapters") }
+            #expect(drawn, "\(dump(hosted))")
+            #expect(count("Chapters.Button.Jump", in: hosted) == 0)
+            #expect(element("Chapters.Button.Generate", in: hosted)?.name == "Generate Chapters")
+            #expect(element("Inspector.Menu.Chapters", in: hosted) != nil)
+        }
+    }
+
+    @Test("asked for, the outline lists eight turns at first and the rest on Show All")
+    func outlineOnRequest() async throws {
+        try await withIsolatedDefaults { defaults in
+            defaults.set(true, forKey: "inspectorShowsOutline")
             let model = makeModel(defaults)
             _ = try await open(Self.longTalk(), in: model)
             let hosted = host(model)

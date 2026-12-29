@@ -1,13 +1,15 @@
 import SwiftUI
 import ParolaCore
 
-/// The one home for chapters and flags, in time order. With neither it lists the outline the speaker turns give.
+/// The one home for chapters and flags, in time order. With neither it offers to make chapters, and its menu the outline the speaker turns give.
 struct OverviewChapters: View {
     @Environment(AppModel.self) private var model
     @State private var showsWholeOutline = false
     @State private var current: Int?
     @State private var renaming: Rename?
     @State private var draftName = ""
+    /// No dot in the key: `@AppStorage` observes through KVO, which reads a dot as a key path.
+    @AppStorage("inspectorShowsOutline", store: DefaultsStore.current) private var prefersOutline = false
 
     /// A chapter or a flag whose name the alert is asking for.
     enum Rename: Equatable {
@@ -75,9 +77,15 @@ struct OverviewChapters: View {
                     generateButton
                 }
             } else {
-                outlineRows
+                if showsOutline { outlineRows }
+                noChapters
             }
         } actions: {
+            if hasOutline, !hasMarks, model.features.isEnabled(.ai) {
+                Toggle(isOn: $prefersOutline) { Label("Show Outline", systemImage: "list.bullet.indent") }
+                    .axLeaf("Chapters.Button.ShowOutline")
+                Divider()
+            }
             ChapterActions()
         }
         .background(ChapterFollower(starts: followedStarts, current: $current))
@@ -93,12 +101,16 @@ struct OverviewChapters: View {
         !model.smartChapters.isEmpty || !model.selectedEntryFlags.isEmpty
     }
 
+    private var hasOutline: Bool { Self.outline(for: model).count >= 2 }
+
+    /// It repeats the page beside it, so it waits for its menu item; with AI off nothing else could stand here.
+    private var showsOutline: Bool { hasOutline && !hasMarks && (prefersOutline || !model.features.isEnabled(.ai)) }
+
     /// The starts of the rows on show, so the current one is found among them.
     private var followedStarts: [Double] {
         if model.isExtractingChapters { return [] }
         if hasMarks { return Self.marks(chapters: model.smartChapters, flags: model.selectedEntryFlags).map(\.start) }
-        let outline = Self.outline(for: model)
-        return outline.count >= 2 ? outline.map(\.start) : []
+        return showsOutline ? Self.outline(for: model).map(\.start) : []
     }
 
     @ViewBuilder
@@ -175,17 +187,13 @@ struct OverviewChapters: View {
     @ViewBuilder
     private var generateButton: some View {
         if model.features.isEnabled(.ai) {
-            Button("Generate Chapters") { model.extractSmartChapters() }
-                .sheetButton()
-                .controlSize(.small)
-                .disabled(!model.isAIAvailable(for: .summary))
-                .axLeaf("Chapters.Button.Generate")
+            generateChapters
                 .inspectorRow()
         }
     }
 
     private var menu: SectionMenu? {
-        model.smartChapters.isEmpty ? nil : SectionMenu(label: "Chapter Options", leaf: "Inspector.Menu.Chapters")
+        model.smartChapters.isEmpty && (hasMarks || !hasOutline) ? nil : SectionMenu(label: "Chapter Options", leaf: "Inspector.Menu.Chapters")
     }
 
     private var title: Text {
@@ -194,7 +202,7 @@ struct OverviewChapters: View {
             return model.smartChapters.isEmpty ? Text("Flags · \(flags)") : Text("Flags & Chapters")
         }
         if model.smartChapters.isEmpty {
-            return Self.outline(for: model).count >= 2 ? Text("Outline") : Text("Chapters")
+            return showsOutline ? Text("Outline") : Text("Chapters")
         }
         return Text("Chapters · \(model.smartChapters.count)")
     }
@@ -202,28 +210,36 @@ struct OverviewChapters: View {
     @ViewBuilder
     private var outlineRows: some View {
         let outline = Self.outline(for: model)
-        if outline.count >= 2 {
-            let shown = showsWholeOutline ? outline : Array(outline.prefix(Self.outlineLimit))
-            ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
-                ChapterRow(start: entry.start, title: entry.title, speaker: entry.speaker, titleLines: 1, isCurrent: index == current) {
-                    model.seekTo(seconds: entry.start)
-                }
-            }
-            if outline.count > Self.outlineLimit {
-                Button(showsWholeOutline ? "Show Less" : "Show All") { showsWholeOutline.toggle() }
-                    .buttonStyle(InspectorRowButtonStyle())
-                    .font(DS.Font.body)
-                    .foregroundStyle(DS.Color.accentInk)
-                    .axLeaf("Chapters.Button.ShowAll")
+        let shown = showsWholeOutline ? outline : Array(outline.prefix(Self.outlineLimit))
+        ForEach(Array(shown.enumerated()), id: \.element.id) { index, entry in
+            ChapterRow(start: entry.start, title: entry.title, speaker: entry.speaker, titleLines: 1, isCurrent: index == current) {
+                model.seekTo(seconds: entry.start)
             }
         }
+        if outline.count > Self.outlineLimit {
+            Button(showsWholeOutline ? "Show Less" : "Show All") { showsWholeOutline.toggle() }
+                .buttonStyle(InspectorRowButtonStyle())
+                .font(DS.Font.body)
+                .foregroundStyle(DS.Color.accentInk)
+                .axLeaf("Chapters.Button.ShowAll")
+        }
+    }
+
+    @ViewBuilder
+    private var noChapters: some View {
         if model.features.isEnabled(.ai) {
-            Button("Generate Chapters") { model.extractSmartChapters() }
-                .sheetButton()
-                .controlSize(.small)
-                .disabled(!model.isAIAvailable(for: .summary))
-                .axLeaf("Chapters.Button.Generate")
-                .inspectorRow()
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.small) {
+                    noChaptersLine
+                    Spacer(minLength: 0)
+                    generateChapters
+                }
+                VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                    noChaptersLine
+                    generateChapters
+                }
+            }
+            .inspectorRow()
             if !model.isAIAvailable(for: .summary), let reason = model.aiUnavailableReason {
                 AIStatusNote(message: reason)
                     .inspectorRow()
@@ -231,12 +247,29 @@ struct OverviewChapters: View {
                 AIStatusNote(message: error, kind: .failure)
                     .inspectorRow()
             }
-        } else if outline.count < 2 {
+        } else if !showsOutline {
             Text("This transcript has no chapters.")
                 .font(DS.Font.secondary)
                 .foregroundStyle(DS.Color.secondaryText)
                 .inspectorRow()
         }
+    }
+
+    private var noChaptersLine: some View {
+        Text("No chapters yet")
+            .font(DS.Font.secondary)
+            .foregroundStyle(DS.Color.secondaryText)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var generateChapters: some View {
+        Button("Generate Chapters") { model.extractSmartChapters() }
+            .sheetButton()
+            .controlSize(.small)
+            .fixedSize()
+            .disabled(!model.isAIAvailable(for: .summary))
+            .axLeaf("Chapters.Button.Generate")
     }
 }
 
@@ -248,13 +281,15 @@ struct ChapterActions: View {
         Button { model.startChapterAtPlayhead() } label: { Label("Start Chapter at Playhead", systemImage: "text.line.first.and.arrowtriangle.forward") }
             .disabled(model.player == nil)
             .axLeaf("Chapters.Button.StartChapter")
-        if model.features.isEnabled(.ai) {
-            Button { model.extractSmartChapters() } label: { Label("Regenerate", systemImage: "arrow.clockwise") }
-                .disabled(!model.isAIAvailable(for: .summary))
-                .axLeaf("Chapters.Button.Regenerate")
+        if !model.smartChapters.isEmpty {
+            if model.features.isEnabled(.ai) {
+                Button { model.extractSmartChapters() } label: { Label("Regenerate", systemImage: "arrow.clockwise") }
+                    .disabled(!model.isAIAvailable(for: .summary))
+                    .axLeaf("Chapters.Button.Regenerate")
+            }
+            Button { model.clearSmartChapters() } label: { Label("Clear", systemImage: "xmark.circle") }
+                .axLeaf("Chapters.Button.Clear")
         }
-        Button { model.clearSmartChapters() } label: { Label("Clear", systemImage: "xmark.circle") }
-            .axLeaf("Chapters.Button.Clear")
     }
 }
 
