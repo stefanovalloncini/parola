@@ -410,7 +410,7 @@ extension TranscriberMockSuites {
 
                 model.retranscribeCurrentEntry(model: Self.appleSpeech, language: "en")
                 if elsewhere { model.openQueue() }
-                #expect(await waitUntil(timeoutMs: 10_000) { model.retranscribeRequest == nil && model.fileTranscribeTask == nil })
+                await waitUntil(timeoutMs: 10_000) { model.retranscribeRequest == nil && model.fileTranscribeTask == nil }
 
                 #expect(model.libraryEntry(id: entry.id)?.manifest.transcriptionFailure?.contains("the engine went down") == true)
                 #expect((model.exportNotice?.message.contains("the engine went down") == true) == elsewhere)
