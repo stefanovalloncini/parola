@@ -162,7 +162,7 @@ struct SummaryPane<Header: View>: View {
             ForEach(chapters) { chapter in
                 if chapter.id != chapters.first?.id { Divider() }
                 if playback.hasAudio {
-                    Button { play(from: chapter.start) } label: { ChapterRow(chapter: chapter) }
+                    Button { playback.play(from: chapter.start) } label: { ChapterRow(chapter: chapter) }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Play from Here"))
                 } else {
@@ -170,10 +170,5 @@ struct SummaryPane<Header: View>: View {
                 }
             }
         }
-    }
-
-    private func play(from time: Double) {
-        playback.seek(to: time)
-        playback.play()
     }
 }

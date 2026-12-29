@@ -19,7 +19,7 @@ struct NotesPane<Header: View>: View {
                     header
                     NoteLines(
                         draft: draft, focused: $focused, writeRequest: writeRequest,
-                        play: playback.hasAudio ? { play(from: $0) } : nil, delete: delete
+                        play: playback.hasAudio ? { playback.play(from: $0) } : nil, delete: delete
                     )
                     .id(ObjectIdentifier(draft))
                 }
@@ -38,10 +38,5 @@ struct NotesPane<Header: View>: View {
                 if let line { proxy.scrollTo(line) }
             }
         }
-    }
-
-    private func play(from time: Double) {
-        playback.seek(to: time)
-        playback.play()
     }
 }

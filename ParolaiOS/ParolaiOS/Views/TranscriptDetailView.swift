@@ -444,8 +444,7 @@ struct TranscriptDetailView: View {
     }
 
     private func jump(to chapter: Chapter) {
-        playback.seek(to: chapter.start)
-        playback.play()
+        playback.play(from: chapter.start)
         guard let segments = loaded?.document.transcript.segments,
               let line = ChapterPlacement.openings(chapters: [chapter], segments: segments).keys.first else { return }
         point(to: line)
@@ -835,6 +834,7 @@ struct TranscriptDetailView: View {
             onEdit: canEdit ? { correct($0) } : nil,
             // With one speaker's lines on the page, the one above may not be the one before it.
             onJoin: canEdit && selectedSpeaker == nil ? { join($0) } : nil,
+            onPlay: playback.hasAudio && !model.coordinator.hasTake ? { playback.play(from: $0.start) } : nil,
             onShare: { sharingFrom = $0 },
             onToggleFavorite: toggleFavorite,
             onRenameSpeaker: { if $0.speaker == nil { nameSpeakers() } else { namingLine = $0 } },
@@ -1659,6 +1659,8 @@ private struct TranscriptScrollView<Header: View>: View {
     /// Nil while the lines can't be edited.
     let onEdit: ((TranscriptSegment) -> Void)?
     let onJoin: ((TranscriptSegment) -> Void)?
+    /// Nil where nothing can be heard: without the sound, or while Parola records.
+    let onPlay: ((TranscriptSegment) -> Void)?
     let onShare: (TranscriptSegment) -> Void
     let onToggleFavorite: (Int) -> Void
     let onRenameSpeaker: (TranscriptSegment) -> Void
@@ -1715,6 +1717,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                         note: notes[String(segment.id)],
                                         onEdit: onEdit.map { edit in { edit(segment) } },
                                         onJoin: segment.id == segments.first?.id ? nil : onJoin.map { join in { join(segment) } },
+                                        onPlay: onPlay.map { play in { play(segment) } },
                                         onShare: { onShare(segment) },
                                         onToggleFavorite: { onToggleFavorite(segment.id) },
                                         onRenameSpeaker: { onRenameSpeaker(segment) },
@@ -1846,6 +1849,7 @@ private struct SegmentView: View {
     let note: String?
     let onEdit: (() -> Void)?
     let onJoin: (() -> Void)?
+    let onPlay: (() -> Void)?
     let onShare: () -> Void
     let onToggleFavorite: () -> Void
     let onRenameSpeaker: () -> Void
@@ -1881,7 +1885,7 @@ private struct SegmentView: View {
             LineMenu(
                 text: TranscriptDetailView.displayText(segment.text), stampedText: { stampedText }, translated: translation?.words(for: segment.id),
                 isFavorite: isFavorite,
-                play: playback.hasAudio ? { playback.seek(to: segment.start) } : nil,
+                play: onPlay,
                 edit: onEdit, join: onJoin, share: onShare, toggleFavorite: onToggleFavorite,
                 renameSpeaker: showSpeaker ? onRenameSpeaker : nil,
                 ignorePhrase: IgnoredSegments.offersAsPhrase(segment.text) ? onIgnorePhrase : nil
@@ -1894,7 +1898,7 @@ private struct SegmentView: View {
         .accessibilityLabel(Text(spokenLabel))
         .accessibilityValue(isFavorite ? Text("Starred") : Text(verbatim: ""))
         .accessibilityActions {
-            if playback.hasAudio { Button("Play from Here") { playback.seek(to: segment.start) } }
+            if let onPlay { Button("Play from Here", action: onPlay) }
             if let onEdit { Button("Edit Text…", action: onEdit) }
             Button("Copy") { UIPasteboard.general.string = TranscriptDetailView.displayText(segment.text) }
             Button("Copy with Time") { UIPasteboard.general.string = stampedText }
@@ -1959,12 +1963,12 @@ private struct SegmentView: View {
                         .lineLimit(1)
                         .padding(.trailing, DS.Spacing.regular)
                 }
-                if playback.hasAudio {
-                    Button { playback.seek(to: segment.start) } label: { timecode(isActive: isActive) }
+                if let onPlay {
+                    Button(action: onPlay) { timecode(isActive: isActive) }
                         .buttonStyle(.plain)
                         .layoutPriority(1)
                 } else {
-                    timecode(isActive: false)
+                    timecode(isActive: isActive)
                         .layoutPriority(1)
                 }
             }

@@ -147,6 +147,12 @@ final class PlaybackController {
 
     var isOutputActive: Bool { player.map { $0.timeControlStatus != .paused } ?? false }
 
+    /// Goes there and plays on.
+    func play(from start: TimeInterval) {
+        seek(to: start)
+        play()
+    }
+
     /// Plays one line and stops at its end.
     func play(from start: TimeInterval, to end: TimeInterval) {
         guard player != nil else { return }
