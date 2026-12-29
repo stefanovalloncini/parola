@@ -10,6 +10,15 @@ public enum ParolaLog {
     private static let state = OSAllocatedUnfairLock(initialState: State())
 
     @TaskLocal private static var scopedSink: (any DiagnosticsSink)?
+    @TaskLocal private static var discretion: LogDiscretion?
+
+    /// Leaves the measures out of what this task tree logs once `discretion` has begun. Reaches the same tasks as `withSink(_:operation:)`.
+    public nonisolated(nonsending) static func with<T>(
+        _ discretion: LogDiscretion,
+        operation: nonisolated(nonsending) () async throws -> T
+    ) async rethrows -> T {
+        try await $discretion.withValue(discretion, operation: operation)
+    }
 
     /// Sends the records this task tree emits to `sink` instead of the installed one, for as long as
     /// `operation` runs. Structured children and `Task { }` inherit the routing; a `Task.detached`,
@@ -90,13 +99,14 @@ public enum ParolaLog {
         let sinkWantsIt = sink?.accepts(level) ?? false
         guard sinkWantsIt || osLogEnabled else { return }
 
+        let keepsQuiet = discretion?.isOn == true
         let record = LogRecord(
             timestamp: Date(),
             level: level,
             subsystem: category.subsystem,
             category: category,
             message: message(),
-            fields: fields(),
+            fields: keepsQuiet ? fields().filter { LogDiscretion.kept.contains($0.key) } : fields(),
             file: file.description,
             line: line
         )
