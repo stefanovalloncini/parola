@@ -17,6 +17,8 @@ struct RootView: View {
     @State private var isFootAway = false
     @State private var category: EntryCategory?
     @State private var span: LibrarySpan?
+    /// The last recording made that the list has made room for.
+    @State private var shownTake: LibraryEntry.ID?
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
@@ -46,7 +48,9 @@ struct RootView: View {
                     arrangeColumns()
                 forgetOpenedRun()
                 model.recordingPage.opensWhenSaved = false
+                showNewTake()
             }
+            .onChange(of: model.recordingPage.isOpen) { _, _ in showNewTake() }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
                 width = now
                 if before == 0 { arrangeColumns() }
@@ -82,6 +86,7 @@ struct RootView: View {
             .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
             .onChange(of: model.libraryRevision) { _, _ in
                 goBackToOpenRecording()
+                showNewTake()
                 if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
                 if model.libraryEntries.isEmpty {
                     searchText = ""
@@ -90,6 +95,17 @@ struct RootView: View {
                     picking.mode = .inactive
                 }
             }
+    }
+
+    /// Whoever comes back from a recording just made finds it in the list, whatever that was narrowed to before.
+    private func showNewTake() {
+        guard isBesideList || selectedEntry == nil && !model.recordingPage.isOpen, let id = model.coordinator.landed, id != shownTake,
+              let take = model.libraryEntries.first(where: { $0.id == id }) else { return }
+        shownTake = id
+        if let category, take.category != category { self.category = nil }
+        if let start = span?.start(), take.createdAt < start { span = nil }
+        if let label = model.labels.filter, !LibraryLabel.contains(label, in: take.labels) { model.labels.filter = nil }
+        if let person = model.people.filter, !model.people.isHeard(person, in: id) { model.people.filter = nil }
     }
 
     private var pages: some View {
