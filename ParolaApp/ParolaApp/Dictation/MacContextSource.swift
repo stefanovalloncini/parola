@@ -71,6 +71,8 @@ struct MacContextSource: DictationContextSource {
            (subrole as? String) == kAXSecureTextFieldSubrole as String {
             return .secure
         }
+        // They join paragraphs, and Visual Studio Code says nothing is selected whatever is: ⌘C has it right.
+        if FocusedFieldLocator.mayBeInWokenPage(element) { return .unknown }
         var selectedText: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selectedText) == .success,
               let value = selectedText as? String else { return .unknown }

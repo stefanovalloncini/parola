@@ -224,6 +224,20 @@ final class FocusedFieldLocator: FieldAnchorProviding {
         return (names as? [String])?.contains("ChromeAXNodeId") == true
     }
 
+    /// Chrome, Electron and Firefox name what has focus only once `readingOnceAwake` has woken them. Their pages can take keys where no field is, and what they say of a selection isn't what ⌘C copies.
+    static func mayBeInWokenPage(_ element: AXUIElement) -> Bool {
+        var names: CFArray?, asked: CFArray?
+        guard AXUIElementCopyAttributeNames(element, &names) == .success else { return true }
+        let error = AXUIElementCopyParameterizedAttributeNames(element, &asked)
+        return mayBeInWokenPage(attributes: names as? [String], parameterized: error == .cannotComplete ? nil : asked as? [String] ?? [])
+    }
+
+    /// Nil stands for names the app didn't give in time, which must not refuse anybody's text.
+    static func mayBeInWokenPage(attributes: [String]?, parameterized: [String]?) -> Bool {
+        guard let attributes, let parameterized else { return true }
+        return attributes.contains("ChromeAXNodeId") || parameterized.contains { $0.hasPrefix("AXMoz") }
+    }
+
     /// The default AX messaging timeout is 6 s per call; a beachballing frontmost app would hold the probe queue that long.
     static let messagingTimeout: Float = 0.25
 
