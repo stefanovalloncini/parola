@@ -3,7 +3,7 @@ import Observation
 import ParolaCore
 
 /// The words of a search, and which of them tell one place from another: "the" stands in every line.
-struct SearchWords {
+struct SearchWords: Sendable {
     private let query: LibrarySearchQuery
     private let words: [String]
     /// The words that tell a place. All of them where they are all short.
@@ -127,9 +127,11 @@ final class SearchHits {
             if !told.isEmpty { matches.removeAll { !told.contains($0.entryID) } }
             matches = Array(matches.prefix(mostPartial))
         }
-        let places = await library.hits(for: matches.prefix(detailed).map(\.entryID), query: words.tellingQuery, limit: nil)
+        // With one word to go by, the first line that has it is the place.
+        let hits = await library.hits(for: matches.prefix(detailed).map(\.entryID), query: words.tellingQuery, limit: SearchWords(words.tellingQuery).isSingle ? 1 : nil)
+        let places = await Task.detached(priority: .userInitiated) { hits.compactMapValues { words.best(of: $0.hits) } }.value
         return matches.map { match in
-            guard let place = places[match.entryID].flatMap({ words.best(of: $0.hits) }) else { return match }
+            guard let place = places[match.entryID] else { return match }
             return LibrarySearchIndex.Match(
                 entryID: match.entryID, score: match.score, matchCount: match.matchCount, snippet: place.snippet, highlights: place.highlights,
                 firstHit: .init(seconds: place.seconds, segmentIndex: place.segmentIndex, textOffset: place.textOffset),
