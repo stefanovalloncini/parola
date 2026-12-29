@@ -78,4 +78,22 @@ struct TakeCompressionTests {
         await compression.run()?.value
         #expect(compression.waiting.isEmpty)
     }
+
+    @Test("a device without room for the smaller file keeps the recording as it is, says so, and goes on once there is room")
+    func waitsForRoom() async throws {
+        let rig = try makeRig()
+        defer { try? FileManager.default.removeItem(at: rig.root) }
+        let take = try await rig.addTake()
+        let compression = rig.compression()
+        compression.freeSpace = { _ in AudioTrims.spareBytes }
+        compression.add(take.id)
+        await compression.run()?.value
+        #expect(try rig.audioFiles(of: take) == ["audio.wav"])
+        #expect(compression.waiting == [take.id: 0] && compression.lacksRoom)
+
+        compression.freeSpace = { _ in AudioTrims.spareBytes * 2 }
+        await compression.run()?.value
+        #expect(try rig.audioFiles(of: take) == ["audio.m4a", "audio.wav"])
+        #expect(!compression.lacksRoom)
+    }
 }

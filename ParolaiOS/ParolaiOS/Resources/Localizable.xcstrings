@@ -3216,6 +3216,34 @@
         }
       }
     },
+    "On": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attivo"
+          }
+        }
+      }
+    },
     "On some of the recordings": {
       "localizations": {
         "de": {
@@ -3380,6 +3408,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Solo quando lo chiedo"
+          }
+        }
+      }
+    },
+    "Opens or closes Live Captions in Parola.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet oder schließt die Live-Untertitel in Parola."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre o cierra los subtítulos en directo en Parola."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre ou ferme les sous-titres en direct dans Parola."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre o chiude i sottotitoli in tempo reale in Parola."
           }
         }
       }
@@ -6249,6 +6305,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "la parola sbagliata"
+          }
+        }
+      }
+    },
+    "There is no room for the smaller copies. Free up some space and this goes on.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für die kleineren Kopien fehlt der Platz. Gib etwas Speicher frei, dann geht es weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay espacio para las copias más pequeñas. Libera algo de espacio y continuará."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n'y a pas de place pour les copies plus petites. Libérez de l'espace et cela reprendra."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c'è spazio per le copie più piccole. Libera un po' di spazio e si riprende."
           }
         }
       }
@@ -11151,6 +11235,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scritto prima che la registrazione fosse tagliata."
+          }
+        }
+      }
+    },
+    "You can leave this page while it is written.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst diese Seite währenddessen verlassen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes salir de esta página mientras se escribe."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pouvez quitter cette page pendant la rédaction."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi lasciare questa pagina mentre viene scritto."
           }
         }
       }

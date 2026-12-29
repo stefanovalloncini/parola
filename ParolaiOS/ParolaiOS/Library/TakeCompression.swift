@@ -12,11 +12,15 @@ final class TakeCompression {
         didSet { defaults.set(waiting, forKey: Self.key) }
     }
 
+    /// The device is too full for the next copy, and no old file is about to go.
+    private(set) var lacksRoom = false
+
     @ObservationIgnored var isBusy: () -> Bool = { false }
     @ObservationIgnored var isOpen: (LibraryEntry.ID) -> Bool = { _ in false }
     @ObservationIgnored var compressed: () -> Void = {}
     @ObservationIgnored var pause = Duration.seconds(10)
     @ObservationIgnored var keepsSamples: TimeInterval = 10 * 60
+    @ObservationIgnored var freeSpace: @Sendable (URL) -> Int64? = { DiskSpace.freeBytes(at: $0) }
 
     private static let key = "takesToCompress"
     @ObservationIgnored private let library: LibraryStore
@@ -37,22 +41,27 @@ final class TakeCompression {
         guard task == nil, !waiting.isEmpty else { return task }
         let started = Task(priority: .utility) {
             try? await Task.sleep(for: pause)
+            var foundNoRoom = false
             for id in waiting.keys.sorted() {
                 guard !isBusy() else { break }
-                if !isOpen(id) { await advance(id) }
+                if !isOpen(id), await !advance(id) { foundNoRoom = true }
             }
+            lacksRoom = foundNoRoom && !waiting.values.contains { $0 != 0 }
             task = nil
         }
         task = started
         return started
     }
 
-    private func advance(_ id: LibraryEntry.ID) async {
+    /// False where the device has no room for the smaller file.
+    private func advance(_ id: LibraryEntry.ID) async -> Bool {
         do {
             if let made = waiting[id], made != 0 {
-                guard abs(Date.timeIntervalSinceReferenceDate - made) > keepsSamples else { return }
+                guard abs(Date.timeIntervalSinceReferenceDate - made) > keepsSamples else { return true }
                 try await library.removeReplacedAudio(of: id)
                 waiting.removeValue(forKey: id)
+            } else if try await !hasRoom(for: id) {
+                return false
             } else if try await library.compressAudio(of: id) {
                 waiting[id] = Date.timeIntervalSinceReferenceDate
             } else {
@@ -66,5 +75,14 @@ final class TakeCompression {
         } catch {
             ParolaLog.error(.library, "a take could not be made smaller", [.error: .error(error)])
         }
+        return true
+    }
+
+    private func hasRoom(for id: LibraryEntry.ID) async throws -> Bool {
+        guard let audio = try await library.load(id).document.audioURL else { return true }
+        return await Task.detached(priority: .utility) { [freeSpace, folder = library.libraryURL] in
+            let bytes = (try? FileManager.default.attributesOfItem(atPath: audio.path)[.size] as? Int64) ?? 0
+            return freeSpace(folder).map { $0 - bytes / 8 >= AudioTrims.spareBytes } ?? true
+        }.value
     }
 }

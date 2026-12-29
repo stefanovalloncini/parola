@@ -109,6 +109,8 @@ final class RecordingStorage {
                 if hold(entry) != nil { leftOut += 1 } else { _ = await deleteAudio(id) }
             }
             isDeleting = false
+            // There may be room now for the copies that had none.
+            compression.run()
             await measure().value
         }
     }
@@ -122,6 +124,8 @@ final class RecordingStorage {
 
     /// Recordings on their way to a smaller file.
     var beingMadeSmaller: Int { items.count { compression.waiting[$0.id] == 0 } }
+
+    var lacksRoom: Bool { compression.lacksRoom }
 
     /// A file somebody brought in stays the file they brought in.
     private static func isPlainTake(_ entry: LibraryEntry) -> Bool {
@@ -137,14 +141,20 @@ final class RecordingStorage {
         for id in allowed { compression.add(id) }
         shrinking?.cancel()
         let task = Task { [compression] in
-            // One that is under way has its list already.
-            await compression.run()?.value
-            await compression.run()?.value
-            await measure().value
-            try? await Task.sleep(for: .seconds(compression.keepsSamples + 5))
-            guard !Task.isCancelled else { return }
-            await compression.run()?.value
-            await measure().value
+            var (before, left) = (Int.max, allowed.count)
+            // On a full device the files deleted in one round make room for the copies of the next.
+            while left > 0, left < before {
+                before = left
+                // One that is under way has its list already.
+                await compression.run()?.value
+                await compression.run()?.value
+                await measure().value
+                try? await Task.sleep(for: .seconds(compression.keepsSamples + 5))
+                guard !Task.isCancelled else { return }
+                await compression.run()?.value
+                await measure().value
+                left = allowed.count { compression.waiting[$0] != nil }
+            }
         }
         shrinking = task
         return task

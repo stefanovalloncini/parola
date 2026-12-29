@@ -77,12 +77,16 @@ struct StorageView: View {
         } else if coming > 0 {
             Section {
                 LabeledContent {
-                    ProgressView()
+                    if !storage.lacksRoom { ProgressView() }
                 } label: {
                     Text("Making recordings smaller")
                 }
             } footer: {
-                Text("This goes on while Parola is open. The old files are deleted some minutes after.")
+                if storage.lacksRoom {
+                    Text("There is no room for the smaller copies. Free up some space and this goes on.")
+                } else {
+                    Text("This goes on while Parola is open. The old files are deleted some minutes after.")
+                }
             }
         }
     }
