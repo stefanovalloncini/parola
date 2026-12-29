@@ -34,95 +34,98 @@ struct RootView: View {
 
     private var isBesideList: Bool { Self.hasColumns && hSize == .regular }
 
-    var body: some View {
+    private var window: some View {
         ZStack {
             if Self.hasColumns { splitView } else { stackView }
         }
         .onChange(of: selectedEntry) { _, id in
             isFootAway = id != nil
             narrowColumn = id == nil ? .sidebar : .detail
-            if Self.hasColumns, hasReturned { model.pad.openRecording = id }
             arrangeColumns()
             forgetOpenedRun()
             model.recordingPage.opensWhenSaved = false
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { before, now in
+            width = now
+            if before == 0 { arrangeColumns() }
+        }
         .onChange(of: isRoomy) { _, _ in arrangeColumns() }
-        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { note in
-            // A keyboard that is attached leaves only its row of shortcuts on screen.
-            let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
-            isKeyboardOnScreen = frame.height > 160
-        }
+        .modifier(ScreenKeyboard(isUp: $isKeyboardOnScreen))
         .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
-        .onChange(of: FileRuns(model.coordinator)) { before, now in
-            if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
-                showingFileRun = false
-                if now.finished.count > before.finished.count, let run = now.finished.last { show(run.id) }
+        .task(id: selectedEntry) { await rememberOpenRecording() }
+    }
+
+    var body: some View {
+        window
+            .onChange(of: FileRuns(model.coordinator)) { before, now in
+                if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
+                    showingFileRun = false
+                    if now.finished.count > before.finished.count, let run = now.finished.last { show(run.id) }
+                }
+                forgetOpenedRun()
             }
-            forgetOpenedRun()
-        }
-        .sheet(isPresented: $showingSettings) {
-            SettingsSheet()
+            .sheet(isPresented: $showingSettings) {
+                SettingsSheet()
+                    .presentationDetents([.large])
+                    .presentationSizing(.page)
+                    .pageMessages()
+            }
+            .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
+            .sheet(isPresented: $showingTrash) {
+                RecentlyDeletedView()
+                    .presentationDetents([.large])
+                    .pageMessages()
+            }
+            .sheet(isPresented: $showingAskLibrary) {
+                AskLibrarySheet { cited in
+                    model.askLibrary.cited = cited
+                    model.pendingOpenEntryID = cited.entryID
+                }
                 .presentationDetents([.large])
-                .presentationSizing(.page)
                 .pageMessages()
-        }
-        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
-        .sheet(isPresented: $showingTrash) {
-            RecentlyDeletedView()
-                .presentationDetents([.large])
-                .pageMessages()
-        }
-        .sheet(isPresented: $showingAskLibrary) {
-            AskLibrarySheet { cited in
-                model.askLibrary.cited = cited
-                model.pendingOpenEntryID = cited.entryID
             }
-            .presentationDetents([.large])
-            .pageMessages()
-        }
-        .sheet(isPresented: $showingLiveCaptions) {
-            LiveCaptionsSheet().environment(model)
-                .pageMessages(.quietSheet)
-        }
-        .fileImporter(
-            isPresented: $showingImporter,
-            allowedContentTypes: [.audio, .movie],
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
-            case .failure(let error):
-                model.coordinator.reportFileImportFailure(error)
+            .sheet(isPresented: $showingLiveCaptions) {
+                LiveCaptionsSheet().environment(model)
+                    .pageMessages(.quietSheet)
             }
-        }
-        .pageMessages(.root)
-        .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
-        .onAppear {
-            showingLiveCaptions = model.widgets.liveCaptionsOpen
-            openPendingEntry()
-            goBackToOpenRecording()
-        }
-        .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
-        .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
-        .sensoryFeedback(.success, trigger: finishedElsewhere.count) { before, now in now > before }
-        .onChange(of: model.widgets.liveCaptionsOpen) { _, open in
-            if open { closePages() }
-            showingLiveCaptions = open
-        }
-        .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
-        .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
-        .onChange(of: model.libraryRevision) { _, _ in
-            goBackToOpenRecording()
-            if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
-            if model.libraryEntries.isEmpty {
-                searchText = ""
-                category = nil
-                span = nil
-                picking.mode = .inactive
+            .fileImporter(
+                isPresented: $showingImporter,
+                allowedContentTypes: [.audio, .movie],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
+                case .failure(let error):
+                    model.coordinator.reportFileImportFailure(error)
+                }
             }
-        }
+            .pageMessages(.root)
+            .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
+            .onAppear {
+                showingLiveCaptions = model.widgets.liveCaptionsOpen
+                openPendingEntry()
+                goBackToOpenRecording()
+            }
+            .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
+            .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
+            .sensoryFeedback(.success, trigger: finishedElsewhere.count) { before, now in now > before }
+            .onChange(of: model.widgets.liveCaptionsOpen) { _, open in
+                if open { closePages() }
+                showingLiveCaptions = open
+            }
+            .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
+            .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
+            .onChange(of: model.libraryRevision) { _, _ in
+                goBackToOpenRecording()
+                if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
+                if model.libraryEntries.isEmpty {
+                    searchText = ""
+                    category = nil
+                    span = nil
+                    picking.mode = .inactive
+                }
+            }
     }
 
     private var isRecording: Bool { model.coordinator.takePhase.isBusy }
@@ -154,6 +157,14 @@ struct RootView: View {
         guard Self.hasColumns, !hasReturned, model.libraryRevision > 0 else { return }
         hasReturned = true
         if let id = model.pad.openRecording, selectedEntry == nil, model.pendingOpenEntryID == nil, model.libraryEntries.contains(where: { $0.id == id }) { selectedEntry = id }
+    }
+
+    /// Only once it has been on screen for a moment: a recording that Parola can't open would otherwise come back at every start.
+    private func rememberOpenRecording() async {
+        guard Self.hasColumns, hasReturned else { return }
+        model.pad.openRecording = nil
+        guard let id = selectedEntry, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+        model.pad.openRecording = id
     }
 
     private var lastRead: StartPage.Last? {
@@ -515,6 +526,20 @@ struct RootView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Record"))
+    }
+}
+
+/// Whether the on-screen keyboard is up. One that is attached leaves only its row of shortcuts there.
+private struct ScreenKeyboard: ViewModifier {
+    @Binding var isUp: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isUp = false }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
+                isUp = frame.height > 160
+            }
     }
 }
 
