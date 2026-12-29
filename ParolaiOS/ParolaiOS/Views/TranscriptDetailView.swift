@@ -51,6 +51,7 @@ struct TranscriptDetailView: View {
     /// The run has ended and its text is being read from the library.
     @State private var awaitsText = false
     @State private var ignoringPhrase: String?
+    @State private var speakerQuestion: SpeakerQuestion?
     @State private var notes: NotesDraft?
     @State private var part = TranscriptPart.transcript
     /// The line Ask Library opened this page for.
@@ -185,6 +186,7 @@ struct TranscriptDetailView: View {
                     } message: {
                         Text("New transcripts will leave out any line that says only this. This transcript stays as it is.")
                     }
+                    .speakerDetection(of: entryID, isEditing: editingLine != nil, question: $speakerQuestion, reload: reload)
                     .onChange(of: model.libraryRevision) { _, _ in
                         guard let listedEntry else { return }
                         title = Openings.plainTitle(for: listedEntry) ?? LibraryEntryDisplay.listTitle(for: listedEntry, showsAITitle: .unlessNamed)
@@ -386,6 +388,8 @@ struct TranscriptDetailView: View {
                             .padding(.horizontal, DS.Layout.screenMargin)
                     }
                 }
+            } else if let step = model.speakerStep(for: entryID) {
+                WorkCapsule(stop: { model.coordinator.speakers.stop(entryID) }) { SpeakerStepWords(step: step) }
             }
         }
         .safeAreaBar(edge: .bottom) {
@@ -563,6 +567,27 @@ struct TranscriptDetailView: View {
         }
     }
 
+    @ViewBuilder
+    private func speakersMenu(_ loaded: LoadedEntry) -> some View {
+        let canDetect = loaded.document.audioURL != nil && !transcriptIsEmpty
+        if !speakers.isEmpty, canDetect {
+            Menu {
+                Button { showingSpeakers = true } label: { Label("Names…", systemImage: "person.text.rectangle") }
+                DetectSpeakersMenu(isAgain: true, detect: detectSpeakers).disabled(detectingIsHeld)
+            } label: {
+                Label("Speakers", systemImage: "person.2")
+            }
+        } else if !speakers.isEmpty {
+            Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
+        } else if canDetect {
+            DetectSpeakersMenu(isAgain: false, detect: detectSpeakers).disabled(detectingIsHeld)
+        }
+    }
+
+    private var detectingIsHeld: Bool {
+        model.coordinator.transcribingEntryID == entryID || model.speakerStep(for: entryID) != nil || model.trims.isBusy(entryID)
+    }
+
     /// What is done to the sound, and to the words made from it.
     @ViewBuilder
     private func audioMenu(_ loaded: LoadedEntry) -> some View {
@@ -602,9 +627,7 @@ struct TranscriptDetailView: View {
                 renaming = true
             } label: { Label("Rename…", systemImage: "pencil") }
             Button { showingLabels = true } label: { Label("Labels…", systemImage: "tag") }
-            if !speakers.isEmpty {
-                Button { showingSpeakers = true } label: { Label("Speakers…", systemImage: "person.2") }
-            }
+            speakersMenu(loaded)
             Divider()
             audioMenu(loaded)
             Button(role: .destructive) { confirmingDelete = true } label: { Label("Delete", systemImage: "trash") }
@@ -635,6 +658,8 @@ struct TranscriptDetailView: View {
     private func transcribe(_ loaded: LoadedEntry) {
         guard let audio = loaded.document.audioURL else { return }
         Task {
+            // Labels that land after this would count as an edit, and the new text would be thrown away for them.
+            await model.coordinator.speakers.makeWay()
             do {
                 let edits = try await model.library.edits(of: entryID)
                 let replaced = await model.coordinator.transcribeEntry(entryID, audio: audio, replacing: edits)
@@ -647,6 +672,14 @@ struct TranscriptDetailView: View {
             } catch {
                 model.lastError = FailureText.message(for: error)
             }
+        }
+    }
+
+    private func detectSpeakers(_ people: Int?) {
+        if speakers.contains(where: LibraryPeople.isGiven) {
+            speakerQuestion = SpeakerQuestion(people: people)
+        } else {
+            model.coordinator.speakers.ask(for: entryID, people: people)
         }
     }
 
@@ -1030,6 +1063,7 @@ private struct TranscriptHeader: View {
                 }
                 .font(.footnote)
             }
+            SpeakersNote(entry: entry, transcript: transcript)
             if part == .transcript { TranslationNote(entryID: entry.id, translation: transcript.translation) }
             if parts.count > 1 {
                 PartPicker(parts: parts, part: $part)
@@ -1226,6 +1260,7 @@ private struct TranscriptScrollView<Header: View>: View {
                                 .id(segment.id)
                             }
                         }
+                        .scrollTargetLayout()
                     }
                 }
                 .padding(.horizontal, DS.Layout.screenMargin)
@@ -1234,6 +1269,7 @@ private struct TranscriptScrollView<Header: View>: View {
                 .frame(maxWidth: .infinity)
             }
             .background { PlaybackScrollFollower(proxy: proxy) }
+            .keepsPlace(as: showSpeaker, in: segments.lazy.map(\.id), proxy: proxy)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top > 56
             } action: { _, visible in

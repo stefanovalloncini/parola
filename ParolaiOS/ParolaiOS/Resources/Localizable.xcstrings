@@ -864,6 +864,34 @@
         }
       }
     },
+    "Auto": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto"
+          }
+        }
+      }
+    },
     "Case and accents": {
       "localizations": {
         "de": {
@@ -1252,6 +1280,146 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deseleziona tutto"
+          }
+        }
+      }
+    },
+    "Detect speakers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher erkennen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar hablantes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détecter les intervenants"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifica gli speaker"
+          }
+        }
+      }
+    },
+    "Detect Speakers Again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher erneut erkennen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectar hablantes otra vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détecter à nouveau les intervenants"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifica di nuovo gli speaker"
+          }
+        }
+      }
+    },
+    "Detect the speakers again?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher erneut erkennen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Detectar los hablantes otra vez?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détecter à nouveau les intervenants ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identificare di nuovo gli speaker?"
+          }
+        }
+      }
+    },
+    "Detecting speakers in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher werden erkannt in %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectando hablantes en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détection des intervenants dans %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifico gli speaker in %@"
+          }
+        }
+      }
+    },
+    "Detecting speakers…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprecher werden erkannt …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detectando hablantes…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Détection des intervenants…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifico gli speaker…"
           }
         }
       }
@@ -1984,6 +2152,34 @@
         }
       }
     },
+    "Names…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombres…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noms…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nomi…"
+          }
+        }
+      }
+    },
     "New length": {
       "localizations": {
         "de": {
@@ -2152,6 +2348,34 @@
         }
       }
     },
+    "Number of speakers": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzahl der Sprecher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Número de hablantes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre d'intervenants"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numero di speaker"
+          }
+        }
+      }
+    },
     "Nothing would be cut, or less than a second would be left.": {
       "localizations": {
         "de": {
@@ -2204,6 +2428,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Su alcune delle registrazioni"
+          }
+        }
+      }
+    },
+    "Once the text is saved, Parola splits it by who is speaking, so you can name each one. A recording with one voice stays as it is, and so does one longer than %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sobald der Text gespeichert ist, teilt Parola ihn danach auf, wer spricht, damit du allen einen Namen geben kannst. Eine Aufnahme mit nur einer Stimme bleibt, wie sie ist, ebenso eine, die länger als %@ ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando el texto está guardado, Parola lo divide según quién habla, para que puedas poner nombre a cada persona. Una grabación con una sola voz se queda como está, y también una de más de %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une fois le texte enregistré, Parola le divise selon la personne qui parle, pour que vous puissiez nommer chacune. Un enregistrement avec une seule voix reste tel quel, tout comme un enregistrement de plus de %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una volta salvato il testo, Parola lo divide in base a chi parla, così puoi dare un nome a ciascuno. Una registrazione con una sola voce resta com'è, e così una più lunga di %@."
           }
         }
       }
@@ -2372,6 +2624,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola non riesce a capire in che lingua è questa trascrizione."
+          }
+        }
+      }
+    },
+    "Parola couldn't detect the speakers. To try again, choose Detect Speakers in the ⋯ menu.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola konnte die Sprecher nicht erkennen. Für einen neuen Versuch „Sprecher erkennen“ im Menü ⋯ wählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no ha podido detectar los hablantes. Para volver a intentarlo, elige Detectar hablantes en el menú ⋯."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola n'a pas pu détecter les intervenants. Pour réessayer, choisissez Détecter les intervenants dans le menu ⋯."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non è riuscita a identificare gli speaker. Per riprovare, scegli Identifica gli speaker nel menu ⋯."
+          }
+        }
+      }
+    },
+    "Parola couldn't detect the speakers. Try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola konnte die Sprecher nicht erkennen. Erneut versuchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no ha podido detectar los hablantes. Vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola n'a pas pu détecter les intervenants. Réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non è riuscita a identificare gli speaker. Riprova."
+          }
+        }
+      }
+    },
+    "Parola heard only one person in this recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola hat in dieser Aufnahme nur eine Person gehört."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola solo ha oído a una persona en esta grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola n'a entendu qu'une seule personne dans cet enregistrement."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ha sentito una sola persona in questa registrazione."
           }
         }
       }
@@ -2601,6 +2937,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Parola prima registra e basta, poi scrive il testo. Per la registrazione è il modo più sicuro."
+          }
+        }
+      }
+    },
+    "Parola ran out of memory while detecting speakers. Close some apps and try again.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola hatte beim Erkennen der Sprecher nicht genug Arbeitsspeicher. Einige Apps schließen und erneut versuchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola se ha quedado sin memoria al detectar los hablantes. Cierra algunas apps y vuelve a intentarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola n'a plus assez de mémoire pour détecter les intervenants. Fermez quelques apps et réessayez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ha esaurito la memoria mentre identificava gli speaker. Chiudi qualche app e riprova."
           }
         }
       }
@@ -3894,6 +4258,34 @@
         }
       }
     },
+    "The files for speaker detection are damaged. Try again, and Parola downloads them once more.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien für die Sprechererkennung sind beschädigt. Erneut versuchen, dann lädt Parola sie noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos de detección de hablantes están dañados. Vuelve a intentarlo y Parola los descarga de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers de détection des intervenants sont endommagés. Réessayez et Parola les télécharge à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I file per identificare gli speaker sono danneggiati. Riprova e Parola li scarica di nuovo."
+          }
+        }
+      }
+    },
     "That transcript isn't in the library.": {
       "localizations": {
         "de": {
@@ -4030,6 +4422,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "La lingua non è ancora su questo dispositivo. Sceglila di nuovo per scaricarla."
+          }
+        }
+      }
+    },
+    "The names you gave stay with the voices they fit. A name that fits none is lost.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die vergebenen Namen bleiben bei den Stimmen, zu denen sie passen. Ein Name, der zu keiner passt, geht verloren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los nombres que has puesto se quedan con las voces a las que corresponden. Un nombre que no corresponde a ninguna se pierde."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les noms que vous avez donnés restent aux voix auxquelles ils correspondent. Un nom qui ne correspond à aucune est perdu."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I nomi che hai dato restano alle voci a cui corrispondono. Un nome che non corrisponde a nessuna va perso."
           }
         }
       }
@@ -4703,6 +5123,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questo dispositivo non può tradurre da questa lingua: %@."
+          }
+        }
+      }
+    },
+    "This recording is too long to detect its speakers on this device. The longest it can do is %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Aufnahme ist zu lang, um auf diesem Gerät die Sprecher zu erkennen. Sie darf höchstens %@ dauern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta grabación es demasiado larga para detectar los hablantes en este dispositivo. Puede durar como máximo %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet enregistrement est trop long pour détecter ses intervenants sur cet appareil. Il peut durer au maximum %@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa registrazione è troppo lunga per identificare gli speaker su questo dispositivo. Può durare al massimo %@."
           }
         }
       }

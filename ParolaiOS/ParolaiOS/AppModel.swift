@@ -175,11 +175,19 @@ final class AppModel {
             self?.queueCardMetadata(for: entry.id)
             self?.takeCompression.run()
         }
+        coordinator.speakers.onLabelled = { [weak self] entry, isAsked in
+            self?.refreshLibrary()
+            // The files that went out with the text are written again, now with its speakers.
+            if !isAsked { self?.runAutoExports(for: entry) }
+        }
+        coordinator.speakers.onRunEnded = { [weak self] in self?.takeCompression.run() }
+        coordinator.speakers.tell = { [weak self] in self?.lastError = $0 }
+        backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
-        takeCompression.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
+        takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
         takeCompression.isOpen = { [weak self] id in self?.playback.entryID == id || self?.coordinator.transcribingEntryID == id || self?.trims.running?.entryID == id }
         takeCompression.compressed = { [weak self] in self?.refreshLibrary() }
-        modelPreparation.isBusy = { [weak coordinator] in coordinator?.isOccupied ?? true }
+        modelPreparation.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
         modelPreparation.load = { [weak coordinator] in await coordinator?.warm($0) }
         modelPreparation.unload = { [weak coordinator] in await coordinator?.modelResidency.free($0) }
         chats.failed = { [weak self] in self?.lastError = $0 }

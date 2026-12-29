@@ -21,6 +21,7 @@
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
 - Correct the words of a line: touch and hold it and choose Edit Text.
+- Detect speakers finds out who says what once the text is saved, on the device. Switch it on in Settings, or choose Detect Speakers in the ⋯ menu of a recording you have.
 - Find and replace in a transcript, one by one or all at once, with Undo.
 - Split a line where someone else begins and say who it is, or join it with the line above.
 - Trim Audio cuts the start, the end or the middle of a recording, and the text goes with it. The original can be restored for 30 days.

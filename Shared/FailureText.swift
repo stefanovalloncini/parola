@@ -636,7 +636,11 @@ enum FailureText {
         case FixedFailureText.speakersOutOfMemory:
             return String(localized: "Parola ran out of memory while detecting speakers. Close some apps and try again.", bundle: bundle)
         case FixedFailureText.speakerModelsDamaged:
+            #if os(iOS)
+            return String(localized: "The files for speaker detection are damaged. Try again, and Parola downloads them once more.", bundle: bundle)
+            #else
             return String(localized: "The files for speaker detection may be damaged. Delete them in Settings › Local Models, then try again to download them.", bundle: bundle)
+            #endif
         case FixedFailureText.speakersNotDetected:
             return String(localized: "Parola couldn't detect the speakers. Try again.", bundle: bundle)
         case FixedFailureText.audioCopyNotWritten:

@@ -40,6 +40,15 @@ protocol FileRunObserving: AnyObject {
     func fileRunReady(runID: Int, duration: Double?)
     func fileRunProgress(runID: Int, fraction: Double)
     func fileRunEnded(runID: Int, end: FileRunEnd)
+    /// A run that looks for the speakers of a recording whose text is saved. What follows is told as for a file's.
+    func speakerRunBegan(runID: Int, name: String, onStop: @escaping @MainActor (FileRunStop) -> Void)
+    /// Nothing is left that waits for its speakers.
+    func speakerRunsEnded()
+}
+
+extension FileRunObserving {
+    func speakerRunBegan(runID: Int, name: String, onStop: @escaping @MainActor (FileRunStop) -> Void) {}
+    func speakerRunsEnded() {}
 }
 
 struct DeviceConditions: Equatable {
@@ -69,6 +78,11 @@ protocol ContinuedTaskHandle: AnyObject, Sendable {
     var progress: Progress { get }
     func setExpirationHandler(_ handler: @escaping @Sendable () -> Void)
     func complete(success: Bool)
+    func rename(title: String, subtitle: String)
+}
+
+extension ContinuedTaskHandle {
+    func rename(title: String, subtitle: String) {}
 }
 
 /// The system's scheduler as the submitter needs it: a launch handler can only be registered for one exact identifier.
@@ -156,9 +170,12 @@ final class BackgroundRunController: FileRunObserving {
     }
 
     private struct Batch {
-        let id = identifierPrefix + UUID().uuidString
+        var id = identifierPrefix + UUID().uuidString
         var total: Int
         var isExplicit: Bool
+        var isForSpeakers = false
+        /// What the task it took over had counted by then.
+        var countedBefore: Int64 = 0
         var done = 0
         var currentRun: Int?
         var currentName = ""
@@ -181,7 +198,11 @@ final class BackgroundRunController: FileRunObserving {
     @ObservationIgnored var isForeground: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
     @ObservationIgnored var modelIsInstalled: @MainActor () -> Bool = { true }
     @ObservationIgnored var timeNoteFor: @MainActor (Double) -> String? = { _ in nil }
+    /// Whether a run for speakers follows as soon as the texts are done.
+    @ObservationIgnored var speakersFollow: @MainActor () -> Bool = { false }
     @ObservationIgnored private var batch: Batch?
+    /// The task of a finished text, kept for the speakers: iOS gives a new one only to an app on the screen.
+    @ObservationIgnored private var keptHandle: (any ContinuedTaskHandle)?
     @ObservationIgnored private var observers: [any NSObjectProtocol] = []
 
     func start(processing: any ContinuedProcessing, notifier: any RunNotifying) {
@@ -201,7 +222,7 @@ final class BackgroundRunController: FileRunObserving {
     var batchHasStopped: Bool { batch?.stopped == true }
 
     func beginBatch(count: Int) {
-        if var running = batch, running.currentRun != nil {
+        if var running = batch, running.currentRun != nil, !running.isForSpeakers {
             running.total += max(count, 1)
             running.isExplicit = true
             batch = running
@@ -226,7 +247,33 @@ final class BackgroundRunController: FileRunObserving {
     }
 
     /// Whether iOS lets the run that is going finish with the app out of sight.
-    var goesOnOutOfSight: Bool { batch?.handle != nil }
+    var goesOnOutOfSight: Bool { batch?.handle != nil || keptHandle != nil }
+
+    func speakerRunBegan(runID: Int, name: String, onStop: @escaping @MainActor (FileRunStop) -> Void) {
+        closeBatch(notify: false)
+        var started = Batch(total: 1, isExplicit: false, isForSpeakers: true)
+        started.currentRun = runID
+        started.currentName = name
+        started.onStop = onStop
+        if let handle = keptHandle {
+            keptHandle = nil
+            started.id = handle.identifier
+            started.handle = handle
+            started.isSubmitted = true
+            started.countedBefore = handle.progress.totalUnitCount
+            handle.progress.totalUnitCount += 1000
+            handle.progress.completedUnitCount = started.countedBefore
+            handle.rename(title: Self.speakersTitle(name), subtitle: String(localized: "Running in the background"))
+        }
+        batch = started
+    }
+
+    func speakerRunsEnded() {
+        keptHandle?.complete(success: true)
+        keptHandle = nil
+    }
+
+    private static func speakersTitle(_ name: String) -> String { String(localized: "Detecting speakers in \(name)") }
 
     func fileRunBegan(runID: Int, name: String, onStop: @escaping @MainActor (FileRunStop) -> Void) {
         if batch == nil || (batch?.isExplicit == false && batch?.currentRun != nil) {
@@ -244,10 +291,12 @@ final class BackgroundRunController: FileRunObserving {
         if current.total == 1, let duration, duration < BackgroundRunPolicy.shortRunSeconds, modelIsInstalled() { return }
         batch?.isSubmitted = true
         guard BackgroundRunPolicy.allowsContinuation(conditions()) else {
+            // Speakers that have to wait for the app to come back need no word about it.
+            guard !current.isForSpeakers else { return }
             foregroundOnlyNote = String(localized: "The battery is low, so this won't keep going in the background. Keep Parola open until it finishes.")
             return
         }
-        let title = current.total == 1
+        let title = current.isForSpeakers ? Self.speakersTitle(current.currentName) : current.total == 1
             ? String(localized: "Transcribing \(current.currentName)")
             : String(localized: "Transcribing \(current.total) recordings")
         do {
@@ -257,9 +306,11 @@ final class BackgroundRunController: FileRunObserving {
                 subtitle: String(localized: "Running in the background"),
                 launch: { [weak self] handle in self?.launched(handle) }
             )
+            guard !current.isForSpeakers else { return }
             if current.total == 1, let duration, modelIsInstalled() { timeNote = timeNoteFor(duration) }
             Task { await notifier?.requestAuthorizationIfNeeded() }
         } catch {
+            guard !current.isForSpeakers else { return }
             foregroundOnlyNote = String(localized: "This won't keep going in the background. Keep Parola open until it finishes.")
         }
     }
@@ -270,7 +321,7 @@ final class BackgroundRunController: FileRunObserving {
         let overall = (Double(current.done) + current.currentFraction) / Double(current.total)
         current.reported = max(current.reported, overall)
         batch = current
-        current.handle?.progress.completedUnitCount = Int64(current.reported * 1000)
+        current.handle?.progress.completedUnitCount = current.countedBefore + Int64(current.reported * 1000)
     }
 
     func fileRunEnded(runID: Int, end: FileRunEnd) {
@@ -299,7 +350,10 @@ final class BackgroundRunController: FileRunObserving {
     }
 
     func expired(_ handle: any ContinuedTaskHandle) {
-        guard batch?.id == handle.identifier else { return handle.complete(success: false) }
+        guard batch?.id == handle.identifier else {
+            if keptHandle?.identifier == handle.identifier { keptHandle = nil }
+            return handle.complete(success: false)
+        }
         stopBatch(.expired)
     }
 
@@ -345,9 +399,13 @@ final class BackgroundRunController: FileRunObserving {
             default: true
             }
         }
-        defer { finished.handle?.complete(success: succeeded) }
+        defer {
+            if let handle = finished.handle {
+                if succeeded, !finished.stopped, speakersFollow() { keptHandle = handle } else { handle.complete(success: succeeded) }
+            }
+        }
         if finished.isSubmitted, finished.handle == nil, !finished.stopped { processing.cancel(identifier: finished.id) }
-        guard notify, !isForeground(), let note = Self.notification(for: finished.outcomes.map { ($0.name, $0.end) }) else { return }
+        guard notify, !finished.isForSpeakers, !isForeground(), let note = Self.notification(for: finished.outcomes.map { ($0.name, $0.end) }) else { return }
         notifier?.post(note)
     }
 
@@ -461,6 +519,7 @@ private final class SystemTaskHandle: ContinuedTaskHandle {
     var progress: Progress { task.progress }
     func setExpirationHandler(_ handler: @escaping @Sendable () -> Void) { task.expirationHandler = handler }
     func complete(success: Bool) { task.setTaskCompleted(success: success) }
+    func rename(title: String, subtitle: String) { task.updateTitle(title, subtitle: subtitle) }
 }
 
 @MainActor

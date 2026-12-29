@@ -66,6 +66,11 @@ final class UserSettings {
     var showsLiveText: Bool { didSet { defaults.set(showsLiveText, forKey: "showsLiveText") } }
     /// Takes whose text is still to be written, with how often that was tried.
     var takesWaitingForText: [LibraryEntry.ID: Int] { didSet { defaults.set(takesWaitingForText, forKey: "takesWaitingForText") } }
+    /// Named as on the Mac. The speakers are looked for once the text is saved.
+    var detectsSpeakers: Bool { didSet { defaults.set(detectsSpeakers, forKey: "diarize") } }
+    var recordingsWaitingForSpeakers: [LibraryEntry.ID: SpeakerRequest] {
+        didSet { defaults.writeJSON(recordingsWaitingForSpeakers, forKey: "recordingsWaitingForSpeakers") }
+    }
     /// The whole recording is read once more after Stop, which corrects the words written while it ran.
     var readsTakesAgain: Bool { didSet { defaults.set(readsTakesAgain, forKey: "readsTakesAgain") } }
     var initialPrompt: String { didSet { defaults.set(initialPrompt, forKey: "initialPrompt") } }
@@ -101,6 +106,8 @@ final class UserSettings {
         transcribesRecordings = defaults.object(forKey: "transcribesRecordings") == nil ? true : defaults.bool(forKey: "transcribesRecordings")
         showsLiveText = defaults.bool(forKey: "showsLiveText")
         takesWaitingForText = defaults.dictionary(forKey: "takesWaitingForText") as? [LibraryEntry.ID: Int] ?? [:]
+        detectsSpeakers = defaults.bool(forKey: "diarize")
+        recordingsWaitingForSpeakers = defaults.readJSON([LibraryEntry.ID: SpeakerRequest].self, forKey: "recordingsWaitingForSpeakers") ?? [:]
         readsTakesAgain = defaults.object(forKey: "readsTakesAgain") == nil ? true : defaults.bool(forKey: "readsTakesAgain")
         initialPrompt = defaults.string(forKey: "initialPrompt") ?? ""
         onboardingComplete = defaults.bool(forKey: "onboardingComplete")

@@ -42,6 +42,14 @@ The sparkles menu has **Summarize** and the other prompts, and beside it is Chat
 
 The sparkles in the library open **Ask Library**, for a question about all your recordings. Each answer lists where it comes from, and a tap opens the recording at that line. You can also ask Siri: "Ask Parola about my recordings". If you see the words while you record, the sparkles on the recording page are **Catch Me Up**: a few points on what has been said so far.
 
+## Who is speaking
+
+Switch on **Detect speakers** in Settings, and Parola looks for the different voices in every new recording and file. It does so once the text is saved, so you can read it meanwhile, and a new recording or another text always goes first. Lines get a name for each voice, which you can change by holding a line. With only one voice there are no names.
+
+For a recording you have already, choose **Detect Speakers** in its **⋯** menu, or **Speakers**, **Detect Speakers Again** if it has some. If you know how many people speak, say so there. Names you gave stay with the voices they fit.
+
+The first time, Parola downloads the models for it, 11 MB. On mobile data it waits for Wi-Fi unless you tell it to go ahead. The whole sound has to fit in the phone's memory, so a recording can be too long for it: with 6 GB the limit is about two hours. Settings says what it is on yours.
+
 ## Listen
 
 A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it.
@@ -74,7 +82,6 @@ To share a part, hold its first line, choose **Share from Here…** and tap the 
 
 - **It doesn't sync with the Mac.** Each has its own library. To move a transcript from the Mac, save it as a .parola document (⌘S) and open that on the iPhone.
 - **It can't record phone calls or other apps.** iOS doesn't allow it. For a call, use the Mac.
-- **It doesn't tell speakers apart.** Names come along with transcripts from the Mac.
 - **There are no folders.** Labels do that job.
 - **It can't dictate into other apps.**
 
