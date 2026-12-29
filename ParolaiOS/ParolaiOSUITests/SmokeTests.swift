@@ -38,7 +38,7 @@ final class SmokeTests: XCTestCase {
         app.buttons["Select"].tap()
         deleted.tap()
         app.buttons["Recover"].tap()
-        XCTAssertTrue(app.staticTexts["No Deleted Transcripts"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No Deleted Recordings"].waitForExistence(timeout: 5))
         app.buttons["Close"].tap()
         XCTAssertTrue(row("Shopping list").waitForExistence(timeout: 5))
     }

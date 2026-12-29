@@ -5072,28 +5072,34 @@
     },
     "That transcript isn't in the library.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That recording isn't in the library."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript ist nicht in der Mediathek."
+            "value": "Diese Aufnahme ist nicht in der Mediathek."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esa transcripción no está en la biblioteca."
+            "value": "Esa grabación no está en la biblioteca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription n'est pas dans la bibliothèque."
+            "value": "Cet enregistrement n'est pas dans la bibliothèque."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione non è nella libreria."
+            "value": "Questa registrazione non è nella libreria."
           }
         }
       }
@@ -9441,28 +9447,34 @@
     "That transcript isn't in your library.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That recording isn't in your library."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript ist nicht in der Mediathek."
+            "value": "Diese Aufnahme ist nicht in deiner Mediathek."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esa transcripción no está en tu biblioteca."
+            "value": "Esa grabación no está en tu biblioteca."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription n'est pas dans votre bibliothèque."
+            "value": "Cet enregistrement n'est pas dans votre bibliothèque."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione non è nella libreria."
+            "value": "Questa registrazione non è nella libreria."
           }
         }
       }
@@ -10155,28 +10167,34 @@
     "This transcript isn't in Recently Deleted.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording isn't in Recently Deleted."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript ist nicht in „Zuletzt gelöscht“."
+            "value": "Diese Aufnahme ist nicht in „Zuletzt gelöscht“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta transcripción no está en Eliminado recientemente."
+            "value": "Esta grabación no está en Eliminado recientemente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription n'est pas dans Suppressions récentes."
+            "value": "Cet enregistrement n'est pas dans Suppressions récentes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione non è in Eliminati di recente."
+            "value": "Questa registrazione non è in Eliminati di recente."
           }
         }
       }
@@ -10184,28 +10202,34 @@
     "This transcript is in Recently Deleted. Restore it to open it.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording is in Recently Deleted. Recover it to open it."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript ist in „Zuletzt gelöscht“. Zum Öffnen zuerst wiederherstellen."
+            "value": "Diese Aufnahme ist in „Zuletzt gelöscht“. Stell sie wieder her, um sie zu öffnen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta transcripción está en Eliminado recientemente. Restáurala para abrirla."
+            "value": "Esta grabación está en Eliminado recientemente. Recupérala para abrirla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription est dans Suppressions récentes. Restaurez-la pour l'ouvrir."
+            "value": "Cet enregistrement est dans Suppressions récentes. Récupérez-le pour l'ouvrir."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione è in Eliminati di recente. Ripristinala per aprirla."
+            "value": "Questa registrazione è in Eliminati di recente. Recuperala per aprirla."
           }
         }
       }
@@ -11107,16 +11131,16 @@
     "onboarding.done.cta": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Loslegen"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Get Started"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los geht’s"
           }
         },
         "es": {
@@ -11142,16 +11166,16 @@
     "onboarding.done.headline": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alles bereit."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You're ready."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst loslegen."
           }
         },
         "es": {
@@ -11177,16 +11201,16 @@
     "onboarding.language.headline": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In welcher Sprache wird meistens transkribiert?"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What language do you usually transcribe?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Sprache transkribierst du meistens?"
           }
         },
         "es": {
@@ -11247,16 +11271,16 @@
     "onboarding.mic.body": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parola fragt einmal, damit Sprachnotizen und Meetings aufgenommen werden können."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Parola asks once, so you can record voice notes and meetings."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola fragt dich einmal, damit du Sprachnotizen und Meetings aufnehmen kannst."
           }
         },
         "es": {
@@ -11282,16 +11306,16 @@
     "onboarding.mic.headline": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Für Aufnahmen wird das Mikrofon verwendet."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Recording uses the microphone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Aufnehmen braucht Parola dein Mikrofon."
           }
         },
         "es": {
@@ -11317,16 +11341,16 @@
     "onboarding.mic.privacy": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Audio bleibt auf diesem Gerät. Nichts wird hochgeladen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Audio stays on this device. Nothing is uploaded."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Audio bleibt auf diesem Gerät. Nichts wird hochgeladen."
           }
         },
         "es": {
@@ -11352,16 +11376,16 @@
     "onboarding.model.footer": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Downloads starten, sobald auf „Fortfahren“ getippt wird."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloads start when you tap Continue."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Download beginnt, wenn du auf „Fortfahren“ tippst."
           }
         },
         "es": {
@@ -11387,16 +11411,16 @@
     "onboarding.welcome.body.1": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Notiz oder ein Meeting aufnehmen oder beliebiges Audio importieren."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Record a note or a meeting, or import any audio."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm eine Notiz oder ein Meeting auf oder importiere eine Audiodatei."
           }
         },
         "es": {
@@ -11422,16 +11446,16 @@
     "onboarding.welcome.body.2": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wort für Wort mitlesen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Read along, word by word."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies Wort für Wort mit."
           }
         },
         "es": {
@@ -17189,28 +17213,34 @@
     "Transcriptions": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordings"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkriptionen"
+            "value": "Aufnahmen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcripciones"
+            "value": "Grabaciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcriptions"
+            "value": "Enregistrements"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trascrizioni"
+            "value": "Registrazioni"
           }
         }
       }
@@ -18386,28 +18416,34 @@
     "Couldn’t Open Transcript": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t Open Recording"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkript konnte nicht geöffnet werden"
+            "value": "Aufnahme konnte nicht geöffnet werden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha podido abrir la transcripción"
+            "value": "No se ha podido abrir la grabación"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible d'ouvrir la transcription"
+            "value": "Impossible d'ouvrir l'enregistrement"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile aprire la trascrizione"
+            "value": "Impossibile aprire la registrazione"
           }
         }
       }
@@ -18502,28 +18538,34 @@
     "Delete this transcript?": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this recording?"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript löschen?"
+            "value": "Diese Aufnahme löschen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Eliminar esta transcripción?"
+            "value": "¿Eliminar esta grabación?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer cette transcription ?"
+            "value": "Supprimer cet enregistrement ?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminare questa trascrizione?"
+            "value": "Eliminare questa registrazione?"
           }
         }
       }
@@ -19053,28 +19095,34 @@
     "No Deleted Transcripts": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Deleted Recordings"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine gelöschten Transkripte"
+            "value": "Keine gelöschten Aufnahmen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay transcripciones eliminadas"
+            "value": "No hay grabaciones eliminadas"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune transcription supprimée"
+            "value": "Aucun enregistrement supprimé"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna trascrizione eliminata"
+            "value": "Nessuna registrazione eliminata"
           }
         }
       }
@@ -19372,28 +19420,34 @@
     "Search transcripts": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkripte durchsuchen"
+            "value": "Suchen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar transcripciones"
+            "value": "Buscar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechercher des transcriptions"
+            "value": "Rechercher"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca trascrizioni"
+            "value": "Cerca"
           }
         }
       }
@@ -19459,28 +19513,34 @@
     "Shows all transcripts": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows all recordings"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigt alle Transkripte"
+            "value": "Zeigt alle Aufnahmen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muestra todas las transcripciones"
+            "value": "Muestra todas las grabaciones"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche toutes les transcriptions"
+            "value": "Affiche tous les enregistrements"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mostra tutte le trascrizioni"
+            "value": "Mostra tutte le registrazioni"
           }
         }
       }
@@ -20126,28 +20186,34 @@
     "Transcripts are removed for good %lld days after you delete them.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordings are removed for good %lld days after you delete them."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transkripte werden %lld Tage nach dem Löschen endgültig entfernt."
+            "value": "Aufnahmen werden %lld Tage nach dem Löschen endgültig entfernt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las transcripciones se eliminan para siempre %lld días después de borrarlas."
+            "value": "Las grabaciones se eliminan para siempre %lld días después de borrarlas."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les transcriptions sont supprimées définitivement %lld jours après leur suppression."
+            "value": "Les enregistrements sont supprimés définitivement %lld jours après leur suppression."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le trascrizioni eliminate vengono cancellate per sempre dopo %lld giorni."
+            "value": "Le registrazioni eliminate vengono cancellate per sempre dopo %lld giorni."
           }
         }
       }
@@ -20155,28 +20221,34 @@
     "Transcripts you delete stay here for %lld days.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recordings you delete stay here for %lld days."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gelöschte Transkripte bleiben hier %lld Tage lang erhalten."
+            "value": "Gelöschte Aufnahmen bleiben hier %lld Tage lang erhalten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las transcripciones que eliminas se quedan aquí %lld días."
+            "value": "Las grabaciones que eliminas se quedan aquí %lld días."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les transcriptions que vous supprimez restent ici pendant %lld jours."
+            "value": "Les enregistrements que vous supprimez restent ici pendant %lld jours."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le trascrizioni eliminate restano qui per %lld giorni."
+            "value": "Le registrazioni eliminate restano qui per %lld giorni."
           }
         }
       }
@@ -22522,7 +22594,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Transkription von %@ wurde angehalten. Sie liegt in der Mediathek: öffnen und auf „Transkribieren“ tippen."
+            "value": "Die Transkription von %@ wurde angehalten. Die Aufnahme liegt in deiner Mediathek: Öffne sie und tipp auf „Transkribieren“."
           }
         },
         "es": {
@@ -25789,28 +25861,34 @@
     "This transcript's audio was deleted on %@, so it can't be played or transcribed again.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording's audio was deleted on %@, so it can't be played or transcribed again."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Audio dieses Transkripts wurde am %@ gelöscht und kann nicht mehr abgespielt oder erneut transkribiert werden."
+            "value": "Das Audio dieser Aufnahme wurde am %@ gelöscht und kann nicht mehr abgespielt oder erneut transkribiert werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El audio de esta transcripción se eliminó el %@, así que no se puede reproducir ni volver a transcribir."
+            "value": "El audio de esta grabación se eliminó el %@, así que no se puede reproducir ni volver a transcribir."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'audio de cette transcription a été supprimé le %@ ; il ne peut donc plus être lu ni transcrit à nouveau."
+            "value": "L'audio de cet enregistrement a été supprimé le %@ ; il ne peut donc plus être lu ni transcrit à nouveau."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L'audio di questa trascrizione è stato eliminato il %@, quindi non si può più riprodurre né trascrivere di nuovo."
+            "value": "L'audio di questa registrazione è stato eliminato il %@, quindi non si può più riprodurre né trascrivere di nuovo."
           }
         }
       }
@@ -25818,28 +25896,34 @@
     "This transcript came in without its audio.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording came in without its audio."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript kam ohne Audio."
+            "value": "Diese Aufnahme kam ohne Audio."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta transcripción llegó sin su audio."
+            "value": "Esta grabación llegó sin su audio."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription est arrivée sans son audio."
+            "value": "Cet enregistrement est arrivé sans son audio."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione è arrivata senza audio."
+            "value": "Questa registrazione è arrivata senza audio."
           }
         }
       }
@@ -25905,28 +25989,34 @@
     "This transcript is in Recently Deleted.": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This recording is in Recently Deleted."
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Transkript ist in „Zuletzt gelöscht“."
+            "value": "Diese Aufnahme ist in „Zuletzt gelöscht“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta transcripción está en Eliminado recientemente."
+            "value": "Esta grabación está en Eliminado recientemente."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cette transcription est dans Suppressions récentes."
+            "value": "Cet enregistrement est dans Suppressions récentes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa trascrizione è in Eliminati di recente."
+            "value": "Questa registrazione è in Eliminati di recente."
           }
         }
       }
@@ -26862,16 +26952,16 @@
     "onboarding.done.anywhere": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Von überall aufnehmen"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Record from anywhere"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm von überall auf"
           }
         },
         "es": {
@@ -27547,16 +27637,16 @@
     "onboarding.done.first.title": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine erste Notiz aufnehmen"
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Record a first note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm eine erste Notiz auf"
           }
         },
         "es": {
@@ -27722,16 +27812,16 @@
     "onboarding.done.anywhere.action.1": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen ▸ Aktionstaste öffnen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings ▸ Action Button."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Einstellungen ▸ Aktionstaste."
           }
         },
         "es": {
@@ -27757,16 +27847,16 @@
     "onboarding.done.anywhere.action.2": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„Steuerelemente“ wählen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose Controls."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl „Steuerelemente“."
           }
         },
         "es": {
@@ -27792,16 +27882,16 @@
     "onboarding.done.anywhere.control.1": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nach unten streichen, um das Kontrollzentrum zu öffnen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Swipe down to open Control Center."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streich nach unten, um das Kontrollzentrum zu öffnen."
           }
         },
         "es": {
@@ -27827,16 +27917,16 @@
     "onboarding.done.anywhere.control.2": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "+ tippen, dann „Steuerelement hinzufügen“."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Tap +, then Add a Control."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tipp auf + und dann auf „Steuerelement hinzufügen“."
           }
         },
         "es": {
@@ -27862,16 +27952,16 @@
     "onboarding.done.anywhere.lock.1": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Den Sperrbildschirm lange drücken, dann „Anpassen“ tippen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Touch and hold the Lock Screen, then tap Customize."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halt den Sperrbildschirm gedrückt und tipp auf „Anpassen“."
           }
         },
         "es": {
@@ -27897,16 +27987,16 @@
     "onboarding.done.anywhere.lock.2": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Steuerelement unten durch „Aufnehmen“ von Parola ersetzen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Swap a bottom control for Parola Record."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ersetz unten ein Steuerelement durch „Aufnehmen“ von Parola."
           }
         },
         "es": {
@@ -27932,16 +28022,16 @@
     "onboarding.done.anywhere.pick": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "„Aufnehmen“ von Parola wählen."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Choose Parola Record."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähl „Aufnehmen“ von Parola."
           }
         },
         "es": {
@@ -28037,16 +28127,16 @@
     "onboarding.done.download.later.size %@": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bei der ersten Aufnahme oder Transkription werden %@ heruntergeladen. Bei einer eingeschränkten Verbindung fragt Parola vorher."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloads %@ the first time you record or transcribe a file. On a limited connection, Parola asks first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lädt %@, wenn du zum ersten Mal etwas aufnimmst oder eine Datei transkribierst. Bei einer eingeschränkten Verbindung wirst du vorher gefragt."
           }
         },
         "es": {
@@ -28072,16 +28162,16 @@
     "onboarding.done.download.later": {
       "extractionState": "manual",
       "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wird bei der ersten Aufnahme oder Transkription heruntergeladen. Bei einer eingeschränkten Verbindung fragt Parola vorher."
-          }
-        },
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Downloads the first time you record or transcribe a file. On a limited connection, Parola asks first."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola lädt das Modell, wenn du zum ersten Mal etwas aufnimmst oder eine Datei transkribierst. Bei einer eingeschränkten Verbindung wirst du vorher gefragt."
           }
         },
         "es": {
@@ -30955,28 +31045,34 @@
     "Delete %lld items permanently?": {
       "extractionState": "manual",
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %lld recordings permanently?"
+          }
+        },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Einträge endgültig löschen?"
+            "value": "%lld Aufnahmen endgültig löschen?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Eliminar %lld elementos definitivamente?"
+            "value": "¿Eliminar %lld grabaciones definitivamente?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supprimer définitivement %lld éléments ?"
+            "value": "Supprimer définitivement %lld enregistrements ?"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eliminare %lld elementi definitivamente?"
+            "value": "Eliminare %lld registrazioni definitivamente?"
           }
         }
       }

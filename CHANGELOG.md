@@ -44,6 +44,18 @@
 - Delete Audio also deletes the audio of a trimmed recording's original.
 - The widgets draw each recording by its own sound, as the library does, and This week shows how much you recorded each day.
 - The sheet for sending a file to Parola shows what you send the way the library will.
+- Scroll ahead while a recording plays and the page stays with you; Go on at 2:05 takes you back. Parola remembers where you stopped in each recording.
+- A search result opens at the sentence that was found.
+- Transcripts are set in paragraphs, with a name where the speaker changes and times for a single voice.
+- Drag along the sound to see who speaks there and what they say. The speed is beside the player's buttons.
+- A recording without a name goes by its first words everywhere in the app. Tap its title to rename it.
+- Share has Part of It…, for the lines you choose.
+- Storage in Settings shows what recordings and models take, deletes audio while keeping the text, and makes old recordings smaller.
+- The language list has every language the speech models know.
+- The library's title and filters scroll away, and a search inside a filter can be widened to everything.
+- The introduction explains the speech model and a refused microphone, and offers the Action Button only where there is one.
+- Recently Deleted selects, recovers and deletes like the library.
+- What you record is called a recording everywhere, and a transcript is its text.
 - Pages line up on the large iPhones, headings in the library no longer run into the recordings, and no text shows through the player.
 - A transcript opens at its top, with no line marked before you press Play.
 - With the phone on its side a transcript has the whole width, and the player takes one row.
