@@ -117,9 +117,14 @@ final class SignLayerView: NSView {
         isUp = rises
         let scale: CGFloat = rises || look.holdsStill ? 1 : 0.86, old = whole.value(forKeyPath: "transform.scale.x") as? CGFloat ?? 1
         whole.transform = CATransform3DMakeScale(scale, scale, 1)
-        let duration = rises ? 0.18 : Self.leaving
-        if animated, old != scale { whole.ease("transform.scale", by: old - scale, over: duration) }
-        fade(whole, to: rises ? 1 : 0, over: animated ? duration : 0)
+        let duration = rises ? 0.16 : Self.leaving, opacity: Float = rises ? 1 : 0
+        if animated {
+            // Coming up it is to be seen at once, so that starts at full speed.
+            let curve: CAMediaTimingFunction = rises ? .arriving : .turning
+            if old != scale { whole.ease("transform.scale", by: old - scale, over: duration, curve: curve) }
+            whole.ease("opacity", by: CGFloat(whole.opacity - opacity), over: duration, curve: curve)
+        }
+        whole.opacity = opacity
     }
 
     private func arrange(over duration: TimeInterval) {
@@ -463,6 +468,12 @@ struct Swing: Equatable {
     var lasts: CFTimeInterval { 6.6 / speed }
 }
 
+extension CAMediaTimingFunction {
+    /// Starts from standing, so one that adds to another never makes a corner.
+    static var turning: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: 0.33, 0, 0.3, 1) }
+    static var arriving: CAMediaTimingFunction { CAMediaTimingFunction(controlPoints: 0.1, 0.7, 0.3, 1) }
+}
+
 extension CALayer {
     /// Takes the place of the way it was on, which `swing` goes on from.
     func follow(_ swing: Swing, _ keyPath: String, isQuick: Bool) {
@@ -477,13 +488,13 @@ extension CALayer {
     }
 
     /// Starts `delta` away from where the layer already stands and brings it there. It adds to every other animation of the same value, so changes overlap without a corner.
-    func ease(_ keyPath: String, by delta: CGFloat, over duration: TimeInterval) {
+    func ease(_ keyPath: String, by delta: CGFloat, over duration: TimeInterval, curve: CAMediaTimingFunction = .turning) {
         let move = CABasicAnimation(keyPath: keyPath)
         move.fromValue = delta
         move.toValue = 0
         move.isAdditive = true
         move.duration = duration
-        move.timingFunction = CAMediaTimingFunction(controlPoints: 0.33, 0, 0.3, 1)
+        move.timingFunction = curve
         add(move, forKey: nil)
     }
 }
