@@ -110,7 +110,24 @@ struct MacContextSource: DictationContextSource {
         else { return nil }
         var range = CFRange()
         guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else { return nil }
+        guard Self.countsAlike(text, upTo: range.location + max(range.length, 0), asked: { Self.text(of: element, upTo: $0) }) else { return nil }
         return DictationFieldText.around(text, selection: (range.location, range.length), isSecure: false)
+    }
+
+    /// Chrome leaves the breaks between the paragraphs of a rich text field out of its count, but not out of the text: the cursor would stand a letter off for each.
+    static func countsAlike(_ text: String, upTo location: Int, asked: (Int) -> String?) -> Bool {
+        let text = text as NSString
+        guard (0...text.length).contains(location) else { return true }
+        let before = text.substring(to: location)
+        return !before.contains(where: \.isNewline) || asked(location).map { $0 == before } ?? true
+    }
+
+    private static func text(of element: AXUIElement, upTo location: Int) -> String? {
+        var range = CFRange(location: 0, length: location), value: CFTypeRef?
+        guard let parameter = AXValueCreate(.cfRange, &range),
+              AXUIElementCopyParameterizedAttributeValue(element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &value) == .success
+        else { return nil }
+        return value as? String
     }
 
     private func focusedElementOfTarget() -> AXUIElement? {

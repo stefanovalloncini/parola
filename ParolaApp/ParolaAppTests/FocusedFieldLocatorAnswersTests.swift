@@ -23,4 +23,13 @@ struct FocusedElementRulesTests {
         #expect(!FocusedFieldLocator.mayBeSecure(.noValue, subrole: nil))
         #expect(!FocusedFieldLocator.mayBeSecure(.attributeUnsupported, subrole: nil))
     }
+
+    @Test("the text around the cursor is left out when the app counts its letters another way")
+    func countedAnotherWay() {
+        let text = "The walk starts at nine.\nBring the old log books."
+        #expect(MacContextSource.countsAlike(text, upTo: 34) { String(text.prefix($0)) })
+        #expect(!MacContextSource.countsAlike(text, upTo: 33) { _ in "The walk starts at nine.Bring the" })
+        #expect(MacContextSource.countsAlike(text, upTo: 8) { _ in Issue.record("asked with no line before"); return nil })
+        #expect(MacContextSource.countsAlike(text, upTo: 34) { _ in nil })
+    }
 }
