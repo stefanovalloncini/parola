@@ -118,8 +118,8 @@ extension TranscriptSharing {
         return provider
     }
 
-    private static func file(_ format: ShareFormat, of id: LibraryEntry.ID, from library: LibraryStore) async throws -> URL {
-        guard case .file(let url) = try await item(format, of: id, from: library) else { throw CocoaError(.fileNoSuchFile) }
+    static func file(_ format: ShareFormat, of id: LibraryEntry.ID, from library: LibraryStore) async throws -> URL {
+        guard case .file(let url) = try await item(format, of: id, from: library, clearsEarlier: false) else { throw CocoaError(.fileNoSuchFile) }
         return url
     }
 }

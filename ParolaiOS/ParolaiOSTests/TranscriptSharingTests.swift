@@ -39,6 +39,15 @@ struct TranscriptSharingTests {
         #expect(offered(try await library.add(transcript: empty, audioSource: nil)).isEmpty)
     }
 
+    @Test("of two recordings dragged out together, one doesn't take the other's file away")
+    func draggedTogether() async throws {
+        let (library, audio) = try makeLibrary()
+        let one = try await library.add(transcript: spoken(), audioSource: audio), other = try await library.add(transcript: spoken(), audioSource: nil)
+        let first = try await TranscriptSharing.file(.word, of: one.id, from: library)
+        let second = try await TranscriptSharing.file(.word, of: other.id, from: library)
+        #expect(FileManager.default.fileExists(atPath: first.path) && FileManager.default.fileExists(atPath: second.path))
+    }
+
     @Test("every file carries the recording's name and its own content, and the next share takes it away", .timeLimit(.minutes(1)))
     func files() async throws {
         let (library, audio) = try makeLibrary()

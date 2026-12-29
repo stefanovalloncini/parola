@@ -148,9 +148,9 @@ final class TranscriptSharing {
         isSlow = false
     }
 
-    /// The files are named after the recording, in a folder of their own that the next share clears away. With `lines`, only those go out, at their own times.
+    /// The files are named after the recording, in a folder of their own that the next share clears away. With `lines`, only those go out, at their own times. Of several made together, none may clear the others away.
     static func item(
-        _ format: ShareFormat, of id: LibraryEntry.ID, lines: Set<TranscriptSegment.ID>? = nil, from library: LibraryStore
+        _ format: ShareFormat, of id: LibraryEntry.ID, lines: Set<TranscriptSegment.ID>? = nil, from library: LibraryStore, clearsEarlier: Bool = true
     ) async throws -> SharePayload.Item {
         let loaded = try await library.load(id)
         var transcript = loaded.document.transcript
@@ -164,7 +164,7 @@ final class TranscriptSharing {
             transcript.segments.removeAll { !lines.contains($0.id) }
             transcript.chapters = nil
         }
-        await Task.detached(priority: .utility) { TranscriptShareFile.clearFolders() }.value
+        if clearsEarlier { await Task.detached(priority: .utility) { TranscriptShareFile.clearFolders() }.value }
         if format == .audio || format == .video {
             guard let audio = loaded.document.audioURL else { throw CocoaError(.fileNoSuchFile) }
             let name = TranscriptShareFile.newFolder().appendingPathComponent(TranscriptShareFile.safeName(for: Openings.whole(title)))
