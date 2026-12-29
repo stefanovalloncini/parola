@@ -268,13 +268,13 @@ struct TranscriptDetailView: View {
         .modifier(MenuPage(page: menuPage, act: act))
         .onChange(of: model.coordinator.transcribingEntryID) { previous, current in
             // An undo during the run would have its text refused at the end.
-            if current == entryID { lineEdits?.forget() }
+            if current == entryID { lineEdits?.textChanged() }
             guard previous == entryID, current != entryID else { return }
             awaitsText = true
             Task {
                 let before = loaded?.document.transcript.segments
                 await reload()
-                if loaded?.document.transcript.segments != before { lineEdits?.forget() }
+                if loaded?.document.transcript.segments != before { lineEdits?.textChanged() }
                 awaitsText = false
             }
         }

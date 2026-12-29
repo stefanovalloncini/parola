@@ -91,6 +91,7 @@ final class LineEdits {
     private(set) var failure: (any Error)?
     /// The note deleted last, as long as that is what an undo takes back.
     private(set) var deletedNote: TakeNote?
+    @ObservationIgnored private var offerAgain: (@MainActor (LineEdits) -> Void)?
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let entryID: LibraryEntry.ID
     /// Its own: in the window's, what was typed in a field that is gone would be undone first, and nothing be seen of it.
@@ -137,11 +138,17 @@ final class LineEdits {
         guard let note = draft.pad.lines.first(where: { $0.id == id }) else { return }
         draft.delete(id)
         guard note.text.contains(where: { !$0.isWhitespace }) else { return }
+        offer(note, of: draft)
+    }
+
+    private func offer(_ note: TakeNote, of draft: NotesDraft) {
         register(named: String(localized: "Delete Note")) { edits in
             let id = draft.restore(note)
             edits.register(named: String(localized: "Delete Note")) { $0.deleteNote(id, from: draft) }
         }
-        if !isClosed { deletedNote = note }
+        guard !isClosed else { return }
+        deletedNote = note
+        offerAgain = { $0.offer(note, of: draft) }
     }
 
     /// The message is gone; the page's Undo stays.
@@ -159,10 +166,18 @@ final class LineEdits {
         }
     }
 
+    /// The text was written anew. A note deleted a moment ago has nothing to do with it and can still come back.
+    func textChanged() {
+        let again = deletedNote == nil ? nil : offerAgain
+        forget()
+        again?(self)
+    }
+
     /// The lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
         deletedNote = nil
+        offerAgain = nil
         elsewhere = []
         left = nil
         depth = 0

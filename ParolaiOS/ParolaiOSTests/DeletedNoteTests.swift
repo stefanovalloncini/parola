@@ -72,6 +72,23 @@ struct DeletedNoteTests {
         #expect(try await rig.stored() == Self.both)
     }
 
+    @Test("the text of the recording arrives after a note was deleted, and the note can still come back, without the edits of the old lines")
+    func textArrives() async throws {
+        let rig = try await Rig()
+        try await rig.edits.reword(Rig.line, to: "Good evening")
+        try await rig.pause()
+        rig.edits.deleteNote(Rig.first.id, from: rig.notes)
+        try await rig.pause()
+        rig.edits.textChanged()
+        #expect(rig.edits.deletedNote == Rig.first && rig.edits.canUndo)
+        try await rig.pause()
+        rig.edits.undo()
+        #expect(try await rig.stored() == Self.both)
+        #expect(!rig.edits.canUndo && rig.edits.deletedNote == nil)
+        rig.edits.textChanged()
+        #expect(!rig.edits.hasHistory && rig.edits.deletedNote == nil)
+    }
+
     @Test("words written in a note that came back are the ones a redo and an undo keep")
     func changedSince() async throws {
         let rig = try await Rig()
