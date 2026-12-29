@@ -1656,6 +1656,7 @@ private struct TranscriptScrollView<Header: View>: View {
     let onIgnorePhrase: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasArrived = false
+    @State private var height: CGFloat = 0
 
     private var isOnItsWay: Bool { waitsForTarget && !hasArrived }
 
@@ -1733,7 +1734,13 @@ private struct TranscriptScrollView<Header: View>: View {
                 }
                 .animation(DS.Motion.crossfade, value: isOnItsWay)
             }
-            .background { PlaybackScrollFollower(following: following) { show(id: $0, by: proxy) } }
+            // The player doesn't take the page away from a line that is being corrected.
+            .background { PlaybackScrollFollower(following: following) { if draft == nil { show(id: $0, by: proxy) } } }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { now in
+                height = now
+                // The on-screen keyboard has come up over the field.
+                if let draft, isLow { show(id: draft.line.id, by: proxy) }
+            }
             .onScrollTargetVisibilityChange(idType: TranscriptSegment.ID.self, threshold: 0.2) { following.saw($0) }
             .onScrollPhaseChange { _, phase in following.scrolled(phase) }
             .keepsPlace(as: showSpeaker, in: segments.lazy.map(\.id), proxy: proxy)
@@ -1773,12 +1780,15 @@ private struct TranscriptScrollView<Header: View>: View {
         }
     }
 
+    private var isLow: Bool { height > 0 && height < 420 }
+
     /// In the upper half, with more of what comes than of what was.
     private static var eyeLine: UnitPoint { UnitPoint(x: 0.5, y: 0.35) }
 
     private func show(id: TranscriptSegment.ID, by proxy: ScrollViewProxy) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-            proxy.scrollTo(id, anchor: Self.eyeLine)
+            // A field fills a low page, and its buttons are at its foot.
+            proxy.scrollTo(id, anchor: isLow && id == draft?.line.id ? .bottom : Self.eyeLine)
         }
     }
 }
