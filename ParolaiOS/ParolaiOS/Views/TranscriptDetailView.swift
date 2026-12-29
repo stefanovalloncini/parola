@@ -339,7 +339,7 @@ struct TranscriptDetailView: View {
         case .labels: showingLabels = true
         case .speakers: nameSpeakers()
         case .trim: startTrimming()
-        case .copy: UIPasteboard.general.string = shareText
+        case .copy: if !shareText.isEmpty { UIPasteboard.general.string = shareText }
         case .copyStamped: UIPasteboard.general.string = TranscriptTimestampedText.render(loaded.document.transcript)
         case .delete: confirmingDelete = true
         case .importFiles, .settings, .recentlyDeleted, .searchLibrary, .askLibrary: break
