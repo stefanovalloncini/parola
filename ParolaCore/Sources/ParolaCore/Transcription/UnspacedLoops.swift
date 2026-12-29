@@ -41,6 +41,8 @@ enum UnspacedLoops {
             while end < characters.count, characters[end] == characters[end - phrase] { end += 1 }
             let copies = (end - start) / phrase
             guard copies >= runawayCopies(phraseLength: phrase) else { continue }
+            // Words between spaces are counted as words: "yes yes yes yes yes" is somebody, beside Japanese too.
+            guard WordCounter.hasUnspacedLetters(String(characters[start..<start + phrase])) else { return nil }
             return (phrase, end == characters.count ? end - start : copies * phrase)
         }
         return nil

@@ -13,7 +13,7 @@ struct UnspacedLoopsTests {
     }
 
     @Test("someone laughing or repeating a word is left alone", arguments: [
-        "ははははは、そうですね。", "はいはいはい、わかりました。", "カタカタカタカタ音がする。", "おいしい、おいしい、おいしい！", "予算は1000000000000円です。", "So so so so so so so so so so so so so.",
+        "ははははは、そうですね。", "はいはいはい、わかりました。", "カタカタカタカタ音がする。", "おいしい、おいしい、おいしい！", "はい、yes yes yes yes yes, そうです。", "東京 no no no no no no no, wait.", "予算は1000000000000円です。", "So so so so so so so so so so so so so.",
     ])
     func speechStays(text: String) {
         #expect(UnspacedLoops.cut(text) == text)
