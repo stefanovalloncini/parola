@@ -43,6 +43,6 @@ After each transcription, Parola writes a short title and one line for the Libra
 ## What can go wrong
 
 - **"Apple Intelligence is still preparing its model."** macOS is still downloading it. Give it some time.
-- **"Apple Intelligence wouldn't answer this request."** Apple's model turns down some subjects, even in an ordinary conversation. Another model may answer it.
+- **"Apple Intelligence wouldn't answer this request."** Apple's model turns down some subjects, even in an ordinary conversation. Another model may answer it: **Try Another Model** runs the request once with one you have set up. Your settings stay as they are.
 - **Part of a summary is missing.** When the model refuses a passage, Parola sums up the rest and says which minutes it left out.
 - **The answer sounds sure and is wrong.** Every model does this sometimes. Follow the small numbers in an Ask Library answer to hear what was really said.

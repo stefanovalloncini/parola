@@ -38,6 +38,12 @@
 - An empty Library says that Parola also dictates.
 - The Italian texts say who speaks in plain words, and several others read less stiffly.
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
+- When a prompt, summary, chapters or tasks fail, Try Another Model runs it once with another model you have set up.
+- Cohere no longer drops the words around laughter or music. When a model got stuck, Parola says so, and not that the file is damaged.
+- A long or repetitive transcript no longer ends a prompt with "too long".
+- Titles, summaries and tasks stay in the recording's language.
+- Words are counted in Japanese, Chinese, Thai and other text without spaces.
+- The language list no longer leaves a gap when you search.
 
 ### iPhone and iPad
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
