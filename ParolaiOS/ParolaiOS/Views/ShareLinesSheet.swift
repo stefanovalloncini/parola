@@ -39,6 +39,7 @@ struct ShareLinesSheet: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareMenu(formats: ShareFormat.words) { format in
+                        guard lines.indices.contains(chosen.upperBound) else { return }
                         sharing.share(format, of: entryID, lines: Set(lines[chosen].map(\.id)), from: model.library) {
                             model.lastError = FailureText.message(for: $0)
                         }
@@ -50,6 +51,8 @@ struct ShareLinesSheet: View {
             }
         }
         .shareSheet(sharing)
+        // The positions would mean other lines in a new text.
+        .onChange(of: lines) { part = nil }
         .onDisappear { sharing.stop() }
     }
 

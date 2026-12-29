@@ -64,4 +64,22 @@ struct TranscriptSharingTests {
         }
         #expect(try await library.load(entry.id).document.audioURL.map { FileManager.default.fileExists(atPath: $0.path) } == true)
     }
+
+    @Test("a shared part of a recording nobody named says nothing of its beginning", .timeLimit(.minutes(1)))
+    func partKeepsTheRestToItself() async throws {
+        let (library, audio) = try makeLibrary()
+        let entry = try await library.add(transcript: spoken(), audioSource: audio, title: nil, source: .microphone)
+        try #require(Openings.ownName(of: entry) == nil)
+
+        guard case .text(let whole, let name) = try await TranscriptSharing.item(.text, of: entry.id, from: library),
+              case .text(let part, let partName) = try await TranscriptSharing.item(.text, of: entry.id, lines: [1], from: library),
+              case .file(let file) = try await TranscriptSharing.item(.markdown, of: entry.id, lines: [1], from: library) else {
+            Issue.record("expected texts and a file")
+            return
+        }
+        #expect(whole.contains("Hello there") && name.contains("Hello there"))
+        let written = try String(contentsOf: file, encoding: .utf8)
+        #expect(written.contains("Good morning"))
+        for shared in [part, partName, file.lastPathComponent, written] { #expect(!shared.contains("Hello"), "\(shared)") }
+    }
 }

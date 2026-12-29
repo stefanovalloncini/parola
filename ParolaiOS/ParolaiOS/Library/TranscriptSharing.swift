@@ -154,7 +154,8 @@ final class TranscriptSharing {
     ) async throws -> SharePayload.Item {
         let loaded = try await library.load(id)
         var transcript = loaded.document.transcript
-        let title = Openings.name(of: loaded.entry, saying: transcript)
+        // The first words may lie outside the part.
+        let title = lines == nil ? Openings.name(of: loaded.entry, saying: transcript) : Openings.publicName(of: loaded.entry)
         if let lines {
             transcript.segments.removeAll { !lines.contains($0.id) }
             transcript.chapters = nil
