@@ -25,6 +25,17 @@
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
 - A short recording gets one to three chapters, not ten.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
+- The Library opens on your recordings: one Filter button, folder cards only while the sidebar is closed, and every recording under its day. Model and language for the next file are in the + menu.
+- The player's line is as wide as the page. Point at a person in the column to see when they speak; click their circle to keep it so.
+- A marked moment is called a flag everywhere, and stands with its name over its paragraph.
+- Share, … and Record stay in the same place on every tab of a recording. Read Aloud, Format and Ask AI are in the … menu.
+- After you correct a name in a transcript, Parola offers to always write it that way. For any other word, select it, right-click it and choose Always Write It This Way.
+- Custom vocabulary has moved from Settings, Transcription Defaults to Settings, Words, and is called Vocabulary for Whisper. What you had typed there is still there.
+- A word in your list that turns a name into a longer one, such as Rossi into De Rossi, no longer doubles it where the text has the longer one already.
+- The column beside a transcript shows chapters and flags. The outline is in the … menu beside Chapters.
+- The buttons at the foot of the sidebar are rows, called Quick Actions. While the sidebar is closed they no longer come into the Library; Show Quick Actions in its … menu brings them there.
+- A recording has its colors from the first second: teal for your microphone, violet for the Mac's sound, and your own color once a person is marked as you.
+- An empty Library says that Parola also dictates.
 
 ### iPhone and iPad
 - Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.
