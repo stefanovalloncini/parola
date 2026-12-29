@@ -70,6 +70,10 @@ final class TranscriptionCoordinator {
     private(set) var transcribingEntryID: LibraryEntry.ID?
     private(set) var entryTranscriptionFailure: String?
     private(set) var failedEntryID: LibraryEntry.ID?
+    /// Takes with words whose audio is still to be read once more from start to end.
+    private(set) var waitingToBeReadWhole: Set<LibraryEntry.ID> = []
+    /// Where the file that failed last lies in the library, if it does.
+    private(set) var failedFileEntryID: LibraryEntry.ID?
     /// The last entry run's result was dropped, since the entry was edited while it ran.
     @ObservationIgnored private var entryChangedMeanwhile = false
     @ObservationIgnored private var captureNeedsRestart = false
@@ -404,6 +408,7 @@ final class TranscriptionCoordinator {
             onFileFailure?(message)
             return
         }
+        failedFileEntryID = nil
         filePhase = .failed(message: message)
     }
 
@@ -420,6 +425,7 @@ final class TranscriptionCoordinator {
         }
         // Claimed before the next await, so of two files that waited only one goes on.
         filePhase = .loadingModel(name: settings.modelName)
+        failedFileEntryID = nil
         transcribeGeneration += 1
         let generation = transcribeGeneration
         let task = Task { await performFileRun(audio: audio, digest: digest, generation: generation) }
@@ -510,6 +516,7 @@ final class TranscriptionCoordinator {
                     ended = .failed(message: reason + " " + String(localized: "“\(title)” is in your library: open it and tap Transcribe."))
                     entryTranscriptionFailure = reason
                     failedEntryID = entry.id
+                    failedFileEntryID = entry.id
                     end = .landed(entryID: entry.id, .failed)
                 } else {
                     keepCopy = true
@@ -1361,7 +1368,11 @@ final class TranscriptionCoordinator {
     /// Runs the saved audio of a take as a whole, as soon as nothing else runs; a star or a note added meanwhile only makes it run again. False when the entry stays as it is, which it says unless the person stopped the run or deleted the take.
     private func transcribeWhole(_ entry: LibraryEntry, missesWords: Bool = true, starts: () -> Void = {}) async -> Bool {
         textRounds += 1
-        defer { textRounds -= 1 }
+        waitingToBeReadWhole.insert(entry.id)
+        defer {
+            textRounds -= 1
+            waitingToBeReadWhole.remove(entry.id)
+        }
         let landed = try? await library.edits(of: entry.id)
         onSalvage?()
         while true {

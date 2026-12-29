@@ -54,7 +54,7 @@ extension AppModel {
         let id = entry.id
         if coordinator.transcribingEntryID == id || playback.entryID == id || trims.isBusy(id) { return .inUse }
         // One that has words waits to be read again as a whole.
-        if settings.takesWaitingForText[id] != nil { return .waitsForText }
+        if settings.takesWaitingForText[id] != nil || coordinator.waitingToBeReadWhole.contains(id) { return .waitsForText }
         if Self.hasNoWords(entry) { return .noWords }
         return canDeleteAudio(of: entry) ? nil : .inUse
     }

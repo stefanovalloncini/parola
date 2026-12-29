@@ -136,6 +136,7 @@ struct RootView: View {
         showingSettings = false
         showingTrash = false
         showingAskLibrary = false
+        showingFileRun = false
         picking.mode = .inactive
     }
 
@@ -233,7 +234,7 @@ struct RootView: View {
     private func bannerTarget(_ phase: TranscriptionCoordinator.Phase, hasRow: Bool) -> (() -> Void)? {
         if case .failed = phase {
             let isTake = model.coordinator.takePhase != .idle
-            guard let id = isTake ? model.coordinator.landed : model.coordinator.failedEntryID, model.libraryEntries.contains(where: { $0.id == id }) else { return nil }
+            guard let id = isTake ? model.coordinator.landed : model.coordinator.failedFileEntryID, model.libraryEntries.contains(where: { $0.id == id }) else { return nil }
             return { selectedEntry = id }
         }
         if hasRow { return { selectedEntry = model.coordinator.transcribingEntryID } }
@@ -300,7 +301,7 @@ struct RootView: View {
             } else {
                 StartPage(
                     canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
-                    record: startRecording, importFile: { showingImporter = true },
+                    record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
                     askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
                 )
             }

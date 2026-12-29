@@ -718,7 +718,8 @@ struct TranscriptDetailView: View {
         guard let audio = loaded.document.audioURL else { return }
         if model.coordinator.isOccupied, Self.isUntranscribed(loaded.document) {
             model.coordinator.waitsForText(entryID)
-            model.coordinator.transcribeWaitingTakes()
+            // The round under way may have passed it already.
+            _ = model.coordinator.transcribeReturnedTakes()
             return
         }
         Task {

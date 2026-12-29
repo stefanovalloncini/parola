@@ -58,6 +58,10 @@ struct RecordingPagePresenting: ViewModifier {
         chooseModel()
     }
 
+    private var isAnythingPresented: Bool {
+        UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController != nil }
+    }
+
     /// With its page put aside, a recording that ends by itself says so on whatever page is in front.
     private func phaseChanged(to phase: TranscriptionCoordinator.Phase) {
         switch phase {
@@ -66,7 +70,8 @@ struct RecordingPagePresenting: ViewModifier {
             model.lastError = ended + ". " + message
         case .idle where !page.isShown:
             page.isOpen = false
-            if page.opensWhenSaved, let id = model.coordinator.landed {
+            // Something opened over the page since, like a line being corrected, isn't closed for it.
+            if page.opensWhenSaved, !isAnythingPresented, let id = model.coordinator.landed {
                 closeOthers()
                 openRecording(id)
             }
