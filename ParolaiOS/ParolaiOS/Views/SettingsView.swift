@@ -230,7 +230,7 @@ struct SettingsSheet: View {
                     count(model.ignoredSegmentRules.filter { !SuggestedIgnoredPhrases.defaults.contains($0.pattern) }.map(\.enabled))
                 } label: {
                     SettingsRowLabel(
-                        title: "Ignored Phrases", symbol: "line.3.horizontal.decrease.circle",
+                        title: "Ignored Phrases", symbol: "text.badge.minus",
                         tint: Self.writing
                     )
                 }

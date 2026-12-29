@@ -14,6 +14,7 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
         var sent = manifest
         sent.audioFilename = nil
         sent.audioDeletedAt = nil
+        sent.transcriptionFailure = nil
         sent.lastOpenedAt = nil
         sent.previousTranscript = nil
         sent.replacedBy = nil
@@ -35,6 +36,8 @@ public struct SyncedRecording: Codable, Equatable, Sendable {
             stored.audioDeletedAt = own.audioDeletedAt
             stored.previousTranscript = own.previousTranscript
         }
+        // Why this device couldn't write a text, until one comes from another.
+        stored.transcriptionFailure = manifest.modelName.isEmpty ? own.transcriptionFailure : nil
         stored.lastOpenedAt = own.lastOpenedAt
         stored.replacedBy = own.replacedBy
         stored.speakerCandidates = own.speakerCandidates

@@ -130,7 +130,7 @@ private struct AutoExportRuleEditor: View {
     var body: some View {
         Form {
             Section {
-                FlowLayout(spacing: DS.Spacing.small) {
+                FlowLayout(spacing: DS.Spacing.small, lineSpacing: DS.Layout.chipLineSpacing) {
                     ForEach(shownFormats) { preset in
                         let isOn = rule.presetIDs.contains(preset.id)
                         FilterChip(title: AutoExportSettings.title(of: preset), isSelected: isOn) {
@@ -149,8 +149,7 @@ private struct AutoExportRuleEditor: View {
                             .padding(.horizontal, DS.Spacing.regular)
                     }
                 }
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
+                .listRowInsets(EdgeInsets(top: DS.Spacing.regular, leading: DS.Spacing.medium, bottom: DS.Spacing.regular, trailing: DS.Spacing.medium))
             } header: {
                 Text("Files to Write")
             }

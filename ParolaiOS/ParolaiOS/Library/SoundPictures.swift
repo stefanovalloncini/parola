@@ -10,7 +10,7 @@ struct SoundPicture: Equatable, Sendable {
     let labels: [String]
 
     nonisolated init(peaks: LoudnessPeaks, segments: [TranscriptSegment], duration: Double, count: Int) {
-        heights = Self.spread(peaks.barHeights(count: count, duration: duration))
+        heights = Self.heights(of: peaks, duration: duration, count: count)
         speakers = SpeakerTimeline.speakers(in: SpeakerTimeline.spans(of: segments), duration: duration, count: count)
         var labels: [String] = []
         for segment in segments {
@@ -19,21 +19,42 @@ struct SoundPicture: Equatable, Sendable {
         self.labels = labels
     }
 
-    /// An hour in a few bars comes out nearly level, so each picture is drawn from its own quietest bar to its own loudest. Silence stays a dot,
-    /// and a sound that is level stays so: less than `leastSpan` between its bars isn't drawn as if it were more.
-    nonisolated static func spread(_ heights: [Double]) -> [Double] {
-        let heard = heights.filter { $0 > 0 }
-        guard let low = heard.min(), let high = heard.max() else { return heights }
-        let span = max(high - low, leastSpan)
-        let foot = (high + low - span) / 2
-        return heights.map { $0 > 0 ? lowest + (1 - lowest) * ($0 - foot) / span : 0 }
+    /// The one range a finished recording is drawn in, in a row as in the player: from its own quiet bars to its own loud ones, however long it is.
+    /// One that was hardly to be heard stays low all the same.
+    nonisolated static func heights(of peaks: LoudnessPeaks, duration: Double, count: Int) -> [Double] {
+        let bars = peaks.barHeights(count: count, duration: duration)
+        let scale = LoudnessScale(levels: peaks.levels)
+        guard scale.top.isFinite, scale.top > scale.bottom else { return bars }
+        let loudness = min(1, max(0, (scale.top - faintest) / (audible - faintest)))
+        return spread(bars, leastSpan: leastDecibels / (scale.top - scale.bottom)).map { $0 * (faintestShare + (1 - faintestShare) * loudness) }
     }
 
-    nonisolated private static let leastSpan = 0.15
+    /// An hour in a few bars comes out nearly level. The 5th and the 95th of a hundred bars set the foot and the top, so that one cough doesn't.
+    /// Silence stays a dot. Bars closer together than `leastSpan` are a level sound: it isn't drawn as if it were more, and one that is low stays low.
+    nonisolated static func spread(_ heights: [Double], leastSpan: Double = 0.15) -> [Double] {
+        let heard = heights.filter { $0 > 0 }.sorted()
+        guard !heard.isEmpty else { return heights }
+        func bar(at part: Double) -> Double {
+            let place = part * Double(heard.count - 1), below = Int(place)
+            return heard[below] + (heard[min(below + 1, heard.count - 1)] - heard[below]) * (place - Double(below))
+        }
+        let low = bar(at: 0.05), high = bar(at: 0.95), middle = (low + high) / 2
+        let shape = min(1, (high - low) / leastSpan), centre = (1 + lowest) / 2
+        let stands = shape * centre + (1 - shape) * min(centre, middle)
+        let gain = (1 - lowest) / max(high - low, leastSpan)
+        return heights.map { $0 > 0 ? min(1, max(min(lowest, $0), stands + ($0 - middle) * gain)) : 0 }
+    }
+
     nonisolated private static let lowest = 0.2
+    /// What a level sound may differ from bar to bar, in decibels.
+    nonisolated private static let leastDecibels = 6.0
+    /// The loudest a recording gets, in decibels: at `faintest` it is a room where nobody spoke, from `audible` up a voice.
+    nonisolated private static let faintest = -55.0
+    nonisolated private static let audible = -45.0
+    nonisolated private static let faintestShare = 0.4
 }
 
-/// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once; an open page waits for none of them.
+/// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once, and the one that asked last goes next: a list asks from its foot up, and what has just come into view is what is looked at. An open page waits for none of them.
 @MainActor
 final class SoundPictures {
     typealias Measure = @Sendable (_ bundle: URL, _ media: URL) async -> LoudnessPeaks?
@@ -43,12 +64,14 @@ final class SoundPictures {
         let id: LibraryEntry.ID
         let updated: Date?
         let audio: String
+        let bars: Int
 
-        init?(_ entry: LibraryEntry) {
+        init?(_ entry: LibraryEntry, bars: Int = SoundPictures.rowBars) {
             guard entry.audioDeletedAt == nil, let audio = entry.manifest.audioFilename, !audio.isEmpty else { return nil }
             id = entry.id
             updated = entry.updatedAt
             self.audio = audio
+            self.bars = bars
         }
     }
 
@@ -60,7 +83,28 @@ final class SoundPictures {
         init(task: Task<LoudnessPeaks?, Never>) { self.task = task }
     }
 
+    /// A row that waits for its picture.
+    @MainActor
+    private final class Turn {
+        let key: Key
+        let entry: LibraryEntry
+        var waiting: CheckedContinuation<Void, Never>?
+        var run: Task<Void, Never>?
+
+        init(key: Key, entry: LibraryEntry) {
+            self.key = key
+            self.entry = entry
+        }
+
+        func end() {
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
     nonisolated static let rowBars = 24
+    /// For a recording lifted out of its row.
+    nonisolated static let cardBars = 58
     static let limit = 300
 
     private let measure: Measure
@@ -68,7 +112,8 @@ final class SoundPictures {
     private var kept: [Key: SoundPicture] = [:]
     private var order: [Key] = []
     private var unreadable: Set<Key> = []
-    private var last: Task<Void, Never>?
+    private var turns: [Turn] = []
+    private var server: Task<Void, Never>?
 
     init(measure: @escaping Measure = { await LoudnessSidecar.loadOrMeasure(bundle: $0, media: $1)?.peaks }) {
         self.measure = measure
@@ -98,25 +143,56 @@ final class SoundPictures {
 
     func shown(for key: Key) -> SoundPicture? { kept[key] }
 
-    /// Nil when the sound can't be read, or the row has left the screen before its turn.
+    /// Nil when the sound can't be read, or the row has left the screen before its turn. A card is alone under a finger, and waits for no row.
     func picture(for key: Key, of entry: LibraryEntry) async -> SoundPicture? {
         if let hit = kept[key] { return hit }
         guard !unreadable.contains(key) else { return nil }
-        let before = last
-        let turn = Task(priority: .utility) {
-            await before?.value
-            guard !Task.isCancelled, self.kept[key] == nil else { return }
-            let picture = await self.draw(entry, audio: key.audio)
-            if let picture { self.keep(picture, for: key) } else if !Task.isCancelled { self.unreadable.insert(key) }
+        guard key.bars == Self.rowBars else {
+            await fill(key, of: entry)
+            return kept[key]
         }
-        last = turn
-        await withTaskCancellationHandler { await turn.value } onCancel: { turn.cancel() }
+        let turn = Turn(key: key, entry: entry)
+        await withTaskCancellationHandler {
+            await withCheckedContinuation {
+                turn.waiting = $0
+                turns.append(turn)
+                serve()
+            }
+        } onCancel: {
+            Task { @MainActor in self.leave(turn) }
+        }
         return kept[key]
     }
 
-    private func draw(_ entry: LibraryEntry, audio: String) async -> SoundPicture? {
+    /// Starts after every row that asks in the same moment is in the list.
+    private func serve() {
+        guard server == nil else { return }
+        server = Task(priority: .utility) {
+            while let turn = turns.popLast() {
+                let run = Task(priority: .utility) { await self.fill(turn.key, of: turn.entry) }
+                turn.run = run
+                await run.value
+                turn.end()
+            }
+            server = nil
+        }
+    }
+
+    private func leave(_ turn: Turn) {
+        turn.run?.cancel()
+        guard let place = turns.firstIndex(where: { $0 === turn }) else { return }
+        turns.remove(at: place)
+        turn.end()
+    }
+
+    private func fill(_ key: Key, of entry: LibraryEntry) async {
+        guard !Task.isCancelled, kept[key] == nil, !unreadable.contains(key) else { return }
+        if let picture = await draw(entry, key) { keep(picture, for: key) } else if !Task.isCancelled { unreadable.insert(key) }
+    }
+
+    private func draw(_ entry: LibraryEntry, _ key: Key) async -> SoundPicture? {
         let bundle = entry.bundleURL
-        guard let peaks = await peaks(for: bundle.appendingPathComponent(audio)) else { return nil }
+        guard let peaks = await peaks(for: bundle.appendingPathComponent(key.audio)) else { return nil }
         let measured = Double(peaks.levels.count) * LoudnessPeaks.secondsPerLevel
         let duration = max(entry.durationSeconds ?? 0, measured)
         let read = await BoundedFileRead.run(deadline: FileReadDeadline.header) {
@@ -124,7 +200,7 @@ final class SoundPictures {
                 .flatMap { try? JSONDecoder().decode(Lines.self, from: $0) }?.segments ?? []
             return SoundPicture(
                 peaks: peaks, segments: lines.map { TranscriptSegment(id: 0, start: $0.start, end: $0.end, text: "", speaker: $0.speaker) },
-                duration: duration, count: Self.rowBars
+                duration: duration, count: key.bars
             )
         }
         guard case .done(let picture) = read else { return nil }

@@ -25,17 +25,20 @@ struct SegmentCommandsTests {
         #expect(model.hasCurrentSegment)
     }
 
-    @Test("Edit Segment from Paragraphs brings the segments forward and asks that card for its field")
+    @Test("Edit Segment from Paragraphs asks for that card in front of the page, and leaves the layout alone")
     func editFromParagraphs() throws {
         model.settings.transcriptDisplayMode = .transcript
         model.chooseSegment(try #require(model.transcript?.segments[2]))
 
         model.editFocusedSegment()
 
-        #expect(model.settings.transcriptDisplayMode == .segments)
+        #expect(model.settings.transcriptDisplayMode == .transcript)
         #expect(model.transcriptPaneMode == .transcript)
         #expect(model.pendingSegmentEditID == 2)
-        #expect(model.pendingRevealSegmentID == 2)
+        #expect(model.lineEdit.lineOverParagraphs == 2)
+
+        model.pendingSegmentEditID = nil
+        #expect(model.lineEdit.lineOverParagraphs == nil, "the page is back when no card opened")
     }
 
     @Test("a pending edit is dropped once another segment is chosen")
@@ -169,6 +172,66 @@ struct SegmentCommandsTests {
         defer { hosted.close() }
         hosted.host.layoutSubtreeIfNeeded()
         #expect(model.pendingSegmentEditID == nil)
+    }
+
+    @Test("the caret stands where the click was with nothing selected, and the end of the edit brings Paragraphs back")
+    func editStartsAtTheClick() async throws {
+        model.playback.resumeFollowing()
+        model.beginEditing(try #require(model.transcript?.segments[1]), caret: .after("Second"))
+        #expect(!model.playback.following)
+        let hosted = try hostCard(1)
+        defer { hosted.close() }
+        await waitUntil { (hosted.window.firstResponder as? NSTextView)?.selectedRange() == NSRange(location: 6, length: 0) }
+        let editor = try #require(hosted.window.firstResponder as? NSTextView)
+        #expect(editor.string == "Second segment.")
+        #expect(editor.selectedRange() == NSRange(location: 6, length: 0))
+        #expect(model.lineEdit.lineOverParagraphs == 1)
+
+        editor.insertText("ary", replacementRange: editor.selectedRange())
+        hosted.window.makeFirstResponder(nil)
+        await waitUntil { model.lineEdit.lineOverParagraphs == nil }
+        #expect(model.lineEdit.lineOverParagraphs == nil)
+        #expect(model.transcript?.segments[1].text == "Secondary segment.")
+        #expect(model.playback.following)
+    }
+
+    @Test("a line whose field closes because another one's opens leaves the cards to that one")
+    func secondLineOverParagraphs() {
+        let playback = TranscriptPlayback()
+        let edit = LineEditing(playback: playback)
+        edit.ask(for: 1, caret: .end, overParagraphs: true)
+        #expect(edit.isUnderWay && !playback.following)
+        edit.opened(1)
+
+        // Add Segment Below on another card: that one opens first, then the first loses the keys.
+        edit.ask(for: 7, caret: .all, overParagraphs: true)
+        edit.opened(7)
+        edit.ended(1)
+        #expect(edit.lineOverParagraphs == 7 && edit.isUnderWay)
+
+        // The other way round.
+        edit.ask(for: 8, caret: .all, overParagraphs: true)
+        edit.ended(7)
+        #expect(edit.lineOverParagraphs == 8 && edit.pendingID == 8 && edit.caret == .all)
+        edit.opened(8)
+
+        // A double click asks for nothing.
+        edit.opened(2)
+        edit.ended(8)
+        #expect(edit.lineOverParagraphs != nil && edit.isUnderWay && !playback.following)
+        edit.ended(2)
+        #expect(edit.lineOverParagraphs == nil && !edit.isUnderWay && playback.following)
+    }
+
+    @Test("the caret's place counts from the line's first letter, and stays inside a line that got shorter")
+    func caretPlaces() {
+        func offset(_ caret: LineEditing.Caret, _ text: String) -> Int? {
+            LineEditing.place(of: caret, in: text).map { text.distance(from: text.startIndex, to: $0) }
+        }
+        #expect(offset(.after(" And"), "  And then") == 5)
+        #expect(offset(.after("And then what"), "And then") == 8)
+        #expect(offset(.end, "And then") == 8)
+        #expect(offset(.all, "New segment") == nil)
     }
 
     @Test("a card leaves another segment's pending edit alone")

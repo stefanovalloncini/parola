@@ -421,7 +421,11 @@ struct TranscriptPane: View {
                         if model.isEditingTranscriptText, !isRunning {
                             TranscriptEditorPane(host: .main(model))
                         } else {
-                            ContinuousTranscriptView(host: host)
+                            let corrected = isRunning ? nil : model.lineEdit.lineOverParagraphs
+                            ZStack {
+                                ContinuousTranscriptView(host: host, isCovered: corrected != nil)
+                                if let corrected { SegmentsScroll(host: host, corrected: corrected) }
+                            }
                         }
                     }
                 }

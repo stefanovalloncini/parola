@@ -140,6 +140,15 @@ struct TakeCategoryPicker: View {
         }
     }
 
+    /// Where the recording goes, on a control that stands among what it is made with.
+    static func destination(for category: EntryCategory) -> String {
+        switch category {
+        case .transcription: String(localized: "Save to Transcriptions")
+        case .meeting: String(localized: "Save to Meetings")
+        case .dictation: String(localized: "Save to Dictations")
+        }
+    }
+
     static func choose(_ category: EntryCategory, for takeID: Int, model: AppModel) {
         guard model.recording?.takeID == takeID else { return }
         model.setTakeCategory(category)

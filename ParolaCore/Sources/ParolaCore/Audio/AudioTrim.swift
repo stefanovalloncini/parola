@@ -228,8 +228,7 @@ public enum AudioTrim {
         case kAudioFormatLinearPCM where video != nil:
             return .alac(bitDepth: min(24, max(16, Int(description.mBitsPerChannel))))
         case kAudioFormatLinearPCM:
-            let ext = url.pathExtension.lowercased()
-            return .pcm(fileExtension: ["wav", "aif", "aiff", "aifc", "caf"].contains(ext) ? ext : "caf")
+            return .pcm(fileExtension: pcmExtension(of: url))
         case kAudioFormatAppleLossless, kAudioFormatFLAC:
             return .alac(bitDepth: losslessBitDepth(flags: description.mFormatFlags))
         default:
@@ -245,6 +244,11 @@ public enum AudioTrim {
             }
             return .aac(bitRate: bitRate)
         }
+    }
+
+    static func pcmExtension(of url: URL) -> String {
+        let own = url.pathExtension.lowercased()
+        return ["wav", "aif", "aiff", "aifc", "caf"].contains(own) ? own : "caf"
     }
 
     private static func losslessBitDepth(flags: AudioFormatFlags) -> Int {

@@ -589,11 +589,16 @@ struct TranscriptCommands: View {
     }
 
     private var segmentHelp: LocalizedStringKey {
-        model.hasCurrentSegment ? "" : "Click a segment or play the audio first"
+        hasShownSegment ? "" : "Click a segment or play the audio first"
     }
 
     private var segmentCommandsDisabled: Bool {
-        !model.mainTranscriptCommandsEnabled || !model.hasCurrentSegment
+        !model.mainTranscriptCommandsEnabled || !hasShownSegment
+    }
+
+    /// Asks which line it is only while a filter is on, so that the menu isn't built anew with each line that plays.
+    private var hasShownSegment: Bool {
+        model.hasCurrentSegment && (!TranscriptHost.main(model).filtersLines || model.focusedSegmentIDForCommands != nil)
     }
 
     var body: some View {

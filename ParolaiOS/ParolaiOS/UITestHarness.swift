@@ -61,6 +61,7 @@ enum UITestHarness {
         if ProcessInfo.processInfo.environment["PAROLA_UITEST_ICLOUD"] == "1" { model.iCloud = syncedLibrary(model, root: root, defaults: defaults) }
         model.translations.system = scriptedTranslator
         if ProcessInfo.processInfo.environment["PAROLA_UITEST_AI_FAILS"] != nil { failAnswers(of: model) }
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_NOTICES"] != nil { Task { await model.runNotifier.requestAuthorizationIfNeeded() } }
         Task {
             await seed(model.library, audioFolder: audio)
             model.refreshLibrary()

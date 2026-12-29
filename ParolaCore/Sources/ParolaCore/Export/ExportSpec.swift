@@ -234,6 +234,11 @@ public struct ExportOptions: Sendable, Codable, Hashable {
     public var takeNotes: [TakeNote] = []
     /// The findings the person looked at and left as they are, for an export with personal data hidden. Never saved.
     public var leavesFindings: Set<PersonalDataFinding.ID> = []
+    /// The lines the export covers; nil for the whole recording. Never saved.
+    public var lines: Set<TranscriptSegment.ID>?
+
+    /// Whether some of the recording stays behind.
+    public var coversPart: Bool { favoritesOnly || lines != nil }
 
     private enum CodingKeys: String, CodingKey {
         case timestamps, endTimestamps, milliseconds, speakers, captionLength, htmlTheme, grouping, content, favoritesOnly
@@ -292,6 +297,7 @@ public struct ExportOptions: Sendable, Codable, Hashable {
         out.favoritesOnly = favoritesOnly
         out.documentTitle = documentTitle
         out.takeNotes = takeNotes
+        out.lines = lines
         for field in format.optionFields {
             switch field {
             case .timestamps: out.timestamps = timestamps
@@ -368,16 +374,32 @@ public struct ExportSpec: Sendable, Codable, Hashable {
         return changing(format: first)
     }
 
-    /// The transcript this export covers: all of it, or only the favorite segments with their own times.
+    /// The transcript this export covers: all of it, or only the chosen lines or the favorite segments with their own times.
     public func covering(_ transcript: Transcript, favorites: Set<Int>) -> Transcript {
-        guard options.favoritesOnly else { return transcript }
+        guard options.coversPart else { return transcript }
+        let kept = options.favoritesOnly ? options.lines?.intersection(favorites) ?? favorites : options.lines ?? []
         var out = transcript
-        out.segments = transcript.segments.filter { favorites.contains($0.id) }
+        out.segments = transcript.segments.filter { kept.contains($0.id) }
         if var translation = out.translation {
-            translation.segments = translation.segments.filter { favorites.contains($0.key) }
+            translation.segments = translation.segments.filter { kept.contains($0.key) }
             out.translation = translation
         }
+        guard let lines = options.lines else { return out }
+        // What was written about the whole recording says what the lines left behind say.
+        out.summary = nil
+        out.actionItems = nil
+        out.chatHistory = nil
+        out.otherTranslations = nil
+        let part = TranscriptPart(lines, of: transcript)
+        out.chapters = transcript.chapterList.filter { part?.holds($0.start) == true }
         return out
+    }
+
+    /// The notes about the recording that belong to what this export covers.
+    public func covering(_ notes: [TakeNote], of transcript: Transcript) -> [TakeNote] {
+        guard let lines = options.lines else { return notes }
+        let part = TranscriptPart(lines, of: transcript)
+        return notes.filter { part?.holds($0.time) == true }
     }
 
     /// The hidden copy of what this export writes, with its own title and notes, and what was found in it. `whole` is what a search of the

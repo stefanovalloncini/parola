@@ -229,7 +229,7 @@ private struct DropCards: View {
 
     private var queueSubtitle: Text {
         if case .queueOnly = plan { return Text("Starts when the current job finishes") }
-        return Text("Transcribe later")
+        return Text("One after another, on the Queue page")
     }
 
     private func card(_ symbol: String, _ title: LocalizedStringKey, _ subtitle: Text, hot: Bool, dimmed: Bool = false, id: String) -> some View {

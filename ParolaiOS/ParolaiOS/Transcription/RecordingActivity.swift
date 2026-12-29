@@ -45,7 +45,8 @@ enum RecordingActivityPlan {
 /// What the Lock Screen card shows of a take beside its clock: the last finished line and a strip of recent levels.
 enum RecordingActivityPayload {
     static let lineCharacters = 90
-    static let levelCount = 40
+    /// As many as the Lock Screen has room for, on the widest phone.
+    static let levelCount = 88
     static let samplesPerSecond = 4.0
 
     static func line(_ text: String?) -> String? {
@@ -77,7 +78,7 @@ enum RecordingActivityPayload {
         } else {
             buckets = Array(repeating: 0, count: levelCount - samples.count) + samples
         }
-        return buckets.map { UInt8((LevelBars.fraction(for: $0) * 255).rounded()) }
+        return buckets.map { UInt8((WaveformHistory.share(of: $0) * 255).rounded()) }
     }
 }
 

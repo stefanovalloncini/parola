@@ -1,7 +1,9 @@
+import AVFoundation
 import Foundation
 import Testing
 @testable import Parola
 import ParolaCore
+import ParolaTestSupport
 
 @MainActor
 @Suite("Export audio")
@@ -57,5 +59,33 @@ struct ExportAudioTests {
         #expect(AppModel.hasStoredAudio(gone))
         #expect(throws: (any Error).self) { try AppModel.copyStoredAudio(of: gone, to: target) }
         #expect(!FileManager.default.fileExists(atPath: target.path))
+    }
+
+    @Test("the chosen lines' sound goes to a file of its own, never over the recording")
+    func partOfARecording() async throws {
+        let audio = try TrimEntryTests.wav(seconds: 10)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("export-part"))
+        let words = Transcript(
+            segments: [
+                TranscriptSegment(id: 0, start: 0, end: 2, text: "Uno."), TranscriptSegment(id: 1, start: 3, end: 5, text: "Due."),
+                TranscriptSegment(id: 2, start: 5, end: 7, text: "Tre."),
+            ],
+            language: "it", modelName: "stub", durationSeconds: 10
+        )
+        let entry = try await model.library.add(transcript: words, audioSource: audio, title: "Riunione")
+        await model.refreshLibraryAndWait()
+        _ = try await model.openEntry(entry.id)
+        let own = entry.bundleURL.appendingPathComponent("audio.wav")
+        let before = try Data(contentsOf: own)
+
+        await #expect(throws: (any Error).self) { try await model.exportAudio(of: entry.id, lines: [1, 2], to: own) }
+        #expect(try Data(contentsOf: own) == before)
+
+        let target = FileManager.default.temporaryDirectory.appendingPathComponent("export-part-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: target) }
+        try await model.exportAudio(of: entry.id, lines: [1, 2], to: target)
+        #expect(abs(Double(try AVAudioFile(forReading: target).length) / 16_000 - 4.5) < 0.01)
+        #expect(try Data(contentsOf: own) == before)
     }
 }

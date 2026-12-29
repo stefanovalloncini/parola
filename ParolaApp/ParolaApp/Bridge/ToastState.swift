@@ -4,17 +4,14 @@ import Foundation
 /// The toasts under the page as `getState` reports them; a button's id names its toast, so a press never reaches a newer one.
 extension ParolaAutomationServer {
     enum ToastButton: String {
-        case summarize, copy, open, openBatch, stop, retry, reveal, dismiss
+        case copy, open, openBatch, stop, retry, reveal, dismiss
     }
 
     static func toastActionID(_ toastID: UUID, _ button: ToastButton) -> String {
         "\(toastID.uuidString).\(button.rawValue)"
     }
 
-    /// The saved take's toast draws Summarize only while a summary can be written.
-    static func takeSavedButtons(_ model: AppModel) -> [ToastButton] {
-        TakeSavedToast.offersSummary(model) ? [.summarize, .copy, .dismiss] : [.copy, .dismiss]
-    }
+    static let takeSavedButtons: [ToastButton] = [.open, .copy]
 
     static func arrivalButtons(_ notice: ArrivalNotice) -> [ToastButton] {
         switch notice.state {
@@ -27,14 +24,14 @@ extension ParolaAutomationServer {
         }
     }
 
-    /// The window draws the saved take's toast only under that take's transcript, so it is null anywhere else.
+    /// Only the floating panel says where a take went: the take's own page shows it, and one saved out of sight has an arrival toast.
     static func takeSavedState(_ model: AppModel) -> AutomationValue {
-        guard let notice = model.takeSavedNotice, model.takeSavedToastIsOnItsTake else { return .null }
+        guard let notice = model.takeSavedNotice, model.liveTranscriptShowsSaved else { return .null }
         return .object([
-            "title": .string(TakeSavedToast.message(title: notice.title, category: notice.category)),
+            "title": .string(TakeSavedNotice.message(title: model.shownTitle(of: notice.entryID) ?? notice.title, category: notice.category)),
             "category": .string(notice.category.rawValue),
             "entryID": .string(notice.entryID),
-            "actions": toastActions(notice.id, takeSavedButtons(model)),
+            "actions": toastActions(notice.id, takeSavedButtons),
         ])
     }
 
@@ -44,7 +41,7 @@ extension ParolaAutomationServer {
         var entryID: AutomationValue = .null
         if case .saved(let id) = notice.state { entryID = .string(id) }
         return .object([
-            "title": .string(notice.title()),
+            "title": .string(notice.title(current: notice.savedEntryID.flatMap(model.shownTitle))),
             "state": .string(arrivalStateName(notice.state)),
             "origin": .string(arrivalOriginName(notice.origin)),
             "entryID": entryID,
@@ -55,19 +52,17 @@ extension ParolaAutomationServer {
 
     /// Presses a toast's button the way a click does; Copy fills a pasteboard of the bridge's own, which never touches the clipboard.
     static func pressToastButton(_ actionID: String, model: AppModel) async -> (pressed: Bool, copied: String?) {
-        if let saved = model.takeSavedNotice, model.takeSavedToastIsOnItsTake,
-           let button = takeSavedButtons(model).first(where: { toastActionID(saved.id, $0) == actionID }) {
+        if let saved = model.takeSavedNotice, model.liveTranscriptShowsSaved,
+           let button = takeSavedButtons.first(where: { toastActionID(saved.id, $0) == actionID }) {
             switch button {
-            case .summarize:
-                model.summarizeSavedTake(saved.entryID)
+            case .open:
+                model.openSavedTake(saved.entryID)
             case .copy:
                 let pasteboard = NSPasteboard.withUniqueName()
                 defer { pasteboard.releaseGlobally() }
                 await model.copySavedTake(saved.entryID, to: pasteboard)
                 return (true, pasteboard.string(forType: .string))
-            case .dismiss:
-                model.dismissTakeSaved()
-            case .open, .openBatch, .stop, .retry, .reveal:
+            case .openBatch, .stop, .retry, .reveal, .dismiss:
                 return (false, nil)
             }
             return (true, nil)
@@ -84,7 +79,7 @@ extension ParolaAutomationServer {
         case .reveal:
             if case .exported = shown.state { model.revealExportedArrival() } else { model.revealFailedArrival() }
         case .dismiss: if shown.state == .running { model.hideRunningArrival() } else { model.dismissArrivalNotice() }
-        case .summarize, .copy: return (false, nil)
+        case .copy: return (false, nil)
         }
         return (true, nil)
     }
@@ -95,7 +90,6 @@ extension ParolaAutomationServer {
 
     private static func buttonTitle(_ button: ToastButton) -> String {
         switch button {
-        case .summarize: String(localized: "Summarize")
         case .copy: String(localized: "Copy")
         case .open: String(localized: "Open")
         case .openBatch: String(localized: "Open Queue")

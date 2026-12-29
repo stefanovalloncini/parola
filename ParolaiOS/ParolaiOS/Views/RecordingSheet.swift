@@ -42,8 +42,14 @@ struct RecordingSheet: View {
     @State private var room: String?
     @State private var height: CGFloat = 0
     @State private var width: CGFloat = 0
+    /// What is recorded with, when it isn't the phone's own microphone.
+    @State private var input: String?
+    /// For the first recordings; after them it is known.
+    @State private var saysTextComes = false
     @FocusState private var focusedNote: TakeNote.ID?
     @ScaledMetric(relativeTo: .largeTitle) private var timerSize: CGFloat = 56
+    /// Two lines under the status, held free so that a message there moves nothing.
+    @ScaledMetric(relativeTo: .footnote) private var messageHeight: CGFloat = 34
     /// The least height that holds the clock, the controls and a line or two of notes.
     @ScaledMetric(relativeTo: .largeTitle) private var notepadHeight: CGFloat = 320
 
@@ -86,10 +92,14 @@ struct RecordingSheet: View {
             }
             .onAppear {
                 model.recordingPage.isShown = true
+                saysTextComes = Self.isNew(to: model.libraryEntries)
+                input = Self.otherInput()
                 // Told already, on a page of its own, while this one was closed.
                 model.dictation.takeRefusal = nil
             }
             .onDisappear { model.recordingPage.isShown = false }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification).receive(on: RunLoop.main)) { _ in input = Self.otherInput() }
+            .onChange(of: coordinator.captureIsUp) { _, _ in input = Self.otherInput() }
             .alert(discardQuestion, isPresented: Binding(get: { gate.isConfirming }, set: { if !$0 { gate.keep() } })) {
                 Button("Discard", role: .destructive) { gate.confirm(discard: discard) }
                 Button("Keep Recording", role: .cancel) { gate.keep() }
@@ -179,7 +189,13 @@ struct RecordingSheet: View {
     private func end() {
         hasEnded = true
         onEnded()
-        dismiss()
+        // Its page comes in under this one, and is there once this one goes.
+        Task {
+            try? await Task.sleep(for: .milliseconds(200))
+            // The Action button may have started the next one meanwhile, and this page is its own now.
+            guard coordinator.takePhase == .idle else { return hasEnded = false }
+            dismiss()
+        }
     }
 
     private func discard() {
@@ -261,8 +277,9 @@ struct RecordingSheet: View {
                 }
                 compactControls
             } else if waitsForWriter {
-                doneButton
-                    .controlSize(.large)
+                Button("Done", action: finishWriting)
+                    .pageButton()
+                    .padding(.horizontal, DS.Layout.screenMargin)
                     .padding(.vertical, DS.Spacing.large)
             } else {
                 controls
@@ -280,22 +297,22 @@ struct RecordingSheet: View {
         .sensoryFeedback(.selection, trigger: coordinator.takeMarkers.count) { _, count in count > 0 }
     }
 
-    @ViewBuilder
+    /// The clock's place is kept while it isn't running yet.
     private var timer: some View {
-        if isPreparing {
-            VStack(spacing: DS.Spacing.regular) {
-                Text("Getting ready…")
-                    .font(.system(size: 28, weight: .light, design: .rounded))
-                    .foregroundStyle(.secondary)
-                downloadProgress
-            }
-        } else {
+        ZStack {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 clock
-                    .font(.system(size: timerSize, weight: .light, design: .rounded))
+                    .font(.system(size: timerSize, weight: .light))
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .padding(.horizontal, DS.Layout.screenMargin)
+            }
+            .opacity(isPreparing ? 0 : 1)
+            .accessibilityHidden(isPreparing)
+            if isPreparing {
+                Text("Getting ready…")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -346,46 +363,62 @@ struct RecordingSheet: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .padding(.horizontal, DS.Spacing.large)
-        } else if !isPreparing {
+        } else {
             VStack(spacing: DS.Spacing.snug) {
-                HStack(spacing: DS.Spacing.small) {
-                    StatusDot(isPulsing: !coordinator.isPaused && !isFinishing && !reduceMotion)
-                        .opacity(coordinator.isPaused ? 0 : 1)
-                    if isFinishing {
-                        Text("Finishing…").foregroundStyle(.secondary)
-                    } else if coordinator.isPaused {
-                        Text("PAUSED").fontWeight(.bold).foregroundStyle(.secondary)
-                    } else {
-                        Text("REC").fontWeight(.bold).foregroundStyle(DS.Color.recordingFill)
-                        Text("· \(Self.inputName)").foregroundStyle(.secondary)
-                    }
-                }
-                .font(.footnote)
-                if let note = coordinator.interruptionNote, coordinator.isPaused {
-                    Text(note)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, DS.Spacing.large)
-                }
-                if let room, runs { Text(verbatim: room).font(.footnote.weight(.medium)).padding(.horizontal, DS.Spacing.large) }
-                if saysItCanBeLeft, notesTakeThePage { leaveNote.fixedSize(horizontal: false, vertical: true) }
-                if coordinator.modelIsMissing, !isFinishing {
-                    Text(coordinator.savesAudioOnly
-                        ? "Recording audio only. You can transcribe it after you stop."
-                        : coordinator.writesAfterStop
-                        ? "Parola writes the text after you stop."
-                        : coordinator.downloadIsPutOff
-                        ? "Recording without words, because the model isn’t downloaded. You can transcribe it later."
-                        : "Parola couldn’t get the model ready. The recording goes on, and you can transcribe it later.")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, DS.Spacing.large)
-                }
-                downloadProgress
+                status.opacity(isPreparing ? 0 : 1).accessibilityHidden(isPreparing)
+                messages
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, DS.Spacing.large)
+                    .frame(minHeight: showsSoundAlone && !notesTakeThePage && !isCramped ? messageHeight : 0, alignment: .top)
             }
         }
+    }
+
+    private var status: some View {
+        HStack(spacing: DS.Spacing.small) {
+            if isFinishing {
+                Text("Finishing…").foregroundStyle(.secondary)
+            } else if coordinator.isPaused {
+                Image(systemName: "pause.fill").font(.footnote).accessibilityHidden(true)
+                Text("Paused")
+            } else {
+                StatusDot(isPulsing: !reduceMotion)
+                Text("Recording").foregroundStyle(Color.primary)
+                if let input { Text(verbatim: "· \(input)").fontWeight(.regular).lineLimit(1) }
+            }
+        }
+        .font(.subheadline.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, DS.Spacing.large)
+    }
+
+    private var messages: some View {
+        VStack(spacing: DS.Spacing.snug) {
+            if !isPreparing {
+                if let note = coordinator.interruptionNote, coordinator.isPaused { Text(note) }
+                if let room, runs { Text(verbatim: room).fontWeight(.medium).foregroundStyle(Color.primary) }
+                if saysItCanBeLeft, notesTakeThePage { leaveNote.fixedSize(horizontal: false, vertical: true) }
+                if coordinator.modelIsMissing, !isFinishing {
+                    if coordinator.savesAudioOnly {
+                        Text("Recording audio only. You can transcribe it after you stop.")
+                    } else if coordinator.writesAfterStop {
+                        if saysTextComes { Text("Parola writes the text after you stop.") }
+                    } else if coordinator.downloadIsPutOff {
+                        Text("Recording without words, because the model isn’t downloaded. You can transcribe it later.")
+                    } else {
+                        Text("Parola couldn’t get the model ready. The recording goes on, and you can transcribe it later.")
+                    }
+                }
+            }
+            downloadProgress
+        }
+    }
+
+    /// Whether the person has made fewer than three recordings.
+    static func isNew(to entries: [LibraryEntry]) -> Bool {
+        entries.lazy.filter { $0.category != .dictation && $0.manifest.source == .microphone }.prefix(3).count < 3
     }
 
     private var saysItCanBeLeft: Bool { isFinishing && finishingTakesLong && coordinator.keepsAudio }
@@ -400,7 +433,7 @@ struct RecordingSheet: View {
     }
 
     private static let waveformHeight: CGFloat = 64
-    private static let tallWaveformHeight: CGFloat = 176
+    private static let tallWaveformHeight: CGFloat = 240
     private static let lowWaveformHeight: CGFloat = 32
 
     /// Without words to show, the page shows that the sound is heard and what has been marked in it.
@@ -418,10 +451,7 @@ struct RecordingSheet: View {
             if notesTakeThePage {
                 notepad(takesKeyboard: true)
             } else {
-                if !isCramped {
-                    TakeMoments(marks: coordinator.takeMarkers, notes: isWide ? [] : coordinator.notes.pad.lines)
-                        .padding(.horizontal, DS.Spacing.large)
-                }
+                if !isCramped { TakeMoments(marks: coordinator.takeMarkers, notes: isWide ? [] : coordinator.notes.pad.lines) }
                 Spacer(minLength: 0)
             }
         }
@@ -429,13 +459,16 @@ struct RecordingSheet: View {
         .animation(reduceMotion ? nil : DS.Motion.controlsMorph, value: notesTakeThePage)
     }
 
+    /// The sound is the page: a third of it, and less only where the clock and the buttons need the room.
     private var soundHeight: CGFloat {
-        guard notesTakeThePage else { return min(Self.tallWaveformHeight, max(Self.waveformHeight, height * 0.24)) }
+        guard notesTakeThePage else {
+            return min(Self.tallWaveformHeight, max(Self.waveformHeight, min(height * 0.32, height - notepadHeight - Self.waveformHeight)))
+        }
         return height >= notepadHeight * 1.5 ? Self.lowWaveformHeight : 0
     }
 
-    private static var inputName: String {
-        AVAudioSession.sharedInstance().currentRoute.inputs.first?.portName ?? String(localized: "Microphone")
+    private static func otherInput() -> String? {
+        AVAudioSession.sharedInstance().currentRoute.inputs.first { $0.portType != .builtInMic }?.portName
     }
 
     private func waveform(height: CGFloat) -> some View {
@@ -454,7 +487,7 @@ struct RecordingSheet: View {
             .frame(maxWidth: .infinity)
         }
         .frame(height: height)
-        .padding(.horizontal, DS.Spacing.large)
+        .padding(.horizontal, DS.Layout.screenMargin)
     }
 
     private var hasWords: Bool { !coordinator.liveSegments.isEmpty || !coordinator.livePartialText.isEmpty }
@@ -489,7 +522,7 @@ struct RecordingSheet: View {
             .font(.title3)
             .lineSpacing(4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, DS.Spacing.large)
+            .padding(.horizontal, DS.Layout.screenMargin)
             .animation(reduceMotion ? DS.Motion.crossfade : .easeOut(duration: 0.3), value: coordinator.liveSegments.count)
         }
         .defaultScrollAnchor(.bottom)
@@ -539,7 +572,7 @@ struct RecordingSheet: View {
             }
             Spacer(minLength: 0)
             if waitsForWriter {
-                doneButton
+                Button("Done", action: finishWriting).quietButton()
             } else {
                 takeButtons(side: 44, stopSide: 44)
                 if !isWide {
@@ -564,12 +597,6 @@ struct RecordingSheet: View {
         .foregroundStyle(showingNotes ? DS.Color.accentInk : Color.secondary)
         .disabled(isPreparing && !showingNotes)
         .accessibilityAddTraits(showingNotes ? .isSelected : [])
-    }
-
-    private var doneButton: some View {
-        Button { finishWriting() } label: { Text("Done").font(.headline).padding(.horizontal, DS.Spacing.regular) }
-            .buttonStyle(.borderedProminent)
-            .buttonBorderShape(.capsule)
     }
 
     // MARK: - Controls
@@ -611,7 +638,7 @@ struct RecordingSheet: View {
             .accessibilityLabel(Text("Stop and transcribe"))
 
             Button { coordinator.markMoment() } label: {
-                Image(systemName: "flag.fill")
+                Image(systemName: "star.fill")
                     .font(.system(size: side * 0.37))
                     .frame(width: side, height: side)
                     .contentShape(.circle)
@@ -659,64 +686,26 @@ struct RecordingSheet: View {
     }
 
     private func failure(_ message: String) -> some View {
-        ViewThatFits(in: .vertical) {
-            failurePage(message)
-            ScrollView { failurePage(message) }
-        }
-    }
-
-    private func failurePage(_ message: String) -> some View {
         let microphoneIsOff = message == TranscriptionCoordinator.microphoneIsOff
-        return VStack(spacing: 0) {
-            Spacer()
-            Image(systemName: microphoneIsOff ? "mic.slash" : "exclamationmark.triangle.fill")
-                .font(.system(size: 40))
-                .foregroundStyle(.orange)
-                .accessibilityHidden(true)
-            failureTitle
-                .font(.title3.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .padding(.top, DS.Spacing.regular)
-                .padding(.horizontal, DS.Spacing.large)
-            Text(message)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(.top, DS.Spacing.snug)
-                .padding(.horizontal, DS.Spacing.large)
-            VStack(spacing: DS.Spacing.regular) {
-                if microphoneIsOff {
-                    Button {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    } label: {
-                        Text("Open Settings").font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                } else {
-                    Button {
-                        coordinator.reset()
-                        coordinator.startRecording()
-                    } label: {
-                        Text("Try Again").font(.headline).frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    Button {
-                        coordinator.reset()
-                        onChooseModel()
-                    } label: {
-                        Text("Choose Another Model").frame(maxWidth: .infinity)
-                    }
-                    .quietButton()
+        return PageFailure(symbol: microphoneIsOff ? "mic.slash" : "exclamationmark.triangle.fill", title: failureTitle, reason: Text(message)) {
+            if microphoneIsOff {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
+                .pageButton()
+            } else {
+                Button("Try Again") {
+                    coordinator.reset()
+                    coordinator.startRecording()
+                }
+                .pageButton()
+                Button("Choose Another Model") {
+                    coordinator.reset()
+                    onChooseModel()
+                }
+                .pageButton(.second)
             }
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
-            .padding(.top, DS.Spacing.large)
-            .padding(.horizontal, DS.Spacing.xlarge)
-            Spacer()
-            Spacer()
         }
-        .frame(maxWidth: .infinity)
     }
 }
 
@@ -734,11 +723,14 @@ struct StatusDot: View {
     }
 }
 
-/// The marks and notes made so far, each with its time, so it shows that they were caught. The last few, as a page of them is under Notes.
+/// The marks and notes made so far, each with its time, so it shows that they were caught. One row, there from the start, so that the page stands still when they come.
 private struct TakeMoments: View {
     let marks: [TimeInterval]
     let notes: [TakeNote]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .subheadline) private var height = DS.Layout.chipHeight
+
+    @State private var width: CGFloat = 0
 
     private struct Moment: Identifiable, Equatable {
         let id: String
@@ -746,11 +738,12 @@ private struct TakeMoments: View {
         var text: String?
     }
 
-    private static let most = 6
+    /// The last ones: a page of them is under Notes.
+    private static let most = 24
 
     private var moments: [Moment] {
-        let marked = marks.map { Moment(id: "mark-\($0)", time: $0) }
-        let noted = notes.compactMap { note -> Moment? in
+        let marked = marks.suffix(Self.most).map { Moment(id: "mark-\($0)", time: $0) }
+        let noted = notes.suffix(Self.most).compactMap { note -> Moment? in
             let text = note.text.trimmingCharacters(in: .whitespacesAndNewlines)
             return text.isEmpty ? nil : Moment(id: note.id.uuidString, time: note.time, text: text)
         }
@@ -759,24 +752,38 @@ private struct TakeMoments: View {
 
     var body: some View {
         let moments = moments
-        FlowLayout(spacing: DS.Spacing.small, isCentred: true) {
-            ForEach(moments) { moment in
-                HStack(spacing: DS.Spacing.snug) {
-                    Image(systemName: moment.text == nil ? "flag.fill" : "note.text")
-                        .foregroundStyle(DS.Color.accentInk)
-                    Text(ClockTime.string(moment.time)).monospacedDigit()
-                    if let text = moment.text { Text(verbatim: text).foregroundStyle(.secondary).lineLimit(1) }
+        ScrollView(.horizontal) {
+            HStack(spacing: DS.Spacing.small) {
+                ForEach(moments) { moment in
+                    chip(moment).transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
                 }
-                .font(.subheadline)
-                .padding(.horizontal, DS.Spacing.regular)
-                .frame(minHeight: DS.Layout.chipHeight)
-                .background(Capsule().fill(Color(.secondarySystemBackground)))
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(moment.text.map { Text("Note at \(ClockTime.string(moment.time)): \($0)") } ?? Text("Marked at \(ClockTime.string(moment.time))"))
-                .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
             }
+            .animation(DS.Motion.takeEntry, value: moments)
+            .frame(minWidth: max(0, width - 2 * DS.Layout.screenMargin))
         }
-        .animation(DS.Motion.takeEntry, value: moments)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .scrollIndicators(.hidden)
+        .contentMargins(.horizontal, DS.Layout.screenMargin, for: .scrollContent)
+        .defaultScrollAnchor(.trailing, for: .initialOffset)
+        .defaultScrollAnchor(.trailing, for: .sizeChanges)
+        .frame(height: height)
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityHidden(moments.isEmpty)
+    }
+
+    private func chip(_ moment: Moment) -> some View {
+        HStack(spacing: DS.Spacing.snug) {
+            Image(systemName: moment.text == nil ? "star.fill" : "note.text")
+                .foregroundStyle(DS.Color.accentInk)
+            Text(ClockTime.string(moment.time)).monospacedDigit()
+            if let text = moment.text { Text(verbatim: text.count > 32 ? text.prefix(31) + "…" : text).foregroundStyle(.secondary) }
+        }
+        .font(.subheadline)
+        .lineLimit(1)
+        .padding(.horizontal, DS.Spacing.regular)
+        .frame(height: height)
+        .background(Capsule().fill(Color(.secondarySystemBackground)))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(moment.text.map { Text("Note at \(ClockTime.string(moment.time)): \($0)") } ?? Text("Marked at \(ClockTime.string(moment.time))"))
     }
 }

@@ -3,6 +3,8 @@ import ParolaCore
 
 struct ContinuousTranscriptView: View {
     let host: TranscriptHost
+    /// A card stands in front of the page, which keeps its place meanwhile.
+    var isCovered = false
 
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,8 +28,8 @@ struct ContinuousTranscriptView: View {
                     .frame(maxWidth: .infinity)
             }
             .headerBandPage()
-            .headerBandSource(isActive: !host.isRunning)
-            .reportsTitleScroll(isActive: host.showsTitleHeading && !host.isRunning)
+            .headerBandSource(isActive: !host.isRunning && !isCovered)
+            .reportsTitleScroll(isActive: host.showsTitleHeading && !host.isRunning && !isCovered)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: {
                 readingWidth.measured($0, inset: 2 * DS.Spacing.large, step: textStep, sideBySide: sideBySide)
             }
@@ -36,7 +38,7 @@ struct ContinuousTranscriptView: View {
             .onChange(of: host.entryID) { _, _ in
                 if host.startsAtTop { scrollPosition.scrollTo(edge: .top) }
             }
-            .readingFollow(metrics: follow, position: $scrollPosition, isEnabled: host.readingKey != nil) { target in
+            .readingFollow(metrics: follow, position: $scrollPosition, isEnabled: host.readingKey != nil && !isCovered) { target in
                 withAnimation(DS.Motion.follow(reduceMotion: reduceMotion)) {
                     proxy.scrollTo(target.key, anchor: .top)
                 }
@@ -46,6 +48,9 @@ struct ContinuousTranscriptView: View {
                     proxy.scrollTo(target.key, anchor: .center)
                 }
             }
+            .opacity(isCovered ? 0 : 1)
+            .allowsHitTesting(!isCovered)
+            .accessibilityHidden(isCovered)
         }
     }
 }
@@ -141,6 +146,8 @@ struct ContinuousChunks: View {
     @State private var chunkIndexBySegment: [TranscriptSegment.ID: Int] = [:]
     @State private var highlightedSegmentID: TranscriptSegment.ID?
     @State private var nowChunkID: Chunk.ID?
+    /// Holds the player's line, which in a pause is the last one spoken.
+    @State private var playheadChunkID: Chunk.ID?
     @State private var hasLanded = false
     @State private var revealAwaitingChunk: TranscriptSegment.ID?
     @State private var gate = BuildGate()
@@ -186,7 +193,7 @@ struct ContinuousChunks: View {
         .onChange(of: host.version) { _, _ in rebuildChunks() }
         .onChange(of: chunkIndexBySegment) { _, _ in
             scrollToPendingReveal()
-            playhead?.expect(host.playback.currentSegmentID.flatMap(playheadTarget))
+            lineMoved()
         }
         .onChange(of: host.favoritesOnly) { _, _ in rebuildChunks() }
         .onChange(of: host.favorites) { _, _ in rebuildChunks() }
@@ -203,6 +210,7 @@ struct ContinuousChunks: View {
                     applyHighlight()
                     playheadMoved()
                 },
+                moveLine: { lineMoved() },
                 moveReading: { applyReadingHighlight() },
                 reveal: { await revealPendingSegment() }
             )
@@ -295,7 +303,7 @@ struct ContinuousChunks: View {
         .padding(.top, chunk.id == 0 ? 0 : (chunk.heading == nil ? DS.Spacing.regular : DS.Layout.turnGap))
         .anchorPreference(key: NowBarKey.self, value: .bounds) { chunk.id == nowChunkID ? $0 : nil }
         .background {
-            if chunk.id == nowChunkID { PlayheadAnchorProbe(key: chunk.id) }
+            if chunk.id == playheadChunkID { PlayheadAnchorProbe(key: chunk.id) }
         }
         .onScrollVisibilityChange(threshold: 0.5) { shown in
             if shown { visible.ids.insert(chunk.id) } else { visible.ids.remove(chunk.id) }
@@ -399,6 +407,7 @@ struct ContinuousChunks: View {
             gate.reset()
             builtFrom = nil
             nowChunkID = nil
+            playheadChunkID = nil
             chunks = []
             chunkIndexBySegment = [:]
             highlightedSegmentID = nil
@@ -520,7 +529,7 @@ struct ContinuousChunks: View {
             if let handed = Self.textSelection(of: picked, in: chunks, chunkIndexBySegment: chunkIndexBySegment) {
                 handedSelection = (chunks[handed.chunk].id, TranscriptTextSelection(range: handed.range))
                 scrollProxy.scrollTo(handed.chunk, anchor: .center)
-            } else if let id = host.playback.currentSegmentID {
+            } else if !host.playback.standsWhereLeft, let id = host.playback.currentSegmentID {
                 guard let chunk = chunkIndexBySegment[id] else { return }
                 scrollProxy.scrollTo(chunk, anchor: .center)
             } else if let top, let chunk = chunkIndexBySegment[top] {
@@ -689,15 +698,17 @@ struct ContinuousChunks: View {
         return ReadingFollowMetrics.Target(key: chunk.id, span: low...max(high, low))
     }
 
+    private func lineMoved() {
+        let id = host.playback.lineID
+        playheadChunkID = id.flatMap { chunkIndexBySegment[$0] }
+        playhead?.expect(id.flatMap(playheadTarget))
+    }
+
     private func playheadMoved() {
         let playback = host.playback
-        guard let id = playback.currentSegmentID else {
-            playhead?.expect(nil)
-            return
-        }
+        guard let id = playback.currentSegmentID else { return }
         let scroll = playback.selectionScroll(for: id, findIsOpen: host.find.isOpen)
         playhead?.followNext = scroll == .follow
-        playhead?.expect(playheadTarget(for: id))
         guard scroll == .reveal, let chunkID = chunkIndexBySegment[id] else { return }
         host.readingScrolledByUser()
         withAnimation(DS.Motion.follow(reduceMotion: reduceMotion)) {
@@ -899,6 +910,7 @@ struct ContinuousChunks: View {
 private struct ChunkFollower: View {
     let host: TranscriptHost
     let moveHighlight: () -> Void
+    let moveLine: () -> Void
     let moveReading: () -> Void
     let reveal: () async -> Void
 
@@ -909,6 +921,7 @@ private struct ChunkFollower: View {
         Color.clear
             .frame(width: 0, height: 0)
             .onChange(of: playback.currentSegmentID) { _, _ in moveHighlight() }
+            .onChange(of: playback.lineID) { _, _ in moveLine() }
             .onChange(of: host.readingKey == nil ? nil : model.readingHighlights(), initial: true) { _, _ in moveReading() }
             .task(id: playback.pendingRevealSegmentID) { await reveal() }
     }

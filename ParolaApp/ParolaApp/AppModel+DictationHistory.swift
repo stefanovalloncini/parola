@@ -21,6 +21,12 @@ extension AppModel {
             && libraryFilter == .dictation && dictationHistoryAllowed && dictationsPage == .history
     }
 
+    /// How many dictations the page lists as it opens: its History part, or the saved ones.
+    var dictationsShown: Int {
+        dictationHistoryAllowed && dictationsPage == .history
+            ? dictationHistory.visibleRecords().count : libraryCounts.count(of: .dictation)
+    }
+
     var searchMenuTitle: String? {
         showsDictationHistory ? String(localized: "Search Dictations") : route.searchTitle()
     }

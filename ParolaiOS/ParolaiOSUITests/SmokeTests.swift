@@ -63,10 +63,10 @@ final class SmokeTests: XCTestCase {
         let meeting = row("Weekly sync")
         XCTAssertTrue(meeting.waitForExistence(timeout: 15))
         meeting.tap()
-        XCTAssertTrue(app.staticTexts["Weekly sync"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Weekly sync"].waitForExistence(timeout: 10))
 
         app.buttons["More"].tap()
-        app.buttons["Find in Transcript"].tap()
+        app.buttons["Find"].tap()
         let find = app.textFields["Find in transcript"]
         XCTAssertTrue(find.waitForExistence(timeout: 5))
         find.typeText("budget")
@@ -79,7 +79,7 @@ final class SmokeTests: XCTestCase {
         app.buttons["Rename…"].tap()
         app.alerts.textFields.firstMatch.clearAndType("Team sync")
         app.alerts.buttons["Rename"].tap()
-        XCTAssertTrue(app.staticTexts["Team sync"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Team sync"].waitForExistence(timeout: 5))
 
         app.buttons["More"].tap()
         app.buttons["Speakers"].tap()

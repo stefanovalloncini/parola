@@ -52,6 +52,8 @@ enum DS {
         @MainActor private static var knownMargin: CGFloat?
         static let chipHeight: CGFloat = 34
         static let chipTarget: CGFloat = 44
+        /// Between lines of chips, whose targets reach over what is seen: they stand as far apart as side by side.
+        static let chipLineSpacing = Spacing.small - (chipTarget - chipHeight)
 
         static func readingMeasure(_ size: DynamicTypeSize) -> CGFloat {
             switch size {
@@ -91,22 +93,6 @@ enum DS {
             Color.dynamic(pair(of: kind))
         }
 
-        static func top(of kind: EntrySourceKind) -> SwiftUI.Color {
-            let pair = pair(of: kind)
-            func lightened(_ shade: BrandPalette.Shade) -> UIColor {
-                let amount = BrandPalette.KindTile.highlight
-                return UIColor(
-                    red: shade.r + (1 - shade.r) * amount,
-                    green: shade.g + (1 - shade.g) * amount,
-                    blue: shade.b + (1 - shade.b) * amount,
-                    alpha: shade.a
-                )
-            }
-            return SwiftUI.Color(uiColor: UIColor { traits in
-                lightened(traits.userInterfaceStyle == .dark ? pair.dark : pair.light)
-            })
-        }
-
         private static func pair(of kind: EntrySourceKind) -> BrandPalette.Pair {
             switch kind {
             case .audio: BrandPalette.KindTile.audio
@@ -118,13 +104,30 @@ enum DS {
         }
     }
 
+    enum KindSound {
+        static func ink(of kind: EntrySourceKind) -> SoundInk {
+            switch kind {
+            case .audio: .audio
+            case .meeting: .meeting
+            case .dictation: .dictation
+            case .video: .video
+            case .web: .web
+            }
+        }
+
+        static func color(of kind: EntrySourceKind) -> SwiftUI.Color { ink(of: kind).full }
+    }
+
     static func speakerSlots(labels: [String]) -> [String: Int] {
         SpeakerColorSlots.indices(labels: labels, assigned: [:])
     }
 
     static func speakerColor(for label: String, slots: [String: Int]) -> SwiftUI.Color {
-        let index = slots[label] ?? speakerHashIndex(for: label)
-        return Color.dynamic(BrandPalette.speakerTints[index])
+        speakerInk(for: label, slots: slots).full
+    }
+
+    static func speakerInk(for label: String, slots: [String: Int]) -> SoundInk {
+        .speaker(slots[label] ?? speakerHashIndex(for: label))
     }
 
     private static func speakerHashIndex(for label: String) -> Int {

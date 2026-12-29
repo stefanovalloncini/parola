@@ -143,7 +143,7 @@ extension TranscriberMockSuites {
             withExtendedLifetime(server) {}
         }
 
-        @Test("the bridge presses the saved toast's Copy, Dismiss and Summarize and a landing toast's Open, by the ids getState lists")
+        @Test("the bridge presses the floating panel's Open and Copy for a saved take and a landing toast's Open, by the ids getState lists")
         func pressToastButtons() async throws {
             let model = makeRecordingModel("stage-bridge-toasts")
             let server = try ParolaAutomationServer(model: model)
@@ -170,41 +170,24 @@ extension TranscriberMockSuites {
             )
             let entry = try await LibraryStore(libraryURL: model.library.libraryURL, extraIndexer: nil)
                 .add(transcript: words, audioSource: nil, category: .meeting)
-            model.aiUnavailableReason = nil
-            model.summariseOperation = { _, _ in Summary(text: "the gist") }
-
             let away = TakeSavedNotice(entryID: entry.id, title: "Weekly sync", category: .meeting)
             model.takeSavedNotice = away
             model.route = .statistics
             let notDrawn = try await pressing(ParolaAutomationServer.toastActionID(away.id, .copy))
-            #expect(notDrawn["pressed"] == .bool(false), "the window draws the toast only under its take, so nothing elsewhere is pressed")
+            #expect(notDrawn["pressed"] == .bool(false), "with no floating panel nothing draws the notice, so nothing is pressed")
             #expect(notDrawn["takeSavedNotice"] == .null)
             #expect(model.takeSavedNotice == away)
 
-            _ = try await model.openEntry(entry.id)
-            model.route = .transcript
-            #expect(model.takeSavedToastIsOnItsTake)
+            model.liveTranscriptPanelShown = true
+            #expect(model.liveTranscriptShowsSaved)
             let saved = try buttons("takeSavedNotice")
-            #expect(Set(saved.keys) == ["Summarize", "Copy", "Dismiss"])
+            #expect(Set(saved.keys) == ["Open", "Copy"])
             let copied = try await pressing(try #require(saved["Copy"]))
             #expect(copied["pressed"] == .bool(true))
             #expect(copied["copied"] == .string("a take worth a summary"))
             #expect(copied["takeSavedNotice"] == .null)
-
-            model.takeSavedNotice = TakeSavedNotice(entryID: entry.id, title: "Weekly sync", category: .meeting)
-            let dismiss = try #require(try buttons("takeSavedNotice")["Dismiss"])
-            let dismissed = try await pressing(dismiss)
-            #expect(dismissed["pressed"] == .bool(true))
-            #expect(model.takeSavedNotice == nil)
-            let again = try await pressing(dismiss)
-            #expect(again["pressed"] == .bool(false), "a toast that went takes its buttons with it")
-
-            model.takeSavedNotice = TakeSavedNotice(entryID: entry.id, title: "Weekly sync", category: .meeting)
-            _ = try await pressing(try #require(try buttons("takeSavedNotice")["Summarize"]))
-            let summarized = await waitUntil { model.transcript?.summary?.text == "the gist" }
-            #expect(summarized)
-            #expect(model.route == .transcript)
-            #expect(model.transcriptPaneMode == .summary)
+            let again = try await pressing(try #require(saved["Copy"]))
+            #expect(again["pressed"] == .bool(false), "a notice that went takes its buttons with it")
 
             model.clearLoadedEntry()
             model.route = .statistics
@@ -217,17 +200,6 @@ extension TranscriberMockSuites {
             let open = await waitUntil { model.selectedEntryID == entry.id && model.route == .transcript }
             #expect(open)
 
-            model.takeSavedNotice = TakeSavedNotice(entryID: entry.id, title: "Weekly sync", category: .meeting)
-            let backOnItsTake = await waitUntil { model.takeSavedToastIsOnItsTake }
-            #expect(backOnItsTake)
-            let coveredDismiss = try #require(try buttons("takeSavedNotice")["Dismiss"])
-            model.installTestTake(source: .microphone)
-            #expect(model.noticesWaitForStage)
-            let covered = try await pressing(coveredDismiss)
-            #expect(covered["pressed"] == .bool(false), "nothing under the Stage is drawn, so nothing there is pressed")
-            #expect(covered["takeSavedNotice"] == .null)
-            #expect(model.takeSavedNotice != nil)
-            model.endTestTake()
             withExtendedLifetime(server) {}
         }
 

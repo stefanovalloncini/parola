@@ -17,7 +17,7 @@ struct PocketModeView: View {
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 1)) { _ in
                     Text(ClockTime.string(elapsed()))
-                        .font(.system(size: 44, weight: .light, design: .rounded))
+                        .font(.system(size: 44, weight: .light))
                         .monospacedDigit()
                         .foregroundStyle(Color.white.opacity(0.45))
                         .accessibilityLabel(Text("Recording time"))

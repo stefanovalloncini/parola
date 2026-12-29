@@ -36,12 +36,15 @@ struct EmptyTranscriptPane: View {
                 message: "Parola couldn't save this recording to your library. It's kept, and Parola offers it again the next time it opens."
             )
         } else if model.transcriptIsUntranscribed {
+            let failure = model.selectedEntryID.flatMap { model.libraryEntry(id: $0)?.manifest.transcriptionFailure }
             EmptyStateView(
-                systemImage: "waveform",
-                title: "Not Transcribed",
+                systemImage: failure == nil ? "waveform" : "exclamationmark.triangle",
+                title: failure == nil ? "Not Transcribed" : "Transcription Failed",
                 message: model.selectedEntryID == nil
                     ? "This recording hasn't been transcribed yet."
-                    : "This recording is in your library, but it hasn't been transcribed yet."
+                    : "This recording is in your library, but it hasn't been transcribed yet.",
+                note: failure == nil ? nil : "The recording is in your library. You can also try another model.",
+                reason: failure
             ) {
                 let variants = model.transcribeAgainModels
                 let canRun = model.canRetranscribeSelectedEntry && model.retranscribeRequest == nil
@@ -56,7 +59,7 @@ struct EmptyTranscriptPane: View {
                             languageMenu(variants: variants, canRun: canRun)
                         }
                     }
-                    Button("Transcribe") { model.transcribeLoadedEntryWithPick() }
+                    Button(failure == nil ? "Transcribe" : "Try Again") { model.transcribeLoadedEntryWithPick() }
                         .buttonStyle(DSPillButtonStyle(kind: .primary))
                         .disabled(!canRun)
                         .axLeaf("Transcript.Button.Transcribe")

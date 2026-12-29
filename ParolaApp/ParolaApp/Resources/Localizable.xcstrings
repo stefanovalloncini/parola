@@ -262,6 +262,62 @@
         }
       }
     },
+    "Export Selection…": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auswahl exportieren …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar selección…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter la sélection…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta selezione…"
+          }
+        }
+      }
+    },
+    "Export the selected segments, as text or as sound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die ausgewählten Segmente als Text oder Ton exportieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exportar los segmentos seleccionados, como texto o como sonido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter les segments sélectionnés, en texte ou en son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esporta i segmenti selezionati, come testo o come audio"
+          }
+        }
+      }
+    },
     "favorites": {
       "extractionState": "manual",
       "localizations": {
@@ -287,6 +343,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "preferiti"
+          }
+        }
+      }
+    },
+    "Go on at %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter bei %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre à %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprendi da %@"
           }
         }
       }
@@ -377,6 +461,90 @@
         }
       }
     },
+    "One after another, on the Queue page": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nacheinander, auf der Seite „Warteschlange“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno tras otro, en la página Cola"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'un après l'autre, sur la page File d'attente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno dopo l'altro, nella pagina Coda"
+          }
+        }
+      }
+    },
+    "Parola can't cut a part out of this recording. You can still export the whole recording.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola kann aus dieser Aufnahme keinen Teil herausschneiden. Die ganze Aufnahme kannst du weiterhin exportieren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola no puede extraer una parte de esta grabación. Puedes exportar la grabación completa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola ne peut pas extraire une partie de cet enregistrement. Vous pouvez toujours exporter l'enregistrement entier."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola non può estrarre una parte di questa registrazione. Puoi comunque esportare la registrazione intera."
+          }
+        }
+      }
+    },
+    "Part": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teil"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parte"
+          }
+        }
+      }
+    },
     "real time": {
       "localizations": {
         "de": {
@@ -401,6 +569,90 @@
           "stringUnit": {
             "state": "translated",
             "value": "tempo reale"
+          }
+        }
+      }
+    },
+    "Save to Dictations": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Diktate“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Dictados"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Dictées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Dettature"
+          }
+        }
+      }
+    },
+    "Save to Meetings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Meetings“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Reuniones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Réunions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Riunioni"
+          }
+        }
+      }
+    },
+    "Save to Transcriptions": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „Transkriptionen“ sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar en Transcripciones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer dans Transcriptions"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva in Trascrizioni"
           }
         }
       }
@@ -864,6 +1116,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Con la trascrizione più recente si eliminano: %@."
+          }
+        }
+      }
+    },
+    "The recording is in your library. You can also try another model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufnahme ist in der Mediathek. Du kannst auch ein anderes Modell versuchen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La grabación está en tu biblioteca. También puedes probar con otro modelo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'enregistrement est dans votre bibliothèque. Vous pouvez aussi essayer un autre modèle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La registrazione è nella libreria. Puoi anche provare un altro modello."
           }
         }
       }
@@ -2242,6 +2522,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conserva solo la trascrizione"
+          }
+        }
+      }
+    },
+    "Whole Recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganze Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grabación completa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrement entier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registrazione intera"
           }
         }
       }
@@ -10996,35 +11304,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "L'esportazione automatica non è riuscita a salvare accanto a %@: %@"
-          }
-        }
-      }
-    },
-    "Back to playback": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zurück zur Wiedergabe"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volver a la reproducción"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Revenir à la lecture"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Torna alla riproduzione"
           }
         }
       }
@@ -79024,35 +79303,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Trascrivilo di nuovo"
-          }
-        }
-      }
-    },
-    "Transcribe later": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Später transkribieren"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcribir más tarde"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Transcrire plus tard"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Trascrivi più tardi"
           }
         }
       }

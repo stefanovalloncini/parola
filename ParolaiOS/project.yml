@@ -33,8 +33,8 @@ settings:
     PAROLA_SYNC_RIGHTS_YES: -iCloud
     PAROLA_CLOUD_CONTAINER: $(PAROLA_SYNC_CONTAINER_$(PAROLA_SYNC))
     PRODUCT_NAME: Parola
-    MARKETING_VERSION: "1.2.0"
-    CURRENT_PROJECT_VERSION: "5988"
+    MARKETING_VERSION: "1.2.1"
+    CURRENT_PROJECT_VERSION: "5991"
     SWIFT_STRICT_CONCURRENCY: complete
     TARGETED_DEVICE_FAMILY: "1,2"
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
@@ -186,6 +186,7 @@ targets:
       - path: ParolaiOSWidgets
       - path: SharediOS
       - path: ../Shared/BrandPalette.swift
+      - path: ../Shared/BrandMark.swift
     info:
       path: ParolaiOSWidgets/Info.plist
       properties:

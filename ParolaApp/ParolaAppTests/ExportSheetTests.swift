@@ -48,6 +48,28 @@ struct ExportSheetTests {
         #expect(try String(contentsOf: url, encoding: .utf8).hasPrefix("# Weekly planning\n"))
     }
 
+    @Test("opened on some lines it writes those alone, a preset saved there covers any recording, and the next opening has the whole one")
+    func opensOnAPart() throws {
+        let model = makeModel()
+        model.transcript = Self.transcript()
+        model.openExportSheet(on: [1])
+        #expect(model.exportSource(for: model.exportSheetSpec)?.segments.map(\.id) == [1])
+        model.setExportSpec(model.exportSheetSpec.changing(format: .srt))
+        #expect(model.exportSheetSpec.options.lines == [1])
+        #expect(model.partSuffix([1]) == " 00.01–00.02")
+
+        let merged = try model.mergedExportSpec(overriding: ["format": .string("txt")])
+        #expect(merged.options.lines == [1] && merged.format == .txt)
+        model.closeExportSheet()
+        #expect(try model.mergedExportSpec(overriding: [:]).options.lines == nil)
+        model.openExportSheet(on: [1])
+
+        model.saveExportSheetSpecAsPreset(name: "Mine")
+        #expect(try #require(model.exportPresets.first { $0.name == "Mine" }).spec.options.lines == nil)
+        model.openExportSheet()
+        #expect(model.exportSource(for: model.exportSheetSpec)?.segments.count == 2)
+    }
+
     @Test("the sheet only opens with a transcript loaded")
     func openNeedsATranscript() {
         let model = makeModel()

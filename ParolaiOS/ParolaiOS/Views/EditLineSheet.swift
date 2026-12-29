@@ -67,7 +67,7 @@ struct EditLineSheet: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save", role: .confirm, action: finish)
+                    ConfirmButton("Save", action: finish)
                         .disabled(isSaving)
                 }
             }

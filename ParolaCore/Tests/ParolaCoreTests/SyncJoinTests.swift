@@ -115,6 +115,17 @@ struct SyncJoinTests {
         #expect(stored.audioFilename == "audio.m4a" && stored.lastOpenedAt == Self.start)
     }
 
+    @Test("why a device couldn't write a text stays there, is no reason to ask, and goes once a text comes from another")
+    func failureStaysHome() throws {
+        let failed = Self.recording { $0.modelName = ""; $0.transcriptionFailure = "No room for the model." }
+        let plain = Self.recording { $0.modelName = "" }
+        #expect(failed == plain)
+        var own = plain.manifest
+        own.transcriptionFailure = "No room for the model."
+        #expect(plain.manifest(keepingOwnOf: own).transcriptionFailure == "No room for the model.")
+        #expect(Self.recording { $0.modelName = "tiny" }.manifest(keepingOwnOf: own).transcriptionFailure == nil)
+    }
+
     @Test("two devices that edit at random agree in the end, and every line written is in a version somebody was shown", arguments: 0..<40)
     func devicesAgree(seed: UInt64) throws {
         var random = Seeded(state: seed &+ 1)

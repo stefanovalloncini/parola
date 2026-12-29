@@ -61,6 +61,7 @@ private struct ChipPressStyle: ButtonStyle {
     }
 }
 
+/// What a page can be narrowed to. Nothing chosen shows everything, and a second tap on the chosen one goes back to that.
 struct FilterChipRow<Value: Hashable>: View {
     struct Item: Identifiable {
         let value: Value
@@ -70,7 +71,6 @@ struct FilterChipRow<Value: Hashable>: View {
     }
 
     let items: [Item]
-    let allTitle: String?
     let menuTitle: LocalizedStringKey
     var clearHint: LocalizedStringKey?
     var margin: CGFloat = DS.Layout.screenMargin
@@ -90,15 +90,12 @@ struct FilterChipRow<Value: Hashable>: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: DS.Spacing.small) {
-                    if let allTitle {
-                        FilterChip(title: allTitle, isSelected: selection == nil) { selection = nil }
-                    }
                     ForEach(items) { item in
                         FilterChip(
                             title: item.title,
                             isSelected: selection == item.value,
                             tint: item.tint,
-                            showsClear: allTitle == nil,
+                            showsClear: true,
                             clearHint: clearHint
                         ) {
                             selection = selection == item.value ? nil : item.value
@@ -120,7 +117,8 @@ struct FilterChipRow<Value: Hashable>: View {
     private var menu: some View {
         Menu {
             Picker(menuTitle, selection: $selection) {
-                Text(menuAllTitle).tag(Value?.none)
+                // The menu has no second tap to clear a choice.
+                Text("All").tag(Value?.none)
                 ForEach(items) { item in
                     Text(item.title).tag(Value?.some(item.value))
                 }
@@ -134,9 +132,6 @@ struct FilterChipRow<Value: Hashable>: View {
     }
 
     private var selectedTitle: String {
-        items.first { $0.value == selection }?.title ?? menuAllTitle
+        items.first { $0.value == selection }?.title ?? String(localized: "All")
     }
-
-    /// The menu has no second tap to clear a choice, so it always lists this one.
-    private var menuAllTitle: String { allTitle ?? String(localized: "All") }
 }

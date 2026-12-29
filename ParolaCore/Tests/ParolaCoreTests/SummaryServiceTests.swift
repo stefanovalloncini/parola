@@ -530,6 +530,7 @@ struct GenerableSummaryTests {
     func clockStringsBecomeSeconds() {
         guard #available(macOS 26.0, iOS 26.0, visionOS 26.0, *) else { return }
         let generated = GenerableSummary(
+            kind: "an interview",
             chapters: [
                 GenerableChapter(start: "19:30", title: "Budget"),
                 GenerableChapter(start: "1:02:03", title: "Wrap up"),
@@ -544,8 +545,35 @@ struct GenerableSummaryTests {
         #expect(summary.chapters.map(\.start) == [1170, 3723])
         #expect(summary.chapters.map(\.title) == ["Budget", "Wrap up"])
     }
+
+    @Test("only people who plan and notes to oneself have action items, and saying there are none isn't one")
+    func kindDecidesOnTasks() {
+        guard #available(macOS 26.0, iOS 26.0, visionOS 26.0, *) else { return }
+        func tasks(_ kind: String) -> [String] {
+            GenerableSummary(kind: kind, chapters: [], actionItems: ["Buy the bread", "Nothing", " "], summary: "A recap.").draft.actionItems
+        }
+
+        #expect(tasks("people planning or working together") == ["Buy the bread"])
+        #expect(tasks("a note or reminder to oneself") == ["Buy the bread"])
+        for kind in ["a lecture or talk", "an interview", "a story or small talk"] { #expect(tasks(kind).isEmpty, "\(kind)") }
+        #expect(GenerableSummary(kind: "a lecture or talk", chapters: [], actionItems: [], summary: "").isTalk)
+    }
 }
 #endif
+
+@Suite("How many chapters a summary asks for")
+struct ChapterCountTests {
+    @Test("a short recording is asked for few chapters, a long one for up to ten", arguments: [
+        (68.0, "one to three"), (400, "two to five"), (1_000, "four to eight"), (4_000, "five to ten"),
+    ])
+    func followsTheLength(seconds: Double, count: String) {
+        let transcript = Transcript(segments: [
+            TranscriptSegment(id: 0, start: 0, end: 5, text: "First."), TranscriptSegment(id: 1, start: seconds - 5, end: seconds, text: "Last."),
+        ], language: "en", modelName: "m")
+
+        #expect(SummaryService.buildPrompt(for: transcript).hasPrefix("Mark \(count) chapters.\n"))
+    }
+}
 
 private actor InstructionRecorder {
     private(set) var last: String?

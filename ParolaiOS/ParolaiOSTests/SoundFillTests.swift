@@ -8,10 +8,10 @@ import ParolaCore
 struct SoundFillTests {
     @Test("the colour goes as far as the part, from none of the bars to all", arguments: [(0.0, 0), (0.24, 2), (0.5, 5), (1.0, 10)])
     func fills(part: Double, bars: Int) {
-        let colors = SoundFill.colors(count: 10, part: part, own: .red, ahead: .gray)
-        #expect(colors.count == 10 && colors.filter { $0 == .red }.count == bars)
-        #expect(Array(colors.prefix(bars)) == Array(repeating: .red, count: bars))
-        #expect(SoundFill.colors(count: 0, part: part, own: .red).isEmpty)
+        let colors = SoundFill.colors(count: 10, part: part, ink: .audio)
+        #expect(colors.count == 10 && colors.filter { $0 == SoundInk.audio.full }.count == bars)
+        #expect(Array(colors.prefix(bars)) == Array(repeating: SoundInk.audio.full, count: bars))
+        #expect(SoundFill.colors(count: 0, part: part, ink: .audio).isEmpty)
     }
 
     @Test("the part written never goes back: not when the reading ends, nor in the checks after it")

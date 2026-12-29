@@ -23,6 +23,8 @@ final class PageFollowing {
     @ObservationIgnored private var onScreen: [TranscriptSegment.ID] = []
     @ObservationIgnored private var seen: ClosedRange<Int>?
 
+    func isOnScreen(_ id: TranscriptSegment.ID) -> Bool { onScreen.contains(id) }
+
     var firstSeen: TranscriptSegment? { seen.map { lines[$0.lowerBound] } }
 
     func show(_ lines: [TranscriptSegment]) {

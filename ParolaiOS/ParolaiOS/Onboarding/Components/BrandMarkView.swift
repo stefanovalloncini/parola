@@ -7,8 +7,6 @@ struct BrandMarkView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var risen = false
 
-    private static let nibGold = BrandPalette.Shade(0.91, 0.72, 0.38)
-
     var body: some View {
         let layout = BrandMark.Layout(side: side, mark: .pennino)
         HStack(spacing: layout.spacing) {
@@ -35,10 +33,10 @@ struct BrandMarkView: View {
         NibShape()
             .fill(LinearGradient(
                 stops: [
-                    .init(color: Self.color(Self.nibGold, towards: 1, by: 0.28), location: 0),
-                    .init(color: Self.color(Self.nibGold), location: 0.35),
-                    .init(color: Self.color(Self.nibGold), location: 0.6),
-                    .init(color: Self.color(Self.nibGold, towards: 0, by: 0.16), location: 1)
+                    .init(color: Self.color(BrandPalette.nib, towards: 1, by: 0.28), location: 0),
+                    .init(color: Self.color(BrandPalette.nib), location: 0.35),
+                    .init(color: Self.color(BrandPalette.nib), location: 0.6),
+                    .init(color: Self.color(BrandPalette.nib, towards: 0, by: 0.16), location: 1)
                 ],
                 startPoint: .leading,
                 endPoint: .trailing

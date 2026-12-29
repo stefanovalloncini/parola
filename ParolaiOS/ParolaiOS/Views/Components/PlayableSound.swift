@@ -13,6 +13,7 @@ struct PlayableSound: View {
     @Environment(PlaybackController.self) private var playback
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var peaks: LoudnessPeaks?
+    @State private var heights: [Double] = []
     @State private var width: CGFloat = 0
     /// Where the finger is, until it lets go.
     @State private var scrubbed: Double?
@@ -66,18 +67,24 @@ struct PlayableSound: View {
             }
         }
         .task(id: media) { peaks = await model.sounds.peaks(for: media) }
+        .task(id: Layout(count: count, peaks: peaks)) {
+            // A long recording takes a moment to be measured, and is a line of dots until then.
+            if heights.count != count { heights = Array(repeating: 0, count: count) }
+            guard let peaks, count > 0 else { return }
+            let drawn = await Task.detached(priority: .userInitiated) { [count] in
+                SoundPicture.heights(of: peaks, duration: Double(peaks.levels.count) * LoudnessPeaks.secondsPerLevel, count: count)
+            }.value
+            if !Task.isCancelled { heights = drawn }
+        }
     }
 
-    /// A long recording takes a moment to be measured, and is a line of dots until then.
-    private var heights: [Double] {
-        peaks.map { $0.barHeights(count: count, duration: Double($0.levels.count) * LoudnessPeaks.secondsPerLevel) } ?? Array(repeating: 0, count: count)
+    private struct Layout: Equatable {
+        let count: Int
+        let peaks: LoudnessPeaks?
     }
 
     private var colors: [Color] {
-        guard peaks != nil else { return Array(repeating: SoundFill.blank, count: count) }
-        let own = DS.KindTile.foot(of: kind)
-        if let written { return SoundFill.colors(count: count, part: written, own: own) }
-        return SoundFill.colors(count: count, part: hasBegun ? ratio : 1, own: own, ahead: own.opacity(0.35))
+        SoundFill.colors(count: heights.count, part: written ?? (hasBegun ? ratio : 1), ink: DS.KindSound.ink(of: kind))
     }
 
     private func time(at x: CGFloat) -> Double {
@@ -87,10 +94,8 @@ struct PlayableSound: View {
 
 /// A sound that has its colour up to a part of it.
 enum SoundFill {
-    static let blank = Color.primary.opacity(0.2)
-
-    static func colors(count: Int, part: Double, own: Color, ahead: Color = blank) -> [Color] {
-        (0..<max(0, count)).map { (Double($0) + 0.5) / Double(count) <= part ? own : ahead }
+    static func colors(count: Int, part: Double, ink: SoundInk) -> [Color] {
+        (0..<max(0, count)).map { (Double($0) + 0.5) / Double(count) <= part ? ink.full : ink.ahead }
     }
 }
 

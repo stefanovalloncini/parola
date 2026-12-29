@@ -48,6 +48,7 @@ private struct PlayheadFollowModifier: ViewModifier {
                 case .tracking, .interacting, .decelerating:
                     metrics.userScrolling = true
                     metrics.followInFlight = nil
+                    metrics.goesOn = false
                     host.playback.suspendFollowing()
                 case .idle:
                     metrics.userScrolling = false
@@ -104,6 +105,10 @@ private struct PlayheadFollower: View {
             .onChange(of: playback.isPlaying) { _, playing in
                 if playing, playback.following { begin(force: true) }
             }
+            .onChange(of: playback.calls) { _, _ in
+                metrics.goesOn = !playback.isPlaying
+                begin(force: true)
+            }
     }
 
     private var readsHere: Bool {
@@ -112,15 +117,18 @@ private struct PlayheadFollower: View {
 
     private func driftBack() {
         let playback = host.playback
-        guard playback.isPlaying, !playback.following, !metrics.userScrolling, let rect = metrics.sentence else { return }
+        guard playback.isPlaying, !playback.following, !metrics.userScrolling, !host.isCorrectingLine, let rect = metrics.sentence else { return }
         if !ReadingFollowRules.needsScroll(sentence: rect, viewport: metrics.viewport, topInset: metrics.topInset) {
             playback.resumeFollowing()
         }
     }
 
+    /// While it plays the page goes along; while it waits, only when somebody asked for its line.
+    private var moves: Bool { host.playback.isPlaying || metrics.goesOn }
+
     private func begin(force: Bool) {
         let playback = host.playback
-        guard playback.isPlaying, playback.following, !readsHere, let target = metrics.target else { return }
+        guard moves, playback.following, !readsHere, let target = metrics.target else { return }
         attempt(force: force)
         guard metrics.sentence == nil else { return }
         Task { @MainActor in
@@ -132,7 +140,8 @@ private struct PlayheadFollower: View {
 
     private func attempt(force: Bool) {
         let playback = host.playback
-        guard playback.isPlaying, playback.following, !readsHere, !metrics.userScrolling, let rect = metrics.sentence else { return }
+        guard moves, playback.following, !readsHere, !metrics.userScrolling, let rect = metrics.sentence else { return }
+        metrics.goesOn = false
         guard force || ReadingFollowRules.needsScroll(sentence: rect, viewport: metrics.viewport, topInset: metrics.topInset) else { return }
         let offset = ReadingFollowRules.offset(
             placing: rect, viewport: metrics.viewport, visibleTop: metrics.visibleTop, topInset: metrics.topInset
@@ -146,24 +155,49 @@ private struct PlayheadFollower: View {
     }
 }
 
+/// "Go on at 25:12": back to the player's line, while it plays and where the recording was left.
 private struct PlaybackPill: View {
     let metrics: ReadingFollowMetrics
     let host: TranscriptHost
 
     @Environment(AppModel.self) private var model
+    @State private var shown = false
 
     var body: some View {
         let playback = host.playback
         let readsHere = host.readingKey != nil && model.readingHighlights() != nil
-        let shows = !readsHere && ReadingFollowRules.pillShows(
-            readsHere: playback.isPlaying,
+        let isPlaying = playback.isPlaying
+        // Without a target, Favorites only or the speaker filter keeps the line off the page.
+        let shows = !readsHere && playback.player != nil && metrics.target != nil && ReadingFollowRules.goOnShows(
+            hasPlace: playback.hasPlace,
+            isPlaying: isPlaying,
             isFollowing: playback.following,
+            // Read only while it waits: every tick would redraw the pill.
+            isAtEnd: !isPlaying && TranscriptPlayback.playbackIsAtEnd(current: playback.currentTime, duration: playback.durationSeconds),
             sentence: metrics.sentence,
             viewport: metrics.viewport,
             topInset: metrics.topInset
         )
-        FollowPillSlot(shows: shows) {
-            FollowPill(kind: .playback, pointsUp: metrics.pointsUp) { playback.resumeFollowing() }
+        FollowPillSlot(shows: shown && shows) {
+            FollowPill(pointsUp: metrics.pointsUp, leaf: "Playback.Button.GoOn") {
+                playback.goOn()
+            } words: {
+                GoOnWords(playback: playback)
+            }
         }
+        .task(id: shows) {
+            // A page just opened has yet to say which lines are on it.
+            if shows { guard (try? await Task.sleep(for: .milliseconds(300))) != nil else { return } }
+            shown = shows
+        }
+    }
+}
+
+private struct GoOnWords: View {
+    let playback: TranscriptPlayback
+
+    var body: some View {
+        Text("Go on at \(PlaybackProgressView.format(playback.currentTime))")
+            .monospacedDigit()
     }
 }

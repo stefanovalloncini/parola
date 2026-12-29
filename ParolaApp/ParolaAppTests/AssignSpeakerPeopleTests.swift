@@ -500,14 +500,16 @@ struct AssignSpeakerPeopleTests {
         #expect(SpeakerRowState.of(person: ada, label: "SPEAKER_00") == .person("Ada"))
     }
 
-    @Test("the inspector counts the segments behind each speaker")
-    func speakerSegmentCounts() async throws {
+    @Test("the inspector adds up how long each speaker talks, and in how many segments")
+    func speakerShares() async throws {
         let model = PeopleTestSupport.makeModel("assigncounts")
         _ = try await PeopleTestSupport.openSeededEntry(model)
 
-        let rows = model.peopleController.speakerSegmentCounts
+        let rows = model.peopleController.speakerShares
         #expect(rows.map(\.label) == ["SPEAKER_00", "SPEAKER_01"])
         #expect(rows.map(\.count) == [2, 1])
+        let segments = model.transcript?.segments ?? []
+        #expect(rows.map(\.seconds) == rows.map { row in segments.filter { $0.speaker == row.label }.reduce(0) { $0 + $1.end - $1.start } })
     }
 
     @Test("a segment's speaker menu lists this transcript's speakers, then people who aren't one of them")

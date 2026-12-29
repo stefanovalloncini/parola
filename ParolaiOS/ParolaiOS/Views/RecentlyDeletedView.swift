@@ -5,8 +5,9 @@ struct RecentlyDeletedView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     /// The entries the question on screen counts, and the only ones its answer deletes.
-    @ScaledMetric(relativeTo: .subheadline) private var gaugeSide: CGFloat = 12
     @State private var confirming: [LibraryEntry.ID] = []
+    /// The one that was tapped, which can come back or go for good.
+    @State private var asking: LibraryEntry.ID?
     @State private var searchText = ""
     @State private var sortOrder: SortOrder = .recentlyDeleted
     @State private var picking = LibrarySelection()
@@ -71,10 +72,12 @@ struct RecentlyDeletedView: View {
     private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
 
     private var list: some View {
-        List(selection: Bindable(picking).chosen) {
+        let entries = visibleEntries
+        return List(selection: chosen) {
             Section {
-                ForEach(visibleEntries) { entry in
+                ForEach(entries) { entry in
                     row(entry)
+                        .listRowSeparator(entry.id == entries.last?.id ? .hidden : .automatic, edges: .bottom)
                 }
             } header: {
                 Text("Transcripts are removed for good \(AppModel.trashRetentionDays) days after you delete them.")
@@ -82,9 +85,21 @@ struct RecentlyDeletedView: View {
                     .foregroundStyle(Color.secondary)
                     .textCase(nil)
             }
+            .listSectionSeparator(.hidden, edges: .bottom)
         }
         .listStyle(.plain)
         .environment(\.editMode, Bindable(picking).mode)
+    }
+
+    /// The rows picked for an action. Outside of picking a tap asks what to do with the one tapped.
+    private var chosen: Binding<Set<LibraryEntry.ID>> {
+        Binding(
+            get: { picking.chosen },
+            set: { ids in
+                if ids.count > 1, !picking.isOn { picking.mode = .active }
+                if picking.isOn { picking.chosen = ids } else { asking = ids.first }
+            }
+        )
     }
 
     @ToolbarContentBuilder
@@ -95,7 +110,7 @@ struct RecentlyDeletedView: View {
                     .disabled(picking.choosable.isEmpty)
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Done", role: .confirm) { stopPicking() }
+                ConfirmButton("Done") { stopPicking() }
             }
         } else {
             if !model.deletedEntries.isEmpty {
@@ -194,32 +209,35 @@ struct RecentlyDeletedView: View {
     private func row(_ entry: LibraryEntry) -> some View {
         let left = Self.daysLeft(deletedAt: entry.deletedAt)
         let urgent = left.map { $0 <= 3 } ?? false
-        return HStack(spacing: DS.Spacing.regular) {
-            EntryTile(kind: EntrySourceKind(entry: entry))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(model.openings.name(of: entry))
-                    .font(.body.weight(.semibold))
-                    .lineLimit(2)
-                facts(of: entry, left: left, urgent: urgent)
-                    .font(.subheadline.monospacedDigit())
-                if let kind = entry.replacedBy?.kind {
-                    HStack(spacing: DS.Spacing.small) {
-                        Image(systemName: "scissors").font(.caption2).frame(width: gaugeSide)
-                        kind == .beforeTrim ? Text("Before trimming") : Text("Trimmed version")
-                    }
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+        return EntryRow(kind: EntrySourceKind(entry: entry)) {
+            Text(model.openings.name(of: entry))
+                .font(.body.weight(.semibold))
+                .lineLimit(2)
+            facts(of: entry, left: left, urgent: urgent)
+                .font(.subheadline.monospacedDigit())
+            if let kind = entry.replacedBy?.kind {
+                HStack(spacing: DS.Spacing.snug) {
+                    Image(systemName: "scissors").font(.caption2)
+                    kind == .beforeTrim ? Text("Before trimming") : Text("Trimmed version")
                 }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
         // Beside a keyboard an iPad fills a selected row with the accent, and the days on it can't be read.
         .foregroundStyle(Color.primary, Color.secondary)
         .listRowBackground(picking.chosen.contains(entry.id) ? DS.Color.selectionWash : Color.clear)
         .padding(.vertical, DS.Spacing.tight)
         .listRowInsets(EdgeInsets(top: 6, leading: DS.Layout.screenMargin, bottom: 6, trailing: DS.Layout.screenMargin))
-        .alignmentGuide(.listRowSeparatorLeading) { _ in 36 + DS.Spacing.regular }
+        .alignmentGuide(.listRowSeparatorLeading) { _ in EntryTile.indent }
         .accessibilityElement(children: .combine)
+        .confirmationDialog(
+            Text(verbatim: model.openings.name(of: entry)),
+            isPresented: Binding(get: { asking == entry.id }, set: { if !$0, asking == entry.id { asking = nil } }), titleVisibility: .visible
+        ) {
+            Button("Recover") { model.restoreEntry(entry.id) }
+            Button("Delete", role: .destructive) { confirming = [entry.id] }
+        }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { model.restoreEntry(entry.id) } label: {
                 Label("Recover", systemImage: "arrow.uturn.backward")
@@ -237,51 +255,23 @@ struct RecentlyDeletedView: View {
     /// As in the library, the sound stands at the end of the line where the facts leave it the room.
     @ViewBuilder
     private func facts(of entry: LibraryEntry, left: Int?, urgent: Bool) -> some View {
+        let kind = EntrySourceKind(entry: entry)
         let duration = LibraryRowFormat.duration(entry.durationSeconds)
-        let days = left.map { left in
-            HStack(spacing: DS.Spacing.small) {
-                daysGauge(left, urgent: urgent)
-                Text("\(left) days left").foregroundStyle(urgent ? Color.red : Color.secondary)
-            }
-        }
+        let days = left.map { Text("\($0) days left").foregroundStyle(urgent ? Color.red : Color.secondary) }
         if typeSize.isAccessibilitySize {
             days
-            if let duration { Text(verbatim: duration).foregroundStyle(Color.secondary) }
-        } else {
-            let line = HStack(spacing: DS.Spacing.tight) {
-                days
-                if let duration { Text(verbatim: left == nil ? duration : "· " + duration).foregroundStyle(Color.secondary) }
+            FactsWithSound(entry: entry, kind: kind) {
+                if let duration { Text(verbatim: duration).foregroundStyle(Color.secondary) }
             }
-            .lineLimit(1)
-            if let sound = SoundPictures.Key(entry) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 0) {
-                        line
-                        Spacer(minLength: DS.Spacing.regular)
-                        RowSound(entry: entry, key: sound, kind: EntrySourceKind(entry: entry))
-                            .frame(width: 72, height: 20)
-                    }
-                    line
+        } else {
+            FactsWithSound(entry: entry, kind: kind) {
+                HStack(spacing: DS.Spacing.tight) {
+                    days
+                    if let duration { Text(verbatim: left == nil ? duration : "· " + duration).foregroundStyle(Color.secondary) }
                 }
-            } else {
-                line
+                .lineLimit(1)
             }
         }
-    }
-
-    /// A small ring that empties as the days run out.
-    private func daysGauge(_ daysLeft: Int, urgent: Bool) -> some View {
-        let share = min(max(Double(daysLeft) / Double(AppModel.trashRetentionDays), 0), 1)
-        return Circle()
-            .stroke(Color(.tertiarySystemFill), lineWidth: 2.5)
-            .overlay {
-                Circle()
-                    .trim(from: 0, to: share)
-                    .stroke(urgent ? Color.red : DS.Color.accentFill, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: gaugeSide, height: gaugeSide)
-            .accessibilityHidden(true)
     }
 
     private var empty: some View {

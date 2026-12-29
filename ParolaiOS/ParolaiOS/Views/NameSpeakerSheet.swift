@@ -69,7 +69,7 @@ struct NameSpeakerSheet: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Apply", role: .confirm) { apply() }
+                    ConfirmButton("Apply") { apply() }
                         .disabled(!canApply)
                 }
             }

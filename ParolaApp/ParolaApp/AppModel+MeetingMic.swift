@@ -615,7 +615,7 @@ extension AppModel {
         peopleController.assignMePerson(in: entryID, transcript: updated)
         guard selectedEntryID == entryID else { return }
         installStoredTranscript(updated)
-        installPlayer(for: stereo)
+        installPlayer(for: stereo, of: entryID)
     }
 
     private enum FoldResult {

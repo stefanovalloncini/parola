@@ -496,6 +496,7 @@ struct LibraryListRow: View, Equatable {
                 showsPin: false,
                 hidesDivider: nextIsSelected || endsGroup,
                 afterRecording: model?.takesAfterRecording.state(of: row.id),
+                showsSound: true,
                 accessory: { EmptyView() },
                 trailingActions: { EmptyView() }
             )

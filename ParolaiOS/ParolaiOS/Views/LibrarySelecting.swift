@@ -50,7 +50,7 @@ struct LibrarySelecting: ViewModifier {
             if isSidebar {
                 Button(action: close) { Text("Done").fontWeight(.semibold).foregroundStyle(DS.Color.accentInk) }
             } else {
-                Button("Done", role: .confirm, action: close)
+                ConfirmButton("Done", action: close)
             }
         }
     }

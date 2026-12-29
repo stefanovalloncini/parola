@@ -69,7 +69,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Flags, favorites, notes and chapters** to mark what matters.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
 - **Transcribe Again** with another model or language, and compare the two word by word.
-- **Player** with speed, skipped silences, a mini player, and video in full screen with captions.
+- **Player** that remembers where you stopped in each recording, with speed, skipped silences, a mini player, and video in full screen with captions.
 - **Read Aloud.** A voice reads the transcript, its summary or its translation. Use the Mac's voices, downloaded ones or your Personal Voice. [Have it read to you](translate-and-caption.md#have-it-read-to-you)
 
 ## Summaries and questions
@@ -96,6 +96,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Send to** Apple Notes, Bear, Notion, Obsidian or a webhook, by hand or for every new transcript.
 - **Hide personal data.** Puts placeholders in place of names, numbers and addresses. It can miss some.
 - **Copy, print and mail** the text, or export only the audio.
+- **A part of a recording,** as text or as sound: the lines you choose, with their times.
 - **Parola documents** carry text and sound to another Mac, an iPhone or an iPad.
 
 ## The library

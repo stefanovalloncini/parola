@@ -53,7 +53,7 @@ struct SpeakersSheet: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Apply", role: .confirm) { apply() }
+                    ConfirmButton("Apply") { apply() }
                         .disabled(isApplying || drafts.renames.isEmpty)
                 }
             }
@@ -180,7 +180,7 @@ struct NameChips: View {
     let pick: (String) -> Void
 
     var body: some View {
-        FlowLayout(spacing: DS.Spacing.small) {
+        FlowLayout(spacing: DS.Spacing.small, lineSpacing: DS.Layout.chipLineSpacing) {
             ForEach(names, id: \.self) { name in
                 FilterChip(title: name, isSelected: false) { pick(name) }
             }

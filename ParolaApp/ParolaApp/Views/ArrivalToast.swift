@@ -59,7 +59,7 @@ struct ArrivalToast: View {
     }
 
     private var title: Text {
-        Text(verbatim: notice.title())
+        Text(verbatim: notice.title(current: notice.savedEntryID.flatMap(model.shownTitle)))
     }
 
     private var status: ToastStatus {

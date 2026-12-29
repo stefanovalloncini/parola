@@ -54,7 +54,7 @@ struct ShareSheet: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             Button { Task { await model.save() } } label: {
-                Text("Transcribe in Parola").frame(maxWidth: .infinity)
+                Text("Transcribe in Parola").font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
@@ -62,13 +62,13 @@ struct ShareSheet: View {
             ProgressView("Saving…")
         case .saved, .unsupported, .unavailable:
             Button { model.finish() } label: {
-                Text("Done").frame(maxWidth: .infinity)
+                Text("Done").font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
         case .failed:
             Button { model.retry() } label: {
-                Text("Try again").frame(maxWidth: .infinity)
+                Text("Try again").font(.headline).frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)

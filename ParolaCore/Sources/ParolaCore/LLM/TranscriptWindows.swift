@@ -28,6 +28,17 @@ enum TranscriptWindows {
     /// The most chapters a transcript gets, however many windows it was read in.
     static let chapterLimit = 10
 
+    /// How many chapters a transcript read in one piece is asked for: a minute doesn't hold five subjects.
+    static func wholeChapterCount(of transcript: Transcript) -> String {
+        let seconds = (transcript.segments.map(\.end).max() ?? 0) - (transcript.segments.first?.start ?? 0)
+        return switch seconds {
+        case ..<180: "one to three"
+        case ..<600: "two to five"
+        case ..<1_200: "four to eight"
+        default: "five to ten"
+        }
+    }
+
     /// Each window's share of `chapterLimit`, by the stretch of the recording it covers.
     static func parts(of windows: [Window], in transcript: Transcript) -> [Part] {
         let end = transcript.segments.map(\.end).max() ?? 0

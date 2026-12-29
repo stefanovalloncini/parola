@@ -48,7 +48,7 @@ struct LabelsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done", role: .confirm) {
+                    ConfirmButton("Done") {
                         add()
                         dismiss()
                     }

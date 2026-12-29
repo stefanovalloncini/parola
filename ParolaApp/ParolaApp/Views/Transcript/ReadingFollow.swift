@@ -37,6 +37,14 @@ enum ReadingFollowRules {
         return sentence.maxY > topInset && sentence.minY < viewport.height
     }
 
+    /// The player's line is off the page: while it plays and the reader has scrolled away, or while it waits somewhere.
+    static func goOnShows(
+        hasPlace: Bool, isPlaying: Bool, isFollowing: Bool, isAtEnd: Bool, sentence: CGRect?, viewport: CGSize, topInset: CGFloat = 0
+    ) -> Bool {
+        guard hasPlace, isPlaying ? !isFollowing : !isAtEnd else { return false }
+        return !isVisible(sentence, viewport: viewport, topInset: topInset)
+    }
+
     static func pillShows(readsHere: Bool, isFollowing: Bool, sentence: CGRect?, viewport: CGSize, topInset: CGFloat = 0) -> Bool {
         readsHere && !isFollowing && !isVisible(sentence, viewport: viewport, topInset: topInset)
     }
@@ -79,6 +87,8 @@ final class ReadingFollowMetrics {
     @ObservationIgnored var userScrolling = false
     /// Where an animated follow is headed until the scroll view settles.
     @ObservationIgnored var followInFlight: CGFloat?
+    /// The capsule was pressed while nothing plays: the page still has to reach the player's line.
+    @ObservationIgnored var goesOn = false
     /// Set by the layout when the next target is a move the follow should place, not a click's or a search's.
     @ObservationIgnored var followNext = false
 
@@ -304,35 +314,21 @@ private struct ReadingPill: View {
             topInset: metrics.topInset
         )
         FollowPillSlot(shows: shows) {
-            FollowPill(kind: .reading, pointsUp: metrics.pointsUp) { model.followReading() }
-        }
-    }
-}
-
-enum FollowKind {
-    case playback
-    case reading
-
-    var title: LocalizedStringKey {
-        switch self {
-        case .playback: "Back to playback"
-        case .reading: "Back to reading"
-        }
-    }
-
-    var leaf: String {
-        switch self {
-        case .playback: "Playback.Button.BackToPlayback"
-        case .reading: "Reading.Button.BackToReading"
+            FollowPill(pointsUp: metrics.pointsUp, leaf: "Reading.Button.BackToReading") {
+                model.followReading()
+            } words: {
+                Text("Back to reading")
+            }
         }
     }
 }
 
 /// The way back to the playhead or the reading, 12 pt above the band under the text.
-struct FollowPill: View {
-    let kind: FollowKind
+struct FollowPill<Words: View>: View {
     let pointsUp: Bool
+    let leaf: String
     let action: () -> Void
+    @ViewBuilder let words: Words
 
     var body: some View {
         Button(action: action) {
@@ -340,14 +336,13 @@ struct FollowPill: View {
                 Image(systemName: pointsUp ? "arrow.up" : "arrow.down")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(DS.Color.accentInk)
-                Text(kind.title)
-                    .font(DS.Font.bodyStrong)
+                    .accessibilityHidden(true)
+                words.font(DS.Font.bodyStrong)
             }
         }
         .buttonStyle(GlassCapsuleButtonStyle(height: 32, horizontalPadding: DS.Spacing.medium))
         .padding(.bottom, DS.Spacing.regular)
-        .accessibilityLabel(Text(kind.title))
-        .axLeaf(kind.leaf)
+        .axLeaf(leaf)
     }
 }
 

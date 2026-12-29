@@ -262,10 +262,9 @@ final class AppModel {
     @ObservationIgnored var batchImportTask: Task<Void, Never>?
     /// A run the user stopped does not ring when its queue unwinds. Cleared when a wave starts.
     @ObservationIgnored var batchRunCancelled = false
-    /// Transcript ▸ Edit Segment names its segment here; the card opens its field when it shows, then clears it.
-    var pendingSegmentEditID: TranscriptSegment.ID?
     var editingSegmentNote: SegmentNoteTarget?
     @ObservationIgnored let playback = TranscriptPlayback()
+    @ObservationIgnored private(set) lazy var lineEdit = LineEditing(playback: playback)
     @ObservationIgnored let find: TranscriptFinder
     @ObservationIgnored let keptTranscriptRows = KeptTranscriptRows()
     @ObservationIgnored let loudness = EntryLoudness()
@@ -6138,6 +6137,7 @@ final class AppModel {
             annotations: annotations
         ) { [weak self] entry in
             guard let self else { return }
+            if !stopped { self.keepTranscriptionFailure(error, of: entry.id) }
             if forNewWork, afterRecording, stopped {
                 self.transcribeAfterRecording(entry)
             } else if forNewWork {
@@ -7016,15 +7016,15 @@ final class AppModel {
         restartTakeSavedExpiry()
     }
 
-    /// The saved take's toast belongs under that take's transcript; on any other page its Summarize and Copy would read as acting there.
-    var takeSavedToastIsOnItsTake: Bool {
+    /// The saved take's own page is up, which says all there is to say.
+    var takeSavedIsOnItsPage: Bool {
         guard let notice = takeSavedNotice else { return false }
         return transcriptIsOnScreen && selectedEntryID == notice.entryID
     }
 
     /// Once seen, the toast goes when the user moves on; a landing still on its way to the take's transcript leaves it.
     private func dropTakeSavedOnceLeft() {
-        guard takeSavedWasSeen, takeSavedNotice != nil, !noticesWaitForStage, !takeSavedToastIsOnItsTake else { return }
+        guard takeSavedWasSeen, takeSavedNotice != nil, !noticesWaitForStage, !takeSavedIsOnItsPage else { return }
         takeSavedNotice = nil
     }
 
@@ -7056,19 +7056,16 @@ final class AppModel {
         }
     }
 
-    /// The saved take's Summarize: its transcript page in summary mode, with a summary on the way unless it has one already.
-    func summarizeSavedTake(_ entryID: LibraryEntry.ID) {
+    /// The saved take's Open, in the floating panel.
+    func openSavedTake(_ entryID: LibraryEntry.ID) {
+        bringMainWindowForward()
+        if libraryEntry(id: entryID) != nil { _ = loadEntry(entryID) } else { goHome() }
         dismissTakeSaved()
-        Task { [weak self] in
-            guard let self else { return }
-            if selectedEntryID != entryID {
-                guard (try? await openEntry(entryID)) != nil else { return }
-            }
-            route = .transcript
-            setTranscriptPaneMode(.summary)
-            guard transcript?.summary == nil, !isSummarising else { return }
-            summariseTranscript()
-        }
+    }
+
+    /// What the library calls an entry now.
+    func shownTitle(of entryID: LibraryEntry.ID) -> String? {
+        libraryEntry(id: entryID).map { LibraryEntryDisplay.listTitle(for: $0, showsAITitle: settings.showAITitles) }
     }
 
     /// The saved take's Copy, as Copy Transcript copies it; read from the library if the user has moved on.

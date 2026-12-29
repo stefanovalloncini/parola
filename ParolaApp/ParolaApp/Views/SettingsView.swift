@@ -386,6 +386,8 @@ private struct SettingsDetail: View {
             route.pane
                 .frame(maxHeight: .infinity)
         }
+        .scrollContentBackground(.hidden)
+        .background(DS.Palette.page)
         .navigationTitle(page.label)
         .navigationSubtitle(route.summary)
         .id(model.themeRevision)

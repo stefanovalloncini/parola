@@ -347,6 +347,8 @@ struct AutoTranslationTests {
         let second = try await model.land(RunLanding(kind: .file, transcript: englishTranscript())).value
 
         #expect(model.autoTranslationNotice == .translating(target: "it"))
+        // The landing queues the translation a moment after it hands the entry back.
+        await waitUntil { model.autoTranslation.job(for: second.id) != nil }
         model.selectedEntryID = second.id
         #expect(model.autoTranslationNotice == .waiting(target: "it"))
         await gate.open()

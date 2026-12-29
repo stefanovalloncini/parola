@@ -119,6 +119,15 @@ enum TranscriptHost {
         }
     }
 
+    /// Whether Favorites only or the speaker filter may keep a line off the page.
+    var filtersLines: Bool { favoritesOnly || speakerFilter != nil }
+
+    func shows(_ segment: TranscriptSegment, favorites: Set<Int>) -> Bool {
+        !SegmentsScroll.visibleSegments(
+            from: [segment], shownSpeakers: speakerFilter?.shownSpeakers(unnamed: unnamedSpeakers), favorites: favorites, favoritesOnly: favoritesOnly
+        ).isEmpty
+    }
+
     /// Nil once the speakers it picks are gone, whichever page renamed them.
     var speakerFilter: SpeakerFilter? {
         get {
@@ -199,6 +208,12 @@ enum TranscriptHost {
         case .main(let model): model.pendingSegmentEditID
         case .run, .viewer: nil
         }
+    }
+
+    /// A line of this transcript is being corrected, or is about to be: the page stays with it.
+    var isCorrectingLine: Bool {
+        if case .main(let model) = self { return model.lineEdit.isUnderWay }
+        return false
     }
 
     func requestEditHint() {

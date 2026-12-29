@@ -26,7 +26,6 @@ struct TakeBar: View {
             Spacer(minLength: 0)
             Button("Show the Recording") { model.recordingPage.isOpen = true }
                 .quietButton()
-                .buttonBorderShape(.capsule)
         }
         .frame(minHeight: 56)
         .padding(.horizontal, DS.Layout.screenMargin)

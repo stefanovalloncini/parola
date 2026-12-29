@@ -28,15 +28,9 @@ struct CrashReportSheet: View {
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: DS.Spacing.regular) {
                     if file != nil {
-                        Button { isSharing = true } label: {
-                            Text("Send").font(.headline).frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.borderedProminent)
+                        Button("Send") { isSharing = true }.pageButton()
                     }
-                    Button { dismiss() } label: {
-                        Text("Don’t Send").frame(maxWidth: .infinity)
-                    }
-                    .quietButton()
+                    Button("Don’t Send", action: dismiss).pageButton(.second)
                 }
                 .padding()
                 .background(.bar)

@@ -35,6 +35,8 @@ enum EntryRowMetrics {
     static let timecodeWidth: CGFloat = 52
     /// Wide enough for "23 h 59 min", so every row's time sits on the same column.
     static let durationWidth: CGFloat = 70
+    /// A row's sound, under its time and length.
+    static let soundSize = CGSize(width: 72, height: 20)
     /// What each detail line past the first adds to a result's height: the line and its 3 pt gap.
     static let detailLineStep: CGFloat = 20
     /// How far a list's own selection reaches past a row's cell on each side.
@@ -137,6 +139,8 @@ struct EntryRow<Accessory: View, Actions: View>: View {
     var hidesDivider = false
     /// Where the entry stands when a recording stopped its transcription: its line says it is transcribed after.
     var afterRecording: TakesAfterRecording.State?
+    /// Draws the recording's sound at the end of the line under the title.
+    var showsSound = false
     let accessory: Accessory
     let trailingActions: Actions
 
@@ -158,6 +162,7 @@ struct EntryRow<Accessory: View, Actions: View>: View {
         titleQuery: String? = nil,
         hidesDivider: Bool = false,
         afterRecording: TakesAfterRecording.State? = nil,
+        showsSound: Bool = false,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder trailingActions: () -> Actions
     ) {
@@ -172,6 +177,7 @@ struct EntryRow<Accessory: View, Actions: View>: View {
         self.titleQuery = titleQuery
         self.hidesDivider = hidesDivider
         self.afterRecording = afterRecording
+        self.showsSound = showsSound
         self.accessory = accessory()
         self.trailingActions = trailingActions()
     }
@@ -426,6 +432,15 @@ struct EntryRow<Accessory: View, Actions: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             accessory
+            if showsSound, !typeSize.isAccessibilitySize, AppModel.hasStoredAudio(display.entry), display.entry.audioDeletedAt == nil {
+                Spacer(minLength: 0)
+                SoundPictureView(
+                    entry: display.entry, updated: display.entry.updatedAt, kind: display.sourceKind, size: .row, onAccent: onAccent
+                )
+                .frame(width: EntryRowMetrics.soundSize.width, height: EntryRowMetrics.soundSize.height)
+                // Without letters of its own, it stands on the middle of the line's.
+                .alignmentGuide(.firstTextBaseline) { $0.height / 2 + 4 }
+            }
         }
     }
 

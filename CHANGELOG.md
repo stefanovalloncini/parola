@@ -10,18 +10,34 @@
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
-- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
-- An empty Library, folder or kind no longer pushes the sidebar out of the window.
-- After a search, Play starts at the sentence you found, not at the beginning.
-- No line is marked in a recording before you play it.
-- A recording from the same weekday last week shows its date. It used to read like today.
 - Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
 - The preview in Export shows a document in a normal typeface.
 - The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
+- Parola remembers where you stopped in each recording. It opens at the top, and Go on at 25:12 takes you there.
+- Correcting a line leaves the page as it was, with the cursor where you clicked.
+- Each row in the Library shows the recording's sound, in the colours of the people who speak.
+- Export the part you choose, as text or as sound: select its segments, or right-click a selection.
+- A recording whose transcription failed says why when you open it later, and offers Try Again.
+- The notice after a recording uses its current title, and no longer covers the recording's own page.
+- The model list recommends one model, the same as Settings, and People shows how long each person talks.
+- Dark mode has the same black on every page.
+- Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
+- A short recording gets one to three chapters, not ten.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 
 ### iPhone and iPad
+- Opening a recording shows its name, date and player at once, and the text fades in under them. The bar with Search no longer lies over Play.
+- The library is calmer: quieter signs, grey headings, no line after the last recording of a group. "Library" no longer fades while a message stands under it.
+- Touch and hold a recording to see its sound larger. In the largest text sizes the library shows the sound again.
+- A tap on a recording in Recently Deleted offers Recover or Delete.
+- Above a transcript, tap a speaker to see only their lines, and again to see everyone's.
+- A recording has the same colour and shape everywhere: in the library, the player and the widgets, on the Lock Screen and while its text is written. In the dark it is brighter.
+- The recording page shows the sound larger, and stands still when you mark a moment or write a note.
+- The Dynamic Island shows the whole time and the sound as it comes in.
+- A marked moment is a star everywhere, also in the player.
+- Buttons come in two sizes, and Stop and Undo in messages are easier to hit.
+- The library draws the sound of the top recordings first.
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
 - Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. If you want to see the words while you record, choose that in Settings, which says what it costs.
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
@@ -48,7 +64,8 @@
 - Swipe a running recording down and read another one meanwhile. A bar shows its time and stops it.
 - The recording page says how much room is left when the device is nearly full. Discarding asks in the middle of the screen and says how long the recording is, and a pause keeps the sound on screen.
 - After Wait for Wi-Fi, the text of an older recording comes once the model is here. It never did.
-- If Parola closes unexpectedly while it records, a notification says so. The recording up to then is in the library, as before.
+- If Parola closes unexpectedly while it records, a notification says so within about a minute. The recording up to then is in the library, as before.
+- The Lock Screen draws the sound of a quiet recording too. It used to stay a flat line unless someone spoke close to the device.
 - Scroll ahead while a recording plays and the page stays with you; Go on at 2:05 takes you back. Parola remembers where you stopped in each recording.
 - A search result opens at the sentence that was found.
 - Transcripts are set in paragraphs, with a name where the speaker changes and times for a single voice.
@@ -74,6 +91,14 @@
 - Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
 - An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
+
+## 1.2.1 — 2026-12-29
+
+- Going from Dictations back to the Library no longer closes Parola. It could happen since 1.1.0 to anyone with a dictation in the history.
+- An empty Library, folder or kind no longer pushes the sidebar out of the window.
+- After a search, Play starts at the sentence you found, not at the beginning.
+- No line is marked in a recording before you play it.
+- A recording from the same weekday last week shows its date. It used to read like today.
 
 ## 1.2.0 — 2026-12-28
 

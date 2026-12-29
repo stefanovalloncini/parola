@@ -18,8 +18,6 @@ private struct OnboardingCardStyle: ViewModifier {
                 shape
                     .fill(Color(.secondarySystemGroupedBackground))
                     .overlay { if selected { shape.fill(DS.Color.brand.opacity(colorScheme == .dark ? 0.14 : 0.10)) } }
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.05), radius: 1, y: 1)
-                    .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.05), radius: 12, y: 8)
             }
             .overlay {
                 shape.strokeBorder(

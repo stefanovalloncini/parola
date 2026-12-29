@@ -32,7 +32,7 @@ struct ChaptersSheet: View {
             .navigationTitle("Chapters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Done", role: .confirm) { dismiss() } }
+                ToolbarItem(placement: .topBarTrailing) { ConfirmButton("Done") { dismiss() } }
             }
         }
     }

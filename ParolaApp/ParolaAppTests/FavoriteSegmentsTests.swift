@@ -67,6 +67,27 @@ struct FavoriteSegmentsTests {
         #expect(model.hasCurrentSegment)
     }
 
+    @Test("a line that Favorites only keeps off the page is out of reach for the menus")
+    func hiddenLineIsOutOfReach() async throws {
+        let (model, _) = try await loadedModel()
+        model.toggleSegmentFavorite(1)
+        await waitUntil { model.isSegmentFavorite(1) }
+        let segments = try #require(model.transcript?.segments)
+        let hidden = try #require(segments.first { $0.id != 1 })
+        model.chooseSegment(hidden)
+        #expect(model.focusedSegmentIDForCommands == hidden.id)
+
+        model.favoritesOnly = true
+        #expect(model.focusedSegmentIDForCommands == nil && model.favoriteTargetSegmentID == nil)
+        model.deleteFocusedSegment()
+        model.mergeFocusedSegmentWithNext()
+        model.editFocusedSegment()
+        #expect(model.transcript?.segments == segments && model.pendingSegmentEditID == nil)
+
+        model.chooseSegment(try #require(segments.first { $0.id == 1 }))
+        #expect(model.focusedSegmentIDForCommands == 1)
+    }
+
     @Test("toggling a favorite updates the model and persists to the manifest")
     func toggleFavoritePersists() async throws {
         let (model, entryID) = try await loadedModel()

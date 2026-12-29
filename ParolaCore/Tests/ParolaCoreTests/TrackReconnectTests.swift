@@ -225,19 +225,24 @@ struct TrackReconnectTests {
         let startsAt = try #require(source.levelMeter.keepsTimeFrom)
         #expect(abs(MicAudioSource.instant(ofHostTime: opened).duration(to: startsAt) / .seconds(1)) < 0.1, "the take's clock starts where the tap opened")
         try await Task.sleep(for: .milliseconds(1_800))
+        let pausing = AudioGetCurrentHostTime()
         await source.setPaused(true)
         let pausedAt = AudioGetCurrentHostTime()
         try await Task.sleep(for: .milliseconds(400))
+        let resuming = AudioGetCurrentHostTime()
         if resumes { await source.setPaused(false) }
         let resumedAt = AudioGetCurrentHostTime()
         try await Task.sleep(for: .milliseconds(200))
         let stopping = AudioGetCurrentHostTime()
         _ = try await source.prepare()
 
-        let stoppedAt = resumes ? AudioGetCurrentHostTime() : pausedAt, skipped = resumes ? resumedAt - pausedAt : 0
-        let elapsed = Double(AudioConvertHostTimeToNanos(stoppedAt - opened - skipped)) / 1e9
+        let stoppedAt = AudioGetCurrentHostTime()
+        // Each call takes hold somewhere between the two times around it, which lie far apart on a busy machine.
+        let shortest = resumes ? (stopping - opened) - (resumedAt - pausing) : pausing - opened
+        let longest = resumes ? (stoppedAt - opened) - (resuming - pausedAt) : pausedAt - opened
+        let (least, most) = (Double(AudioConvertHostTimeToNanos(shortest)) / 1e9, Double(AudioConvertHostTimeToNanos(longest)) / 1e9)
         let file = Double(try AVAudioFile(forReading: url).length) / 16_000
-        #expect(file > 1.7 && file <= elapsed + 0.01 && elapsed - file < 0.25, "\(file) s of file for \(elapsed) s of take")
+        #expect(file > 1.7 && file <= most + 0.01 && file > least - 0.25, "\(file) s of file for \(least) to \(most) s of take")
         let end = try #require(source.levelMeter.endedAt)
         if resumes {
             let slack = Duration.milliseconds(20)

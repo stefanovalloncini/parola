@@ -7,6 +7,10 @@ struct TranscriptTextMenuContext {
     let selectedText: String?
     /// The seek link under the pointer, or at the start of the selection the click landed in.
     let link: URL?
+    /// The line's text up to the click, or up to the selection it landed in.
+    var textBefore: String?
+    /// The lines the selection holds a letter of, in a paragraph.
+    var selectedLines: Set<TranscriptSegment.ID> = []
     let lookUp: (() -> Void)?
 }
 
@@ -472,7 +476,9 @@ final class TranscriptNSTextView: NSTextView {
         if !inSelection, selection.length > 0 {
             setSelectedRange(NSRange(location: index ?? selection.location, length: 0))
         }
-        let groups = handlers.menu(menuContext(clickedAt: inSelection ? selection.location : index))
+        let groups = handlers.menu(menuContext(
+            clickedAt: inSelection ? selection.location : index, insertion: inSelection ? nil : characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+        ))
         guard groups.contains(where: { !$0.isEmpty }) else { return nil }
         let menu = NSHostingMenu(rootView: MenuActionGroups(groups: groups).menuIcons())
         menu.allowsContextMenuPlugIns = false
@@ -480,15 +486,38 @@ final class TranscriptNSTextView: NSTextView {
         return menu
     }
 
-    func menuContext(clickedAt index: Int?) -> TranscriptTextMenuContext {
+    /// `insertion` is the gap between two letters nearest the click; the character under it when nil.
+    func menuContext(clickedAt index: Int?, insertion: Int? = nil) -> TranscriptTextMenuContext {
+        let before = index.flatMap { lineText(at: $0, before: insertion ?? $0) }
         guard let selected = selectedText else {
-            return TranscriptTextMenuContext(selectedText: nil, link: seekLink(at: index), lookUp: nil)
+            return TranscriptTextMenuContext(selectedText: nil, link: seekLink(at: index), textBefore: before, lookUp: nil)
         }
         return TranscriptTextMenuContext(
             selectedText: selected,
             link: seekLink(at: index ?? selectedRange().location),
+            textBefore: before,
+            selectedLines: Set(selectedSegmentIDs),
             lookUp: { [weak self] in self?.lookUpSelection() }
         )
+    }
+
+    /// What `segmentID`'s line says before the caret or the selection; nil while that is in another line.
+    func textBeforeCaret(in segmentID: TranscriptSegment.ID) -> String? {
+        let place = selectedRange().location
+        guard ContinuousChunks.seekSegmentID(seekLink(at: place)) == segmentID else { return nil }
+        return lineText(at: place, before: place)
+    }
+
+    /// A paragraph holds several lines, each under its own link; a card holds one.
+    private func lineText(at index: Int, before end: Int) -> String? {
+        guard let storage = textStorage, storage.length > 0 else { return nil }
+        let end = min(max(end, 0), storage.length)
+        var line = NSRange()
+        let link = storage.attribute(
+            .transcriptSeek, at: min(max(index, 0), storage.length - 1), longestEffectiveRange: &line, in: NSRange(location: 0, length: storage.length)
+        )
+        let start = ContinuousChunks.seekSegmentID(link as? URL) == nil ? 0 : line.location
+        return (storage.string as NSString).substring(with: NSRange(location: min(start, end), length: max(0, end - start)))
     }
 
     private func lookUpSelection() {

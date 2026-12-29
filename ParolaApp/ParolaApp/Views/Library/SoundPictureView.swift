@@ -7,6 +7,7 @@ struct SoundPictureView: View {
     /// Apart from the entry, which compares equal to its older self.
     let updated: Date?
     let kind: EntrySourceKind
+    var size = SoundPicture.Size.card
     var onAccent = false
 
     @Environment(AppModel.self) private var model: AppModel?
@@ -14,10 +15,10 @@ struct SoundPictureView: View {
     @State private var loaded: SoundPicture?
 
     var body: some View {
-        let picture = loaded ?? model?.loudness.pictures.shown(for: entry)
-        Bars(heights: picture?.heights ?? [], colors: colors(picture), quiet: quiet)
+        let picture = loaded ?? model?.loudness.pictures.shown(for: entry, size: size)
+        Bars(count: size.bars, heights: picture?.heights ?? [], colors: colors(picture), quiet: quiet)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.35), value: picture == nil)
-            .task(id: updated) { loaded = await model?.loudness.pictures.picture(for: entry) }
+            .task(id: updated) { loaded = await model?.loudness.pictures.picture(for: entry, size: size) }
             .accessibilityHidden(true)
     }
 
@@ -37,13 +38,13 @@ struct SoundPictureView: View {
     }
 
     private struct Bars: View, Equatable {
+        let count: Int
         let heights: [Double]
         let colors: [Color]
         let quiet: Color
 
         var body: some View {
-            Canvas { [heights, colors, quiet] context, size in
-                let count = SoundPicture.barCount
+            Canvas { [count, heights, colors, quiet] context, size in
                 let pitch = size.width / CGFloat(count)
                 let width = max(1.5, pitch * 0.58)
                 for bar in 0..<count {

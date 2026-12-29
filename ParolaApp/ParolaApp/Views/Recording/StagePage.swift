@@ -86,6 +86,7 @@ struct StagePage: View {
                 .opacity(Self.entranceOpacity(entered: entered))
         }
         .background(WindowShownReader { isOnScreen = $0 })
+        .background(DS.Palette.page)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(verbatim: Self.accessibilityTitle(
             for: take.mode, failedWhile: take.failedWhile, from: take.source.label.lowercased()
@@ -855,7 +856,7 @@ struct StageCategoryMenu: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } label: {
-            StageMenuLabel(name: TakeCategoryPicker.title(for: take.category))
+            StageMenuLabel(name: TakeCategoryPicker.destination(for: take.category))
         }
         .stageMenu()
         .fixedSize()

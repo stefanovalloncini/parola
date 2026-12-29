@@ -142,6 +142,25 @@ struct EntryWindowSessionTests {
         #expect(session.playback.player !== model.player)
     }
 
+    @Test("a search hit opened in its window plays from its line, not from where the recording was left")
+    func hitPlaysFromItsLine() async throws {
+        let model = EntryWindowTestSupport.makeModel("windowshit")
+        let audio = try TrimEntryTests.wav(seconds: 3)
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let entry = try await EntryWindowTestSupport.seed(
+            model, texts: ["alpha", "beta", "gamma"], speakers: [nil, nil, nil], audio: audio
+        )
+        model.playback.places?.keep(2.5, of: entry.id, duration: 60)
+        let session = await EntryWindowTestSupport.openSession(model, entry)
+        #expect(session.playback.currentTime == 2.5 && session.playback.currentSegmentID == nil)
+
+        session.open(at: LibrarySearchHit(
+            segmentIndex: 1, seconds: 1, textOffset: 6, word: "beta", snippet: "beta", highlights: [.init(start: 0, length: 4)]
+        ))
+        #expect(session.playback.currentTime == 1 && session.playback.currentSegmentID == 1)
+        #expect(!session.playback.standsWhereLeft)
+    }
+
     @Test("the registry hands back the same session and drops it on close")
     func registryCreatesOnceAndReleases() async throws {
         let model = EntryWindowTestSupport.makeModel("windowsregistry")

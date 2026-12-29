@@ -13,28 +13,37 @@ struct RecordingLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    RecordingDot(state: context.shownState)
+                    HStack(spacing: 6) {
+                        RecordingDot(state: context.shownState)
+                        RecordingPhase(state: context.shownState)
+                    }
+                    .font(.subheadline)
+                    .frame(height: 28)
+                    .padding(.leading, 4)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    RecordingClock(state: context.shownState).font(.title3.weight(.medium))
+                    RecordingClock(state: context.shownState)
+                        .font(.title3.weight(.medium))
+                        .frame(height: 28)
+                        .padding(.trailing, 4)
                 }
-                DynamicIslandExpandedRegion(.center) {
-                    RecordingLevelStrip(levels: context.shownState.levels, height: 16)
-                }
+                // Beside the clock the sound would leave it no room for its digits.
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
+                        RecordingLevelStrip(state: context.shownState, height: 24)
                         if let line = context.shownState.line {
-                            RecordingLastLine(line: line)
-                        } else {
-                            RecordingStatusLine(state: context.shownState)
+                            RecordingLastLine(line: line, lines: 1)
+                        } else if context.shownState.phase == .paused, let note = context.shownState.note {
+                            Text(verbatim: note).font(.footnote).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         RecordingButtons(state: context.shownState)
                     }
+                    .padding(.horizontal, 4)
                 }
             } compactLeading: {
                 RecordingDot(state: context.shownState)
             } compactTrailing: {
-                RecordingClock(state: context.shownState).frame(maxWidth: 56)
+                RecordingClock(state: context.shownState)
             } minimal: {
                 RecordingDot(state: context.shownState)
             }
@@ -64,13 +73,13 @@ private struct RecordingLockScreenView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 RecordingDot(state: state)
-                RecordingStatusLine(state: state)
+                RecordingPhase(state: state, saysWhy: true)
                 Spacer()
                 RecordingClock(state: state).font(.title2.weight(.medium))
             }
-            RecordingLevelStrip(levels: state.levels, height: 20)
+            RecordingLevelStrip(state: state, height: state.line == nil ? 32 : 24)
             if let line = state.line {
-                RecordingLastLine(line: line)
+                RecordingLastLine(line: line, lines: 2)
             }
             RecordingButtons(state: state)
         }
@@ -79,33 +88,34 @@ private struct RecordingLockScreenView: View {
 
 private struct RecordingLastLine: View {
     let line: String
+    let lines: Int
 
     var body: some View {
         Text(verbatim: line)
             .font(.subheadline)
-            .lineLimit(2)
+            .lineLimit(lines)
             .truncationMode(.head)
             .frame(maxWidth: .infinity, alignment: .leading)
             .privacySensitive()
     }
 }
 
+/// The last seconds of the sound, drawn as the recording page draws them. A pause holds them at half strength.
 private struct RecordingLevelStrip: View {
-    let levels: [UInt8]?
+    let state: ActivityState
     let height: CGFloat
 
+    private static let bar: CGFloat = 2.5
+    private static let gap: CGFloat = 2
+
     var body: some View {
-        if let levels, !levels.isEmpty {
-            HStack(alignment: .center, spacing: 2) {
-                ForEach(levels.indices, id: \.self) { index in
-                    Capsule()
-                        .fill(Color.red)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 2 + (height - 2) * CGFloat(levels[index]) / 255)
-                }
+        if let levels = state.levels, !levels.isEmpty {
+            GeometryReader { space in
+                let shown = levels.suffix(max(1, Int(space.size.width / (Self.bar + Self.gap))))
+                SoundBars(heights: shown.map { Double($0) / 255 }, colors: shown.map { _ in SoundInk.audio.full }, width: Self.bar)
             }
             .frame(height: height)
-            .accessibilityHidden(true)
+            .opacity(state.phase == .paused ? SoundInk.paused : 1)
         }
     }
 }
@@ -115,8 +125,7 @@ private struct RecordingDot: View {
 
     var body: some View {
         Image(systemName: "record.circle.fill")
-            .foregroundStyle(state.phase == .recording ? Color.red : Color.secondary)
-            .symbolEffect(.pulse, isActive: state.phase == .recording)
+            .foregroundStyle(state.phase == .recording ? Color(BrandPalette.recordingFill) : Color.secondary)
     }
 }
 
@@ -124,31 +133,49 @@ private struct RecordingClock: View {
     let state: ActivityState
 
     var body: some View {
-        Group {
-            if state.phase == .recording {
-                Text(state.timerStart, style: .timer)
-            } else {
-                Text(ClockTime.string(state.elapsed))
+        // A running clock takes any width and is cut in the island, so the digits it needs stand in for it.
+        Text(verbatim: state.elapsed >= 3_590 ? "0:00:00" : "00:00")
+            .hidden()
+            .overlay(alignment: .trailing) {
+                Group {
+                    if state.phase == .recording {
+                        Text(state.timerStart, style: .timer)
+                    } else {
+                        Text(ClockTime.string(state.elapsed))
+                    }
+                }
+                .multilineTextAlignment(.trailing)
             }
-        }
-        .monospacedDigit()
-        .multilineTextAlignment(.trailing)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
     }
 }
 
-private struct RecordingStatusLine: View {
+private struct RecordingPhase: View {
     let state: ActivityState
+    /// Why it is paused, where there is room for a sentence.
+    var saysWhy = false
 
     var body: some View {
+        phase
+            .fontWeight(.semibold)
+            .minimumScaleFactor(0.7)
+            .lineLimit(saysWhy && state.note != nil ? 2 : 1)
+    }
+
+    private var phase: Text {
         switch state.phase {
         case .starting: Text("Getting ready…", tableName: "RecordingActivity")
-        case .recording: Text("REC", tableName: "RecordingActivity").fontWeight(.bold)
-        case .paused: Text(state.note ?? String(localized: "PAUSED", table: "RecordingActivity")).fontWeight(.bold)
+        case .recording: Text("Recording", tableName: "RecordingActivity")
+        case .paused: saysWhy ? state.note.map { Text(verbatim: $0) } ?? paused : paused
         case .saving: Text("Finishing…", tableName: "RecordingActivity")
         case .saved: Text("Saved", tableName: "RecordingActivity")
         case .stopped: Text("Stopped", tableName: "RecordingActivity")
         }
     }
+
+    private var paused: Text { Text("Paused", tableName: "RecordingActivity") }
 }
 
 private struct RecordingButtons: View {
@@ -179,7 +206,7 @@ private struct RecordingButtons: View {
                 }
                 if state.phase != .starting {
                     Button(intent: MarkMomentIntent()) {
-                        Label { Text("Mark", tableName: "RecordingActivity") } icon: { Image(systemName: "flag.fill") }
+                        Label { Text("Mark", tableName: "RecordingActivity") } icon: { Image(systemName: "star.fill") }
                     }
                 }
             }
@@ -189,7 +216,7 @@ private struct RecordingButtons: View {
                 Label { Text("Stop", tableName: "RecordingActivity") } icon: { Image(systemName: "stop.fill") }
             }
             .buttonStyle(.borderedProminent)
-            .tint(.red)
+            .tint(Color(BrandPalette.recordingFill))
         }
         .lineLimit(1)
     }

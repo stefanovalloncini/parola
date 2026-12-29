@@ -38,7 +38,7 @@ struct LibrarySidebar: View {
                     .axLeaf("Row.Library")
                 ForEach(categories, id: \.self) { category in
                     Label { Text(LocalizedStringKey(libraryCategoryName(category))) } icon: { SidebarIcon(DS.categorySymbol(for: category)) }
-                        .badge(model.libraryCounts.count(of: category))
+                        .badge(category == .dictation ? model.dictationsShown : model.libraryCounts.count(of: category))
                         .tag(SidebarItem.category(category))
                         .axLeaf("Row.\(libraryCategoryName(category))")
                 }

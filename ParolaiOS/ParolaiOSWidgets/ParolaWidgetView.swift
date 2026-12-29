@@ -100,7 +100,11 @@ struct ParolaWidgetView: View {
     private var large: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Label("Parola", systemImage: "waveform").font(.headline).foregroundStyle(.tint).widgetAccentable()
+                HStack(spacing: 6) {
+                    ParolaMark(side: 34)
+                    Text(verbatim: "Parola").font(.headline).foregroundStyle(.tint)
+                }
+                .widgetAccentable()
                 Spacer()
                 recordButton(side: 48)
             }
@@ -151,6 +155,27 @@ struct ParolaWidgetView: View {
 
     private func recordButton(side: CGFloat? = nil) -> some View {
         ParolaRedButton(intent: StartRecordingIntent(), title: Text("Record"), symbol: "mic.fill", side: side)
+    }
+}
+
+/// The app's own sign, without its tile.
+private struct ParolaMark: View {
+    let side: CGFloat
+
+    var body: some View {
+        let layout = BrandMark.Layout(side: side, mark: .pennino)
+        Canvas { context, size in
+            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
+            for (index, fraction) in BrandMark.barFractions.enumerated() where index != BrandMark.centerIndex {
+                let height = layout.barHeight(fraction)
+                let bar = CGRect(x: middle.x + layout.centerOffset(of: index) - layout.barWidth / 2, y: middle.y - height / 2, width: layout.barWidth, height: height)
+                context.fill(Path(roundedRect: bar, cornerRadius: layout.barWidth / 2), with: .color(Color(BrandPalette.accent)))
+            }
+            let nib = BrandMark.nibPath(in: layout.nibFrame.offsetBy(dx: middle.x, dy: middle.y))
+            context.fill(Path(nib), with: .color(Color(BrandPalette.Pair(light: BrandPalette.nib, dark: BrandPalette.nib))))
+        }
+        .frame(width: layout.width, height: layout.height)
+        .accessibilityHidden(true)
     }
 }
 
@@ -296,17 +321,17 @@ struct WidgetSound: View {
     }
 
     private var colors: [Color] {
-        guard let speakers = sound.speakers, speakers.contains(where: { $0 >= 0 }) else { return sound.heights.map { _ in kind } }
-        return speakers.map { $0 < 0 ? .primary.opacity(0.2) : Color(BrandPalette.speakerTints[$0 % BrandPalette.speakerTints.count]) }
+        guard let speakers = sound.speakers, speakers.contains(where: { $0 >= 0 }) else { return sound.heights.map { _ in kind.full } }
+        return speakers.map { $0 < 0 ? SoundInk.nobody.ahead : SoundInk.speaker($0).full }
     }
 
-    private var kind: Color {
+    private var kind: SoundInk {
         switch sound.kind {
-        case "meeting": Color(BrandPalette.KindTile.meeting)
-        case "video": Color(BrandPalette.KindTile.video)
-        case "web": Color(BrandPalette.KindTile.web)
-        case "dictation": Color(BrandPalette.KindTile.dictation)
-        default: Color(BrandPalette.KindTile.audio)
+        case "meeting": .meeting
+        case "video": .video
+        case "web": .web
+        case "dictation": .dictation
+        default: .audio
         }
     }
 }

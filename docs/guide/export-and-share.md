@@ -25,6 +25,8 @@ What to choose:
 | Rows for a spreadsheet | CSV |
 | Captions in Final Cut Pro or Avid | their own formats |
 
+To send only the part that matters, choose it first. In segments, ⌘-click or ⇧-click the lines and click **Export…** in the bar under them; in paragraphs, select some text, right-click it and choose **Export Selection…**. The Export window then says which part goes out, with **Whole Recording** beside it. **Export Audio…**, right under it, saves the sound of the same part.
+
 **Save as Preset…** keeps these choices for next time. Your presets are listed in **Transcript ▸ Export As**, and ⌘E runs the first one.
 
 **Transcript ▸ Burn Subtitles into Video…** puts the subtitles into the picture itself. You get a copy of the video, and the original isn't touched.

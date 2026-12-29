@@ -336,16 +336,17 @@ extension PeopleController {
         return SpeakerColorSlots.indices(labels: transcriptSpeakers, assigned: assigned)
     }
 
-    /// How many segments carry each speaker label, in the order the labels first appear.
-    var speakerSegmentCounts: [(label: String, count: Int)] {
+    /// How long each speaker talks and in how many segments, in the order the labels first appear.
+    var speakerShares: [(label: String, seconds: Double, count: Int)] {
         guard let host else { return [] }
         guard let transcript = host.transcript else { return [] }
-        var counts: [String: Int] = [:]
+        var shares: [String: (seconds: Double, count: Int)] = [:]
         for segment in transcript.segments {
             guard let speaker = segment.speaker, !speaker.isEmpty else { continue }
-            counts[speaker, default: 0] += 1
+            shares[speaker, default: (0, 0)].seconds += max(0, segment.end - segment.start)
+            shares[speaker, default: (0, 0)].count += 1
         }
-        return transcriptSpeakers.map { (label: $0, count: counts[$0] ?? 0) }
+        return transcriptSpeakers.map { (label: $0, seconds: shares[$0]?.seconds ?? 0, count: shares[$0]?.count ?? 0) }
     }
 
     func entries(withPerson id: UUID) -> [LibraryEntry] {

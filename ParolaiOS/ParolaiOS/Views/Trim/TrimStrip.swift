@@ -51,7 +51,11 @@ struct TrimStrip: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .task(id: Layout(width: width, peaks: peaks)) {
             guard let peaks, width > 0 else { return }
-            sound = TrimSound(peaks: peaks, spans: spans, duration: draft.duration, count: max(1, Int((span + Self.gap) / (Self.bar + Self.gap))))
+            let count = max(1, Int((span + Self.gap) / (Self.bar + Self.gap)))
+            let drawn = await Task.detached(priority: .userInitiated) { [spans, duration = draft.duration] in
+                TrimSound(heights: SoundPicture.heights(of: peaks, duration: duration, count: count), spans: spans, duration: duration)
+            }.value
+            if !Task.isCancelled { sound = drawn }
         }
         // The rows under it say and change the same times.
         .accessibilityHidden(true)
@@ -72,7 +76,7 @@ struct TrimStrip: View {
             let inner = size.width - 2 * Self.handle, middle = size.height / 2, tallest = size.height - 36
             for (index, share) in sound.heights.enumerated() {
                 let time = (Double(index) + 0.5) * sound.step
-                let height = share <= 0 ? Self.bar : max(Self.bar, CGFloat(share) * tallest)
+                let height = SoundBars.height(of: share, width: Self.bar, full: tallest)
                 let rect = CGRect(x: Self.handle + CGFloat(time / sound.duration) * inner - Self.bar / 2, y: middle - height / 2, width: Self.bar, height: height)
                 let isKept = !removed.contains { $0.contains(time) }
                 context.fill(Path(roundedRect: rect, cornerRadius: Self.bar / 2), with: .color(paint.color(sound.speaker(index), isKept: isKept)))

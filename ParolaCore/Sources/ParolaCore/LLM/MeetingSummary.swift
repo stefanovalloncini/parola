@@ -58,7 +58,7 @@ enum MeetingSummary {
 
 
         CHAPTERS:
-        One line per chapter, in the form "MM:SS  Short title". Three to six words for the title. Five to ten chapters total, fewer if the transcript is short.
+        One line per chapter, in the form "MM:SS  Short title". Three to six words for the title. As many chapters as you are asked for.
 
         \(rules) Leave a section out, heading and all, when there is nothing for it.
         """
@@ -68,7 +68,7 @@ enum MeetingSummary {
     static func structuredInstructions(for options: SummaryOptions) -> String {
         """
         You write the notes of a meeting from its transcript. Each line has its time, then who speaks. \
-        Produce a summary, the decisions, the open points, the action items, and five to ten chapter markers. Each chapter has a start time copied from the timestamps in the transcript (MM:SS, or H:MM:SS past an hour) and a three-to-six-word title.
+        Produce a summary, the decisions, the open points, the action items, and chapter markers, as many as you are asked for. Each chapter has a start time copied from the timestamps in the transcript (MM:SS, or H:MM:SS past an hour) and a title of three to six words that says what is talked about there, the way somebody would write it in the transcript's language.
 
         \(rules) Leave a list empty when there is nothing for it.
         """ + (options.actionItems ? "" : " Leave actionItems empty.")
@@ -371,7 +371,7 @@ struct GenerableMeetingSummary: Sendable {
     @Guide(description: "What somebody said they would do or accepted, one per entry; empty when none.", .maximumCount(15))
     var actionItems: [GenerableMeetingTask]
 
-    @Guide(description: "Five to ten chapter markers covering the transcript in order.", .maximumCount(10))
+    @Guide(description: "Chapter markers covering the transcript in order, as many as asked for.", .maximumCount(10))
     var chapters: [GenerableChapter]
 
     func draft(heard: MeetingSummary.Heard) -> SummaryDraft {

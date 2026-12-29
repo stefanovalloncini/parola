@@ -6,22 +6,19 @@ extension LibraryTint {
     var color: Color { DS.Color.dynamic(pair) }
 }
 
-/// A label's colour as a small disc; a label with no colour draws as a ring, so every label shows.
+/// A label's colour as a small disc, grey for a label without one. Never a ring: that is a row nobody has picked yet.
 struct LabelDot: View {
     let tint: LibraryTint?
     var scale: CGFloat = 1
     @ScaledMetric(relativeTo: .footnote) private var side: CGFloat = 9
 
+    fileprivate static let colorless = UIColor.secondaryLabel.withAlphaComponent(0.5)
+
     var body: some View {
-        Group {
-            if let tint {
-                Circle().fill(tint.color)
-            } else {
-                Circle().strokeBorder(Color.secondary, lineWidth: 1.5)
-            }
-        }
-        .frame(width: side * scale, height: side * scale)
-        .accessibilityHidden(true)
+        Circle()
+            .fill(tint?.color ?? Color(uiColor: Self.colorless))
+            .frame(width: side * scale, height: side * scale)
+            .accessibilityHidden(true)
     }
 }
 
@@ -66,7 +63,7 @@ struct TintMenuLabel: View {
     }
 
     private var image: UIImage? {
-        UIImage(systemName: tint == nil ? "circle" : "circle.fill")?
-            .withTintColor(tint.map { UIColor($0.color) } ?? .secondaryLabel, renderingMode: .alwaysOriginal)
+        UIImage(systemName: "circle.fill")?
+            .withTintColor(tint.map { UIColor($0.color) } ?? LabelDot.colorless, renderingMode: .alwaysOriginal)
     }
 }

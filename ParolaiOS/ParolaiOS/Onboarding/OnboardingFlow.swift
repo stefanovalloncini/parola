@@ -23,7 +23,7 @@ struct OnboardingFlow: View {
                 if isWide { size = size.oneStepLarger }
             }
         }
-        .background { OnboardingBackground().ignoresSafeArea() }
+        .background { Color(.systemBackground).ignoresSafeArea() }
         .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.85), value: step)
         .pageMessages(.root)
         .sensoryFeedback(.success, trigger: finishToken)
@@ -99,19 +99,5 @@ struct OnboardingFlow: View {
             }
         }
         #endif
-    }
-}
-
-/// A still wash of the accent from the top, strong enough to read on black.
-private struct OnboardingBackground: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        LinearGradient(
-            colors: [DS.Color.brand.opacity(colorScheme == .dark ? 0.24 : 0.12), DS.Color.brand.opacity(0)],
-            startPoint: .top,
-            endPoint: .center
-        )
-        .background(Color(.systemBackground))
     }
 }

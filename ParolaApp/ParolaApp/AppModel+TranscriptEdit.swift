@@ -116,16 +116,23 @@ extension AppModel {
 
     func editFocusedSegment() {
         guard let segment = focusedSegment else { return }
-        beginEditing(segment)
+        // A text that got the keys without a click has its caret before the first letter.
+        let before = (mainWindow?.firstResponder as? TranscriptNSTextView)?.textBeforeCaret(in: segment.id) ?? ""
+        beginEditing(segment, caret: before.isEmpty ? .end : .after(before))
     }
 
-    /// Only a card can hold the edit field, so from Paragraphs or another pane the segments come forward first.
-    func beginEditing(_ segment: TranscriptSegment) {
-        if settings.transcriptDisplayMode != .segments || transcriptPaneMode != .transcript {
-            showTranscriptLayout(.segments)
-        }
-        pendingRevealSegmentID = segment.id
-        pendingSegmentEditID = segment.id
+    /// Transcript ▸ Edit Segment names its segment here; the card opens its field when it shows, then clears it.
+    var pendingSegmentEditID: TranscriptSegment.ID? {
+        get { lineEdit.pendingID }
+        set { lineEdit.pendingID = newValue }
+    }
+
+    /// Only a card can hold the edit field: from Paragraphs it comes in front of the page, and goes when the edit ends.
+    func beginEditing(_ segment: TranscriptSegment, caret: LineEditing.Caret = .end) {
+        if transcriptPaneMode != .transcript { setTranscriptPaneMode(.transcript) }
+        let overParagraphs = settings.transcriptDisplayMode == .transcript
+        if !overParagraphs { pendingRevealSegmentID = segment.id }
+        lineEdit.ask(for: segment.id, caret: caret, overParagraphs: overParagraphs)
     }
 
     func noteFocusedSegment() {
@@ -314,8 +321,7 @@ extension AppModel {
         )
         t.segments.insert(segment, at: position + 1)
         applyTranscriptEdit(t, actionName: String(localized: "Add Segment"))
-        pendingRevealSegmentID = newID
-        pendingSegmentEditID = newID
+        beginEditing(segment, caret: .all)
     }
 
     func nudgeSegmentStart(id: TranscriptSegment.ID, frames: Int) {

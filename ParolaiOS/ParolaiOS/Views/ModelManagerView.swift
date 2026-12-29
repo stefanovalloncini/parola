@@ -75,11 +75,10 @@ struct ModelManagerView: View {
                         }
                         .pickerStyle(.inline)
                     } label: {
-                        Image(systemName: filter == .all
-                              ? "line.3.horizontal.decrease.circle"
-                              : "line.3.horizontal.decrease.circle.fill")
+                        FilterSign(isOn: filter != .all)
                     }
                     .accessibilityLabel(Text("Filter"))
+                    .accessibilityValue(Text(filter.title))
                 }
             }
         }
@@ -180,20 +179,15 @@ struct ModelManagerView: View {
         if let reason = repairReason(entry) {
             Button(reason == .outdated ? "Update" : "Repair") { model.downloadModel(entry.name) }
                 .quietButton()
-                .controlSize(.small)
         } else if entry.name == model.settings.modelName, entry.isInstalled {
             Text("In Use")
-                .font(.footnote.weight(.semibold))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(DS.Color.accentInk)
-                .padding(.horizontal, DS.Spacing.regular)
-                .padding(.vertical, DS.Spacing.snug)
-                .background(Capsule(style: .continuous).fill(DS.Color.selectionWash))
         } else if model.modelsBeingDeleted.contains(entry.name) {
             ProgressView()
         } else if entry.isInstalled {
             Button("Use") { model.settings.modelName = entry.name }
                 .quietButton()
-                .controlSize(.small)
                 .accessibilityLabel(Text("Use \(entry.label)"))
         } else {
             Button { fetch(entry) } label: {
@@ -278,7 +272,6 @@ private struct ComingModelRow: View {
             if download.state == .metered {
                 Button("Download Anyway") { model.downloadAnyway(download.id) }
                     .quietButton()
-                    .controlSize(.small)
                     .padding(.bottom, DS.Spacing.tight)
             }
         }
@@ -322,7 +315,6 @@ private struct StoppedModelRow: View {
             Spacer(minLength: 0)
             Button(action, action: resume)
                 .quietButton()
-                .controlSize(.small)
         }
         .swipeActions(edge: .trailing) { deleteButton }
         .contextMenu { deleteButton }

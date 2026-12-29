@@ -7,11 +7,21 @@ extension ParolaAutomationServer {
             AutomationCommand(
                 name: "openExportSheet",
                 area: .transcript,
-                summary: "Opens the Export sheet on the loaded transcript.",
+                summary: "Opens the Export sheet on the loaded transcript, or on the part of it that `lines` names.",
                 kind: .mutating,
+                args: [
+                    .init(name: "lines", kind: .any, required: false, summary: "Segment ids to export, as [id, …]; all of them when left out"),
+                ],
                 followsWith: ["setExportSpec", "getState"],
-                handler: { _, ctx in
-                    ctx.model.openExportSheet()
+                handler: { args, ctx in
+                    var lines: Set<TranscriptSegment.ID>?
+                    if case .array(let items)? = args.rawValue("lines") {
+                        lines = Set(try items.map { item in
+                            guard case .int(let line) = item else { throw AutomationError.invalidArgs(field: "lines", reason: "expected segment ids") }
+                            return line
+                        })
+                    }
+                    ctx.model.openExportSheet(on: lines)
                     guard ctx.model.exportSheetOpen else {
                         throw AutomationError.precondition("no transcript to export")
                     }

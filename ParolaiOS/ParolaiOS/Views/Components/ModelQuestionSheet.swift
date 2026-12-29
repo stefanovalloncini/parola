@@ -67,19 +67,12 @@ struct ModelQuestionSheet: View {
 
     private var buttons: some View {
         VStack(spacing: DS.Spacing.regular) {
-            Button { reply(.now) } label: { wide("Download Now") }
-                .buttonStyle(.borderedProminent)
-            Button { reply(.onWiFi) } label: { wide("Wait for Wi-Fi") }
-                .quietButton()
-            Button { reply(.no) } label: { wide("Not Now") }
+            Button("Download Now") { reply(.now) }.pageButton()
+            Button("Wait for Wi-Fi") { reply(.onWiFi) }.pageButton(.second)
+            Button { reply(.no) } label: { Text("Not Now").font(.headline).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderless)
+                .controlSize(.large)
                 .tint(DS.Color.accentInk)
         }
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
-    }
-
-    private func wide(_ title: LocalizedStringKey) -> some View {
-        Text(title).font(.headline).frame(maxWidth: .infinity)
     }
 }
