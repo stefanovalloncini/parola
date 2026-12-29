@@ -20,6 +20,7 @@ public final class LevelMeter: Sendable {
     }
 
     private let reading = OSAllocatedUnfairLock(initialState: Reading())
+    private let soundWaiter = OSAllocatedUnfairLock<(@Sendable () -> Void)?>(initialState: nil)
     private static let signposter = OSSignposter(subsystem: "app.parola.core", category: "audio.level")
 
     public init() {}
@@ -42,6 +43,7 @@ public final class LevelMeter: Sendable {
             return first
         }
         if first { Self.signposter.emitEvent("first-buffer") }
+        if soundNow != nil { soundWaiter.withLock { waiter in defer { waiter = nil }; return waiter }?() }
     }
 
     /// The most recent buffer's level.
@@ -61,6 +63,12 @@ public final class LevelMeter: Sendable {
     /// When a buffer last reached `soundFloor`; nil before any did.
     public var lastSound: ContinuousClock.Instant? {
         reading.withLock(\.lastSound)
+    }
+
+    /// Calls `body` once, on the capture's thread, when a buffer next reaches `soundFloor`, so a reader can rest in silence without asking.
+    /// It takes the place of one still waiting; nil only takes that away.
+    public func whenSoundReturns(_ body: (@Sendable () -> Void)?) {
+        soundWaiter.withLock { $0 = body }
     }
 
     /// When this meter's first reading came in, silent or not; nil before any did.
