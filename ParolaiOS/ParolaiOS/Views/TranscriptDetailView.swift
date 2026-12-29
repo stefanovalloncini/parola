@@ -122,14 +122,14 @@ struct TranscriptDetailView: View {
                             drafts: $speakerDrafts,
                             edits: lineEdits,
                             close: { showingSpeakers = false }
-                        ) { show($0) }
+                        ) { named($0) }
                         .environment(model)
                         .halfHeightForm()
                         .pageMessages(.quietSheet)
                     }
                     .sheet(item: $namingLine) { line in
                         if let speaker = line.speaker {
-                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker, everyTurn: namesEveryTurn, edits: lineEdits) { show($0) }
+                            NameSpeakerSheet(entryID: loaded.entry.id, transcript: loaded.document.transcript, line: line, speaker: speaker, everyTurn: namesEveryTurn, edits: lineEdits) { named($0) }
                                 .environment(model)
                                 .halfHeightForm()
                                 .pageMessages(.quietSheet)
@@ -693,7 +693,7 @@ struct TranscriptDetailView: View {
                 case .speakers:
                     SpeakersSheet(
                         entryID: loaded.entry.id, transcript: loaded.document.transcript, drafts: $speakerDrafts, heard: $selectedSpeaker, edits: lineEdits, close: stopNaming
-                    ) { show($0) }
+                    ) { named($0) }
                         .environment(model)
                 case nil: EmptyView()
                 }
@@ -1225,7 +1225,14 @@ struct TranscriptDetailView: View {
     }
 
     private func deleteNote(_ id: TakeNote.ID) {
+        find.replaced = nil
         if let notes { lineEdits?.deleteNote(id, from: notes) }
+    }
+
+    /// The Undo in the find bar would take back this name now, and not the words it stands beside.
+    private func named(_ transcript: Transcript) {
+        find.replaced = nil
+        show(transcript)
     }
 
     private func startRenaming() {
