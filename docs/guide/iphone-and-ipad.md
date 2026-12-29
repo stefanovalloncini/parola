@@ -56,13 +56,15 @@ The sparkles in the library open **Ask Library**, for a question about all your 
 
 Switch on **Detect speakers** in Settings, and Parola looks for the different voices in every new recording and file. It does so once the text is saved, so you can read it meanwhile, and a new recording or another text always goes first. Lines get a name for each voice, which you can change by holding a line. With only one voice there are no names.
 
+To hear whose voice it is, open **Speakers**, **Names…** in the **⋯** menu and tap ▶ beside a name. If a line went to the wrong person, hold it, choose **Rename Speaker…** and tap the right name: only that turn changes. Give all turns to somebody who is in the recording already and the two become one person, which Parola says before it does it. **Undo Edit** takes back a name too.
+
 For a recording you have already, choose **Detect Speakers** in its **⋯** menu, or **Speakers**, **Detect Speakers Again** if it has some. If you know how many people speak, say so there. Names you gave stay with the voices they fit.
 
 The first time, Parola downloads the models for it, 11 MB. On mobile data it waits for Wi-Fi unless you tell it to go ahead. The whole sound has to fit in the phone's memory, so a recording can be too long for it: with 6 GB the limit is about two hours. Settings says what it is on yours.
 
 ## Listen
 
-A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. Within half a minute of the end, it starts from the beginning again.
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. A place counts once you have listened there for ten seconds, so a look elsewhere doesn't lose it. Within half a minute of the end, it starts from the beginning again.
 
 To find a place, drag along the sound. A card over your finger shows the time, who is speaking and how the line begins. The speed is at the right of the player.
 
