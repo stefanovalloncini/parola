@@ -9,6 +9,11 @@ final class SmokeTests: XCTestCase {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launchEnvironment["PAROLA_UITEST"] = "1"
+        // iOS reopens an app that ends with a Live Activity up, and does it without this environment.
+        if app.state != .notRunning {
+            app.terminate()
+            if app.wait(for: .runningBackground, timeout: 3) { app.terminate() }
+        }
         app.launch()
     }
 
