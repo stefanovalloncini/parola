@@ -268,7 +268,7 @@ struct AIPaneActionsTests {
         let reason = "Apple Intelligence is turned off."
         let states: [(AnyView, String)] = [
             (AnyView(SummaryUnavailable(reason: reason)), "Summary.Button.OpenAISettings"),
-            (AnyView(SummaryError(message: "The service refused the key.") {}), "Summary.Button.OpenAISettings"),
+            (AnyView(SummaryError(failure: AIFailure(message: "The service refused the key.", asked: .onDevice), onRetry: {}, onPick: { _ in })), "Summary.Button.OpenAISettings"),
             (AnyView(ChatUnavailable(message: reason)), "Chat.Button.OpenAISettings"),
             (AnyView(AIStatusNote(message: reason)), "AIStatusNote.Button.OpenAISettings"),
         ]

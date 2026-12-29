@@ -116,8 +116,7 @@ struct OverviewActionItems: View {
     @ViewBuilder
     private var failureNote: some View {
         if let error = model.actionItemsError {
-            AIStatusNote(message: error, kind: .failure)
-                .inspectorRow()
+            AIFailureNote(failure: error, place: "ActionItems") { model.extractActionItems(with: $0) }
         }
     }
 
@@ -151,9 +150,8 @@ struct OverviewActionItems: View {
         if !model.isAIAvailable(for: .prompts), let reason = model.aiUnavailableReason {
             AIStatusNote(message: reason)
                 .inspectorRow()
-        } else if let error = model.actionItemsError {
-            AIStatusNote(message: error, kind: .failure)
-                .inspectorRow()
+        } else {
+            failureNote
         }
     }
 }

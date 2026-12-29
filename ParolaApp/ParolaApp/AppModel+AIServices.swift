@@ -411,11 +411,13 @@ extension AppModel {
     }
 
     /// `transcript` is the one the job is about: it goes to an online service in parts, and one part can say who another part names.
+    /// `picked` is the model somebody chose for this one attempt, in place of the task's own.
     func makeLanguageModel(
-        for task: LanguageModelTask, instructions: String?, about transcript: Transcript?
+        for task: LanguageModelTask, picked: LanguageModelProviderChoice? = nil, instructions: String?, about transcript: Transcript?
     ) async throws -> any LanguageModel {
-        let choice = resolvedLanguageModelChoice(for: task)
-        if choice == .onDevice, languageModelSelection[task] != .onDevice {
+        if let picked { try OtherModels.checkAllowed(picked, in: self) }
+        let choice = picked ?? resolvedLanguageModelChoice(for: task)
+        if picked == nil, choice == .onDevice, languageModelSelection[task] != .onDevice {
             ParolaLog.notice(.ai, "\(task) answers on device: its service is gone, refused by policy or waiting for the remote AI notice")
         }
         return aiJobs.counted(try await makeLanguageModel(choice: choice, task: task, instructions: instructions, about: transcript))
@@ -556,18 +558,22 @@ extension AppModel {
 
     /// The window of the model `task` runs on, so a long input is split to fit it.
     func tokenBudget(for task: LanguageModelTask) -> TokenBudget {
-        TokenBudget(for: resolvedLanguageModelChoice(for: task))
+        tokenBudget(for: task, picked: nil)
+    }
+
+    func tokenBudget(for task: LanguageModelTask, picked: LanguageModelProviderChoice?) -> TokenBudget {
+        TokenBudget(for: picked ?? resolvedLanguageModelChoice(for: task))
     }
 
     /// The summariser for the current selection, or nil when summaries stay on device and the
     /// service's own on-device path (structured output included) should run.
     func summaryModelMaker(
-        for task: LanguageModelTask = .summary
+        for task: LanguageModelTask = .summary, picked: LanguageModelProviderChoice? = nil
     ) -> (@Sendable (String?, _ about: Transcript) async throws -> any LanguageModel)? {
-        guard resolvedLanguageModelChoice(for: task) != .onDevice else { return nil }
+        guard (picked ?? resolvedLanguageModelChoice(for: task)) != .onDevice else { return nil }
         return { [weak self] instructions, transcript in
             guard let self else { throw CancellationError() }
-            return try await self.makeLanguageModel(for: task, instructions: instructions, about: transcript)
+            return try await self.makeLanguageModel(for: task, picked: picked, instructions: instructions, about: transcript)
         }
     }
 }

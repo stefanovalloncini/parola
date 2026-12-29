@@ -4,10 +4,12 @@ import ParolaCore
 extension AppModel {
     var isSummarising: Bool { aiJobs.isRunning(.summary, for: selectedEntryID) }
 
-    func summariseTranscript(options: SummaryOptions? = nil) {
+    /// `picked` writes it instead of the summary's own model, this once.
+    func summariseTranscript(options: SummaryOptions? = nil, with picked: LanguageModelProviderChoice? = nil) {
         guard let transcript else { return }
         startSummary(
-            for: selectedEntryID, transcript: transcript, options: options ?? settings.summaryOptions, summarise: makeSummariser(), wasAsked: true
+            for: selectedEntryID, transcript: transcript, options: options ?? settings.summaryOptions, summarise: makeSummariser(picked: picked),
+            asking: picked, wasAsked: true
         )
     }
 
@@ -24,9 +26,11 @@ extension AppModel {
         transcript: Transcript,
         options: SummaryOptions,
         summarise: @escaping @Sendable (Transcript, SummaryOptions) async throws -> Summary,
+        asking picked: LanguageModelProviderChoice? = nil,
         wasAsked: Bool = false
     ) -> Task<Summary, any Error>? {
         guard features.isEnabled(.ai) else { return nil }
+        let asked = picked ?? resolvedLanguageModelChoice(for: .summary)
         let artifacts = derivedArtifactsGeneration
         if entryID == selectedEntryID { summaryError = nil }
         return aiJobs.start(
@@ -45,7 +49,7 @@ extension AppModel {
                 let message = FailureText.cardMessage(for: error)
                 let said = String(localized: "Couldn't Generate a Summary") + ". " + message
                 if isOnScreen(entryID, askedAt: artifacts) {
-                    summaryError = message
+                    summaryError = AIFailure(message, from: error, asked: asked)
                     if appIsActive() { announce(said, priority: .high) }
                 } else if wasAsked {
                     noteAIFailure(said, of: entryID)
@@ -103,11 +107,13 @@ extension AppModel {
         return entryID == selectedEntryID
     }
 
-    /// Writes a summary with the model `task` is set to, labelled with that model.
-    func makeSummariser(for task: LanguageModelTask = .summary) -> @Sendable (Transcript, SummaryOptions) async throws -> Summary {
-        let makeModel = summaryModelMaker(for: task)
-        let budget = tokenBudget(for: task)
-        let provider = languageModelLabel(for: task)
+    /// Writes a summary with the model `task` is set to, or with `picked`, labelled with the one that wrote it.
+    func makeSummariser(
+        for task: LanguageModelTask = .summary, picked: LanguageModelProviderChoice? = nil
+    ) -> @Sendable (Transcript, SummaryOptions) async throws -> Summary {
+        let makeModel = summaryModelMaker(for: task, picked: picked)
+        let budget = tokenBudget(for: task, picked: picked)
+        let provider = languageModelLabel(for: picked ?? resolvedLanguageModelChoice(for: task))
         let summarise = summariseOperation ?? { [features] transcript, options in
             guard let makeModel else {
                 return try await SummaryService(budget: budget, features: features).summarise(transcript, options: options)

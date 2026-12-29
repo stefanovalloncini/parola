@@ -1023,11 +1023,11 @@ final class AppModel {
     var promptOutput: PromptOutput?
     let aiJobs = AIJobRegistry()
     var actionItems: [ActionItem] = []
-    var actionItemsError: String?
+    var actionItemsError: AIFailure?
     var smartChapters: [Chapter] = []
     /// The open inspector's outline of the transcript on screen, cleared when another loads.
     var inspectorOutline: [TranscriptOutline.Entry] = []
-    var chaptersError: String?
+    var chaptersError: AIFailure?
     var cardMetadataRuns: [LibraryEntry.ID: Int] = [:]
     var cardMetadataNote: CardMetadataNote?
     /// Why the last card run for an entry wrote nothing, kept until a run writes one.
@@ -1048,6 +1048,8 @@ final class AppModel {
         /// Stretches of the recording the model gave no answer about.
         var leftOut: [Range<Double>] = []
         var failure: AIFailure?
+        /// What was asked for, so that a failure can be tried again.
+        var job: PromptJob?
     }
 
     // MARK: - Auto-export rules
@@ -7346,7 +7348,7 @@ final class AppModel {
 
     // MARK: - Summary
 
-    var summaryError: String?
+    var summaryError: AIFailure?
     /// Test seam: when set, replaces the on-device SummaryService so summarise timing is deterministic.
     @ObservationIgnored var summariseOperation: (@Sendable (Transcript, SummaryOptions) async throws -> Summary)?
 

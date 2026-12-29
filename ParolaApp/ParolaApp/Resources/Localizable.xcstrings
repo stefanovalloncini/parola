@@ -969,6 +969,34 @@
         }
       }
     },
+    "For this attempt only. Settings stay as they are.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für diesen Versuch. Die Einstellungen bleiben, wie sie sind."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para este intento. Los ajustes no cambian."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour cette tentative seulement. Les réglages restent tels quels."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo per questo tentativo. Le impostazioni restano come sono."
+          }
+        }
+      }
+    },
     "Go on at %@": {
       "localizations": {
         "de": {
@@ -1499,6 +1527,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "Uno dopo l'altro, nella pagina Coda"
+          }
+        }
+      }
+    },
+    "Online: the text leaves this Mac": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online: Der Text verlässt diesen Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En línea: el texto sale de este Mac"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En ligne : le texte quitte ce Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Online: il testo lascia questo Mac"
           }
         }
       }
@@ -2664,6 +2720,34 @@
           "stringUnit": {
             "state": "translated",
             "value": "traduzione"
+          }
+        }
+      }
+    },
+    "Try Another Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Modell versuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar otro modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer un autre modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova un altro modello"
           }
         }
       }

@@ -21,10 +21,10 @@ struct AskAIItems: View {
                 }
             }
             Section("Find") {
-                Button { runInInspector(.chapters, model.extractSmartChapters) } label: { Label(chaptersTitle, systemImage: "list.bullet.rectangle") }
+                Button { runInInspector(.chapters) { model.extractSmartChapters() } } label: { Label(chaptersTitle, systemImage: "list.bullet.rectangle") }
                     .disabled(!model.isAIAvailable(for: .summary))
                     .axLeaf("Toolbar.Transcript.MenuItem.Chapters")
-                Button { runInInspector(.actionItems, model.extractActionItems) } label: { Label("Find Action Items", systemImage: "checklist") }
+                Button { runInInspector(.actionItems) { model.extractActionItems() } } label: { Label("Find Action Items", systemImage: "checklist") }
                     .disabled(!model.isAIAvailable(for: .prompts))
                     .axLeaf("Toolbar.Transcript.MenuItem.ActionItems")
                 Button {

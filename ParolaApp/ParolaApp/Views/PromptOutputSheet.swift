@@ -30,7 +30,7 @@ struct PromptOutputSheet: View {
             } description: {
                 Text(verbatim: failure.message)
             } actions: {
-                if failure.opensSettings {
+                if failure.opensSettings, !OtherModels.options(in: model, besides: failure.asked).isEmpty {
                     OpenAISettingsButton(leaf: "PromptOutput.Button.OpenAISettings")
                         .sheetSecondaryAction()
                 }
@@ -77,9 +77,13 @@ struct PromptOutputSheet: View {
     }
 
     @ViewBuilder private var footerBody: some View {
-        if output.failure != nil {
-            HStack {
+        if let failure = output.failure {
+            HStack(spacing: DS.Spacing.small) {
                 Spacer()
+                if let job = output.job {
+                    TryAnotherModel(failure: failure, place: "PromptOutput") { model.run(job, with: $0) }
+                        .sheetSecondaryAction()
+                }
                 Button("Close") { dismiss() }
                     .sheetPrimaryAction()
                     .keyboardShortcut(.defaultAction)

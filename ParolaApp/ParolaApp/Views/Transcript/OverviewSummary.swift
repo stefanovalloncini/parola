@@ -32,11 +32,11 @@ struct OverviewSummary: View {
                 excerpt(summaryText, byline: model.transcript?.summary?.byline)
             } else if let error = model.summaryError {
                 VStack(alignment: .leading, spacing: DS.Spacing.small) {
-                    AIStatusNote(message: error, kind: .failure)
-                    Button("Retry") { model.summariseTranscript() }
-                        .sheetButton()
-                        .controlSize(.small)
-                        .axLeaf("Overview.Button.RetrySummary")
+                    AIStatusNote(message: error.message, kind: .failure)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: DS.Spacing.small) { waysOn(from: error) }
+                        VStack(alignment: .leading, spacing: DS.Spacing.small) { waysOn(from: error) }
+                    }
                 }
                 .inspectorRow(vertical: DS.Spacing.small)
             } else if !model.isAIAvailable(for: .summary), let reason = model.aiUnavailableReason {
@@ -56,6 +56,18 @@ struct OverviewSummary: View {
                 .inspectorRow(vertical: DS.Spacing.small)
             }
         }
+    }
+
+    @ViewBuilder
+    private func waysOn(from failure: AIFailure) -> some View {
+        Button("Retry") { model.summariseTranscript() }
+            .sheetButton()
+            .controlSize(.small)
+            .axLeaf("Overview.Button.RetrySummary")
+        TryAnotherModel(failure: failure, place: "Overview") { model.summariseTranscript(with: $0) }
+            .sheetButton()
+            .controlSize(.small)
+            .fixedSize()
     }
 
     @ViewBuilder

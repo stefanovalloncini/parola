@@ -69,10 +69,7 @@ struct OverviewChapters: View {
                 }
             } else if hasMarks {
                 markRows
-                if let error = model.chaptersError {
-                    AIStatusNote(message: error, kind: .failure)
-                        .inspectorRow()
-                }
+                failureNote
                 if model.smartChapters.isEmpty {
                     generateButton
                 }
@@ -185,6 +182,13 @@ struct OverviewChapters: View {
     }
 
     @ViewBuilder
+    private var failureNote: some View {
+        if let error = model.chaptersError {
+            AIFailureNote(failure: error, place: "Chapters") { model.extractSmartChapters(with: $0) }
+        }
+    }
+
+    @ViewBuilder
     private var generateButton: some View {
         if model.features.isEnabled(.ai) {
             generateChapters
@@ -243,9 +247,8 @@ struct OverviewChapters: View {
             if !model.isAIAvailable(for: .summary), let reason = model.aiUnavailableReason {
                 AIStatusNote(message: reason)
                     .inspectorRow()
-            } else if let error = model.chaptersError {
-                AIStatusNote(message: error, kind: .failure)
-                    .inspectorRow()
+            } else {
+                failureNote
             }
         } else if !showsOutline {
             Text("This transcript has no chapters.")
