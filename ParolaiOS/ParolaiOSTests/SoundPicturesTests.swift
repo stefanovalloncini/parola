@@ -68,6 +68,21 @@ struct SoundPicturesTests {
         #expect(await second.value == nil)
     }
 
+    @Test("rows that ask from the foot of a list up are drawn from its top down, and one that comes into view goes next", .timeLimit(.minutes(1)))
+    func newestFirst() async throws {
+        let rows = try ["third", "second", "first"].map { try row($0) }
+        try await pollUntil { meter.started == ["first"] }
+        let shown = try row("just shown")
+        try await Task.sleep(for: .milliseconds(50))
+        for name in ["first", "just shown", "second", "third"] {
+            try await pollUntil { meter.started.last == name }
+            meter.finish(name)
+        }
+        #expect(meter.started == ["first", "just shown", "second", "third"])
+        #expect(await shown.value != nil)
+        for row in rows { #expect(await row.value != nil) }
+    }
+
     @Test("a row that leaves doesn't stop the measuring its open page waits for")
     func pageKeepsTheRun() async throws {
         let media = entry("open").bundleURL.appendingPathComponent("audio.m4a")

@@ -54,7 +54,7 @@ struct SoundPicture: Equatable, Sendable {
     nonisolated private static let faintestShare = 0.4
 }
 
-/// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once; an open page waits for none of them.
+/// How the recordings on screen sound, measured once for each file and saved in its entry. The list's rows wait for one another, so they never decode many files at once, and the one that asked last goes next: a list asks from its foot up, and what has just come into view is what is looked at. An open page waits for none of them.
 @MainActor
 final class SoundPictures {
     typealias Measure = @Sendable (_ bundle: URL, _ media: URL) async -> LoudnessPeaks?
@@ -81,6 +81,25 @@ final class SoundPictures {
         init(task: Task<LoudnessPeaks?, Never>) { self.task = task }
     }
 
+    /// A row that waits for its picture.
+    @MainActor
+    private final class Turn {
+        let key: Key
+        let entry: LibraryEntry
+        var waiting: CheckedContinuation<Void, Never>?
+        var run: Task<Void, Never>?
+
+        init(key: Key, entry: LibraryEntry) {
+            self.key = key
+            self.entry = entry
+        }
+
+        func end() {
+            waiting?.resume()
+            waiting = nil
+        }
+    }
+
     nonisolated static let rowBars = 24
     static let limit = 300
 
@@ -89,7 +108,8 @@ final class SoundPictures {
     private var kept: [Key: SoundPicture] = [:]
     private var order: [Key] = []
     private var unreadable: Set<Key> = []
-    private var last: Task<Void, Never>?
+    private var turns: [Turn] = []
+    private var server: Task<Void, Never>?
 
     init(measure: @escaping Measure = { await LoudnessSidecar.loadOrMeasure(bundle: $0, media: $1)?.peaks }) {
         self.measure = measure
@@ -123,16 +143,43 @@ final class SoundPictures {
     func picture(for key: Key, of entry: LibraryEntry) async -> SoundPicture? {
         if let hit = kept[key] { return hit }
         guard !unreadable.contains(key) else { return nil }
-        let before = last
-        let turn = Task(priority: .utility) {
-            await before?.value
-            guard !Task.isCancelled, self.kept[key] == nil else { return }
-            let picture = await self.draw(entry, audio: key.audio)
-            if let picture { self.keep(picture, for: key) } else if !Task.isCancelled { self.unreadable.insert(key) }
+        let turn = Turn(key: key, entry: entry)
+        await withTaskCancellationHandler {
+            await withCheckedContinuation {
+                turn.waiting = $0
+                turns.append(turn)
+                serve()
+            }
+        } onCancel: {
+            Task { @MainActor in self.leave(turn) }
         }
-        last = turn
-        await withTaskCancellationHandler { await turn.value } onCancel: { turn.cancel() }
         return kept[key]
+    }
+
+    /// Starts after every row that asks in the same moment is in the list.
+    private func serve() {
+        guard server == nil else { return }
+        server = Task(priority: .utility) {
+            while let turn = turns.popLast() {
+                let run = Task(priority: .utility) { await self.fill(turn.key, of: turn.entry) }
+                turn.run = run
+                await run.value
+                turn.end()
+            }
+            server = nil
+        }
+    }
+
+    private func leave(_ turn: Turn) {
+        turn.run?.cancel()
+        guard let place = turns.firstIndex(where: { $0 === turn }) else { return }
+        turns.remove(at: place)
+        turn.end()
+    }
+
+    private func fill(_ key: Key, of entry: LibraryEntry) async {
+        guard !Task.isCancelled, kept[key] == nil, !unreadable.contains(key) else { return }
+        if let picture = await draw(entry, audio: key.audio) { keep(picture, for: key) } else if !Task.isCancelled { unreadable.insert(key) }
     }
 
     private func draw(_ entry: LibraryEntry, audio: String) async -> SoundPicture? {
