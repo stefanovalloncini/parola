@@ -543,11 +543,13 @@ struct TranscriptDetailView: View {
         }
         .environment(\.speakerSlots, DS.speakerSlots(labels: speakers))
         .environment(\.shownTranslation, model.translations.shown(in: loaded.document.transcript, of: entryID))
-        .overlay(alignment: .top) {
+        // Over the title it would hide what recording this is.
+        .overlay(alignment: .bottom) {
             ZStack {
                 if let note = lineEdits?.deletedNote {
                     DeletedBanner(id: note.id, text: String(localized: "Note deleted"), undo: { lineEdits?.undo() }, dismiss: { lineEdits?.dismissDeletedNote() })
-                        .padding(.top, DS.Spacing.small)
+                        .padding(.bottom, DS.Spacing.small)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
             .animation(DS.Motion.crossfade, value: lineEdits?.deletedNote)
