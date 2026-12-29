@@ -113,7 +113,7 @@ struct RootView: View {
             if Self.hasColumns { splitView.takesDroppedFiles() } else { stackView }
         }
         .sheet(isPresented: $showingSettings, onDismiss: { showsStorageFirst = false }) {
-            SettingsSheet(showsStorage: showsStorageFirst)
+            SettingsSheet(showsStorage: $showsStorageFirst)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
                 .pageMessages()

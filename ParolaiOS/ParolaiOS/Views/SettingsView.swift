@@ -6,9 +6,8 @@ struct SettingsSheet: View {
     @Environment(AppModel.self) private var model
     @State private var confirmingReset = false
     @State private var width: CGFloat = 0
-    @State private var showsStorage: Bool
-
-    init(showsStorage: Bool = false) { _showsStorage = State(initialValue: showsStorage) }
+    /// Set where it opens at the page that frees some room.
+    @Binding var showsStorage: Bool
 
     /// In a page as wide as an iPad's, a row's name and its value would stand too far apart to be read as one.
     private static let widestRow: CGFloat = 600
