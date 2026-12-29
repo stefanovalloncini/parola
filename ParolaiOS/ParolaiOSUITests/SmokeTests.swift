@@ -34,7 +34,8 @@ final class SmokeTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Recently Deleted")).firstMatch.tap()
         let deleted = app.staticTexts["Shopping list, 30 days left"]
         XCTAssertTrue(deleted.waitForExistence(timeout: 5))
-        app.navigationBars["Recently Deleted"].buttons["Edit"].tap()
+        app.navigationBars["Recently Deleted"].buttons["More"].tap()
+        app.buttons["Select"].tap()
         deleted.tap()
         app.buttons["Recover"].tap()
         XCTAssertTrue(app.staticTexts["No Deleted Transcripts"].waitForExistence(timeout: 5))
