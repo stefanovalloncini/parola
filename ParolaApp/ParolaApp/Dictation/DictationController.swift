@@ -1198,6 +1198,10 @@ final class DictationController {
 
     private var showsAnswer: Bool { question.isUp && state == .idle }
 
+    private var failureIsUp: Bool {
+        if case .failed = state { !retrying } else { false }
+    }
+
     private var hasWords: Bool { !(editInstruction ?? partialText).isEmpty || (hudNote != nil && state == .listening) }
 
     /// Near field shows its pill only for something to read, or to press.
@@ -1324,8 +1328,8 @@ final class DictationController {
                 if Task.isCancelled { return }
                 guard let self else { return }
                 guard let panel = self.hud, panel.isVisible else { continue }
-                if self.showsAnswer {
-                    // It holds still to be read, wherever the caret goes, and only makes way for the recording pill.
+                if self.showsAnswer || (self.failureIsUp && !self.caretIsMoving) {
+                    // It holds still to be read, wherever the caret goes, and only makes way for the recording pill. A failure can stand for hours, and nobody asks an app every second for that.
                     self.placeHUD(animate: true)
                     continue
                 }
