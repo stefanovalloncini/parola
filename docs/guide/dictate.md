@@ -16,6 +16,8 @@ Dictation types what you say wherever the cursor is: a mail, a chat, a search fi
 
 Press Escape to drop what you said.
 
+If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Keyboard Shortcuts.
+
 ## The sign at the text cursor
 
 While Parola listens, a small green circle stands under the text cursor and moves with your voice. It stays while the text is being written, then shows a check mark and goes.
@@ -23,8 +25,6 @@ While Parola listens, a small green circle stands under the text cursor and move
 - Point at it to open it. There you see what Parola is doing, and can stop or cancel. A right-click opens the menu.
 - It opens by itself when there is something to read, such as an error.
 - If you'd rather see something else, or nothing, choose another **Indicator style** in Settings ▸ Dictation.
-
-If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Keyboard Shortcuts.
 
 ## Commas and new lines
 
