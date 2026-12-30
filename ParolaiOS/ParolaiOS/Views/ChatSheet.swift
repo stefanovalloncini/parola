@@ -154,6 +154,7 @@ struct ChatSheet: View {
             Text("Ask anything about this transcript.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
                 .padding(.top, DS.Spacing.regular)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DS.Spacing.small) { chips(Self.suggestions) }

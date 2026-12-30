@@ -298,9 +298,13 @@ private struct StoppedModelRow: View {
     let incomplete: IncompleteModel?
     let resume: () -> Void
     let delete: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: DS.Spacing.regular) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.small))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.regular))
+        layout {
             VStack(alignment: .leading, spacing: DS.Spacing.hair) {
                 Text(verbatim: title).font(.body)
                 if let failure {
@@ -312,7 +316,7 @@ private struct StoppedModelRow: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            Spacer(minLength: 0)
+            if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             Button(action, action: resume)
                 .quietButton()
         }

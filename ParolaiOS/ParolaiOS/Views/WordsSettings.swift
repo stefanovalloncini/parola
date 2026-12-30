@@ -68,7 +68,7 @@ struct WordsSettings: View {
                 } else if model.listedWordRules.isEmpty {
                     Text("Add a word the model gets wrong and how to write it. Parola corrects it in new transcripts.")
                 } else {
-                    Text("Entries run top to bottom on your transcripts. Used counts how many times an entry changed text.")
+                    Text("Parola hears the left one and writes the right one in each new transcript, from the top down.")
                 }
             }
         }
@@ -121,6 +121,7 @@ private extension FindReplaceRule {
 private struct WordSummary: View {
     @Binding var rule: FindReplaceRule
     @State private var regexError: String?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var shownError: String? { rule.regex && rule.canEnable ? regexError : nil }
 
@@ -150,7 +151,7 @@ private struct WordSummary: View {
                 Text(rule.canEnable ? rule.pair : String(localized: "New word"))
                     .font(.body)
                     .foregroundStyle(enabledBinding.wrappedValue ? Color.primary : Color.secondary)
-                    .lineLimit(1)
+                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                 if KeyboardSupport.isIncluded {
                     Text(rule.appliesTo.label)
                         .font(.footnote)

@@ -122,10 +122,20 @@ struct IgnoredSegmentsSettings: View {
 private struct PhraseRow: View {
     @Binding var rule: IgnoredSegmentRule
     @FocusState.Binding var focused: IgnoredSegmentRule.ID?
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// A field that grows takes Return as a new line, which no phrase has.
+    private var pattern: Binding<String> {
+        Binding(get: { rule.pattern }, set: { typed in
+            rule.pattern = typed.filter { !$0.isNewline }
+            if rule.pattern != typed { focused = nil }
+        })
+    }
 
     var body: some View {
         HStack(spacing: DS.Spacing.regular) {
-            TextField("e.g. uh, um, hmm", text: $rule.pattern)
+            TextField("e.g. uh, um, hmm", text: pattern, axis: typeSize.isAccessibilitySize ? .vertical : .horizontal)
+                .lineLimit(typeSize.isAccessibilitySize ? 4 : 1)
                 .focused($focused, equals: rule.id)
                 .font(.body)
                 .foregroundStyle(rule.enabled ? Color.primary : Color.secondary)
