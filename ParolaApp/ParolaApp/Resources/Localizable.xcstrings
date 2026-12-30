@@ -1,6 +1,35 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ can't write while you speak. The text comes after you stop.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann nicht mitschreiben, während du sprichst. Der Text kommt, wenn du aufhörst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no puede escribir mientras hablas. El texto llega cuando paras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ne peut pas écrire pendant que vous parlez. Le texte arrive quand vous arrêtez."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non può scrivere mentre parli. Il testo arriva quando ti fermi."
+          }
+        }
+      }
+    },
     "%@ does the writing until it's here.": {
       "extractionState": "manual",
       "localizations": {
@@ -1614,6 +1643,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non tradotto: %@ non è su questo Mac. Scaricalo in Impostazioni ▸ Scorciatoie da tastiera."
+          }
+        }
+      }
+    },
+    "Nothing shows while you dictate. Errors still appear. For no more than a small sign at the cursor, choose Near field.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Diktieren wird nichts angezeigt. Fehler erscheinen trotzdem. Soll nur ein kleines Zeichen am Cursor stehen, wähle „Am Feld“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se muestra nada mientras dictas. Los errores siguen apareciendo. Si te basta una pequeña señal junto al cursor, elige “Junto al campo”."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien ne s'affiche pendant la dictée. Les erreurs apparaissent quand même. Pour un simple petit signe près du curseur, choisissez « Près du champ »."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre detti non compare nulla. Gli errori compaiono comunque. Se ti basta un piccolo segno accanto al cursore, scegli “Accanto al campo”."
           }
         }
       }
@@ -4403,6 +4461,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa viene detto e da chi, mentre succede. Se è disattivato, Parola registra e basta, e scrive il testo alla fine. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
+    "What you see while you dictate": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was du beim Diktieren siehst"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que ves mientras dictas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous voyez en dictant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa vedi mentre detti"
           }
         }
       }
@@ -9412,64 +9499,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ è solo in inglese. La dettatura in altre lingue non funzionerà."
-          }
-        }
-      }
-    },
-    "%@ doesn't stream: no live preview, and the text arrives only after processing.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ arbeitet nicht in Echtzeit: keine Live-Vorschau, der Text erscheint erst nach der Verarbeitung."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ no funciona en tiempo real: no hay vista previa en directo y el texto llega al terminar el procesamiento."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ne fonctionne pas en temps réel : pas d'aperçu en direct, et le texte n'arrive qu'à la fin du traitement."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ non lavora in streaming: niente anteprima dal vivo, e il testo arriva solo a elaborazione finita."
-          }
-        }
-      }
-    },
-    "Streaming is off in General settings, so dictation shows no live preview.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Echtzeit-Streaming ist in den Einstellungen „Allgemein“ ausgeschaltet, daher zeigt das Diktat keine Live-Vorschau."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La transmisión en tiempo real está desactivada en los ajustes General, así que el dictado no muestra vista previa en directo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "La diffusion en temps réel est désactivée dans les réglages Général, la dictée n'affiche donc pas d'aperçu en direct."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lo streaming è disattivato nelle impostazioni Generali, quindi la dettatura non mostra l'anteprima dal vivo."
           }
         }
       }
@@ -114841,35 +114870,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nascosto"
-          }
-        }
-      }
-    },
-    "Nothing shows while you dictate. Errors still appear." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beim Diktieren wird nichts angezeigt. Fehler erscheinen trotzdem."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No se muestra nada mientras dictas. Los errores siguen apareciendo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rien ne s'affiche pendant la dictée. Les erreurs apparaissent quand même."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mentre detti non compare nulla. Gli errori compaiono comunque."
           }
         }
       }

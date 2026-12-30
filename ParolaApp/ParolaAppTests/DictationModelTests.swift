@@ -61,7 +61,7 @@ struct DictationModelTests {
         #expect(idle.dictationPrewarmCandidate() == Self.turbo, "an English-only pick warms the Whisper that will run")
         #expect(idle.dictationModelToRelease() == Self.v2)
         let expected = AppModel.dictationModelWarnings(
-            model: Self.v2, useStreaming: idle.settings.useStreaming, language: "it", isInstalled: false, whisperFallbackInstalled: true
+            model: Self.v2, language: "it", isInstalled: false, whisperFallbackInstalled: true
         )
         #expect(idle.dictationModelWarnings == expected)
     }
@@ -89,7 +89,7 @@ struct DictationModelTests {
         #expect(model.dictationPrewarmCandidate() == Self.ultra)
         let warnings = model.dictationModelWarnings
         #expect(warnings.first == "Cohere Transcribe 2.0 Nano transcribes files only, so dictation uses Parakeet TDT Ultra.")
-        let mentionsStreaming = warnings.contains { $0.contains("doesn't stream") }
-        #expect(!mentionsStreaming)
+        let saysItComesLater = warnings.contains { $0.contains("can't write while you speak") }
+        #expect(!saysItComesLater)
     }
 }

@@ -448,7 +448,6 @@ extension AppModel {
     /// (English-only, no streaming, not installed).
     nonisolated static func dictationModelWarnings(
         model: String,
-        useStreaming: Bool,
         language: String?,
         isInstalled: Bool,
         whisperFallbackInstalled: Bool = false
@@ -469,9 +468,7 @@ extension AppModel {
             }
         }
         if !ModelCatalog.canStream(id: model, for: .dictation) {
-            warnings.append(String(localized: "\(label) doesn't stream: no live preview, and the text arrives only after processing."))
-        } else if !useStreaming {
-            warnings.append(String(localized: "Streaming is off in General settings, so dictation shows no live preview."))
+            warnings.append(String(localized: "\(label) can't write while you speak. The text comes after you stop."))
         }
         if let variant, !isInstalled, !(variant.engineID == .parakeet && whisperFallbackInstalled) {
             warnings.append(String(localized: "\(label) isn't installed. The first dictation press downloads \(AppFormat.byteSize(variant.sizeBytes))."))
@@ -488,7 +485,6 @@ extension AppModel {
         let model = standsIn ? choice.model : dictationPickedModel
         let warnings = AppModel.dictationModelWarnings(
             model: model,
-            useStreaming: settings.useStreaming,
             language: settings.selectedLanguage,
             isInstalled: standsIn ? modelResidency.isInstalled(model) : availableModels.first(where: { $0.name == model })?.isInstalled ?? false,
             whisperFallbackInstalled: choice.replacedParakeet

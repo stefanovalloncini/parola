@@ -28,7 +28,7 @@ enum DictationIndicatorStyle: String, CaseIterable, Identifiable {
         case .overlay:   return String(localized: "Floating pill near the bottom of the screen.")
         case .notch:     return String(localized: "Sits under the camera notch, or under the menu bar on a screen without one.")
         case .minimal:   return String(localized: "Tiny dot in the bottom-right corner.")
-        case .hidden:    return String(localized: "Nothing shows while you dictate. Errors still appear.")
+        case .hidden:    return String(localized: "Nothing shows while you dictate. Errors still appear. For no more than a small sign at the cursor, choose Near field.")
         }
     }
 }

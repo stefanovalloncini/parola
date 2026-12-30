@@ -83,7 +83,7 @@ struct DictationPane: View {
             )
             .axLeaf("Dictation.Toggle.Sounds")
         }
-        SettingsSection("Preview") {
+        SettingsSection("What you see while you dictate") {
             DictationHUDPreview(
                 style: model.settings.dictationIndicatorStyle,
                 modeName: currentModeName
