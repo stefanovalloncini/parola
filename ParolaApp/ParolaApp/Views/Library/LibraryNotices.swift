@@ -3,6 +3,8 @@ import SwiftUI
 /// What a Library page says before its rows, in their column: the take whose text is being written, then word about the model.
 struct LibraryNotices: View {
     let isEmptyPage: Bool
+    /// The suggested model is offered on the Library page alone; a download or a repair shows on every page.
+    let offersModel: Bool
     // Optional: AppKit can build a List cell after SwiftUI tore the List down, and a required read traps "No Observable object of type AppModel found".
     @Environment(AppModel.self) private var model: AppModel?
 
@@ -11,7 +13,7 @@ struct LibraryNotices: View {
             VStack(spacing: 0) {
                 TakeInWriting()
                 // An empty page doesn't scroll, and at its smallest it has room for a failure or for this.
-                if !isEmptyPage || !failed(model) { ModelNotice() }
+                if !isEmptyPage || !failed(model) { ModelNotice(offers: offersModel) }
             }
             .environment(model)
         }
@@ -64,6 +66,8 @@ private struct TakeInWriting: View {
 
 /// One message in a page's column: a sign, what it says, and what can be done about it, under the text where the line has no room for both.
 struct PageStrip<Icon: View, Content: View, Action: View>: View {
+    /// The air over and under it.
+    var inset: CGFloat = DS.Spacing.regular
     @ViewBuilder let icon: Icon
     @ViewBuilder let text: Content
     @ViewBuilder let action: Action
@@ -89,7 +93,8 @@ struct PageStrip<Icon: View, Content: View, Action: View>: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(DS.Spacing.regular)
+        .padding(.horizontal, DS.Spacing.regular)
+        .padding(.vertical, inset)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: DS.Radius.tile, style: .continuous).fill(DS.Palette.subtleFill))
     }

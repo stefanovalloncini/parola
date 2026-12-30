@@ -312,7 +312,7 @@ struct TranscriptPane: View {
         .onPreferenceChange(TranscriptTitleAwayKey.self) { titleInToolbar = $0 }
         .toolbar {
             // Only while it shows: an idle item beside the inspector's separator pulls the other items off the right edge.
-            if model.toolbarFit.titleFits, titleInToolbar {
+            if titleInToolbar, model.toolbarFit.titleFits {
                 ToolbarItem(placement: .principal) {
                     CompactPageTitle(
                         title: TranscriptTitleBlock.parts(of: model.transcriptHeaderTitle).name,

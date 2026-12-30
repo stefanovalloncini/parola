@@ -305,6 +305,8 @@ struct LibraryListView: View {
         // The system's fade lets the rows show between the title, the clock and the pinned heading. A ground at rest would hide the large title.
         .toolbarBackground(Color(.systemBackground), for: .navigationBar)
         .toolbarBackgroundVisibility(rowsAreUnderBar && !isSidebar ? .visible : .automatic, for: .navigationBar)
+        // The open recording's row is marked already, and the keyboard's own frame is square.
+        .focusEffectDisabled(isSidebar)
         .environment(\.editMode, Bindable(picking).mode)
         .animation(DS.Motion.listRows, value: groups.map(\.id))
     }
@@ -341,7 +343,7 @@ struct LibraryListView: View {
         if let title = group.title {
             Text(title).modifier(ListHeading())
         } else if isSearching {
-            Text("\(resultCount) results").modifier(ListHeading())
+            (model.searchHits.isPartial ? Text("Some of your words") : Text("\(resultCount) results")).modifier(ListHeading())
         }
     }
 
@@ -354,6 +356,7 @@ struct LibraryListView: View {
                     items: kinds.map { .init(value: $0, title: String(localized: Self.label(for: $0))) },
                     menuTitle: "Show",
                     clearHint: "Shows all transcripts",
+                    menuInset: DS.Spacing.regular,
                     selection: $category
                 )
             }
@@ -414,12 +417,13 @@ struct LibraryListView: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            if work == .writing, let note = model.backgroundRuns.foregroundOnlyNote {
+            // The recording's own page says it too, where that is open beside the list.
+            if work == .writing, !isMarked, let note = model.backgroundRuns.foregroundOnlyNote {
                 Text(verbatim: note).font(.footnote).foregroundStyle(.secondary)
             }
             if !display.labels.isEmpty { LabelNames(names: display.labels) }
             if isSearching, let snippet = display.excerpt {
-                Text(FindHighlight.attributed(snippet, query: model.currentQuery, current: true))
+                Text(FindHighlight.attributed(snippet, query: model.currentQuery))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -459,6 +463,7 @@ struct LibraryListView: View {
         } preview: {
             preview(for: display)
         }
+        .draggedOut { TranscriptSharing.dragged(entry, named: model.openings.name(of: entry), from: model.library) }
     }
 
     /// On one line, or in the largest text each on its own, with the sound beside how long it is.
@@ -515,8 +520,9 @@ struct LibraryListView: View {
         let manifest = display.entry.manifest
         let waitsForWords = manifest.modelName.isEmpty && !manifest.originalAudioName.isEmpty
             && manifest.audioDeletedAt == nil && (manifest.wordCount ?? 0) == 0
+        let isSilent = !manifest.modelName.isEmpty && manifest.wordCount == 0 && !manifest.originalAudioName.isEmpty && manifest.audioDeletedAt == nil
         let text = isRunning ? String(localized: "Transcribing…") : isDetecting ? String(localized: "Detecting speakers…")
-            : !waitsForWords ? nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
+            : !waitsForWords ? isSilent ? String(localized: "No speech") : nil : isWaiting ? String(localized: "Waiting for its text") : String(localized: "Not transcribed")
         return [display.when, display.duration, text].compactMap(\.self).filter { !$0.isEmpty }
     }
 

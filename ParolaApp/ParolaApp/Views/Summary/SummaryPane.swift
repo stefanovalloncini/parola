@@ -56,9 +56,7 @@ struct SummaryPane: View {
     @ViewBuilder
     private var state: some View {
         if let error = model.summaryError {
-            SummaryError(message: error) {
-                model.summariseTranscript()
-            }
+            SummaryError(failure: error, onRetry: { model.summariseTranscript() }, onPick: { model.summariseTranscript(with: $0) })
         } else if model.transcript?.summary != nil {
             EmptyStateView(
                 systemImage: DS.Symbol.summary,

@@ -12,6 +12,8 @@ struct TargetedTextInserter: TextInserter {
     var sleep: @Sendable (Duration) async -> Void = { try? await Task.sleep(for: $0) }
     var pasteboardName: NSPasteboard.Name = .general
     var historyKeepsText = false
+    /// Off for a password: what can't be typed isn't left on the clipboard.
+    var leavesCopy = true
     var focusRefusesText: @Sendable (DictationTarget) async -> Bool = {
         await FocusedFieldLocator.focusedElementRefusesText(bundleID: $0.bundleID)
     }
@@ -46,12 +48,14 @@ struct TargetedTextInserter: TextInserter {
     }
 
     private func verifyTarget(copying text: String?) async throws {
-        guard let target else { return }
+        guard let target, target.processID != 0 else { return }
         if let current = await frontmostProcessID(), current != target.processID {
+            guard leavesCopy else { throw TextInsertionError.passwordNotTyped }
             if let text { await copy(text) }
             throw TextInsertionError.targetChanged
         }
         if await focusRefusesText(target) {
+            guard leavesCopy else { throw TextInsertionError.passwordNotTyped }
             if let text { await copy(text) }
             throw TextInsertionError.noTextField(inHistory: historyKeepsText)
         }

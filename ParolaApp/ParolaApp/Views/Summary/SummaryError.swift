@@ -1,8 +1,10 @@
 import SwiftUI
+import ParolaCore
 
 struct SummaryError: View {
-    let message: String
+    let failure: AIFailure
     let onRetry: () -> Void
+    let onPick: (LanguageModelProviderChoice) -> Void
 
     var body: some View {
         OpticalCentre {
@@ -15,7 +17,7 @@ struct SummaryError: View {
                     .font(DS.Font.heading)
                     .foregroundStyle(DS.Color.primaryText)
                     .multilineTextAlignment(.center)
-                Text(message)
+                Text(verbatim: failure.message)
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.secondaryText)
                     .multilineTextAlignment(.center)
@@ -36,8 +38,9 @@ struct SummaryError: View {
         Button("Retry", action: onRetry)
             .buttonStyle(DSPillButtonStyle(kind: .primary))
             .axLeaf("Summary.Button.Retry")
-        OpenAISettingsButton(leaf: "Summary.Button.OpenAISettings")
+        TryAnotherModel(failure: failure, place: "Summary", drawsArrow: true, ask: onPick)
             .buttonStyle(DSPillButtonStyle(kind: .secondary))
+            .fixedSize()
     }
 }
 

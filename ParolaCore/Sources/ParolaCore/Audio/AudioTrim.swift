@@ -156,7 +156,7 @@ public enum AudioTrim {
         stop: Stop = Stop(),
         progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> Source {
-        guard transcript.skippedAudio == nil else { throw TrimRefusal.skippedAudio }
+        guard transcript.skippedAudio.map({ $0.lostByModel == true }) ?? true else { throw TrimRefusal.skippedAudio }
         guard transcript.audioTrack == nil else { throw TrimRefusal.handPickedTrack }
         let values = try? media.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         guard values?.isRegularFile == true, values?.isSymbolicLink != true else {

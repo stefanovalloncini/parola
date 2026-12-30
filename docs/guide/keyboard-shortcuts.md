@@ -4,7 +4,7 @@ In the app, **Help ▸ Keyboard Shortcuts…** (⌘/) shows this list, with the 
 
 ## Anywhere on your Mac
 
-Only dictation has a key of its own from the start, and it works once you turn dictation on. The others are off until you set them in Settings ▸ Shortcuts.
+Only dictation has a key of its own from the start, and it works once you turn dictation on. The others are off until you set them in Settings ▸ Keyboard Shortcuts.
 
 | To | Press |
 | --- | --- |
@@ -13,7 +13,7 @@ Only dictation has a key of its own from the start, and it works once you turn d
 | Cancel a dictation | Esc |
 | Ask by voice | you choose |
 | Dictate and translate | you choose |
-| Pause, mark or mute a recording | you choose |
+| Pause, flag or mute a recording | you choose |
 
 These three have a combination ready, which you only need to switch on:
 
@@ -39,7 +39,7 @@ These three have a combination ready, which you only need to switch on:
 | To | Press |
 | --- | --- |
 | Pause or resume | Space |
-| Mark the moment | ⌘B |
+| Flag the moment | ⌘B |
 | Stop | ⌘↩ |
 | Cancel before it starts | Esc |
 
@@ -114,3 +114,36 @@ In full screen, the arrow keys alone move 5 seconds, C shows or hides the captio
 | Show or hide the sidebar | ⌃⌘S |
 | Move to Recently Deleted | ⌘⌫ |
 | Settings | ⌘, |
+
+## On an iPad
+
+With a keyboard attached, the iPad app has the same keys for what it can do. Hold ⌘ to see them, or pull down the menu bar from the top of the screen.
+
+| To | Press |
+| --- | --- |
+| New recording | ⌘N |
+| Import files | ⌘O |
+| Pause or resume, on the recording page | Space |
+| Mark the moment | ⌘B |
+| Stop | ⌘↩ |
+| Play or pause | Space |
+| Back or forward 5 seconds | ⌘← ⌘→ |
+| Faster or slower | > < |
+| Next or previous line | ⌥⌘↓ ⌥⌘↑ |
+| Correct the marked line | ⌥⌘T |
+| Star the marked line | ⌘D |
+| Undo or redo a correction | ⌘Z ⇧⌘Z |
+| Find in the transcript | ⌘F |
+| Next or previous match | ⌘G ⇧⌘G |
+| Transcript, Summary, Chat, Notes | ⌥⌘1 to ⌥⌘4 |
+| Show or hide the column on the right | ⇧⌘I |
+| Show or hide the library | ⌃⌘S |
+| Copy the transcript | ⇧⌘C |
+| Copy it with times | ⌥⌘C |
+| Search the library | ⌥⌘F |
+| Ask Library | ⇧⌘A |
+| Recently Deleted | ⌘6 |
+| Move to Recently Deleted | ⌘⌫ |
+| Settings | ⌘, |
+
+While you type, Space and the other keys without ⌘ go into the text.

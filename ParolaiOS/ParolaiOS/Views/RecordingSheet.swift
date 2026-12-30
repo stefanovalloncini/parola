@@ -23,6 +23,7 @@ struct RecordingDiscardGate {
 
 struct RecordingSheet: View {
     var onChooseModel: () -> Void = {}
+    var onShowStorage: () -> Void = {}
     /// The recording is over, and this page about to close.
     var onEnded: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
@@ -38,6 +39,8 @@ struct RecordingSheet: View {
     @State private var finishingTakesLong = false
     /// Over and saved, and on its way out: it must not look like recording again.
     @State private var hasEnded = false
+    /// Closed by somebody who goes elsewhere than to the recording.
+    @State private var isLeft = false
     /// Said when the phone is nearly full.
     @State private var room: String?
     @State private var height: CGFloat = 0
@@ -121,7 +124,7 @@ struct RecordingSheet: View {
                 }
                 // Stopped from the Lock Screen under the question, it is being saved: a late tap must not throw it away.
                 if !isRunning(phase) { gate.keep() }
-                if phase == .idle, !waitsForWriter { end() }
+                if phase == .idle, !waitsForWriter, !isLeft { end() }
                 if !isRunning(phase) { showingPocketMode = false }
             }
             .sheet(isPresented: $showingCatchUp) {
@@ -131,7 +134,7 @@ struct RecordingSheet: View {
             .fullScreenCover(isPresented: $showingPocketMode) {
                 PocketModeView(
                     elapsed: { coordinator.elapsedSeconds() ?? 0 },
-                    isPaused: coordinator.isPaused,
+                    isPaused: coordinator.isPaused, stopTitle: coordinator.stopTitle,
                     stop: {
                         showingPocketMode = false
                         coordinator.stopRecording()
@@ -199,6 +202,7 @@ struct RecordingSheet: View {
     }
 
     private func discard() {
+        isLeft = true
         coordinator.cancelRecording()
         coordinator.reset()
         dismiss()
@@ -221,6 +225,7 @@ struct RecordingSheet: View {
     private var recording: some View {
         HStack(spacing: 0) {
             recordingColumn
+                .frame(width: isWide ? soundWidth : nil)
             if isWide {
                 Divider()
                 notesColumn
@@ -238,8 +243,12 @@ struct RecordingSheet: View {
             notepad(takesKeyboard: false)
                 .padding(.top, DS.Spacing.small)
         }
-        .frame(width: max(280, width * 0.42), alignment: .leading)
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /// The clock and the buttons need no more, and one writes in the rest. Words on their way are text as well, and get half.
+    private var soundWidth: CGFloat {
+        coordinator.modelIsMissing && !hasWords ? min(340, max(300, width * 0.36)) : (width / 2).rounded()
     }
 
     private var recordingColumn: some View {
@@ -414,6 +423,8 @@ struct RecordingSheet: View {
             }
             downloadProgress
         }
+        // The page has the height for them, and would else cut them in the largest text.
+        .fixedSize(horizontal: false, vertical: typeSize.isAccessibilitySize && !isCramped)
     }
 
     /// Whether the person has made fewer than three recordings.
@@ -635,7 +646,7 @@ struct RecordingSheet: View {
                 .background(Circle().fill(DS.Color.recordingFill))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Stop and transcribe"))
+            .accessibilityLabel(coordinator.stopTitle)
 
             Button { coordinator.markMoment() } label: {
                 Image(systemName: "star.fill")
@@ -681,6 +692,12 @@ struct RecordingSheet: View {
         .opacity(isFinishing ? DS.Opacity.disabled : 1)
     }
 
+    private func leave(for elsewhere: () -> Void) {
+        isLeft = true
+        coordinator.reset()
+        elsewhere()
+    }
+
     private var failureTitle: Text {
         coordinator.takeSeconds() > 0 ? Text("The recording stopped") : Text("Recording couldn’t start")
     }
@@ -694,16 +711,23 @@ struct RecordingSheet: View {
                 }
                 .pageButton()
             } else {
-                Button("Try Again") {
-                    coordinator.reset()
-                    coordinator.startRecording()
+                let isSaved = coordinator.landed != nil
+                // The page goes, and the recording's own is there.
+                if isSaved { Button("Open the Recording") { coordinator.reset() }.pageButton() }
+                if coordinator.takeFailure == .diskIsFull {
+                    Button("Storage") { leave(for: onShowStorage) }
+                        .pageButton(isSaved ? .second : .first)
+                } else {
+                    Button("Try Again") {
+                        coordinator.reset()
+                        coordinator.startRecording()
+                    }
+                    .pageButton(isSaved ? .second : .first)
                 }
-                .pageButton()
-                Button("Choose Another Model") {
-                    coordinator.reset()
-                    onChooseModel()
+                if coordinator.takeFailure == .model {
+                    Button("Choose Another Model") { leave(for: onChooseModel) }
+                        .pageButton(.second)
                 }
-                .pageButton(.second)
             }
         }
     }

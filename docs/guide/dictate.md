@@ -16,7 +16,15 @@ Dictation types what you say wherever the cursor is: a mail, a chat, a search fi
 
 Press Escape to drop what you said.
 
-If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Shortcuts.
+If holding a key is tiring, change **How the shortcut works** to **Press to start and stop**, or to **Hold or press**, which does both. You can also pick another key, such as Fn, or a mouse button in Settings ▸ Keyboard Shortcuts.
+
+## The sign at the text cursor
+
+While Parola listens, a small green circle stands under the text cursor and moves with your voice. It stays while the text is being written, then shows a check mark and goes.
+
+- Point at it to open it. There you see what Parola is doing, and can stop or cancel. A right-click opens the menu.
+- It opens by itself when there is something to read, such as an error.
+- If you'd rather see something else, or nothing, choose another **Indicator style** in Settings ▸ Dictation.
 
 ## Commas and new lines
 
@@ -31,18 +39,19 @@ A cleaned-up text takes a little longer to arrive. If the AI changes a number, a
 ## Change text by voice
 
 - **Edit.** Select some text, hold Shift together with the dictation key, and say what to change: "shorter", "in English". The new text replaces the old one.
-- **Ask.** Record a shortcut for **Ask by voice** in Settings ▸ Shortcuts, then ask about the selected text or, with nothing selected, about your library. The answer shows on screen and goes nowhere until you click **Insert**.
+- **Ask.** Record a shortcut for **Ask by voice** in Settings ▸ Keyboard Shortcuts, then ask about the selected text or, with nothing selected, about your library. The answer shows on screen and goes nowhere until you click **Insert**.
 - **Translate.** **Dictate and translate**, on the same page, types what you say in another language.
 
 ## Find a dictation again
 
 **Dictations** in the sidebar keeps the last 30 days, and the sound of the last 7. So when a text landed in the wrong window, it's still there: right-click it to copy it, insert it again or transcribe it with another model. How long it keeps them, and whether it does at all, is up to you in Settings ▸ Dictation.
 
-Parola never keeps what you dictate into a password field.
+Parola never keeps what you dictate into a password field. No AI gets it either: it's typed as you said it, without cleanup, translation, snippets or your word list. The words don't show on the screen while you speak. If the typing fails, no copy is left on the clipboard. The same goes for a terminal while its secure keyboard entry is on.
 
 ## What can go wrong
 
 - **Nothing happens when you press the key.** Another app may have locked the keyboard for itself, as password fields and some terminals do. Parola tells you when that's the reason. Leave that field and try again.
 - **The first dictation is slow.** The model has to load. After ten minutes without use it leaves the memory again. **Keep models loaded**, in Settings ▸ Local Models, makes that longer.
 - **The start of the text is missing.** Some apps are slow to take a paste. Raise **Wait before pasting**, under **More** at the end of Settings ▸ Dictation.
+- **The green sign isn't at the text cursor.** Not every app says where its cursor is. The sign then stands at the field, or low in the window you're typing in. The text still goes where the cursor is.
 - **It types in the wrong language.** Set the language, or turn on **Use the keyboard's language** if you switch keyboards when you switch language.

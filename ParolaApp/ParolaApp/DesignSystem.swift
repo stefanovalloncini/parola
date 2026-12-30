@@ -28,7 +28,7 @@ enum DS {
         static let inspectorPadding = EdgeInsets(top: 16, leading: 16, bottom: 24, trailing: 16)
         /// The least a row in one of the inspector's wells stands, as a Settings row does.
         static let inspectorRowHeight: CGFloat = 28
-        static let mediaBand: CGFloat = 52
+        static let mediaBand: CGFloat = 96
         static let transcriptBand: CGFloat = 36
         static let findBand: CGFloat = 44
         static let replaceRow: CGFloat = 36
@@ -56,7 +56,8 @@ enum DS {
         static let route = SwiftUI.Animation.easeInOut(duration: 0.2)
         static let rowState = SwiftUI.Animation.easeOut(duration: 0.12)
         static let listRows = SwiftUI.Animation.easeOut(duration: 0.22)
-        static let progress = SwiftUI.Animation.easeOut(duration: 0.5)
+        /// How long a bar or a ring takes to its next step, easing out on its layer.
+        static let progressSeconds = 0.5
         static let resize = SwiftUI.Animation.easeOut(duration: 0.25)
         static let followSegment = SwiftUI.Animation.easeInOut(duration: 0.2)
         static let follow = SwiftUI.Animation.smooth(duration: 0.35)
@@ -230,6 +231,9 @@ enum DS {
         @MainActor static var successText: SwiftUI.Color { DS.resolved.successText }
         @MainActor static var warningText: SwiftUI.Color { DS.resolved.warningText }
 
+        /// A flagged moment, on the recording page, in the text, in the column and on the player's line.
+        @MainActor static var flag: SwiftUI.Color { Palette.warning }
+
         /// `dangerText` for chrome drawn on its own dark scrim rather than on an app surface.
         @MainActor static var dangerOnDark: SwiftUI.Color { DS.resolved.dangerOnDark }
 
@@ -255,6 +259,7 @@ enum DS {
         static let export = "arrow.up.doc"
         static let update = "arrow.down.circle"
         static let keyboardShortcuts = "command"
+        static let words = "text.badge.checkmark"
     }
 
     enum Palette {

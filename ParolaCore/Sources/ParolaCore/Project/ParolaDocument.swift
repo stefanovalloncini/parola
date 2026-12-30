@@ -609,8 +609,8 @@ public struct ParolaDocument: Sendable {
 
     /// The transcript's paragraphed text, as `TranscriptParagraphRule.plainText(of:)` gives it, decoding only text, speaker and times:
     /// no word timings, chat or translation. For handing out a row's transcript without opening it.
-    public static func readPlainText(at bundleURL: URL) throws -> String {
-        TranscriptParagraphRule.plainText(of: try readSpokenTranscript(at: bundleURL))
+    public static func readPlainText(at bundleURL: URL, speakerWords: SpeakerWords? = nil) throws -> String {
+        TranscriptParagraphRule.plainText(of: try readSpokenTranscript(at: bundleURL), speakerWords: speakerWords)
     }
 
     /// The lines alone, with their speakers and times, for handing out a row's words without decoding the rest.

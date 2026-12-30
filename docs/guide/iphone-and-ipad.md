@@ -56,17 +56,31 @@ The sparkles in the library open **Ask Library**, for a question about all your 
 
 Switch on **Detect speakers** in Settings, and Parola looks for the different voices in every new recording and file. It does so once the text is saved, so you can read it meanwhile, and a new recording or another text always goes first. Lines get a name for each voice, which you can change by holding a line. With only one voice there are no names.
 
+To hear whose voice it is, open **Speakers**, **Names…** in the **⋯** menu and tap ▶ beside a name. If a line went to the wrong person, hold it, choose **Rename Speaker…** and tap the right name: only that turn changes. Give all turns to somebody who is in the recording already and the two become one person, which Parola says before it does it. **Undo Edit** takes back a name too.
+
 For a recording you have already, choose **Detect Speakers** in its **⋯** menu, or **Speakers**, **Detect Speakers Again** if it has some. If you know how many people speak, say so there. Names you gave stay with the voices they fit.
 
 The first time, Parola downloads the models for it, 11 MB. On mobile data it waits for Wi-Fi unless you tell it to go ahead. The whole sound has to fit in the phone's memory, so a recording can be too long for it: with 6 GB the limit is about two hours. Settings says what it is on yours.
 
 ## Listen
 
-A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. Within half a minute of the end, it starts from the beginning again.
+A recording goes on playing when the screen is off. The Lock Screen, Control Center and headphones can pause it and move it. Parola remembers where you stopped listening to each recording. A place counts once you have listened there for ten seconds, so a look elsewhere doesn't lose it. Within half a minute of the end, it starts from the beginning again.
 
 To find a place, drag along the sound. A card over your finger shows the time, who is speaking and how the line begins. The speed is at the right of the player.
 
 **Skip Silences**, under **Playback** in the **⋯** menu of a transcript, goes from each pause to the next words. Parola remembers it, and the speed too. If the transcript has chapters, from the Mac or from a summary, **Chapters…** there lists them, and each one starts with a small gap in the player's line.
+
+## On an iPad
+
+In a wide window your notes and the summary stand beside the text, and so does Chat. Switch between them at the top of that column, or close it with **×**. In a narrow window they are tabs again. Held upright, the iPad puts the library aside when you open a recording; the button at the top left brings it back until you open the next one. On its side it stands beside the text, and Parola remembers if you hide it there.
+
+A line you correct becomes a field where it stands. Return saves it, and ⌥⌘↓ saves it and goes on to the next one.
+
+Drag audio and video files from another app onto the window, several at once if you like. A line can be dragged out into another app with its time and speaker, and a recording from the library as a Word document.
+
+While a recording runs with its page put aside, the bar under the text you're reading takes notes for it, and the star marks the moment.
+
+With a keyboard attached, most things have [a key](keyboard-shortcuts.md#on-an-ipad).
 
 ## Trim a recording
 
@@ -90,7 +104,7 @@ To share, label, pin or delete several recordings at once, choose **Select** the
 
 **Share** sends the transcript as text, as a Word document, PDF, Markdown or subtitles, or it sends the sound. The same choices come up when you hold a recording in the library.
 
-To share a part, choose **Part of It…** there, and tap the first and the last line you want. You can also hold a line and choose **Share from Here…**.
+To share a part, choose **Part of It…** there, and tap the first and the last line you want. The two times above the lines take you to each end. A part goes out in the same formats, also as sound: Parola cuts a copy, and the recording stays as it is. You can also hold a line and choose **Share from Here…**.
 
 ## What it doesn't do
 
@@ -107,7 +121,7 @@ It has fewer [speech models](speech-models.md) to choose from than the Mac, and 
 - **Whisper Large v3 Turbo (compact)**, also 630 MB, for other languages, on an iPhone 13 Pro, an iPhone 14 or a newer one.
 - **Whisper Small** on the other phones, such as an iPhone 12 or 13.
 
-**Cohere Transcribe 2.0 Nano** is for people far from the microphone. It can't write while you record, so another model does that, and Cohere reads the recording again after Stop.
+**Cohere Transcribe 2.0 Nano** is for people far from the microphone. It reads a recording once you stop. If you chose **While I record**, another model writes the live words, and Cohere reads the recording again after Stop.
 
 Parakeet and Cohere write the same words on an iPhone as on a Mac: we compared six recordings on an iPhone 12 Pro Max. Do the first download on Wi-Fi. After it the model gets ready, for half a minute to a minute; what you record meanwhile gets its text a little later.
 

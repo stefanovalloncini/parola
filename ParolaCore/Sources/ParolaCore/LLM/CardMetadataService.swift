@@ -86,6 +86,8 @@ public enum CardMetadataService {
     public enum Failure: Error, Equatable {
         case tooShort
         case featureDisabled
+        /// The model wrote in another language than the transcript's, twice: no title is better than one its owner can't read.
+        case otherLanguage
     }
 
     public static let minimumCharacters = 40
@@ -109,22 +111,68 @@ public enum CardMetadataService {
         guard text.count >= minimumCharacters else { throw Failure.tooShort }
         let excerpt = Self.excerpt(of: text)
         let avoiding = freshWording ? previousTitle : nil
-        let language = writtenLanguage(of: excerpt, heard: transcript.language)
-        if let makeModel {
-            let model = try await makeModel(textInstructions(prompts, language: language, avoiding: avoiding))
+        let language = writtenLanguage(of: excerpt, heard: transcript)
+        return try await inLanguage(language, prompts: prompts) { reminder in
+            @Sendable func reminded(_ instructions: String) -> String { reminder.map { instructions + " " + $0 } ?? instructions }
+            if let makeModel {
+                let model = try await makeModel(reminded(textInstructions(prompts, language: language, avoiding: avoiding)))
+                return parse(try await model.respond(to: excerpt))
+            }
+            #if canImport(FoundationModels)
+            if #available(macOS 26.0, iOS 26.0, visionOS 26.0, *),
+               !(await LanguageModelFactory.onDeviceIsMocked()) {
+                return try await answer(
+                    structured: {
+                        try await generateStructured(
+                            excerpt: excerpt, instructions: reminded(textInstructions(prompts, language: language, avoiding: avoiding)), freshWording: freshWording
+                        )
+                    },
+                    asJSON: {
+                        try await respondAsJSON(
+                            excerpt: excerpt, instructions: reminded(jsonInstructions(prompts, language: language, avoiding: avoiding)), freshWording: freshWording
+                        )
+                    }
+                )
+            }
+            #endif
+            let model = try await LanguageModelFactory.makeOnDevice(
+                instructions: reminded(textInstructions(prompts, language: language, avoiding: avoiding))
+            )
             return parse(try await model.respond(to: excerpt))
         }
-        #if canImport(FoundationModels)
-        if #available(macOS 26.0, iOS 26.0, visionOS 26.0, *),
-           !(await LanguageModelFactory.onDeviceIsMocked()) {
-            return try await answer(
-                structured: { try await generateStructured(excerpt: excerpt, prompts: prompts, language: language, freshWording: freshWording, avoiding: avoiding) },
-                asJSON: { try await respondAsJSON(excerpt: excerpt, prompts: prompts, language: language, freshWording: freshWording, avoiding: avoiding) }
-            )
+    }
+
+    /// Asks once more, with a reminder, for a card that came back in another language than the transcript's. A prompt somebody wrote may ask for
+    /// another one, so theirs is taken as it comes.
+    static func inLanguage(
+        _ language: String?, prompts: CardMetadataPrompts, ask: (_ reminder: String?) async throws -> CardMetadata
+    ) async throws -> CardMetadata {
+        let card = try await ask(nil)
+        guard let language, prompts == CardMetadataPrompts(), isOther(card, than: language) else { return card }
+        try Task.checkCancellation()
+        ParolaLog.notice(.ai, "a title came back in another language than its transcript's, asking again", [.language: .safe(LanguageToken(language))])
+        let isReadable = isOnlyNamed(card, language)
+        do {
+            let again = try await ask(WrittenLanguage.reminder(language))
+            if !again.title.isEmpty, !again.summary.isEmpty, !isOther(again, than: language) || isOnlyNamed(again, language) { return again }
+        } catch where isReadable {
+            try Task.checkCancellation()
         }
-        #endif
-        let model = try await LanguageModelFactory.makeOnDevice(instructions: textInstructions(prompts, language: language, avoiding: avoiding))
-        return parse(try await model.respond(to: excerpt))
+        guard isReadable else { throw Failure.otherLanguage }
+        return card
+    }
+
+    /// Whether only the title is foreign, and English: "Sprint Review: Backlog Grooming and Roadmap" over an Italian sentence is what the people in
+    /// that meeting call it.
+    private static func isOnlyNamed(_ card: CardMetadata, _ language: String) -> Bool {
+        !WrittenLanguage.isToldByScript(language) && !WrittenLanguage.isOther(card.summary, than: language)
+            && WrittenLanguage.isOther(card.summary, than: "en") && !WrittenLanguage.isOther(card.title, than: "en")
+    }
+
+    /// A title alone can be too short to tell, so it is judged with the sentence under it, and by itself only where it is surely wrong.
+    private static func isOther(_ card: CardMetadata, than language: String) -> Bool {
+        WrittenLanguage.isOther(card.summary, than: language) || WrittenLanguage.isOther(card.title, than: language)
+            || WrittenLanguage.isOther(card.title + ". " + card.summary, than: language)
     }
 
     /// The on-device model refuses a structured card for some talks about attacks, yet writes it as JSON; that counts only if it parses and doesn't apologise.
@@ -206,14 +254,13 @@ public enum CardMetadataService {
         "riassunto": "summary", "sommario": "summary", "riepilogo": "summary", "resumen": "summary", "resume": "summary", "zusammenfassung": "summary",
     ]
 
-    /// The language to name in the instructions: the one the words are in, when the transcript says the same.
-    static func writtenLanguage(of text: String, heard language: String) -> String? {
-        guard let code = TextLanguageGuess.dominantLanguage(of: text), language.lowercased().hasPrefix(code) else { return nil }
-        return code
+    /// The language to name in the instructions: the one the words are in, when the transcript says the same or the script leaves no doubt.
+    static func writtenLanguage(of text: String, heard transcript: Transcript) -> String? {
+        WrittenLanguage.of(text, heardIn: transcript).flatMap { WrittenLanguage.isSure($0, of: transcript) ? $0 : nil }
     }
 
     private static func languageSentence(_ code: String?) -> String {
-        code.map { " Write both in \(TranscriptLanguageName.english($0))." } ?? ""
+        code.map { " " + WrittenLanguage.sentence("both", in: $0) } ?? ""
     }
 
     static func textInstructions(_ prompts: CardMetadataPrompts, language: String? = nil, avoiding previousTitle: String? = nil) -> String {
@@ -243,13 +290,11 @@ public enum CardMetadataService {
     @available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
     private static func generateStructured(
         excerpt: String,
-        prompts: CardMetadataPrompts,
-        language: String?,
-        freshWording: Bool,
-        avoiding previousTitle: String?
+        instructions: String,
+        freshWording: Bool
     ) async throws -> CardMetadata {
         try LanguageModelFactory.requireOnDevice()
-        let session = LanguageModelSession(instructions: textInstructions(prompts, language: language, avoiding: previousTitle))
+        let session = LanguageModelSession(instructions: instructions)
         let response = try await session.respond(to: excerpt, generating: GenerableCardMetadata.self, options: options(freshWording: freshWording))
         return CardMetadata(
             title: CardMetadata.sanitizedTitle(response.content.title),
@@ -260,12 +305,10 @@ public enum CardMetadataService {
     @available(macOS 26.0, iOS 26.0, visionOS 26.0, *)
     private static func respondAsJSON(
         excerpt: String,
-        prompts: CardMetadataPrompts,
-        language: String?,
-        freshWording: Bool,
-        avoiding previousTitle: String?
+        instructions: String,
+        freshWording: Bool
     ) async throws -> String {
-        let session = LanguageModelSession(model: .forOwnText, instructions: jsonInstructions(prompts, language: language, avoiding: previousTitle))
+        let session = LanguageModelSession(model: .forOwnText, instructions: instructions)
         return try await session.respond(to: excerpt, options: options(freshWording: freshWording)).content
     }
 

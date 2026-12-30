@@ -82,10 +82,14 @@ public actor SummaryService {
     /// model otherwise answers an Italian transcript in English. The text decides, not the tag, which a translated run
     /// leaves on the spoken language.
     static func namingLanguage(_ options: SummaryOptions, of transcript: Transcript) -> SummaryOptions {
-        guard options.outputLanguage == nil, let code = TextLanguageGuess.dominantLanguage(of: transcript.segments) else { return options }
+        guard options.outputLanguage == nil, let code = WrittenLanguage.of(transcript) else { return options }
         var named = options
         named.outputLanguage = code
         return named
+    }
+
+    private static func judgedLanguage(_ options: SummaryOptions) -> String? {
+        (options.customPrompt ?? "").allSatisfy(\.isWhitespace) ? options.outputLanguage : nil
     }
 
     /// How a path puts its two questions: about a stretch of the transcript, and about the notes of a meeting's parts.
@@ -95,6 +99,8 @@ public actor SummaryService {
         let part: @Sendable (String) async throws -> SummaryDraft
         let outcome: @Sendable (String) async throws -> MeetingOutcome
         let lookup: WordLookup
+        /// What the answers have to be in. nil where a prompt of the person's own may ask for another language.
+        let language: String?
     }
 
     private func summarise(_ transcript: Transcript, options: SummaryOptions, asks: Asks) async throws -> Summary {
@@ -129,7 +135,7 @@ public actor SummaryService {
         var leftOut: [Range<Double>] = []
         var failure: (any Error)?
         func draft(of piece: Transcript, part: TranscriptWindows.Part?) async throws -> SummaryDraft {
-            var draft = try await SummaryService.asking(asks.part, SummaryService.buildPrompt(for: piece, options: options, part: part))
+            var draft = try await SummaryService.askingInLanguage(asks, SummaryService.buildPrompt(for: piece, options: options, part: part))
             draft.chapters = ChapterLines.settled(draft.chapters, on: piece.segments)
             return draft
         }
@@ -196,6 +202,25 @@ public actor SummaryService {
         return try await respond(prompt)
     }
 
+    /// Asks once more, with a reminder, about a stretch whose summary or chapters came back in another language. The first answer stays when the
+    /// second is no better.
+    private static func askingInLanguage(_ asks: Asks, _ prompt: String) async throws -> SummaryDraft {
+        let draft = try await asking(asks.part, prompt)
+        guard let language = asks.language, isOther(draft, than: language) else { return draft }
+        try Task.checkCancellation()
+        ParolaLog.notice(.ai, "a summary came back in another language than asked for, asking again", [.language: .safe(LanguageToken(language))])
+        guard let again = try? await asking(asks.part, prompt + "\n\n" + WrittenLanguage.reminder(language)), !again.text.isEmpty else {
+            try Task.checkCancellation()
+            return draft
+        }
+        return isOther(again, than: language) ? draft : again
+    }
+
+    static func isOther(_ draft: SummaryDraft, than language: String) -> Bool {
+        [draft.text, draft.chapters.map(\.title).joined(separator: ". "), draft.actionItems.joined(separator: ". ")]
+            .contains { WrittenLanguage.isOther($0, than: language) }
+    }
+
     static func isRefusal(_ error: any Error) -> Bool {
         if case FailureReason.modelError(let underlying) = error { return LanguageModelFactory.isDeclined(underlying) }
         return LanguageModelFactory.isDeclined(error)
@@ -203,7 +228,7 @@ public actor SummaryService {
 
     private static func ranOn(_ error: any Error) -> Bool {
         if case FailureReason.modelError(let underlying) = error { return ranOn(underlying) }
-        return error is ReplyCutOff || LanguageModelFactory.isContextOverflow(error)
+        return LanguageModelFactory.ranOn(error)
     }
 
     /// The model was there and answered, but not with a summary: worth asking again, and then worth going on without that part.
@@ -226,12 +251,12 @@ public actor SummaryService {
         let prompt = SummaryService.buildReducePrompt(drafts.map(\.text))
         let limit = await TranscriptWindows.inputLimit(budget: budget, instructions: asks.overhead, answer: .brief)
         guard drafts.count > 2, !(await budget.fits(prompt, within: limit)) else {
-            return try await SummaryService.asking(asks.part, prompt)
+            return try await SummaryService.askingInLanguage(asks, prompt)
         }
         let middle = drafts.count / 2
         let head = try await reduce(Array(drafts[..<middle]), asks: asks)
         let tail = try await reduce(Array(drafts[middle...]), asks: asks)
-        return try await SummaryService.asking(asks.part, SummaryService.buildReducePrompt([head.text, tail.text]))
+        return try await SummaryService.askingInLanguage(asks, SummaryService.buildReducePrompt([head.text, tail.text]))
     }
 
     /// A meeting's parts put together. The model writes the opening lines and names the notes a later decision overtakes; every
@@ -288,7 +313,8 @@ public actor SummaryService {
                 let model = try await makeModel(outcomeInstructions)
                 return MeetingSummary.parseOutcome(try await SummaryService.reply(of: model, to: $0))
             },
-            lookup: lookup
+            lookup: lookup,
+            language: SummaryService.judgedLanguage(options)
         ))
     }
 
@@ -367,7 +393,8 @@ public actor SummaryService {
                     throw FailureReason.modelError(error)
                 }
             },
-            lookup: lookup
+            lookup: lookup,
+            language: SummaryService.judgedLanguage(options)
         ))
     }
 
@@ -495,7 +522,7 @@ public actor SummaryService {
             sentences.append("Give only the key points, no narrative.")
         }
         if let code = options.outputLanguage {
-            sentences.append("Write everything in \(TranscriptLanguageName.english(code)).")
+            sentences.append(WrittenLanguage.sentence("everything", in: code))
         }
         if let customPrompt = options.customPrompt, !customPrompt.isEmpty {
             sentences.append("Additional instructions: \(customPrompt)")

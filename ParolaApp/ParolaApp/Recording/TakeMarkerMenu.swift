@@ -6,7 +6,7 @@ import SwiftUI
 enum TakeMarkerMenu {
     static func groups(labels: [String], canMark: Bool, add: @escaping (String?) -> Void) -> [[MenuActionItem]] {
         guard !labels.isEmpty else { return [] }
-        let plain = MenuActionItem(id: "marker", title: Text("Add Marker"), isEnabled: { canMark }, leaf: "Menu.Marker.Plain") { add(nil) }
+        let plain = MenuActionItem(id: "marker", title: Text("Add Flag"), isEnabled: { canMark }, leaf: "Menu.Marker.Plain") { add(nil) }
         let labelled = labels.enumerated().map { index, label in
             MenuActionItem(id: "marker-\(index)", title: Text(verbatim: label), isEnabled: { canMark }, leaf: "Menu.Marker.Label.\(index)") {
                 add(label)

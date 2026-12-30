@@ -57,6 +57,36 @@ struct LibrarySearchTokensTests {
         #expect(query.tokens.map(\.text) == tokens)
     }
 
+    @Test("an apostrophe ties a short word to the next one, straight or curly, and both can be found", arguments: [
+        ("l'esame dell'università", ["esame", "dell", "università"]),
+        ("L\u{2019}esame dell\u{2019}università", ["esame", "dell", "università"]),
+        ("un'altra volta, c'è l'Ue", ["un", "altra", "volta", "c'è", "ue"]),
+        ("aujourd'hui, l'homme qu'elle aime", ["aujourd", "hui", "homme", "qu", "elle", "aime"]),
+        ("O'Brien doesn't know we'll come in John's car", ["brien", "doesn't", "know", "we'll", "come", "in", "john's", "car"]),
+        ("they\u{2019}re here", ["they're", "here"]),
+        ("rock'n'roll", ["rock'n", "roll"]),
+    ] as [(String, [String])])
+    func apostrophes(text: String, words: [String]) {
+        #expect(LibrarySearchIndex.tokenize(text) == words)
+    }
+
+    @Test("a word is found and marked behind its article, however the apostrophe is typed")
+    func wordsBehindAnArticle() async throws {
+        let (store, url) = try makeStore()
+        defer { try? FileManager.default.removeItem(at: url) }
+        let entry = try await add(store, title: "Prova dell'università", segments: ["Domani c'è la lezione.", "Poi viene l\u{2019}esame di storia."], language: "it")
+        _ = try await add(store, segments: ["We don't need it."])
+        for typed in ["esame", "l'esame", "l\u{2019}esame", "\"l'esame di storia\"", "universita"] {
+            let found = await store.results(for: typed).entries.map(\.entryID)
+            #expect(found == [entry.id], "\(typed)")
+        }
+        let hits = await store.hits(for: [entry.id], query: "esame", limit: nil)
+        let hit = try #require(hits[entry.id]?.hits.first)
+        let marks = hit.highlights.map { String(Array(hit.snippet)[$0.start..<$0.start + $0.length]) }
+        #expect(marks == ["esame"])
+        #expect(await store.results(for: "don\u{2019}t").entries.count == 1)
+    }
+
     @Test("dates are inclusive, absolute or counted back from today")
     func parserDates() {
         let range = Self.parse("after:2026-10-01 before:2026-10-31")

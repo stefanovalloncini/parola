@@ -71,7 +71,7 @@ public struct AvidCaptionExporter: TranscriptExporter {
         transcript.segments.compactMap { segment in
             let body = CaptionWrapper.asIs(segment.text)
             guard !body.isEmpty else { return nil }
-            let speaker = options.speakers ? Format.presentationSpeakerLabel(segment.speaker) : nil
+            let speaker = options.shownSpeaker(segment.speaker)
             var lines = [speaker.map { "\($0): \(body)" } ?? body]
             if let translated = translation(for: segment, in: transcript) { lines.append(CaptionWrapper.asIs(translated)) }
             return Caption(start: segment.start, end: segment.end, lines: lines)

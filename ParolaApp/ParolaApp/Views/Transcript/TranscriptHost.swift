@@ -56,11 +56,22 @@ enum TranscriptHost {
         }
     }
 
+    /// Draws this transcript's voices in its chapters' titles.
+    var mentions: SpeakerMentions { SpeakerMentions(of: speakers) }
+
     var favorites: Set<Int> {
         switch self {
         case .main(let model): model.selectedEntryFavorites
         case .run: []
         case .viewer(let session): session.favorites
+        }
+    }
+
+    var flags: [EntryFlag] {
+        switch self {
+        case .main(let model): model.selectedEntryFlags
+        case .run: []
+        case .viewer(let session): session.flags
         }
     }
 

@@ -34,38 +34,59 @@ extension AppModel {
         aiJobs.cancel(kind, for: selectedEntryID)
     }
 
-    func runPrompt(_ prompt: Prompt) {
+    /// What a prompt window's run was asked for.
+    enum PromptJob: Equatable {
+        case prompt(Prompt)
+        case youTubeChapters
+    }
+
+    /// Runs what failed once more, with `picked` for this attempt alone.
+    func run(_ job: PromptJob, with picked: LanguageModelProviderChoice) {
+        switch job {
+        case .prompt(let prompt): runPrompt(prompt, with: picked)
+        case .youTubeChapters: generateYouTubeChapters(with: picked)
+        }
+    }
+
+    func runPrompt(_ prompt: Prompt, with picked: LanguageModelProviderChoice? = nil) {
         guard features.isEnabled(.ai), let transcript else { return }
-        let budget = tokenBudget(for: .prompts)
+        let budget = tokenBudget(for: .prompts, picked: picked)
         let features = features
-        startPromptJob(named: prompt.displayName(), failure: .prompt) { [weak self] in
+        startPromptJob(
+            .prompt(prompt), named: prompt.displayName(), failure: .prompt, asking: picked ?? resolvedLanguageModelChoice(for: .prompts)
+        ) { [weak self] in
             try await PromptRunner.answer(prompt, on: transcript, budget: budget, features: features) { [weak self] instructions in
                 guard let self else { throw CancellationError() }
-                return try await self.makeLanguageModel(for: .prompts, instructions: instructions, about: transcript)
+                return try await self.makeLanguageModel(for: .prompts, picked: picked, instructions: instructions, about: transcript)
             }
         }
     }
 
     /// A transcript with chapters lists those, as YouTube reads them, without a model run; one without asks the model.
-    func generateYouTubeChapters() {
+    func generateYouTubeChapters(with picked: LanguageModelProviderChoice? = nil) {
         guard features.isEnabled(.ai), let transcript else { return }
         if !smartChapters.isEmpty {
             aiJobs.cancel(.prompt, for: selectedEntryID)
             promptOutput = PromptOutput(promptName: String(localized: "YouTube Chapters"), text: YouTubeChapters.lines(from: smartChapters))
             return
         }
-        let budget = tokenBudget(for: .summary)
-        startPromptJob(named: String(localized: "YouTube Chapters"), failure: .chapterGeneration) { [weak self] in
+        let budget = tokenBudget(for: .summary, picked: picked)
+        startPromptJob(
+            .youTubeChapters, named: String(localized: "YouTube Chapters"), failure: .chapterGeneration,
+            asking: picked ?? resolvedLanguageModelChoice(for: .summary)
+        ) { [weak self] in
             guard let self else { throw CancellationError() }
-            let model = try await self.makeLanguageModel(for: .summary, instructions: nil, about: transcript)
+            let model = try await self.makeLanguageModel(for: .summary, picked: picked, instructions: nil, about: transcript)
             return PromptRunner.Answer(text: try await YouTubeChapters.generate(for: transcript, model: model, budget: budget))
         }
     }
 
     /// A prompt's answer is shown, not saved: over its transcript, or, once the person went elsewhere, behind a notice that leads back to it.
     private func startPromptJob(
+        _ job: PromptJob,
         named name: String,
         failure: PromptFailure,
+        asking asked: LanguageModelProviderChoice,
         work: @escaping @Sendable () async throws -> PromptRunner.Answer
     ) {
         let entryID = selectedEntryID
@@ -81,15 +102,17 @@ extension AppModel {
             work: work,
             land: { [weak self] answer, entryID in
                 guard let self else { return }
-                show(PromptOutput(promptName: name, text: answer.text, unsaid: answer.unsaid), of: entryID, askedAt: artifacts)
+                show(PromptOutput(promptName: name, text: answer.text, unsaid: answer.unsaid, leftOut: answer.leftOut), of: entryID, askedAt: artifacts)
             },
             fail: { [weak self] error, entryID in
                 guard let self else { return }
-                let reason = Self.promptFailureMessage(failure, error: error)
                 if isOnScreen(entryID, askedAt: artifacts) {
-                    promptOutput = PromptOutput(promptName: name, text: "", failure: AIFailure(reason, from: error))
+                    // The window's title says that it failed, so the text under it is the reason alone.
+                    promptOutput = PromptOutput(
+                        promptName: name, text: "", failure: AIFailure(FailureText.message(for: error), from: error, asked: asked), job: job
+                    )
                 } else {
-                    noteAIFailure(reason, of: entryID)
+                    noteAIFailure(Self.promptFailureMessage(failure, error: error), of: entryID)
                 }
                 refreshAIAvailability()
             },
@@ -117,31 +140,44 @@ extension AppModel {
         ))
     }
 
-    func extractActionItems() {
+    func extractActionItems(with picked: LanguageModelProviderChoice? = nil) {
         guard features.isEnabled(.ai), let transcript else { return }
-        guard let prompt = Prompt.builtIns.first(where: { $0.name == "Action items" }) else { return }
+        guard let prompt = Prompt.builtIns.first(where: { $0.name == "Action items" })?.namingLanguage(of: transcript) else { return }
+        let asked = picked ?? resolvedLanguageModelChoice(for: .prompts)
         let entryID = selectedEntryID
         let artifacts = derivedArtifactsGeneration
-        let budget = tokenBudget(for: .prompts)
+        let budget = tokenBudget(for: .prompts, picked: picked)
         let features = features
         let started = aiJobs.start(
             .actionItems,
             for: entryID,
             work: { [weak self] in
                 guard let self else { throw CancellationError() }
-                let model = try await self.makeLanguageModel(for: .prompts, instructions: prompt.instructions, about: transcript)
-                let result = try await PromptRunner.run(
-                    prompt, on: transcript, model: model, budget: budget, answer: .brief, features: features
+                let model = try await self.makeLanguageModel(for: .prompts, picked: picked, instructions: prompt.instructions, about: transcript)
+                let answer = try await PromptRunner.answer(
+                    prompt, on: transcript, model: model, budget: budget, length: .brief, features: features
                 )
-                return ActionItemParser.parse(result)
+                return (items: ActionItemParser.parse(answer.text), leftOut: answer.leftOut)
             },
-            land: { [weak self] items, entryID in
-                await self?.landActionItems(items, of: transcript, for: entryID, askedAt: artifacts)
+            land: { [weak self] found, entryID in
+                guard let self else { return }
+                await landActionItems(found.items, of: transcript, for: entryID, askedAt: artifacts)
+                guard !found.leftOut.isEmpty else { return }
+                let note = SummaryLeftOut.text(ofAnswer: found.leftOut)
+                if isOnScreen(entryID, askedAt: artifacts) {
+                    actionItemsError = AIFailure(message: note, asked: asked)
+                } else {
+                    noteAIFailure(note, of: entryID)
+                }
             },
             fail: { [weak self] error, entryID in
                 guard let self else { return }
                 let reason = Self.promptFailureMessage(.actionItems, error: error)
-                if isOnScreen(entryID, askedAt: artifacts) { actionItemsError = reason } else { noteAIFailure(reason, of: entryID) }
+                if isOnScreen(entryID, askedAt: artifacts) {
+                    actionItemsError = AIFailure(reason, from: error, asked: asked)
+                } else {
+                    noteAIFailure(reason, of: entryID)
+                }
                 refreshAIAvailability()
             }
         )
@@ -273,17 +309,18 @@ extension AppModel {
         }
     }
 
-    func extractSmartChapters() {
+    func extractSmartChapters(with picked: LanguageModelProviderChoice? = nil) {
         guard features.isEnabled(.ai), let transcript else { return }
+        let asked = picked ?? resolvedLanguageModelChoice(for: .summary)
         let entryID = selectedEntryID
         let artifacts = derivedArtifactsGeneration
-        let budget = tokenBudget(for: .summary)
+        let budget = tokenBudget(for: .summary, picked: picked)
         let started = aiJobs.start(
             .chapters,
             for: entryID,
             work: { [weak self] in
                 guard let self else { throw CancellationError() }
-                let model = try await self.makeLanguageModel(for: .summary, instructions: nil, about: transcript)
+                let model = try await self.makeLanguageModel(for: .summary, picked: picked, instructions: nil, about: transcript)
                 return try await SmartChapters.generate(for: transcript, model: model, budget: budget)
             },
             land: { [weak self] chapters, entryID in
@@ -292,7 +329,11 @@ extension AppModel {
             fail: { [weak self] error, entryID in
                 guard let self else { return }
                 let reason = Self.promptFailureMessage(.chapterExtraction, error: error)
-                if isOnScreen(entryID, askedAt: artifacts) { chaptersError = reason } else { noteAIFailure(reason, of: entryID) }
+                if isOnScreen(entryID, askedAt: artifacts) {
+                    chaptersError = AIFailure(reason, from: error, asked: asked)
+                } else {
+                    noteAIFailure(reason, of: entryID)
+                }
                 refreshAIAvailability()
             }
         )
@@ -435,6 +476,8 @@ extension AppModel {
         switch error {
         case let failure as CardMetadataService.Failure where failure == .tooShort:
             return CardMetadataNote(entryID: id, tone: .info, text: FailureText.message(for: failure, bundle: bundle))
+        case let failure as CardMetadataService.Failure where failure == .otherLanguage:
+            return CardMetadataNote(entryID: id, tone: .problem, text: FailureText.message(for: failure, bundle: bundle))
         case let failure as LanguageModelFactory.Failure:
             return CardMetadataNote(entryID: id, tone: .problem, text: FailureText.message(for: failure, bundle: bundle))
         case let failure as CloudLLMError:

@@ -8,32 +8,33 @@ import ParolaCore
 struct ChatSheetComposerTests {
     @Test("a real prompt enables send")
     func realPromptEnables() {
-        #expect(ChatSheet.isSendDisabled(input: "What is this about?", isSending: false) == false)
+        #expect(QuestionField.isSendDisabled(draft: "What is this about?", isAnswering: false) == false)
     }
 
     @Test("empty input disables send")
     func emptyDisables() {
-        #expect(ChatSheet.isSendDisabled(input: "", isSending: false) == true)
+        #expect(QuestionField.isSendDisabled(draft: "", isAnswering: false) == true)
     }
 
     @Test("spaces-only input disables send")
     func spacesDisable() {
-        #expect(ChatSheet.isSendDisabled(input: "   ", isSending: false) == true)
+        #expect(QuestionField.isSendDisabled(draft: "   ", isAnswering: false) == true)
     }
 
     @Test("newline-only input disables send")
     func newlinesDisable() {
-        #expect(ChatSheet.isSendDisabled(input: "\n\n", isSending: false) == true)
+        #expect(QuestionField.isSendDisabled(draft: "\n\n", isAnswering: false) == true)
     }
 
     @Test("mixed whitespace and newlines disable send")
     func mixedWhitespaceDisables() {
-        #expect(ChatSheet.isSendDisabled(input: " \n \t\n", isSending: false) == true)
+        #expect(QuestionField.isSendDisabled(draft: " \n \t\n", isAnswering: false) == true)
     }
 
-    @Test("a send already in flight disables send")
-    func sendingDisables() {
-        #expect(ChatSheet.isSendDisabled(input: "follow up question", isSending: true) == true)
+    @Test("while an answer is written the button stops it, with or without a draft")
+    func stopIsAlwaysThere() {
+        #expect(!QuestionField.isSendDisabled(draft: "", isAnswering: true))
+        #expect(!QuestionField.isSendDisabled(draft: "follow up question", isAnswering: true))
     }
 
     @Test("a chat reopened while its first answer was coming saves both turns")

@@ -4,6 +4,7 @@ import ParolaCore
 struct PromptOutputSheet: View {
     let output: AppModel.PromptOutput
     let transcriptTitle: String
+    var mentions = SpeakerMentions.none
     @Environment(\.dismiss) private var dismiss
     @State private var copied: Bool = false
     @State private var isSharing = false
@@ -51,6 +52,11 @@ struct PromptOutputSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.large) {
                     ReplyText(blocks: ChatMarkdown.blocks(shownText))
+                    if !output.leftOut.isEmpty {
+                        Text(verbatim: SummaryLeftOut.text(ofAnswer: output.leftOut))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
                     if !output.unsaid.isEmpty {
                         Text("Not in the transcript: \(output.unsaid.joined(separator: ", "))")
                             .font(.footnote)
@@ -63,7 +69,7 @@ struct PromptOutputSheet: View {
         }
     }
 
-    private var shownText: String { Self.displayText(output.text) }
+    private var shownText: String { mentions.drawn(Self.displayText(output.text)) }
 
     static func displayText(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)

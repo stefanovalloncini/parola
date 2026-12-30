@@ -158,10 +158,8 @@ extension AppModel {
         refreshLibrary()
     }
 
-    func restoreAllDeleted() { restoreDeleted(deletedEntries.map(\.id)) }
-
     @discardableResult
-    private func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
+    func restoreDeleted(_ ids: [LibraryEntry.ID]) -> Task<Void, Never> {
         let earlier = restoringAll
         let task = Task {
             await earlier?.value
@@ -252,7 +250,7 @@ extension AppModel {
         searchTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(200))
             guard !Task.isCancelled, let self else { return }
-            let matches = await library.search(q, snippetLimit: Self.searchSnippetLimit)
+            let matches = await SearchHits.matches(for: q, in: library, detailed: Self.searchSnippetLimit)
             guard !Task.isCancelled else { return }
             searchHits.found(matches, for: q)
             searchScores = Dictionary(uniqueKeysWithValues: matches.map { ($0.entryID, $0.score) })

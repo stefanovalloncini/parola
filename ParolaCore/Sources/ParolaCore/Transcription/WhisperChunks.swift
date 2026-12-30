@@ -568,7 +568,7 @@ enum WhisperChunks {
     /// A line of punctuation alone isn't one: `BlankFallbackRescue` decodes its whole span again for the talk under it.
     static func isSparse(_ segment: TranscriptionSegment) -> Bool {
         let span = segment.end - segment.start
-        let words = SpokenText.normalized(segment.text).split(whereSeparator: \.isWhitespace).count
+        let words = WordCounter.count(SpokenText.normalized(segment.text))
         return span >= sparseLineSeconds && words > 0 && Float(words) < span
     }
 

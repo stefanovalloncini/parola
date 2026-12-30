@@ -36,7 +36,7 @@ struct SummaryRow: View {
     }
 
     private var meta: String {
-        let words = ReadingScriptBuilder.strippingMarkdown(summary.text).split { $0.isWhitespace || $0.isNewline }.count
+        let words = WordCounter.count(ReadingScriptBuilder.strippingMarkdown(summary.text))
         return "\(String(localized: "\(words) words")) · \(summary.byline)"
     }
 
@@ -82,6 +82,6 @@ struct SummaryRow: View {
             text += "\n\n" + String(localized: "Action items:") + "\n"
             text += summary.actionItems.map { "- \($0)" }.joined(separator: "\n")
         }
-        PersonalDataHider.copy(text, of: model.transcript, from: model)
+        PersonalDataHider.copy(model.peopleController.mentions.drawn(text), of: model.transcript, from: model)
     }
 }

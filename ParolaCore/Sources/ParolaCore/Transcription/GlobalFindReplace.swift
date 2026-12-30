@@ -183,6 +183,19 @@ public enum GlobalFindReplace {
     }
 }
 
+extension Transcript {
+    /// The transcript as `rule` would have written it: only the words it finds change, and a changed line keeps its word times.
+    public func applying(_ rule: FindReplaceRule) -> Transcript {
+        let rules = FindReplaceRuleSet(rules: [rule])
+        var copy = self
+        for index in copy.segments.indices {
+            let text = rules.replacing(in: copy.segments[index].text)
+            if text != copy.segments[index].text { copy.segments[index].retext(text) }
+        }
+        return copy
+    }
+}
+
 /// The enabled rules compiled once, for text that arrives one utterance at a time.
 public struct FindReplaceRuleSet: Sendable {
     private let compiled: [(id: UUID, replacement: CompiledReplacement)]
@@ -225,9 +238,9 @@ public struct FindReplaceRuleSet: Sendable {
 }
 
 extension FindReplaceRule {
-    /// Foundation's substring search for a plain rule, so "café" still finds a decomposed "café".
+    /// Foundation's substring search for a plain rule, so "café" still finds a decomposed "café". A word learned from a fix keeps the text's capital.
     var replacementRule: ReplacementRule {
         let match: ReplacementRule.Match = regex ? .regex : wholeWord ? .wholeWord : .substring
-        return ReplacementRule(find: find, replace: replace, match: match, caseSensitive: caseSensitive)
+        return ReplacementRule(find: find, replace: replace, match: match, caseSensitive: caseSensitive, keepsCapital: source == .learned)
     }
 }

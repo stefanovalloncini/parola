@@ -11,6 +11,7 @@ actor MicDictationRecorder: DictationRecorder {
         var streamingEnabled: Bool
         var workflows: [String: [DictationWorkflow]]
         var keepsAudio = false
+        var beganInPasswordField = false
     }
 
     private let defaults: Settings
@@ -87,7 +88,7 @@ actor MicDictationRecorder: DictationRecorder {
             model: configuration.modelName, language: configuration.language,
             initialPrompt: configuration.initialPrompt, deviceUID: configuration.deviceUID,
             streamingEnabled: configuration.streamingEnabled, workflows: configuration.workflows,
-            keepsAudio: configuration.keepsAudio
+            keepsAudio: configuration.keepsAudio, beganInPasswordField: configuration.beganInPasswordField
         ))
     }
 
@@ -198,7 +199,7 @@ actor MicDictationRecorder: DictationRecorder {
 
     /// Dictation audio is scratch: it goes once read or given up on. Only a file named for dictation, never a test fixture.
     static func discardScratch(_ url: URL) {
-        guard url.lastPathComponent.hasPrefix(RecordingScratch.dictationPrefix + "-") else { return }
+        guard [RecordingScratch.dictationPrefix, RecordingScratch.privatePrefix].contains(where: { url.lastPathComponent.hasPrefix($0 + "-") }) else { return }
         try? FileManager.default.removeItem(at: url)
     }
 
@@ -530,7 +531,8 @@ private actor MicTake {
             mic = await makeFallbackSource(settings.deviceUID)
         } else {
             mic = await LiveAudioSourceFactory.makeMicrophone(
-                deviceUID: settings.deviceUID, clock: clock, filePrefix: RecordingScratch.dictationPrefix, captureMute: captureMute
+                deviceUID: settings.deviceUID, clock: clock, 
+                filePrefix: settings.beganInPasswordField ? RecordingScratch.privatePrefix : RecordingScratch.dictationPrefix, captureMute: captureMute
             )
         }
         if discardRequested { throw CancellationError() }

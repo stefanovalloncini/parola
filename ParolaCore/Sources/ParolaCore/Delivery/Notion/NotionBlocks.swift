@@ -15,8 +15,9 @@ public enum NotionBlocks {
         func heading(_ text: String) {
             blocks.append(block("heading_2", ["rich_text": .array(richText(text))]))
         }
+        let mentions = payload.mentions
         if let summary = payload.summary {
-            let written = summaryBlocks(summary.text)
+            let written = summaryBlocks(mentions.drawn(summary.text))
             if !written.isEmpty {
                 heading(headings.summary)
                 blocks.append(contentsOf: written)
@@ -25,7 +26,7 @@ public enum NotionBlocks {
             if !items.isEmpty {
                 heading(headings.actionItems)
                 for item in items {
-                    blocks.append(block("to_do", ["rich_text": .array(richText(item)), "checked": .bool(false)]))
+                    blocks.append(block("to_do", ["rich_text": .array(richText(mentions.drawn(item))), "checked": .bool(false)]))
                 }
             }
         }
@@ -33,7 +34,7 @@ public enum NotionBlocks {
         if !chapters.isEmpty {
             heading(headings.chapters)
             for chapter in chapters {
-                let line = "\(Timecode.format(chapter.start)) \(chapter.title)"
+                let line = "\(Timecode.format(chapter.start)) \(mentions.drawn(chapter.title))"
                 blocks.append(contentsOf: textBlocks(type: "bulleted_list_item", runs: richText(line)))
             }
         }
@@ -49,7 +50,7 @@ public enum NotionBlocks {
             heading(headings.transcript)
             for turn in turns {
                 var runs: [DestinationConfig] = []
-                if let speaker = turn.speaker { runs.append(run(speaker + " ", bold: true)) }
+                if let speaker = turn.speaker { runs.append(run((payload.speakerWords?.drawn(speaker) ?? speaker) + " ", bold: true)) }
                 runs.append(contentsOf: richText(turn.text))
                 blocks.append(contentsOf: textBlocks(type: "paragraph", runs: runs))
             }

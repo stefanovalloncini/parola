@@ -77,7 +77,9 @@ struct ExportPreview: View {
 
     /// The export's first `characterCap` characters, rendered from the fewest segments that reach them.
     static func render(transcript: Transcript, spec: ExportSpec) async throws -> String {
-        try await render(transcript: transcript, exporter: Exporters.exporter(for: spec.textRendering))
+        var rendering = spec.textRendering
+        rendering.options.speakerWords = .app
+        return try await render(transcript: transcript, exporter: Exporters.exporter(for: rendering))
     }
 
     static func render(transcript: Transcript, exporter: any TranscriptExporter) async throws -> String {

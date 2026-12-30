@@ -411,11 +411,13 @@ extension AppModel {
     }
 
     /// `transcript` is the one the job is about: it goes to an online service in parts, and one part can say who another part names.
+    /// `picked` is the model somebody chose for this one attempt, in place of the task's own.
     func makeLanguageModel(
-        for task: LanguageModelTask, instructions: String?, about transcript: Transcript?
+        for task: LanguageModelTask, picked: LanguageModelProviderChoice? = nil, instructions: String?, about transcript: Transcript?
     ) async throws -> any LanguageModel {
-        let choice = resolvedLanguageModelChoice(for: task)
-        if choice == .onDevice, languageModelSelection[task] != .onDevice {
+        if let picked { try OtherModels.checkAllowed(picked, in: self) }
+        let choice = picked ?? resolvedLanguageModelChoice(for: task)
+        if picked == nil, choice == .onDevice, languageModelSelection[task] != .onDevice {
             ParolaLog.notice(.ai, "\(task) answers on device: its service is gone, refused by policy or waiting for the remote AI notice")
         }
         return aiJobs.counted(try await makeLanguageModel(choice: choice, task: task, instructions: instructions, about: transcript))
@@ -484,9 +486,20 @@ extension AppModel {
         askLibrary.endOutdated(by: askLibrarySessionKey)
     }
 
-    /// Chat's one entry point, sized off the main actor: the on-device path keeps its condensed-context
-    /// handling, and every other choice answers through a model built for it.
+    /// Chat's one entry point.
     func makeChatSession(
+        transcript: Transcript,
+        history: [ChatMessage],
+        entryID: LibraryEntry.ID?
+    ) async throws -> TranscriptChatSession {
+        let session = try await newChatSession(transcript: transcript, history: history, entryID: entryID)
+        await session.understand(.app)
+        return session
+    }
+
+    /// Sized off the main actor: the on-device path keeps its condensed-context handling, and every other choice
+    /// answers through a model built for it.
+    private func newChatSession(
         transcript: Transcript,
         history: [ChatMessage],
         entryID: LibraryEntry.ID?
@@ -512,12 +525,21 @@ extension AppModel {
     }
 
     /// The dictation cleanup runner bound to this selection, built on the main actor and run off it; a failure names what ran, never quotes its error.
-    func dictationCleanupRunner() -> @Sendable (Prompt, String) async throws -> String? {
+    /// With `staysOnMac` it asks no online service.
+    func dictationCleanupRunner(staysOnMac: Bool = false) -> @Sendable (Prompt, String) async throws -> String? {
         { [weak self] prompt, input in
             guard let self else { return nil }
             let model: any LanguageModel
             do {
-                model = try await self.makeLanguageModel(for: .dictationCleanup, instructions: prompt.instructions)
+                if staysOnMac {
+                    let choice = await self.resolvedLanguageModelChoice(for: .dictationCleanup)
+                    guard !choice.isRemote else { throw DictationCleanupFailure.maybePassword }
+                    model = try await self.countedCleanupModel(choice, instructions: prompt.instructions)
+                } else {
+                    model = try await self.makeLanguageModel(for: .dictationCleanup, instructions: prompt.instructions)
+                }
+            } catch DictationCleanupFailure.maybePassword {
+                throw DictationCleanupFailure.maybePassword
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -533,6 +555,10 @@ extension AppModel {
                 throw await self.dictationCleanupFailure(building: false)
             }
         }
+    }
+
+    private func countedCleanupModel(_ choice: LanguageModelProviderChoice, instructions: String) async throws -> any LanguageModel {
+        aiJobs.counted(try await makeLanguageModel(choice: choice, task: .dictationCleanup, instructions: instructions))
     }
 
     /// Runs `prompt` on `sample` as dictation clean-up would, on its model, with no app and no context read. Nothing is kept.
@@ -556,18 +582,22 @@ extension AppModel {
 
     /// The window of the model `task` runs on, so a long input is split to fit it.
     func tokenBudget(for task: LanguageModelTask) -> TokenBudget {
-        TokenBudget(for: resolvedLanguageModelChoice(for: task))
+        tokenBudget(for: task, picked: nil)
+    }
+
+    func tokenBudget(for task: LanguageModelTask, picked: LanguageModelProviderChoice?) -> TokenBudget {
+        TokenBudget(for: picked ?? resolvedLanguageModelChoice(for: task))
     }
 
     /// The summariser for the current selection, or nil when summaries stay on device and the
     /// service's own on-device path (structured output included) should run.
     func summaryModelMaker(
-        for task: LanguageModelTask = .summary
+        for task: LanguageModelTask = .summary, picked: LanguageModelProviderChoice? = nil
     ) -> (@Sendable (String?, _ about: Transcript) async throws -> any LanguageModel)? {
-        guard resolvedLanguageModelChoice(for: task) != .onDevice else { return nil }
+        guard (picked ?? resolvedLanguageModelChoice(for: task)) != .onDevice else { return nil }
         return { [weak self] instructions, transcript in
             guard let self else { throw CancellationError() }
-            return try await self.makeLanguageModel(for: task, instructions: instructions, about: transcript)
+            return try await self.makeLanguageModel(for: task, picked: picked, instructions: instructions, about: transcript)
         }
     }
 }

@@ -21,7 +21,7 @@ public struct PromptDictationProcessor: TextPostProcessor {
     public let targetReader: any DictationTargetReader
     public let cleanupTimeout: Duration
     public let cleanupClock: any Clock<Duration>
-    public let cleanupRunner: @Sendable (Prompt, String) async throws -> String?
+    public var cleanupRunner: @Sendable (Prompt, String) async throws -> String?
     public let promptLookup: @Sendable (String) -> Prompt?
     /// Whether spoken commands like "new line" become punctuation. Nil keeps each style's default: on with a clean-up, off on Voice.
     public let spokenPunctuation: Bool?

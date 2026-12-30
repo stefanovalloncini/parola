@@ -66,6 +66,9 @@ final class TranscriptionCoordinator {
     private(set) var savedTakes = 0
     /// Where the last take went; nil from the start of a new one until it is saved.
     private(set) var landed: LibraryEntry.ID?
+    /// What a take failed of, as far as something can be done about it.
+    enum TakeFailure { case diskIsFull, model, other }
+    private(set) var takeFailure = TakeFailure.other
     private(set) var interruptionNote: String?
     private(set) var transcribingEntryID: LibraryEntry.ID?
     private(set) var entryTranscriptionFailure: String?
@@ -344,6 +347,39 @@ final class TranscriptionCoordinator {
         }
     }
 
+    /// A file on its way in: its name, and what brings it to the place it is given and says where it is. For one still in iCloud that takes a while.
+    struct ArrivingFile {
+        let name: String
+        let bring: @MainActor (URL) async throws -> URL
+    }
+
+    /// Files chosen or dropped together come in one after the other. One that can't be read holds up none of the others.
+    func startFileTranscriptions(_ files: [ArrivingFile]) {
+        Task {
+            for file in files {
+                do {
+                    runTranscription(audio: try await bringIn(file))
+                } catch where files.count > 1 {
+                    // As a phase, the next file's run would take its place at once.
+                    onFileFailure?(FailureText.message(for: error))
+                } catch {
+                    reportFileImportFailure(error)
+                }
+            }
+        }
+    }
+
+    func startFileTranscriptions(at sourceURLs: [URL]) {
+        startFileTranscriptions(sourceURLs.map { source in
+            let scoped = source.startAccessingSecurityScopedResource()
+            return ArrivingFile(name: source.lastPathComponent) { copy in
+                defer { if scoped { source.stopAccessingSecurityScopedResource() } }
+                try await FileCopier.copy(from: source, to: copy)
+                return copy
+            }
+        })
+    }
+
     /// `copy` comes from `copyIn`; the run removes it once the entry holds its own.
     func startFileTranscriptionFromTrustedCopy(at copy: URL) {
         runTranscription(audio: copy)
@@ -351,39 +387,45 @@ final class TranscriptionCoordinator {
 
     /// Copies a file into a folder of its own, and says so when that takes a while: a long film, or one still in iCloud.
     func copyIn(_ source: URL) async throws -> URL {
-        let copy = Self.importCopyURL(for: source)
+        try await bringIn(ArrivingFile(name: source.lastPathComponent) { copy in
+            try await FileCopier.copy(from: source, to: copy)
+            return copy
+        })
+    }
+
+    private func bringIn(_ file: ArrivingFile) async throws -> URL {
+        let copy = Self.importCopyURL(for: URL(filePath: file.name))
         let notice = Task {
             guard (try? await Task.sleep(for: .milliseconds(400))) != nil, !Task.isCancelled else { return }
-            copyingName = Self.runName(for: source)
+            copyingName = Self.runName(for: copy)
         }
         defer {
             notice.cancel()
             copyingName = nil
         }
         do {
-            try await FileCopier.copy(from: source, to: copy)
-            return copy
+            return try await file.bring(copy)
         } catch {
             Self.removeImportCopy(copy)
             throw error
         }
     }
 
-    private static let importFolderPrefix = "parola-import-"
+    private nonisolated static let importFolderPrefix = "parola-import-"
 
     /// A folder of its own per import, so the copy keeps the file's name: the entry is titled with it.
-    static func importCopyURL(for source: URL) -> URL {
+    nonisolated static func importCopyURL(for source: URL) -> URL {
         FileManager.default.temporaryDirectory
             .appendingPathComponent("\(importFolderPrefix)\(UUID().uuidString)", isDirectory: true)
             .appendingPathComponent(source.lastPathComponent)
     }
 
-    static func removeImportCopy(_ copy: URL) {
+    nonisolated static func removeImportCopy(_ copy: URL) {
         guard isImportCopy(copy) else { return }
         try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
     }
 
-    private static func isImportCopy(_ file: URL) -> Bool {
+    private nonisolated static func isImportCopy(_ file: URL) -> Bool {
         file.deletingLastPathComponent().lastPathComponent.hasPrefix(importFolderPrefix)
     }
 
@@ -465,6 +507,12 @@ final class TranscriptionCoordinator {
         }
         await speakers.makeWay()
         await beginRun(token: generation, name: Self.runName(for: audio), audio: audio)
+        if !RecordingScratch.isTake(audio), await FileSound.isMissing(in: audio) {
+            let message = String(localized: "“\(Self.runName(for: audio))” has no sound that Parola can read, so it wasn't added to your library.")
+            if Self.isImportCopy(audio) { ended = .failed(message: message) }
+            finishRun(token: generation, .failed)
+            return .refused(message: message)
+        }
         do {
             let answer = await downloadGate?.settledAnswer(of: settings.modelName, for: .file) ?? .now
             if answer != .now {
@@ -773,6 +821,7 @@ final class TranscriptionCoordinator {
         resetPause()
         takeMarkers = []
         landed = nil
+        takeFailure = .other
         endedSeconds = nil
         takeFileFailure = nil
         captureIsUp = false
@@ -877,12 +926,14 @@ final class TranscriptionCoordinator {
                 activityStage = .saving
                 publishActivity(elapsed: elapsed)
                 let reason = takeFileFailure ?? FailureText.message(for: error)
+                if takeFileFailure == nil, writesLiveText, Self.isAboutModel(error) { takeFailure = .model }
                 let landing = await landInterruptedTake(from: session, reason: reason, extras: takeExtras)
-                endTake(generation, outcome: landing.isSaved ? .saved : .stopped)
+                endTake(generation, outcome: landing.entryID == nil ? .stopped : .saved)
                 transcribeWaitingTakes()
                 if takeFileFailure == nil { postTakeNotice?(landing.message) }
                 guard generation == recordingGeneration else { return }
                 deactivateAudioSessionIfIdle()
+                landed = landing.entryID
                 phase = .failed(message: landing.message)
             }
         }
@@ -894,6 +945,7 @@ final class TranscriptionCoordinator {
         ParolaLog.error(.audioRecording, "a take's file stopped taking writes; stopping the take")
         let message = FailureText.message(for: CaptureInterrupted(url: RecordingScratch.directory, reason: reason))
         takeFileFailure = message
+        if reason == FixedFailureText.recordingDiskFull { takeFailure = .diskIsFull }
         postTakeNotice?(message)
         stopRecording()
     }
@@ -1273,6 +1325,7 @@ final class TranscriptionCoordinator {
             finishingSession = nil
             streamingTask = nil
             deactivateAudioSessionIfIdle()
+            if writesLiveText, [FixedFailureText.engineOutOfMemory, FixedFailureText.engineStopped].contains(msg) { takeFailure = .model }
             phase = .failed(message: msg)
             if let failed {
                 activityStage = .saving
@@ -1406,9 +1459,10 @@ final class TranscriptionCoordinator {
         let extras = takeExtras
         Task {
             let landing = await landInterruptedTake(from: session, reason: reason, extras: extras)
-            endTake(take, outcome: landing.isSaved ? .saved : .stopped)
+            endTake(take, outcome: landing.entryID == nil ? .stopped : .saved)
             transcribeWaitingTakes()
             postTakeNotice?(landing.message)
+            if generation == recordingGeneration { landed = landing.entryID }
             guard landing.message != reason, generation == recordingGeneration, takePhase == .failed(message: reason) else { return }
             phase = .failed(message: landing.message)
         }
@@ -1556,7 +1610,17 @@ final class TranscriptionCoordinator {
     /// What became of a take that broke off, worded for the person after the reason it did.
     private struct InterruptedLanding {
         var message: String
-        var isSaved = false
+        var entryID: LibraryEntry.ID?
+    }
+
+    private var writesLiveText: Bool { !savesAudioOnly && !writesAfterStop }
+
+    private static func isAboutModel(_ error: any Error) -> Bool {
+        switch error as? ParolaError {
+        case .modelNotFound, .unknownModel, .modelDownloadFailed, .modelChecksumMismatch, .engineFailed, .engineLoadFailed, .modelLoadFailed,
+             .engineNotRegistered, .unsupportedForEngine, .languageNotKnown: true
+        default: false
+        }
     }
 
     private static var comesBack: String {
@@ -1573,13 +1637,14 @@ final class TranscriptionCoordinator {
         let transcript = await StreamingTranscriptionSession.finishedTake(
             segments: extras.lines, options: currentOptions, modelName: extras.lines.isEmpty ? "" : extras.model, audioURL: audio
         )
+        let entry: LibraryEntry
         do {
-            _ = try await land(await postProcessed(transcript), audio: audio, extras: extras, isLiveText: !extras.lines.isEmpty)
+            entry = try await land(await postProcessed(transcript), audio: audio, extras: extras, isLiveText: !extras.lines.isEmpty)
         } catch {
             return InterruptedLanding(message: reason + " " + Self.comesBack)
         }
         onSalvage?()
-        return InterruptedLanding(message: reason + " " + String(localized: "The recording was saved to your library."), isSaved: true)
+        return InterruptedLanding(message: reason + " " + String(localized: "The recording was saved to your library."), entryID: entry.id)
     }
 
     private func landNotesAlone(beside audio: URL?, reason: String, extras: TakeExtras) async -> InterruptedLanding {
@@ -1589,10 +1654,10 @@ final class TranscriptionCoordinator {
             return InterruptedLanding(message: reason)
         }
         let nothingHeard = Transcript(segments: [], language: settings.runLanguage ?? "auto", modelName: "")
-        guard (try? await land(nothingHeard, audio: nil, extras: extras)) != nil else { return InterruptedLanding(message: reason) }
+        guard let entry = try? await land(nothingHeard, audio: nil, extras: extras) else { return InterruptedLanding(message: reason) }
         if let audio { InflightRecovery.discard(audio) }
         onSalvage?()
-        return InterruptedLanding(message: reason + " " + String(localized: "Your notes were saved to your library."), isSaved: true)
+        return InterruptedLanding(message: reason + " " + String(localized: "Your notes were saved to your library."), entryID: entry.id)
     }
 
     /// A take started since owns the audio session; only an idle coordinator lets it go.

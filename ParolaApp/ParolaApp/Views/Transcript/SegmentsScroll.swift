@@ -62,6 +62,7 @@ struct SegmentsScroll: View {
     @State private var showsFocusRing = false
     @State private var rowsWindow = WindowAnchor()
     @FocusState private var focusedRow: Int?
+    @State private var flagLines = FlagLineMemo()
 
     private var speakerFilterBinding: Binding<SpeakerFilter?> {
         Binding(get: { speakerFilter }, set: { host.speakerFilter = $0 })
@@ -106,6 +107,7 @@ struct SegmentsScroll: View {
                             .padding(.bottom, DS.Spacing.regular)
                         }
                         let chapters = derived.chapterOpenings.isEmpty ? [] : host.chapters
+                        let flags = flagLines.lines(host.flags, in: host.transcript?.segments ?? [])
                         ForEach(derived.visible) { seg in
                             // One view per segment: optional siblings beside the card make the lazy stack walk every row's views as rows come and go.
                             VStack(alignment: .leading, spacing: 0) {
@@ -121,6 +123,7 @@ struct SegmentsScroll: View {
                                     scrollHover: scrollHover,
                                     confidenceBucket: derived.confidenceByID[seg.id],
                                     qcIssues: qcByID[seg.id] ?? [],
+                                    flags: flags[seg.id] ?? [],
                                     translation: translations[seg.id],
                                     translationSideBySide: model.settings.translationSideBySide,
                                     pairColumn: layout.pairColumn,
@@ -454,6 +457,7 @@ struct SegmentCardSlot: View {
     var scrollHover = ScrollHover()
     let confidenceBucket: SegmentConfidence.Bucket?
     let qcIssues: [SubtitleQC.Issue]
+    var flags: [EntryFlag] = []
     let translation: String?
     let translationSideBySide: Bool
     var pairColumn: CGFloat? = nil
@@ -480,6 +484,7 @@ struct SegmentCardSlot: View {
             scrollHover: scrollHover,
             confidenceBucket: confidenceBucket,
             qcIssues: qcIssues,
+            flags: flags,
             translation: translation,
             translationSideBySide: translationSideBySide,
             pairColumn: translationSideBySide ? pairColumn : nil,

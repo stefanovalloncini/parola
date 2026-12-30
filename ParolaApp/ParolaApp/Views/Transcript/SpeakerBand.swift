@@ -6,6 +6,8 @@ struct SpeakerBandPaint: Equatable {
     var colorIndices: [String: Int] = [:]
     /// The speakers the filter keeps; nil when no filter is in effect.
     var shown: Set<String>?
+    /// One person is picked in the column: their bars stand at full strength, played or not.
+    var isSpotlight = false
 
     init(colorIndices: [String: Int] = [:], shown: Set<String>? = nil) {
         self.colorIndices = colorIndices
@@ -16,6 +18,10 @@ struct SpeakerBandPaint: Equatable {
     init(host: TranscriptHost, displayMode: TranscriptDisplayMode) {
         colorIndices = host.speakerColorIndices
         shown = host.filteredSpeakers(displayMode: displayMode)
+        if case .main(let model) = host, let lit = model.peopleController.litSpeaker {
+            shown = [lit]
+            isSpotlight = true
+        }
     }
 
     func color(for label: String) -> Color {

@@ -53,13 +53,14 @@ extension ParolaAutomationServer {
             AutomationCommand(
                 name: "getPromptOutput",
                 area: .prompt,
-                summary: "Returns the last prompt output, or null.",
+                summary: "Returns the last prompt output, or null. leftOut holds the seconds the model gave no answer about.",
                 kind: .sync,
                 handler: { _, ctx in
                     guard let out = ctx.model.promptOutput else { return .null }
                     return .object([
                         "promptName": .string(out.promptName),
                         "text": .string(out.text),
+                        "leftOut": .array(out.leftOut.map { .array([.double($0.lowerBound), .double($0.upperBound)]) }),
                     ])
                 }
             ),

@@ -1,5 +1,7 @@
 import Foundation
 import Testing
+import UIKit
+import os
 @testable import Parola
 import ParolaCore
 
@@ -297,6 +299,90 @@ struct TranscriptionCoordinatorTests {
         await MockTranscriberRegistry.shared.clear()
 
         #expect(duringRun == 1)
+    }
+
+    @Test("files chosen together all become recordings, and one that can't be read holds up none of them", .timeLimit(.minutes(1)))
+    func severalFilesAtOnce() async throws {
+        let (coord, library) = try makeCoordinator()
+        var failures: [String] = []
+        coord.onFileFailure = { failures.append($0) }
+        coord.transcribeFile = { _, _, _ in
+            Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Words.")], language: "en", modelName: "base")
+        }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "parola-several-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = ["Gone", "Interview", "Missing", "Memo"]
+        for (index, name) in names.enumerated() where !["Gone", "Missing"].contains(name) {
+            try FileManager.default.moveItem(at: TestAudio.writeWav(samples: 16_000 + index * 800, named: "\(UUID().uuidString).wav"), to: folder.appending(path: "\(name).wav"))
+        }
+
+        coord.startFileTranscriptions(at: names.map { folder.appending(path: "\($0).wav") })
+        for _ in 0..<500 {
+            if await library.list().count == 2, !coord.isOccupied { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        #expect(await Set(library.list().map(\.title)) == ["Interview", "Memo"])
+        #expect(failures.count == 2, "each missing file is told, the first one too")
+        #expect(FileManager.default.fileExists(atPath: folder.appending(path: "Memo.wav").path), "the chosen files stay where they were")
+    }
+
+    @Test("a dropped file goes in under its own name, and nothing of it is left behind", .timeLimit(.minutes(1)))
+    func droppedFile() async throws {
+        let (coord, library) = try makeCoordinator()
+        coord.transcribeFile = { _, _, _ in
+            Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "Words.")], language: "en", modelName: "base")
+        }
+        let name = "Dropped \(UUID().uuidString.prefix(8))"
+        let source = FileManager.default.temporaryDirectory.appending(path: "\(name).wav")
+        try FileManager.default.moveItem(at: TestAudio.writeWav(samples: 16_000, named: "\(UUID().uuidString).wav"), to: source)
+        let provider = try #require(NSItemProvider(contentsOf: source))
+        provider.suggestedName = name
+        let picture = NSItemProvider(object: UIImage())
+
+        let files = DroppedFiles.arriving(in: [picture, provider])
+        #expect(files.map(\.name) == ["\(name).wav"])
+        coord.startFileTranscriptions(files)
+        for _ in 0..<500 {
+            if await library.list().count == 1, !coord.isOccupied { break }
+            try await Task.sleep(for: .milliseconds(20))
+        }
+
+        let entry = try #require(await library.list().first)
+        #expect(entry.title == name)
+        #expect(try await library.load(entry.id).document.audioURL != nil)
+        #expect(FileManager.default.fileExists(atPath: source.path))
+        let left = try FileManager.default.contentsOfDirectory(at: .temporaryDirectory, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("parola-import-") && FileManager.default.fileExists(atPath: $0.appending(path: "\(name).wav").path) }
+        #expect(left.isEmpty)
+    }
+
+    @Test("every dropped file is asked for before the drop is answered, and each arrives on its own", .timeLimit(.minutes(1)))
+    func droppedFilesAreAskedForAtOnce() async throws {
+        let source = try TestAudio.writeWav(samples: 16_000, named: "Dropped \(UUID().uuidString.prefix(8)).wav")
+        let asked = OSAllocatedUnfairLock(initialState: 0)
+        let drop = (0..<3).map { index in
+            let provider = NSItemProvider()
+            provider.registerFileRepresentation(for: .wav, visibility: .all) { hand in
+                asked.withLock { $0 += 1 }
+                if index == 1 { hand(nil, false, CocoaError(.fileReadNoSuchFile)) } else { hand(source, false, nil) }
+                return nil
+            }
+            return provider
+        }
+
+        let files = DroppedFiles.arriving(in: drop)
+        try await pollUntil { asked.withLock(\.self) == 3 }
+
+        let nowhere = URL(filePath: "/dev/null")
+        let first = try await files[0].bring(nowhere), last = try await files[2].bring(nowhere)
+        await #expect(throws: (any Error).self) { try await files[1].bring(nowhere) }
+        #expect(first != last)
+        for copy in [first, last] {
+            #expect(try Data(contentsOf: copy) == Data(contentsOf: source))
+            TranscriptionCoordinator.removeImportCopy(copy)
+            #expect(!FileManager.default.fileExists(atPath: copy.path))
+        }
     }
 
     @Test("a file opened during another's run waits for it, and both are saved", .timeLimit(.minutes(1)))

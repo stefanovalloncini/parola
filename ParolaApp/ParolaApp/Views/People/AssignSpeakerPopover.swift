@@ -98,16 +98,18 @@ struct AssignSpeakerPopover: View {
         return assigned.id
     }
 
+    private var shownLabel: String { SpeakerWords.app.drawn(label) }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.tight) {
             HStack(spacing: DS.Spacing.small) {
                 Circle()
                     .fill(labelColor)
                     .frame(width: 8, height: 8)
-                Text(verbatim: label)
+                Text(verbatim: shownLabel)
                     .font(DS.Font.bodyStrong)
                     .lineLimit(1)
-                    .accessibilityLabel(Text(verbatim: voiceNamed == nil ? label : "\(label), \(VoiceNameAnswers.spokenMark)"))
+                    .accessibilityLabel(Text(verbatim: voiceNamed == nil ? shownLabel : "\(shownLabel), \(VoiceNameAnswers.spokenMark)"))
                 Spacer(minLength: 0)
             }
             if let voiceNamed {
@@ -257,7 +259,7 @@ struct AssignSpeakerPopover: View {
             model.nameLiveSpeaker(label, to: trimmed, inTake: liveTakeID)
         } else {
             let turn = chosenTurn
-            Task { await model.peopleController.assignSpeaker(label: label, toNewPersonNamed: trimmed, turnAt: turn) }
+            Task { await model.peopleController.nameSpeaker(label, typed: trimmed, turnAt: turn) }
         }
         newName = ""
         dismiss()

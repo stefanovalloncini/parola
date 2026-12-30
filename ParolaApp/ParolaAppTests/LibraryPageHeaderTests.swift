@@ -24,14 +24,6 @@ struct LibraryPageHeaderTests {
         #expect(!LibraryPageHeader.foldsFilters(unfoldedRowWidth: 0, rowWidth: 0), "nothing measured yet")
     }
 
-    @Test("the settings chip shrinks to its icon before the filters go into More")
-    func foldsInOrder() {
-        #expect(LibraryPageHeader.fold(unfoldedRowWidth: 700, intakeFoldedRowWidth: 580, rowWidth: 772) == .unfolded)
-        #expect(LibraryPageHeader.fold(unfoldedRowWidth: 790, intakeFoldedRowWidth: 670, rowWidth: 772) == .intake)
-        #expect(LibraryPageHeader.fold(unfoldedRowWidth: 900, intakeFoldedRowWidth: 790, rowWidth: 772) == .filters)
-        #expect(LibraryPageHeader.fold(unfoldedRowWidth: 900, intakeFoldedRowWidth: 790, rowWidth: 0) == .unfolded, "nothing measured yet")
-    }
-
     @Test("Export and Delete wait for a selection of more than one row")
     func bulkActionsNeedSeveralRows() {
         #expect(!LibraryBulkActions.isShown(forSelectionCount: 0))
@@ -266,17 +258,16 @@ struct LibraryPageHeaderTests {
         return labels + views
     }
 
-    @Test("an idle chip names what it narrows; an active one shows only the value it keeps")
+    @Test("a chip shows only the value it keeps; Filter's submenu names the dimension in front of it")
     func menuWords() {
-        #expect(LibraryFilterBar.chipWords(value: nil, presentation: .chips) == .dimension)
+        #expect(LibraryFilterBar.chipWords(value: nil, presentation: .submenus) == .dimension)
         #expect(LibraryFilterBar.chipWords(value: "Quarterly planning", presentation: .chips) == .value("Quarterly planning"))
         #expect(LibraryFilterBar.chipWords(value: "Quarterly planning", presentation: .submenus) == .dimensionAndValue("Quarterly planning"))
-        #expect(LibraryFilterBar.chipWords(value: "Italian", presentation: .language) == .dimensionAndValue("Italian"))
         #expect(LibraryFilterBar.chipWords(value: String(repeating: "x", count: 60), presentation: .chips)
             == .value(LibraryFilterBar.capped(String(repeating: "x", count: 60))))
     }
 
-    @Test("an idle header holds a chip for each everyday filter; Language joins while it filters")
+    @Test("an idle header holds Filter and More; each filter in use stands beside them as a chip")
     func menuChips() {
         let idle = hostedHeader(windowWidth: 1440, filtering: false)
         let active = hostedHeader(windowWidth: 1440)
@@ -284,18 +275,18 @@ struct LibraryPageHeaderTests {
             idle.close()
             active.close()
         }
-        #expect(chipNames(in: idle) == ["Labels", "People", "Date", "Sort", "More"], "Language waits in More")
-        #expect(chipNames(in: active) == ["Labels", "People", "ActiveLanguage", "Date", "Sort", "More"])
+        #expect(chipNames(in: idle) == ["Filter", "More"])
+        #expect(chipNames(in: active) == ["Labels", "People", "Language", "Date", "Filter", "More"])
     }
 
-    @Test("Language is a chip only while it filters; More holds it once the page has two languages")
-    func languagePlaces() {
-        #expect(!LibraryFilterBar.showsLanguage(in: .chips, optionCount: 3, filtering: false))
-        #expect(LibraryFilterBar.showsLanguage(in: .chips, optionCount: 3, filtering: true))
-        #expect(LibraryFilterBar.showsLanguage(in: .language, optionCount: 2, filtering: false))
-        #expect(!LibraryFilterBar.showsLanguage(in: .language, optionCount: 1, filtering: false))
-        #expect(LibraryFilterBar.showsLanguage(in: .language, optionCount: 1, filtering: true), "a filter on stays so it can be cleared")
-        #expect(LibraryFilterBar.showsLanguage(in: .submenus, optionCount: 2, filtering: false))
+    @Test("Filter offers a dimension with something to choose from; a chip shows one in use, which stays so it can be cleared")
+    func filterPlaces() {
+        #expect(!LibraryFilterBar.shows(in: .chips, optionCount: 3, filtering: false))
+        #expect(LibraryFilterBar.shows(in: .chips, optionCount: 3, filtering: true))
+        #expect(LibraryFilterBar.shows(in: .submenus, optionCount: 1, filtering: false))
+        #expect(!LibraryFilterBar.shows(in: .submenus, optionCount: 0, filtering: false))
+        #expect(!LibraryFilterBar.shows(in: .submenus, optionCount: 1, least: 2, filtering: false), "one language is no choice")
+        #expect(LibraryFilterBar.shows(in: .submenus, optionCount: 0, filtering: true))
     }
 
     @Test("the chips read in Italian")
@@ -304,13 +295,13 @@ struct LibraryPageHeaderTests {
         func word(_ key: String.LocalizationValue) -> String { String(localized: key, bundle: italian) }
         #expect(word("Labels") == "Etichette")
         #expect(word("People") == "Persone")
-        #expect(word("Sort") == "Ordina")
+        #expect(word("Filter") == "Filtro")
         #expect(word("More") == "Altro")
         #expect(word("Any Time") == "Sempre")
         #expect(word("Last 30 Days") == "Ultimi 30 giorni")
     }
 
-    @Test("at 920 points the filters wait in More; at 1440 each has its own chip")
+    @Test("at 920 points the filters in use wait in Filter; at 1440 each has its own chip")
     func foldedMenus() {
         let narrow = hostedHeader(windowWidth: MainWindowLayout.minimumWidth)
         let wide = hostedHeader(windowWidth: 1440)
@@ -318,22 +309,8 @@ struct LibraryPageHeaderTests {
             narrow.close()
             wide.close()
         }
-        #expect(chipNames(in: narrow) == ["Sort", "More"])
+        #expect(chipNames(in: narrow) == ["Filter", "More"])
         #expect(chipNames(in: wide).count == 6)
-    }
-
-    @Test("a narrow window with room for its chips keeps them beside the subtitle, and More stays away with nothing of its own")
-    func narrowWindowWithRoom() {
-        let hosted = hostedHeader(windowWidth: MainWindowLayout.minimumWidth, filtering: false, dimensions: false)
-        defer { hosted.close() }
-        #expect(chipNames(in: hosted) == ["Date", "Sort"])
-    }
-
-    @Test("at 920 points every everyday chip and More sit beside the subtitle")
-    func everydayChipsAtTheSmallestWindow() {
-        let hosted = hostedHeader(windowWidth: MainWindowLayout.minimumWidth, filtering: false)
-        defer { hosted.close() }
-        #expect(chipNames(in: hosted) == ["Labels", "People", "Date", "Sort", "More"])
     }
 
     @Test("an empty page with nothing filtered shows no chips, not even More")
@@ -345,7 +322,7 @@ struct LibraryPageHeaderTests {
             filtered.close()
         }
         #expect(chipNames(in: empty).isEmpty)
-        #expect(chipNames(in: filtered) == ["Labels", "People", "ActiveLanguage", "Date", "More"], "a filter on stays so it can be cleared")
+        #expect(chipNames(in: filtered) == ["Labels", "People", "Language", "Date", "Filter"], "a filter on stays so it can be cleared")
     }
 
     @Test("with every filter on, the header's controls stay inside the page", arguments: [920.0, 1000, 1040, 1180, 1440])
@@ -388,11 +365,11 @@ struct LibraryPageHeaderTests {
 
         let elements = HostedAccessibility.elements(in: hosted.host)
         let delete = elements.first { $0.identifier?.hasSuffix("Header.Button.BulkDelete") == true }
-        let sort = elements.first { $0.identifier?.hasSuffix("Menu.Sort") == true }
+        let filter = elements.first { $0.identifier?.hasSuffix("Menu.Filter") == true }
         let deleteHeight = delete?.frame.height ?? 0
-        let sortHeight = sort?.frame.height ?? 0
-        #expect(sortHeight > 0)
-        #expect(abs(deleteHeight - sortHeight) <= 1, "Delete is \(deleteHeight) pt, Sort \(sortHeight) pt")
+        let filterHeight = filter?.frame.height ?? 0
+        #expect(filterHeight > 0)
+        #expect(abs(deleteHeight - filterHeight) <= 1, "Delete is \(deleteHeight) pt, Filter \(filterHeight) pt")
     }
 
     @Test("with every filter on and rows selected, 1180 points is too narrow to keep the chips out")
@@ -400,7 +377,7 @@ struct LibraryPageHeaderTests {
         let hosted = hostedHeader(windowWidth: 1180, selection: ["a", "b", "c"])
         defer { hosted.close() }
         let names = chipNames(in: hosted)
-        #expect(names.suffix(2) == ["Sort", "More"], "\(names)")
+        #expect(names.suffix(2) == ["Filter", "More"], "\(names)")
         #expect(!names.contains("Labels"), "\(names)")
     }
 }

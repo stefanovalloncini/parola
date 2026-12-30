@@ -116,6 +116,9 @@ public struct LiveCaptionsState: Sendable, Equatable {
 
     /// The new partial arrives before the line it confirms: it loses the confirmed words only when it starts with all of them or is an older form of them.
     private static func remainder(of partial: String, after confirmed: String) -> String {
+        if WordCounter.hasUnspacedLetters(confirmed), partial.hasPrefix(confirmed) {
+            return partial.dropFirst(confirmed.count).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         let confirmedWords = confirmed.split(whereSeparator: \.isWhitespace).map(comparable)
         let words = partial.split(whereSeparator: \.isWhitespace)
         var matched = 0

@@ -376,7 +376,7 @@ public enum MeetingCSV {
             } else if let duration, duration > turn.start {
                 duration
             } else {
-                turn.start + max(1, Double(turn.text.split(separator: " ").count) * 0.4)
+                turn.start + max(1, Double(WordCounter.count(turn.text)) * 0.4)
             }
             return TranscriptSegment(id: index, start: turn.start, end: end, text: turn.text, speaker: turn.speaker)
         }

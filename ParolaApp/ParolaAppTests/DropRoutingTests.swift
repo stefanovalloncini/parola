@@ -99,7 +99,7 @@ struct DropRoutingTests {
             of: "ParolaAppTests/DropRoutingTests.swift", with: "ParolaApp/Views/ContentToolbar.swift"
         )
         let toolbar = try String(contentsOfFile: path, encoding: .utf8)
-        let newMenu = try #require(toolbar.range(of: "private var newMenu: some View {"))
+        let newMenu = try #require(toolbar.range(of: "struct NewMenu: View {"))
         let end = try #require(toolbar.range(of: "struct NewMenuItems", range: newMenu.upperBound..<toolbar.endIndex))
         #expect(!toolbar[newMenu.upperBound..<end.lowerBound].contains(".disabled("))
     }

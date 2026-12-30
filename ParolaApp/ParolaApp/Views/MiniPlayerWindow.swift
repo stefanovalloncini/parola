@@ -88,7 +88,7 @@ struct MiniPlayerWindow: View {
     private func segmentText(_ segment: TranscriptSegment, primary: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             if primary, let speaker = segment.speaker, let name = SegmentCard.speakerLabel(for: speaker) {
-                Text(verbatim: name)
+                Text(verbatim: SpeakerWords.app.drawn(name))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(model.peopleController.speakerColor(for: speaker))
                     .lineLimit(1)

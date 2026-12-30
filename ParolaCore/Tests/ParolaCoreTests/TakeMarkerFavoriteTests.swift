@@ -101,3 +101,29 @@ struct TakeMarkerFavoriteTests {
         try await body(LibraryStore(libraryURL: folder, extraIndexer: nil))
     }
 }
+
+@Suite("Flags by line")
+struct FlagLineTests {
+    private let segments = [
+        TranscriptSegment(id: 0, start: 0, end: 5, text: "One"),
+        TranscriptSegment(id: 1, start: 5, end: 10, text: "Two"),
+        TranscriptSegment(id: 2, start: 12, end: 15, text: "Three"),
+    ]
+
+    @Test("a flag stands on the line being spoken, else the next, and one after the last word on none")
+    func lines() {
+        let flags = [11.0, 6, 1, 20, 7].map { EntryFlag(time: $0) }
+        let byLine = flags.byLine(in: segments)
+        #expect(byLine.mapValues { $0.map(\.time) } == [0: [1], 1: [6, 7], 2: [11]])
+        #expect([EntryFlag]().byLine(in: segments).isEmpty)
+    }
+
+    @Test("a flag set while recording is told from one set later, also once it is renamed")
+    func origin() throws {
+        var fromTake = try #require(EntryFlag.fromTakeMarkers([4.5], labels: ["Decision"]).first)
+        #expect(fromTake.isFromTake)
+        fromTake.label = "Budget"
+        #expect(fromTake.isFromTake)
+        #expect(!EntryFlag(time: 4.5).isFromTake)
+    }
+}

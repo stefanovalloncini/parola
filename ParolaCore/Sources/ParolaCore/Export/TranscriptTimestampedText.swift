@@ -1,7 +1,8 @@
 import Foundation
 
 public enum TranscriptTimestampedText {
-    public static func render(_ transcript: Transcript) -> String {
+    /// One line per segment with its time and speaker; `speakerWords` are what a voice nobody named is called.
+    public static func render(_ transcript: Transcript, speakerWords: SpeakerWords? = nil) -> String {
         guard !transcript.segments.isEmpty else { return "" }
         let maxEnd = transcript.segments.map(\.end).max() ?? 0
         let useHours = maxEnd >= 3600
@@ -11,7 +12,7 @@ public enum TranscriptTimestampedText {
             guard !body.isEmpty else { continue }
             let stamp = format(segment.start, hours: useHours)
             if let speaker = Format.presentationSpeakerLabel(segment.speaker) {
-                lines.append("\(stamp)  \(speaker): \(body)")
+                lines.append("\(stamp)  \(speakerWords?.drawn(speaker) ?? speaker): \(body)")
             } else {
                 lines.append("\(stamp)  \(body)")
             }

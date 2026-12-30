@@ -127,7 +127,10 @@ struct LanguageProbe: Hashable, Sendable {
     var locale: Locale
     var outcome: LanguageProbeOutcome
 
-    var wordCount: Int { outcome.text.split(whereSeparator: \.isWhitespace).count }
+    var wordCount: Int { WordCounter.count(outcome.text) }
+    /// Words between spaces. Two languages are compared by these where neither says how sure it is: word breaks find more in a second of Japanese
+    /// than spaces do in one of English, so sound spelled out in the wrong script would win.
+    var yield: Int { outcome.text.split(whereSeparator: \.isWhitespace).count }
     var confidence: Double? { outcome.confidence }
 }
 
@@ -208,8 +211,8 @@ enum AutoLanguage {
     private static func rank(_ probes: [LanguageProbe]) -> [LanguageProbe] {
         let byConfidence = probes.allSatisfy { $0.confidence != nil }
         return probes.sorted { lhs, rhs in
-            let left = byConfidence ? lhs.confidence ?? 0 : Double(lhs.wordCount)
-            let right = byConfidence ? rhs.confidence ?? 0 : Double(rhs.wordCount)
+            let left = byConfidence ? lhs.confidence ?? 0 : Double(lhs.yield)
+            let right = byConfidence ? rhs.confidence ?? 0 : Double(rhs.yield)
             return left == right ? lhs.locale.identifier < rhs.locale.identifier : left > right
         }
     }
@@ -217,7 +220,7 @@ enum AutoLanguage {
     private static func isTrustworthy(_ best: LanguageProbe, over runnerUp: LanguageProbe?) -> Bool {
         guard best.wordCount >= minimumEvidenceWords else { return false }
         guard let confidence = best.confidence else {
-            return (runnerUp.map { Double($0.wordCount) * yieldMargin } ?? 0) < Double(best.wordCount)
+            return (runnerUp.map { Double($0.yield) * yieldMargin } ?? 0) < Double(best.yield)
         }
         if confidence >= strongConfidence { return true }
         guard confidence >= minimumConfidence else { return false }

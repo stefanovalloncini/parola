@@ -5,17 +5,30 @@ struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppModel.self) private var model
     @State private var confirmingReset = false
+    @State private var width: CGFloat = 0
+    /// Set where it opens at the page that frees some room.
+    @Binding var showsStorage: Bool
+
+    /// In a page as wide as an iPad's, a row's name and its value would stand too far apart to be read as one.
+    private static let widestRow: CGFloat = 600
+    private var isWide: Bool { PadLayout.isPad && width > Self.widestRow + 80 }
 
     var body: some View {
         NavigationStack {
             formBody
             .navigationTitle("settings.title")
+            // Over rows in the middle a large title would stand alone at the edge.
+            .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                 }
             }
+            .navigationDestination(isPresented: $showsStorage) { storage }
         }
+        .closesOnEscape { dismiss() }
+        .contentMargins(.horizontal, isWide ? (width - Self.widestRow) / 2 : nil, for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 
     private var formBody: some View {
@@ -130,17 +143,26 @@ struct SettingsSheet: View {
             Text("Transcription")
         } footer: {
             VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                if model.lacksChosenModel {
+                    Text("\(AppModel.modelLabel(settings.modelName)) isn't downloaded yet. Tap Model to download it.")
+                }
                 if isEnglishOnlyModel {
                     Text("This model is English-only. Pick a multilingual model to transcribe other languages.")
                 } else if let language = settings.language, !capabilities.supportedLanguages.allows(language) {
                     Text("\(AppModel.modelLabel(settings.modelName)) can't transcribe \(LanguageDisplay.midSentenceName(for: language) ?? language). Pick another model.")
                 }
+                if supportsTranslate, settings.translate {
+                    Text("Whisper then writes English instead of the language spoken. To keep both, choose Translate… in the menu of a transcript.")
+                }
                 if settings.detectsSpeakers {
                     Text("Once the text is saved, Parola splits it by who is speaking, so you can name each one. A recording with one voice stays as it is, and so does one longer than \(SpeakerRuns.hours(model.coordinator.speakers.longestSeconds)).")
+                } else {
+                    Text("Detect speakers splits the text by who is speaking.")
                 }
             }
         }
         .animation(.default, value: settings.detectsSpeakers)
+        .animation(.default, value: settings.translate)
     }
 
     private var appSection: some View {
@@ -154,10 +176,7 @@ struct SettingsSheet: View {
                 SettingsRowLabel(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.plain)
             }
             NavigationLink {
-                StorageView()
-                    .environment(model)
-                    .navigationTitle("Storage")
-                    .navigationBarTitleDisplayMode(.inline)
+                storage
             } label: {
                 LabeledContent {
                     if let used = model.storage.totals.map({ $0.recordings + $0.recentlyDeleted + $0.models }) {
@@ -177,6 +196,13 @@ struct SettingsSheet: View {
         }
     }
 
+    private var storage: some View {
+        StorageView()
+            .environment(model)
+            .navigationTitle("Storage")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+
     private static let speech = DS.KindTile.foot(of: .audio)
     private static let writing = DS.Color.accentFill
     private static let plain = Color(.systemGray)
@@ -185,13 +211,17 @@ struct SettingsSheet: View {
 
     private var vocabularySection: some View {
         @Bindable var settings = model.settings
-        return Section("settings.vocabulary.title") {
+        return Section {
             TextField(
                 "settings.vocabulary.placeholder",
                 text: $settings.initialPrompt,
                 axis: .vertical
             )
             .lineLimit(2...5)
+        } header: {
+            Text("settings.vocabulary.title")
+        } footer: {
+            Text("Whisper hears these names and terms better when they stand here. What any model gets wrong goes in Words, below.")
         }
     }
 

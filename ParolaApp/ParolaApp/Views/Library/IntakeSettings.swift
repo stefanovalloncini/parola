@@ -41,12 +41,12 @@ enum IntakeSummary {
         )
     }
 
-    /// The model's name without a trailing "(system)"-style note, which the header's capsule has no room for.
+    /// The model's name without a trailing "(system)"-style note, which a button has no room for.
     static func compactModelLabel(_ label: String) -> String {
         label.replacing(/\s*\([^)]*\)\s*$/, with: "")
     }
 
-    /// What the header's capsule says: the summary, with the engine's name kept short.
+    /// What a button says: the summary, with the engine's name kept short.
     static func chipParts(for model: AppModel, spellsOutAuto: Bool = false) -> [String] {
         var parts = parts(for: model, spellsOutAuto: spellsOutAuto)
         if !parts.isEmpty { parts[0] = compactModelLabel(parts[0]) }
@@ -75,7 +75,7 @@ enum IntakeSummary {
     }
 }
 
-/// "Whisper Turbo · Auto": opens the popover that sets up the next run. A capsule in the library header, quiet under the hero.
+/// "Whisper Turbo · Auto": opens the popover that sets up the next run. A capsule on the link page, quiet under the hero.
 struct IntakeSettingsButton: View {
     enum Style {
         case chip
@@ -83,8 +83,6 @@ struct IntakeSettingsButton: View {
     }
 
     var style: Style = .chip
-    /// A header too narrow for the words keeps the control as an icon.
-    var iconOnly = false
     var leaf = "Intake.Button.Settings"
 
     // Optional: AppKit can build a List cell after SwiftUI tore the List down, and a required read traps "No Observable object of type AppModel found".
@@ -115,8 +113,6 @@ extension IntakeSettingsButton {
     @ViewBuilder
     fileprivate func label(_ parts: [String]) -> some View {
         switch style {
-        case .chip where iconOnly:
-            Image(systemName: "waveform")
         case .chip:
             HStack(spacing: DS.Spacing.tight) {
                 Image(systemName: "waveform")

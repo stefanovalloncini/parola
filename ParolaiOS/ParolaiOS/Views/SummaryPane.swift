@@ -7,6 +7,7 @@ struct SummaryPane<Header: View>: View {
     let summary: Summary?
     let isBeforeTrim: Bool
     let title: String
+    var mentions = SpeakerMentions.none
     let isWriting: Bool
     let failure: String?
     let measure: CGFloat?
@@ -99,11 +100,11 @@ struct SummaryPane<Header: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             byline(summary)
             if isBeforeTrim { BeforeTrimNote(part: .summary).padding(.top, DS.Spacing.small) }
-            ReplyText(blocks: ChatMarkdown.blocks(summary.text))
+            ReplyText(blocks: ChatMarkdown.blocks(mentions.drawn(summary.text)))
                 .padding(.top, DS.Spacing.medium)
             if !summary.actionItems.isEmpty {
                 section("Action Items") {
-                    ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString($0)) })])
+                    ReplyText(blocks: [.list(summary.actionItems.map { MarkdownListItem(marker: .bullet, level: 0, words: AttributedString(mentions.drawn($0))) })])
                 }
             }
             if !summary.chapters.isEmpty {
@@ -120,7 +121,7 @@ struct SummaryPane<Header: View>: View {
 
     private func byline(_ summary: Summary) -> some View {
         let writer = summary.provider.isEmpty ? String(localized: "AI") : summary.provider
-        let text = summary.page(actionItemsHeading: String(localized: "Action Items"))
+        let text = summary.page(actionItemsHeading: String(localized: "Action Items"), mentions: mentions)
         return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.regular) {
             Text("Written by \(writer). Check names and numbers.")
                 .font(.footnote)
@@ -162,18 +163,13 @@ struct SummaryPane<Header: View>: View {
             ForEach(chapters) { chapter in
                 if chapter.id != chapters.first?.id { Divider() }
                 if playback.hasAudio {
-                    Button { play(from: chapter.start) } label: { ChapterRow(chapter: chapter) }
+                    Button { playback.play(from: chapter.start) } label: { ChapterRow(chapter: chapter, mentions: mentions) }
                         .buttonStyle(.plain)
                         .accessibilityHint(Text("Play from Here"))
                 } else {
-                    ChapterRow(chapter: chapter)
+                    ChapterRow(chapter: chapter, mentions: mentions)
                 }
             }
         }
-    }
-
-    private func play(from time: Double) {
-        playback.seek(to: time)
-        playback.play()
     }
 }

@@ -6,17 +6,17 @@ import ParolaTestSupport
 
 enum FitFixtures {
     static let english = ToolbarFitKey(
-        language: "en", paneTitles: ["Transcript", "Summary", "Chat"], readButtonDrawn: true, take: .none, sidebarHidden: false, hasRecord: true, recordOffersModes: true,
-        hasAskAI: true, recordTitle: "Record", searchActive: false, reading: .none
+        language: "en", paneTitles: ["Transcript", "Summary", "Chat"], take: .none, sidebarHidden: false, hasRecord: true, recordOffersModes: true,
+        recordTitle: "Record", searchActive: false, reading: .none
     )
     static let italian = ToolbarFitKey(
-        language: "it", paneTitles: ["Trascrizione", "Riassunto", "Chat"], readButtonDrawn: true, take: .none, sidebarHidden: false, hasRecord: true, recordOffersModes: true,
-        hasAskAI: true, recordTitle: "Registra", searchActive: false, reading: .none
+        language: "it", paneTitles: ["Trascrizione", "Riassunto", "Chat"], take: .none, sidebarHidden: false, hasRecord: true, recordOffersModes: true,
+        recordTitle: "Registra", searchActive: false, reading: .none
     )
 
-    static func reading(_ key: ToolbarFitKey, _ title: String = "Transcript · Mock Premium", replacesReadButton: Bool = false) -> ToolbarFitKey {
+    static func reading(_ key: ToolbarFitKey, _ title: String = "Transcript · Mock Premium") -> ToolbarFitKey {
         var copy = key
-        copy.reading = .active(sourceTitle: title, replacesReadButton: replacesReadButton)
+        copy.reading = .active(sourceTitle: title)
         return copy
     }
 }
@@ -31,7 +31,7 @@ struct ToolbarFitTests {
     @Test("each fold asks for less width than the one before, from the minimal reading down", arguments: [FitFixtures.english, FitFixtures.italian])
     func foldOrder(key: ToolbarFitKey) {
         let table = Self.table(key)
-        let folds: [ToolbarFit] = [.minimalReading, .noNew, .more, .moreWithShare, .iconPicker, .iconRecord, .readFolded, .menuPicker]
+        let folds: [ToolbarFit] = [.minimalReading, .noNew, .iconRecord, .shareInMore, .iconPicker, .menuPicker]
         for (richer, poorer) in zip(folds, folds.dropFirst()) {
             #expect(table.threshold(poorer) < table.threshold(richer), "\(poorer) needs \(table.threshold(poorer)), \(richer) needs \(table.threshold(richer))")
         }
@@ -53,7 +53,7 @@ struct ToolbarFitTests {
         for tier in ToolbarFit.allCases where !tier.iconPicker && !tier.iconRecord {
             #expect(it.threshold(tier) > en.threshold(tier), "\(tier)")
         }
-        #expect(it.threshold(.iconRecord) == en.threshold(.iconRecord))
+        #expect(it.threshold(.iconPicker) == en.threshold(.iconPicker))
     }
 
     @Test("a width lands on the richest tier it clears", arguments: [FitFixtures.english, FitFixtures.italian, FitFixtures.reading(FitFixtures.english), FitFixtures.reading(FitFixtures.italian)])
@@ -77,15 +77,15 @@ struct ToolbarFitTests {
         let richer = table.threshold(.minimalReading)
         #expect(table.resolve(width: richer + ToolbarFitTable.hysteresis - 1, from: .noNew) == .noNew)
         #expect(table.resolve(width: richer + ToolbarFitTable.hysteresis, from: .noNew) == .full)
-        #expect(table.resolve(width: table.threshold(.noNew) - 1, from: .noNew) == .more)
+        #expect(table.resolve(width: table.threshold(.noNew) - 1, from: .noNew) == .iconRecord)
         #expect(table.resolve(width: table.threshold(.noNew), from: .noNew) == .noNew)
     }
 
     @Test("a width wobbling across a boundary changes the tier once")
     func noFlapping() {
         let table = Self.table(FitFixtures.english)
-        let edge = table.threshold(.more)
-        var tier = ToolbarFit.moreWithShare
+        let edge = table.threshold(.shareInMore)
+        var tier = ToolbarFit.iconPicker
         var changes = 0
         for step in 0..<40 {
             let width = edge + CGFloat(step % 2 == 0 ? 3 : -3)
@@ -106,7 +106,6 @@ struct ToolbarFitTests {
         #expect(fit.tableBuilds == 2)
         var noAI = FitFixtures.italian
         noAI.paneTitles = []
-        noAI.hasAskAI = false
         fit.setKey(noAI)
         #expect(fit.tableBuilds == 3)
         fit.setKey(FitFixtures.reading(noAI))
@@ -141,7 +140,7 @@ struct ToolbarFitTests {
         model.phase = .ready
         await model.readAloud(ReadAloudRequest(kind: .transcript))
         await waitUntil { model.readAloud.state == .reading }
-        guard case .active(let title, _) = ToolbarFitKey.current(for: model).reading else {
+        guard case .active(let title) = ToolbarFitKey.current(for: model).reading else {
             Issue.record("a reading in progress is part of the key")
             return
         }
@@ -171,24 +170,24 @@ struct ToolbarFitTests {
     func foldFlags() {
         #expect(ToolbarFit.full.showsNewButton && ToolbarFit.minimalReading.showsNewButton)
         #expect(!ToolbarFit.noNew.showsNewButton)
-        #expect(!ToolbarFit.noNew.foldsAskAndFormat && ToolbarFit.more.foldsAskAndFormat)
-        #expect(!ToolbarFit.more.foldsShare && ToolbarFit.moreWithShare.foldsShare)
-        #expect(!ToolbarFit.moreWithShare.iconPicker && ToolbarFit.iconPicker.iconPicker)
-        #expect(!ToolbarFit.iconPicker.iconRecord && ToolbarFit.iconRecord.iconRecord)
-        #expect(!ToolbarFit.iconRecord.foldsReadAloud && ToolbarFit.readFolded.foldsReadAloud)
-        #expect(!ToolbarFit.readFolded.menuPicker && ToolbarFit.menuPicker.menuPicker && ToolbarFit.menuPicker.iconPicker)
+        #expect(!ToolbarFit.noNew.iconRecord && ToolbarFit.iconRecord.iconRecord)
+        #expect(!ToolbarFit.iconRecord.foldsShare && ToolbarFit.shareInMore.foldsShare)
+        #expect(!ToolbarFit.shareInMore.iconPicker && ToolbarFit.iconPicker.iconPicker, "the panes keep their words longest")
+        #expect(!ToolbarFit.iconPicker.menuPicker && ToolbarFit.menuPicker.menuPicker && ToolbarFit.menuPicker.iconPicker)
     }
 
-    @Test("a reading of the shown entry takes the read button's place, so it asks for less than both together", arguments: [FitFixtures.english, FitFixtures.italian])
-    func readingReplacesTheReadButton(key: ToolbarFitKey) {
-        let alongside = Self.table(FitFixtures.reading(key))
-        let replacing = Self.table(FitFixtures.reading(key, replacesReadButton: true))
-        for tier in ToolbarFit.allCases where !tier.foldsReadAloud {
-            #expect(replacing.threshold(tier) == alongside.threshold(tier) - ToolbarItemWidth.readAloud, "\(tier)")
+    @Test("the pane on screen is no part of the key, so nothing in the toolbar moves from one pane to the next")
+    func panesShareOneToolbar() {
+        let model = EntryWindowTestSupport.makeModel("toolbar-fit-panes")
+        model.transcript = EntryWindowTestSupport.transcript(texts: ["One two three four."], speakers: [])
+        let keys = [AppModel.TranscriptPaneMode.transcript, .summary, .chat].map { mode in
+            model.setTranscriptPaneMode(mode)
+            return ToolbarFitKey.current(for: model)
         }
+        #expect(Set(keys).count == 1)
     }
 
-    @Test("the item replaces the read button only for an entry on screen, and only while it plays or waits")
+    @Test("the item sits with the entry's own controls only for an entry on screen, and only while it plays or waits")
     func replacementFollowsTheShownEntry() async throws {
         let model = EntryWindowTestSupport.makeModel("toolbar-fit-shown")
         let first = try await EntryWindowTestSupport.seed(model, texts: ["One two three four."], speakers: [nil], audio: nil)
@@ -261,13 +260,13 @@ struct ToolbarFitTests {
         #expect(fit.tier == .noNew)
         #expect(fit.titleFits)
 
-        fit.apply(ToolbarFitReading(tier: .more, titleFits: false, spare: 0), holding: true)
-        #expect(fit.tier == .more)
+        fit.apply(ToolbarFitReading(tier: .shareInMore, titleFits: false, spare: 0), holding: true)
+        #expect(fit.tier == .shareInMore)
         #expect(!fit.titleFits)
         #expect(fit.held == nil)
 
         fit.apply(ToolbarFitReading(tier: .full, titleFits: true, spare: 48), holding: true)
-        #expect(fit.tier == .more)
+        #expect(fit.tier == .shareInMore)
         #expect(!fit.titleFits)
         #expect(fit.spare == 48)
 
@@ -320,7 +319,6 @@ struct ToolbarFitTests {
 @MainActor
 @Suite("Toolbar fit in a full-size window", .serialized)
 struct ToolbarFitHostedTests {
-    static let readAloud = "Toolbar.Transcript.Button.ReadAloud"
     static let reading = ["Toolbar.Menu.ReadingSource", "Toolbar.Menu.ReadingMinimal"]
 
     private func host(_ model: AppModel, width: CGFloat) -> HostedWindow {
@@ -383,7 +381,7 @@ struct ToolbarFitHostedTests {
         #expect(changes == 1, "\(changes) tier changes from \(start)")
     }
 
-    @Test("the shown entry's reading is one control and no read button; another entry's reading shows both; a sentence runs no toolbar body")
+    @Test("a reading is one control, of the shown entry or of another; a sentence runs no toolbar body")
     func oneReadingControl() async throws {
         let (model, entries) = try await seeded("fit-r8")
         model.readAloud.mockVoice?.install(msPerUnit: 60_000, failAtUnit: nil)
@@ -393,7 +391,6 @@ struct ToolbarFitHostedTests {
         await waitUntil { model.readAloud.state == .reading }
         let own = await waitUntil { ids(hosted).contains { id in Self.reading.contains { id.hasSuffix($0) } } }
         #expect(own)
-        #expect(!ids(hosted).contains { $0.hasSuffix(Self.readAloud) }, "the read button stays beside the reading item")
         #expect(ids(hosted).filter { id in Self.reading.contains { id.hasSuffix($0) } }.count == 1)
 
         BodyProbe.reset(for: model)
@@ -404,10 +401,8 @@ struct ToolbarFitHostedTests {
 
         model.loadEntry(entries[1].id)
         await waitUntil { model.selectedEntryID == entries[1].id && model.hasTranscript }
-        let both = await waitUntil {
-            ids(hosted).contains { $0.hasSuffix(Self.readAloud) } && ids(hosted).contains { id in Self.reading.contains { id.hasSuffix($0) } }
-        }
-        #expect(both)
+        let one = await waitUntil { ids(hosted).filter { id in Self.reading.contains { id.hasSuffix($0) } }.count == 1 }
+        #expect(one)
         await model.stopReading()
     }
 

@@ -58,9 +58,10 @@ struct CustomizationPane: View {
                     SettingToggle("Show timestamps", description: "When each paragraph starts.", isOn: $settings.showTranscriptTimestamps)
                         .axLeaf("Customization.Toggle.ShowTimestamps")
                 } children: {
-                    SettingToggle("Show milliseconds", isOn: $settings.showTimestampMilliseconds)
-                        .disabled(!model.settings.showTranscriptTimestamps)
-                        .axLeaf("Customization.Toggle.ShowMilliseconds")
+                    if settings.showTranscriptTimestamps {
+                        SettingToggle("Show milliseconds", isOn: $settings.showTimestampMilliseconds)
+                            .axLeaf("Customization.Toggle.ShowMilliseconds")
+                    }
                     SettingToggle(
                         "Monospaced timestamps", description: "Digits of one width, so the times line up.",
                         isOn: $settings.monospacedTimestamps

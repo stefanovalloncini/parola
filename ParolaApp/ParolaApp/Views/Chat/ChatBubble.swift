@@ -4,6 +4,8 @@ import ParolaCore
 struct ChatBubble: View {
     let message: ChatMessage
     var maxUserWidth: CGFloat = .infinity
+    /// Draws the transcript's voices in a reply; a question stays as it was typed.
+    var mentions = SpeakerMentions.none
 
     var body: some View {
         if message.role == .user {
@@ -15,7 +17,7 @@ struct ChatBubble: View {
         }
     }
 
-    private var shown: String { message.role == .user ? Self.question(message.text) : Self.displayText(message.text) }
+    private var shown: String { message.role == .user ? Self.question(message.text) : mentions.drawn(Self.displayText(message.text)) }
 
     private var userBubble: some View {
         HStack(spacing: 0) {

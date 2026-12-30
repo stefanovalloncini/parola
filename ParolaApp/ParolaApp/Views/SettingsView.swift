@@ -76,6 +76,7 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
     var titleKey: String { meta.titleKey }
     var label: String { String(localized: String.LocalizationValue(meta.titleKey)) }
     var localizedLabelKey: LocalizedStringKey { LocalizedStringKey(meta.titleKey) }
+    var summaryKey: String { meta.summaryKey }
     var summary: String { String(localized: String.LocalizationValue(meta.summaryKey)) }
     var symbol: String { meta.symbol }
     var paneScope: SettingsPaneScope? { meta.scope }
@@ -108,15 +109,6 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
         default: return []
         }
     }
-
-    var searchTerms: [String] {
-        var terms = [label.lowercased(), summary.lowercased()]
-        terms.append(contentsOf: extraSearchKeywords.map { $0.lowercased() })
-        if let paneScope {
-            terms.append(contentsOf: paneScope.searchKeywords.map { $0.lowercased() })
-        }
-        return terms
-    }
 }
 
 private struct SettingsRouteMeta {
@@ -130,12 +122,12 @@ private struct SettingsRouteMeta {
         .customization: SettingsRouteMeta(titleKey: "Appearance", summaryKey: "Light or dark, the colors, and how a transcript looks.", symbol: "paintpalette", scope: .customization),
         .watchedFolders: SettingsRouteMeta(titleKey: "Watched Folders", summaryKey: "Put a recording in one of these folders and Parola transcribes it.", symbol: "folder.badge.gearshape", scope: .watchedFolders),
         .recordMeetings: SettingsRouteMeta(titleKey: "Meetings", summaryKey: "Recording calls, and what Parola does when one starts.", symbol: DS.categorySymbol(for: .meeting), scope: .recordMeetings),
-        .shortcuts: SettingsRouteMeta(titleKey: "Shortcuts", summaryKey: "Keys that work in any app, and the buttons in Parola's window.", symbol: DS.Symbol.keyboardShortcuts, scope: .shortcuts),
+        .shortcuts: SettingsRouteMeta(titleKey: "Keyboard Shortcuts", summaryKey: "Keys that work in any app, and the quick actions in Parola's window.", symbol: DS.Symbol.keyboardShortcuts, scope: .shortcuts),
         .microphone: SettingsRouteMeta(titleKey: "Microphone", summaryKey: "Which microphone Parola uses, and what happens while it records.", symbol: DS.Symbol.microphone, scope: .microphone),
         .liveCaptions: SettingsRouteMeta(titleKey: "Live Captions", summaryKey: "Captions of what you say or what your Mac plays, in a floating window.", symbol: "captions.bubble", scope: .liveCaptions),
         .dictation: SettingsRouteMeta(titleKey: "Dictation", summaryKey: "Speak, and Parola types it in the app you're using.", symbol: DS.categorySymbol(for: .dictation), scope: .dictation),
         .snippets: SettingsRouteMeta(titleKey: "Snippets", summaryKey: "Say a few words while you dictate, and Parola writes a longer text.", symbol: "text.append", scope: .snippets),
-        .words: SettingsRouteMeta(titleKey: "Words", summaryKey: "Names and terms Parola gets wrong, and how to write them.", symbol: "text.badge.checkmark", scope: .words),
+        .words: SettingsRouteMeta(titleKey: "Words", summaryKey: "Names and terms Parola gets wrong, and how to write them.", symbol: DS.Symbol.words, scope: .words),
         .localModels: SettingsRouteMeta(titleKey: "Local Models", summaryKey: "Speech models on this Mac, and the space they take up.", symbol: DS.Symbol.speechModel, scope: nil),
         .transcriptionDefaults: SettingsRouteMeta(titleKey: "Transcription Defaults", summaryKey: "The model, the language and the cleanup for new transcripts.", symbol: DS.categorySymbol(for: .transcription), scope: .transcriptionDefaults),
         .translation: SettingsRouteMeta(titleKey: "Translation", summaryKey: "How Parola translates a transcript, and how it shows the result.", symbol: DS.Symbol.translation, scope: .translation),
@@ -218,6 +210,8 @@ struct SidebarGroup: Identifiable {
     let titleKey: String
     let pages: [SettingsPage]
 
+    /// A list whose section has the id of one of its rows leaves that section as it was when a search changes it.
+    var sectionID: String { "group.\(id)" }
     var title: LocalizedStringKey { LocalizedStringKey(titleKey) }
     var routes: [SettingsRoute] { pages.flatMap(\.parts) }
 }
@@ -270,28 +264,40 @@ enum SettingsSidebarCatalog {
     }
 
     static func visibleGroups(features: FeatureSet, search: String) -> [SidebarGroup] {
-        let query = search.trimmingCharacters(in: .whitespaces).lowercased()
-        return groups(features: features).compactMap { group in
+        let attempts = SettingsSearch.attempts(for: search)
+        for words in attempts.dropLast() {
+            let found = visibleGroups(features: features, words: words)
+            if !found.isEmpty { return found }
+        }
+        return visibleGroups(features: features, words: attempts.last ?? [])
+    }
+
+    private static func visibleGroups(features: FeatureSet, words: [String]) -> [SidebarGroup] {
+        groups(features: features).compactMap { group in
             let pages = group.pages.compactMap { page -> SettingsPage? in
                 let shown = page.keeping { $0.isVisible(features: features) }
-                guard let shown, !query.isEmpty else { return shown }
+                guard let shown, words != [""] else { return shown }
+                let label = SettingsSearch.Terms([shown.label])
                 // The name the parts share counts once no part answers the search itself.
-                return shown.keeping { matches(route: $0, query: query, features: features) }
-                    ?? (shown.label.lowercased().contains(query) ? shown : nil)
+                return shown.keeping { route in words.allSatisfy { answers(route, $0, features: features) } }
+                    ?? (words.allSatisfy(label.answer) ? shown : nil)
             }
             return pages.isEmpty ? nil : SidebarGroup(id: group.id, titleKey: group.titleKey, pages: pages)
         }
     }
 
     static func matches(route: SettingsRoute, query: String, features: FeatureSet = .all) -> Bool {
-        if searchTerms[route]?.contains(where: { $0.contains(query) }) ?? false { return true }
-        let buildTerms = route.paneScope?.searchKeywords(features: features) ?? []
-        return buildTerms.contains { $0.lowercased().contains(query) }
+        SettingsSearch.attempts(for: query).contains { words in words.allSatisfy { answers(route, $0, features: features) } }
     }
 
-    /// Lowercased once per launch — a macOS app can't change its language without relaunching.
-    private static let searchTerms: [SettingsRoute: [String]] = Dictionary(
-        uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.searchTerms) }
+    private static func answers(_ route: SettingsRoute, _ word: String, features: FeatureSet) -> Bool {
+        if searchTerms[route]?.answer(word) ?? false { return true }
+        return SettingsSearch.Terms(route.paneScope?.searchKeywords(features: features) ?? []).answer(word)
+    }
+
+    /// Folded once per launch: a macOS app can't change its language without relaunching.
+    private static let searchTerms: [SettingsRoute: SettingsSearch.Terms] = Dictionary(
+        uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.searchTerms()) }
     )
 }
 
@@ -307,7 +313,7 @@ private struct SettingsSidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach(SettingsSidebarCatalog.visibleGroups(features: features, search: search)) { group in
+            ForEach(SettingsSidebarCatalog.visibleGroups(features: features, search: search), id: \.sectionID) { group in
                 Section(group.title) {
                     // A search word leads to the part that has it, by the part's own name.
                     ForEach(isSearching ? group.routes.map { SettingsPage(nil, $0) } : group.pages) { page in
@@ -660,6 +666,34 @@ struct SettingsWarning: View {
     var body: some View {
         Label(text, systemImage: "exclamationmark.triangle.fill")
             .foregroundStyle(DS.Color.warningText)
+    }
+}
+
+extension View {
+    /// An explanation that isn't the second line of a `SettingRow`, in the type and the grey those have.
+    func settingNote() -> some View {
+        font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A warning as a row of its own, with the button that does something about it.
+struct SettingsWarningRow: View {
+    let text: String
+    let button: LocalizedStringKey
+    let leaf: String
+    let action: () -> Void
+
+    var body: some View {
+        LabeledContent {
+            Button(button, action: action)
+                .axLeaf(leaf)
+        } label: {
+            SettingsWarning(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

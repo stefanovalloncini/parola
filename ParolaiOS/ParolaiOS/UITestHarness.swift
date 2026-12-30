@@ -23,6 +23,7 @@ enum UITestHarness {
         defaults.set(false, forKey: "offerCrashReports")
         defaults.set(ProcessInfo.processInfo.environment["PAROLA_UITEST_TEXT_AFTER_STOP"] == nil, forKey: "showsLiveText")
         defaults.set(false, forKey: "generateCardMetadata")
+        if ProcessInfo.processInfo.environment["PAROLA_UITEST_NO_SPEECH"] != nil { defaults.set("it", forKey: "selectedLanguageRaw") }
         if let modelID = ProcessInfo.processInfo.environment["PAROLA_UITEST_MODEL"] {
             defaults.set(modelID, forKey: "selectedModel")
         }
@@ -50,6 +51,7 @@ enum UITestHarness {
                 coordinator?.runPositionReported(seconds * Double(step) / 10, token: token)
                 if step == 6 { coordinator?.runLinesReported([LiveLine(start: 0, text: ScriptedTake.line)], token: token) }
             }
+            if ProcessInfo.processInfo.environment["PAROLA_UITEST_NO_SPEECH"] != nil { return Transcript(segments: [], language: "it", modelName: "uitest", sourceURL: url) }
             return Transcript(segments: [segment(id: 0, start: 0, text: ScriptedTake.line, speaker: nil)], language: "en", modelName: "uitest", sourceURL: url)
         }
         model.coordinator.audioSession = SilentAudioSession()
@@ -102,6 +104,12 @@ enum UITestHarness {
     static let memoTitle = "Voice memo"
 
     private static func seed(_ library: LibraryStore, audioFolder: URL) async {
+        for number in 0..<(ProcessInfo.processInfo.environment["PAROLA_UITEST_MORE"].flatMap(Int.init) ?? 0) {
+            _ = try? await library.add(
+                transcript: Transcript(segments: [segment(id: 0, start: 0, text: "An older note, number \(number + 1).", speaker: nil)], language: "en", modelName: "uitest"),
+                audioSource: nil, title: "Older note \(number + 1)", titleSource: .user
+            )
+        }
         guard let meetingAudio = try? soundWAV(seconds: 30, named: "meeting.wav", in: audioFolder),
               let memoAudio = try? soundWAV(seconds: 5, named: "memo.wav", in: audioFolder) else { return }
         let lines: [(String, String)] = [
@@ -235,6 +243,7 @@ private final class ScriptedTake: StreamingTranscriber {
     let backlog = LiveBacklog()
     private let audioFolder: URL
     private let state = OSAllocatedUnfairLock(initialState: State())
+    private let writeFailed = OSAllocatedUnfairLock<(@Sendable (String) -> Void)?>(initialState: nil)
     private let mayFetchModel = OSAllocatedUnfairLock<(@Sendable () async -> Bool)?>(initialState: nil)
 
     init(audioFolder: URL) {
@@ -250,14 +259,17 @@ private final class ScriptedTake: StreamingTranscriber {
     ) async throws -> AsyncStream<StreamingEvent> {
         let (stream, continuation) = AsyncStream.makeStream(of: StreamingEvent.self)
         let hasModel = await mayFetchModel.withLock { $0 }?() ?? true
-        let feeder = Task { [meter, backlog, state] in
+        let feeder = Task { [meter, backlog, state, writeFailed] in
             var ticks = 0
             while !Task.isCancelled {
                 if !state.withLock({ $0.isPaused }) {
                     meter.record(UITestHarness.loudness(at: Double(ticks) / 10) * 0.6)
                     backlog.heard(1_600)
                 }
-                if ticks == 100, ProcessInfo.processInfo.environment["PAROLA_UITEST_TAKE_FAILS"] != nil {
+                let failure = ProcessInfo.processInfo.environment["PAROLA_UITEST_TAKE_FAILS"]
+                if ticks == 100, failure == "disk" {
+                    writeFailed.withLock { $0 }?(FixedFailureText.recordingDiskFull)
+                } else if ticks == 100, failure != nil {
                     continuation.yield(.failed("The disk is full."))
                     return continuation.finish()
                 }
@@ -271,6 +283,8 @@ private final class ScriptedTake: StreamingTranscriber {
     }
 
     func askBeforeModel(_ mayFetch: @escaping @Sendable () async -> Bool) async { mayFetchModel.withLock { $0 = mayFetch } }
+
+    func whenWriteFails(_ handler: @escaping @Sendable (String) -> Void) async { writeFailed.withLock { $0 = handler } }
 
     func setPaused(_ paused: Bool) async {
         state.withLock { $0.isPaused = paused }

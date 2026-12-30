@@ -6,6 +6,8 @@ enum TextInsertionError: LocalizedError, Equatable {
     case noTextField(inHistory: Bool)
     case menuOpen
     case selectionChanged
+    /// What was said into a password field is left nowhere it could be found.
+    case passwordNotTyped
 
     var errorDescription: String? {
         switch self {
@@ -17,6 +19,8 @@ enum TextInsertionError: LocalizedError, Equatable {
             return String(localized: "Copied: a menu was open")
         case .selectionChanged:
             return String(localized: "Copied: the selection changed")
+        case .passwordNotTyped:
+            return String(localized: "Nothing was typed. Parola keeps no copy of what you say into a password field.")
         case .noTextField(let inHistory):
             return inHistory
                 ? String(localized: "No text field to type in. It's on the clipboard and in History.")

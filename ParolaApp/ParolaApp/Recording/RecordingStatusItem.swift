@@ -78,7 +78,7 @@ final class RecordingStatusItem: NSObject {
         var controls = [
             Control(title: TakeRemote.endTitle(for: take, bundle: bundle), isEnabled: canEnd, action: take.isArming ? #selector(cancel) : #selector(stop)),
             Control(title: pause, isEnabled: take.isCapturing, action: #selector(togglePause)),
-            Control(title: String(localized: "Add Marker", bundle: bundle), isEnabled: take.isCapturing, action: #selector(addMarker)),
+            Control(title: String(localized: "Add Flag", bundle: bundle), isEnabled: take.isCapturing, action: #selector(addMarker)),
         ]
         controls += markerLabels.map {
             Control(title: $0, isEnabled: take.isCapturing, action: #selector(addLabelledMarker(_:)), markerLabel: $0)

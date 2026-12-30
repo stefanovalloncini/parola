@@ -87,18 +87,17 @@ extension LineEdits {
     }
 
     private func reshape(
-        _ kind: LineReshape.Kind, _ lines: [TranscriptSegment], _ edit: @Sendable (inout Transcript, Int) -> SegmentRemap?
+        _ kind: LineReshape.Kind, _ lines: [TranscriptSegment], _ edit: @escaping @Sendable (inout Transcript, Int) -> SegmentRemap?
     ) async throws {
         await reverting?.value
         let marks = LineMarks(of: lines.map(\.id), in: try await library.load(entryID).entry)
-        let change = try await write { stored in
+        let change = try await change { stored in
             guard let place = stored.place(of: lines) else { return nil }
             let old = place.map { stored.state(at: $0) }, count = stored.segments.count
             guard let remap = edit(&stored, place.lowerBound) else { return nil }
             let new = (place.lowerBound..<place.upperBound + stored.segments.count - count).map { stored.state(at: $0) }
             return .reshape(LineReshape(kind: kind, old: old, new: new, oldMarks: marks, newMarks: marks.moved(by: remap)))
         }
-        register(change)
         try? await moveMarks(of: change)
     }
 

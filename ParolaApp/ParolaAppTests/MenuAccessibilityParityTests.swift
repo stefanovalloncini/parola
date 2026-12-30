@@ -63,7 +63,7 @@ struct MenuAccessibilityParityTests {
         let menu = menuTitles(ShortcutContextMenu(shortcut: first, place: .libraryPage).environment(model))
         let rotor = actions(of: element.shortcutAccessibility(first, title: "tile", help: "", place: .libraryPage, model: model))
         #expect(!menu.contains("Move Left"))
-        #expect(menu.contains("Edit Shortcuts…"))
+        #expect(menu.contains("Edit Quick Actions…"))
         #expect(rotor == menu)
     }
 
@@ -83,7 +83,7 @@ struct MenuAccessibilityParityTests {
         let hosted = HostedWindow(row, width: 700, height: 120)
         defer { hosted.close() }
         let element = HostedAccessibility.elements(in: hosted.host).first { $0.actions.contains("Delete") }
-        #expect(element?.actions == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Delete"])
+        #expect(element?.actions == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Always Write a Word This Way…", "Delete"])
     }
 
     @Test("a segment card's actions follow its menu: play and read, edit, copy, reshape, assign, delete", .timeLimit(.minutes(1)))

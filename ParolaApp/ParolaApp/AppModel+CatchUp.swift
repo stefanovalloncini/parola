@@ -7,10 +7,10 @@ enum CatchUpState: Equatable {
     case ready(String)
     case failed(AIFailure)
 
-    var spoken: String {
+    func spoken(_ mentions: SpeakerMentions) -> String {
         switch self {
         case .working: String(localized: "Catching up…")
-        case .ready(let text): ChatMarkdown.spoken(ChatMarkdown.blocks(text))
+        case .ready(let text): ChatMarkdown.spoken(ChatMarkdown.blocks(mentions.drawn(text)))
         case .failed(let failure): failure.message
         }
     }
@@ -42,9 +42,12 @@ extension AppModel {
             }
             guard !Task.isCancelled, let self else { return }
             self.catchUp = state
-            announce(state.spoken)
+            announce(state.spoken(liveMentions))
         }
     }
+
+    /// Draws the take's voices in what Catch Me Up says of them.
+    var liveMentions: SpeakerMentions { SpeakerMentions(of: Set(liveSegments.compactMap(\.speaker))) }
 
     func dismissCatchUp() {
         catchUpTask?.cancel()

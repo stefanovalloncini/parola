@@ -51,11 +51,12 @@ struct OverviewActionItems: View {
     }
 
     /// Who does it in strong type, then the task.
-    static func line(assignee: String?, task: String) -> AttributedString {
-        guard let assignee else { return AttributedString(task) }
-        var name = AttributedString(assignee + ": ")
+    static func line(assignee: String?, task: String, mentions: SpeakerMentions) -> AttributedString {
+        let task = AttributedString(mentions.drawn(task))
+        guard let assignee else { return task }
+        var name = AttributedString(mentions.drawn(assignee) + ": ")
         name.font = DS.Font.bodyStrong
-        return name + AttributedString(task)
+        return name + task
     }
 
     /// The list Copy puts on the pasteboard, one "- " line per item, whichever list shows.
@@ -72,7 +73,7 @@ struct OverviewActionItems: View {
                 return "- " + parts.joined(separator: " ")
             }
         }
-        return lines.joined(separator: "\n")
+        return model.peopleController.mentions.drawn(lines.joined(separator: "\n"))
     }
 
     private var summaryItems: [String] { Self.summaryItems(model) }
@@ -116,8 +117,7 @@ struct OverviewActionItems: View {
     @ViewBuilder
     private var failureNote: some View {
         if let error = model.actionItemsError {
-            AIStatusNote(message: error, kind: .failure)
-                .inspectorRow()
+            AIFailureNote(failure: error, place: "ActionItems") { model.extractActionItems(with: $0) }
         }
     }
 
@@ -151,9 +151,8 @@ struct OverviewActionItems: View {
         if !model.isAIAvailable(for: .prompts), let reason = model.aiUnavailableReason {
             AIStatusNote(message: reason)
                 .inspectorRow()
-        } else if let error = model.actionItemsError {
-            AIStatusNote(message: error, kind: .failure)
-                .inspectorRow()
+        } else {
+            failureNote
         }
     }
 }
@@ -187,10 +186,11 @@ private struct ActionItemRow: View {
     let assignee: String?
     let task: String
     let due: String?
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(OverviewActionItems.line(assignee: assignee, task: task))
+            Text(OverviewActionItems.line(assignee: assignee, task: task, mentions: model.peopleController.mentions))
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.primaryText)
                 .fixedSize(horizontal: false, vertical: true)

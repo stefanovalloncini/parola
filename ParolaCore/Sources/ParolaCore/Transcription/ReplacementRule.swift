@@ -18,12 +18,16 @@ package struct ReplacementRule: Sendable {
     package var replace: String
     package var match: Match
     package var caseSensitive: Bool
+    /// A word written small on both sides takes the capital the text gave it, as at the start of a sentence.
+    package var keepsCapital: Bool
 
-    package init(find: String, replace: String, match: Match, caseSensitive: Bool) {
+    package init(find: String, replace: String, match: Match, caseSensitive: Bool, keepsCapital: Bool = false) {
         self.find = find
         self.replace = replace
         self.match = match
         self.caseSensitive = caseSensitive
+        self.keepsCapital = keepsCapital && match == .wholeWord && !caseSensitive
+            && find == find.lowercased() && replace == replace.lowercased() && find != replace
     }
 
     /// Whether the rule has anything to find: a blank `find` would rewrite every gap between words.
@@ -47,14 +51,23 @@ package struct ReplacementRule: Sendable {
     }
 
     private func compiledWord(underscoreIsWordCharacter: Bool, canonicallyEquivalent: Bool) -> CompiledReplacement? {
-        guard let first = find.first, let last = find.last else { return nil }
         let isWord: (Character) -> Bool = { $0.isLetter || $0.isNumber || $0.unicodeScalars.first?.properties.generalCategory == .nonspacingMark || (underscoreIsWordCharacter && $0 == "_") }
         let edgeClass = underscoreIsWordCharacter ? "[\\p{L}\\p{M}\\p{N}_]" : "[\\p{L}\\p{M}\\p{N}]"
-        // An anchor on a punctuation edge ("...", "(c)") could never match next to a letter, so only word edges get one.
-        let lead = isWord(first) ? "(?<!\(edgeClass))" : ""
-        let trail = isWord(last) ? "(?!\(edgeClass))" : ""
-        let body = canonicallyEquivalent ? Self.canonicallyEquivalentPattern(for: find) : NSRegularExpression.escapedPattern(for: find)
-        return RegexCache.shared.regex(lead + body + trail, caseSensitive: caseSensitive).map { CompiledReplacement(rule: self, regex: $0) }
+        func pattern(for text: String) -> String? {
+            guard let first = text.first, let last = text.last else { return nil }
+            // An anchor on a punctuation edge ("...", "(c)") could never match next to a letter, so only word edges get one.
+            let lead = isWord(first) ? "(?<!\(edgeClass))" : ""
+            let trail = isWord(last) ? "(?!\(edgeClass))" : ""
+            let body = canonicallyEquivalent ? Self.canonicallyEquivalentPattern(for: text) : NSRegularExpression.escapedPattern(for: text)
+            return lead + body + trail
+        }
+        guard let whole = pattern(for: find), let regex = RegexCache.shared.regex(whole, caseSensitive: caseSensitive) else { return nil }
+        // "Rossi" into "De Rossi" takes a "De Rossi" that stands there as one, or it would come out "De De Rossi".
+        if match == .wholeWord, replace.count > find.count, let written = pattern(for: replace),
+           regex.firstMatch(in: replace, range: NSRange(replace.startIndex..., in: replace)) != nil {
+            return RegexCache.shared.regex("(?:\(written)|\(whole))", caseSensitive: caseSensitive).map { CompiledReplacement(rule: self, regex: $0) }
+        }
+        return CompiledReplacement(rule: self, regex: regex)
     }
 }
 
@@ -102,7 +115,14 @@ package struct CompiledReplacement: Sendable {
             let options: NSString.CompareOptions = rule.caseSensitive ? [] : [.caseInsensitive]
             return text.replacingOccurrences(of: rule.find, with: template, options: options)
         }
-        return regex.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: template)
+        let whole = NSRange(text.startIndex..., in: text)
+        guard rule.keepsCapital else { return regex.stringByReplacingMatches(in: text, range: whole, withTemplate: template) }
+        let out = NSMutableString(string: text)
+        for match in regex.matches(in: text, range: whole).reversed() {
+            let isCapital = Range(match.range, in: text).map { text[$0].first?.isUppercase == true } ?? false
+            out.replaceCharacters(in: match.range, with: isCapital ? rule.replace.prefix(1).uppercased() + rule.replace.dropFirst() : rule.replace)
+        }
+        return out as String
     }
 
     private static func template(for replacement: String, match: ReplacementRule.Match) -> String {

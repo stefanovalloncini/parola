@@ -60,7 +60,7 @@ struct DetectSpeakersMenu: View {
     }
 }
 
-/// Why a recording that should have speakers has none, or none yet.
+/// Why a recording that should have speakers has none, or none yet, and what came of looking for them while its page was closed.
 struct SpeakersNote: View {
     let entry: LibraryEntry
     let transcript: Transcript
@@ -82,7 +82,48 @@ struct SpeakersNote: View {
             }
             .font(.footnote)
             .padding(.top, DS.Spacing.tight)
+        } else if isOffered {
+            HStack(spacing: DS.Spacing.small) {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DS.Spacing.small) { offer }
+                    VStack(alignment: .leading, spacing: 0) { offer }
+                }
+                Button { model.settings.knowsOfSpeakers = true } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Dismiss"))
+            }
+            .font(.footnote)
+            // A finger's height to tap, a line's height to look at.
+            .padding(.vertical, -DS.Spacing.regular)
+            .padding(.top, DS.Spacing.tight)
         }
+    }
+
+    @ViewBuilder
+    private var offer: some View {
+        Text("More than one voice?").foregroundStyle(.secondary)
+        Button { model.coordinator.speakers.ask(for: entry.id, people: nil) } label: {
+            Text("Detect speakers")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+    }
+
+    /// Below this a recording is a note to oneself.
+    private static let longEnough = 120.0
+
+    private var isOffered: Bool {
+        let settings = model.settings, speakers = model.coordinator.speakers
+        let seconds = entry.durationSeconds ?? transcript.durationSeconds ?? 0
+        return !settings.knowsOfSpeakers && !settings.detectsSpeakers && seconds > Self.longEnough && !speakers.isTooLong(seconds)
+            && !transcript.segments.isEmpty && transcript.uniqueSpeakers.isEmpty && AppModel.hasStoredAudio(entry)
+            && entry.category != .dictation && !speakers.isWaiting(entry.id) && model.coordinator.transcribingEntryID != entry.id
     }
 
     /// The models it waits for, while they wait themselves.
@@ -90,6 +131,7 @@ struct SpeakersNote: View {
 
     private var text: String? {
         let speakers = model.coordinator.speakers
+        if let message = speakers.message(about: entry.id) { return message }
         guard !transcript.segments.isEmpty, transcript.uniqueSpeakers.isEmpty, AppModel.hasStoredAudio(entry), model.speakerStep(for: entry.id) == nil else { return nil }
         if let heldUp { return StatusBannerCopy.waiting(for: heldUp) }
         if speakers.isTooLong(entry.durationSeconds ?? transcript.durationSeconds) {
@@ -120,7 +162,10 @@ private struct SpeakerDetection: ViewModifier {
                 if landing?.entryID == entryID { Task { await reload() } }
             }
             .onChange(of: isEditing) { _, isEditing in model.coordinator.speakers.openLine = isEditing ? entryID : nil }
-            .onDisappear { if model.coordinator.speakers.openLine == entryID { model.coordinator.speakers.openLine = nil } }
+            .onDisappear {
+                if model.coordinator.speakers.openLine == entryID { model.coordinator.speakers.openLine = nil }
+                model.coordinator.speakers.messageWasSeen(about: entryID)
+            }
     }
 }
 

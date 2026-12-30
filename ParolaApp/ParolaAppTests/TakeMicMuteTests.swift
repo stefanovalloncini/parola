@@ -315,7 +315,7 @@ struct TakeMicMuteTests {
         let none = RecordingStatusItem.face(for: take, now: Date())
         #expect(!none.controls.map(\.title).contains("Mute Microphone"))
         let open = RecordingStatusItem.face(for: take, now: Date(), micMuted: false)
-        #expect(open.controls.map(\.title) == ["Stop Recording", "Pause", "Add Marker", "Mute Microphone", "Discard…", "Show Recording"])
+        #expect(open.controls.map(\.title) == ["Stop Recording", "Pause", "Add Flag", "Mute Microphone", "Discard…", "Show Recording"])
         #expect(!open.micMuted)
         let muted = RecordingStatusItem.face(for: take, now: Date(), micMuted: true)
         #expect(muted.controls.map(\.title).contains("Unmute Microphone"))

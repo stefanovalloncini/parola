@@ -948,10 +948,15 @@ final class AppModel {
         return String(localized: "Parola couldn't detect the language and assumed \(name). Pick the language in the inspector to transcribe it again.")
     }
 
-    /// The run read damaged audio as silence; the note says how much, since words spoken there are gone.
+    /// The run read damaged audio as silence, or its model got stuck on a stretch of it; the note says how much, since words spoken there are gone.
     var skippedAudioNotice: String? {
         guard let skipped = transcript?.skippedAudio, skipped.seconds > 0 else { return nil }
         let length = AppFormat.duration(seconds: skipped.seconds)
+        if skipped.lostByModel == true {
+            return skipped.places > 1
+                ? String(localized: "The model got stuck on \(length) of this recording, in \(skipped.places) places, so words spoken there may be missing. The sound itself is complete.")
+                : String(localized: "The model got stuck on \(length) of this recording, so words spoken there may be missing. The sound itself is complete.")
+        }
         if skipped.places > 1 {
             return String(localized: "Parola couldn't decode \(length) of this file's audio, in \(skipped.places) places, and read it as silence, so words spoken there are missing.")
         }
@@ -1018,11 +1023,11 @@ final class AppModel {
     var promptOutput: PromptOutput?
     let aiJobs = AIJobRegistry()
     var actionItems: [ActionItem] = []
-    var actionItemsError: String?
+    var actionItemsError: AIFailure?
     var smartChapters: [Chapter] = []
     /// The open inspector's outline of the transcript on screen, cleared when another loads.
     var inspectorOutline: [TranscriptOutline.Entry] = []
-    var chaptersError: String?
+    var chaptersError: AIFailure?
     var cardMetadataRuns: [LibraryEntry.ID: Int] = [:]
     var cardMetadataNote: CardMetadataNote?
     /// Why the last card run for an entry wrote nothing, kept until a run writes one.
@@ -1040,7 +1045,11 @@ final class AppModel {
         let text: String
         /// What the text states and the transcript doesn't, for a prompt that should add nothing.
         var unsaid: [String] = []
+        /// Stretches of the recording the model gave no answer about.
+        var leftOut: [Range<Double>] = []
         var failure: AIFailure?
+        /// What was asked for, so that a failure can be tried again.
+        var job: PromptJob?
     }
 
     // MARK: - Auto-export rules
@@ -5772,7 +5781,7 @@ final class AppModel {
                     replacing: recovery, take: take?.id, annotations: given, liveNames: keptNames, mayRemoveAudio: true
                 )
             } catch let cut as CaptureInterrupted {
-                noteUnplacedLiveNames(live.flatMap(keptLiveNames(of:)).map { $0.given.keys.sorted() } ?? [])
+                noteUnplacedLiveNames(live.flatMap(keptLiveNames(of:))?.names ?? [])
                 live.map(abandonLiveMeeting)
                 let micFile = await finishMicTrack(mic)
                 mute.release()
@@ -6071,7 +6080,7 @@ final class AppModel {
             )
             resolveRecordingOutcome(.success(processed.text), take: take)
         } catch {
-            noteUnplacedLiveNames(liveNames.map { $0.given.keys.sorted() } ?? [])
+            noteUnplacedLiveNames(liveNames?.names ?? [])
             keepUntranscribedTake(
                 url: url, title: title, source: source, category: category, error: error,
                 recovery: recovery, forNewWork: takeRunStoppedByNewWork == run,
@@ -7343,7 +7352,7 @@ final class AppModel {
 
     // MARK: - Summary
 
-    var summaryError: String?
+    var summaryError: AIFailure?
     /// Test seam: when set, replaces the on-device SummaryService so summarise timing is deterministic.
     @ObservationIgnored var summariseOperation: (@Sendable (Transcript, SummaryOptions) async throws -> Summary)?
 

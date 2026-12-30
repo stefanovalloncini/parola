@@ -67,6 +67,7 @@ extension AppModel {
         var titled = exportSheetSpec.textRendering
         titled.options.documentTitle = currentTranscriptTitle
         titled.options.leavesFindings = findings
+        titled.options.speakerWords = .app
         let rendering = titled
         let entryID = selectedEntryID
         return Task { [weak self] in
@@ -92,7 +93,7 @@ extension AppModel {
         transcript.map { spec.covering($0, favorites: favoriteSegmentIDs) }
     }
 
-    /// Writes the transcript to `url` as the spec describes it. The bridge and the save panel share this.
+    /// Writes the transcript to `url` as the spec describes it, for the bridge: a program finds each speaker under the stored label.
     /// The count says how much was hidden in it, and is nil while personal data isn't hidden.
     @discardableResult
     func exportTranscript(spec: ExportSpec, to url: URL) async throws -> PersonalDataCount? {
@@ -102,10 +103,11 @@ extension AppModel {
     }
 
     /// What an export of the open transcript writes: titled, with its notes, and with personal data hidden when it is to be.
-    private func outgoingExport(_ spec: ExportSpec) async throws -> (spec: ExportSpec, transcript: Transcript, count: PersonalDataCount?) {
+    private func outgoingExport(_ spec: ExportSpec, speakerWords: SpeakerWords? = nil) async throws -> (spec: ExportSpec, transcript: Transcript, count: PersonalDataCount?) {
         guard let transcript = exportSource(for: spec) else { throw ParolaError.ioError("No transcript to export.") }
         var spec = spec
         spec.options.documentTitle = currentTranscriptTitle
+        spec.options.speakerWords = speakerWords
         spec.options.takeNotes = spec.covering(await storedTakeNotes(of: selectedEntryID), of: self.transcript ?? transcript)
         return await PersonalDataHider(self).outgoing(transcript, of: self.transcript, as: spec)
     }
@@ -152,7 +154,8 @@ extension AppModel {
                 allowedTypes: [.plainText]
             ) else { return }
             let body = NotesMarkdownRenderer.render(
-                transcript: outgoing.transcript, notes: outgoing.content.segmentNotes, takeNotes: outgoing.content.takeNotes, title: outgoing.title
+                transcript: outgoing.transcript, notes: outgoing.content.segmentNotes, takeNotes: outgoing.content.takeNotes, title: outgoing.title,
+                speakerWords: .app
             )
             await self.tellSaving(url, hiding: outgoing.count, orLog: "notes export failed", failed: self.exportFailed) {
                 try await OffMain.io {
@@ -429,9 +432,9 @@ extension AppModel {
     /// Copy Transcript's text, which Share… hands out too; a long one is built off the main actor.
     static func plainText(of transcript: Transcript) async -> String {
         guard transcript.segments.count > TranscriptDerive.synchronousCap else {
-            return TranscriptParagraphRule.plainText(of: transcript)
+            return TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app)
         }
-        return await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
+        return await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app) }.value
     }
 
     func copyTranscriptAsPlainText(_ transcript: Transcript, to pasteboard: NSPasteboard = .general) async {
@@ -472,7 +475,7 @@ extension AppModel {
             )
             do {
                 let text = try await OffMain.io({
-                    withTimestamps ? TranscriptTimestampedText.render(outgoing.transcript) : outgoing.transcript.text
+                    withTimestamps ? TranscriptTimestampedText.render(outgoing.transcript, speakerWords: .app) : outgoing.transcript.text
                 })
                 pasteboard.clearContents()
                 pasteboard.setString(text, forType: .string)
@@ -565,7 +568,7 @@ extension AppModel {
         for segment in transcript.segments {
             result.append(NSAttributedString(string: Timecode.format(segment.start) + "  ", attributes: stampAttrs))
             if let speaker = segment.speaker {
-                result.append(NSAttributedString(string: speaker + ": ", attributes: speakerAttrs))
+                result.append(NSAttributedString(string: SpeakerWords.app.drawn(speaker) + ": ", attributes: speakerAttrs))
             }
             result.append(NSAttributedString(string: segment.text.trimmingCharacters(in: .whitespaces) + "\n\n", attributes: bodyAttrs))
         }
@@ -579,7 +582,7 @@ extension AppModel {
             guard let self else { return }
             // The panel's file name waits for the search that hides personal data in it.
             let preparing = self.sideWork.begin(String(localized: "Preparing…"), holdsQuit: false)
-            let prepared = try? await self.outgoingExport(spec)
+            let prepared = try? await self.outgoingExport(spec, speakerWords: .app)
             self.sideWork.end(preparing)
             guard let outgoing = prepared else { return }
             let name = TranscriptShareFile.safeName(for: outgoing.spec.options.documentTitle ?? "") + self.partSuffix(spec.options.lines)
@@ -631,6 +634,7 @@ extension AppModel {
         var spec = exportSpec(for: format, includeTimestamps: includeTimestamps)
         spec.options.documentTitle = documentTitle
         spec.options.takeNotes = takeNotes
+        spec.options.speakerWords = .app
         return Exporters.exporter(for: spec)
     }
 }

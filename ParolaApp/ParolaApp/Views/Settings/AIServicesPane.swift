@@ -85,7 +85,7 @@ struct AIServicesPane: View {
     // MARK: - On device
 
     private var onDeviceSection: some View {
-        SettingsSection {
+        SettingsSection("On This Mac") {
             SettingRow("Apple Intelligence", descriptionVerbatim: onDeviceStatus) {
                 Image(systemName: onDevice?.isAvailable == true ? "checkmark.circle.fill" : "exclamationmark.circle")
                     .foregroundStyle(onDevice?.isAvailable == true ? DS.Palette.success : DS.Color.secondaryText)
@@ -133,11 +133,18 @@ struct AIServicesPane: View {
                         onRemove: {
                             results[service.id] = nil
                             model.removeAIService(id: service.id)
-                        }
+                        },
+                        losesKey: Self.losesKey(service, among: model.aiServices)
                     )
                 }
             }
         }
+    }
+
+    /// Whether removing the service deletes a key, as `removeAIService` does with the last service that reaches it.
+    static func losesKey(_ service: AIServiceConfig, among services: [AIServiceConfig]) -> Bool {
+        guard service.hasKey, let slot = service.keySlot else { return false }
+        return !services.contains { $0.id != service.id && $0.keySlot == slot }
     }
 
     // MARK: - Add
@@ -423,6 +430,9 @@ private struct AIServiceRow: View {
     let onEdit: () -> Void
     let onTest: () -> Void
     let onRemove: () -> Void
+    /// Off while another service still reaches the same key.
+    let losesKey: Bool
+    @State private var confirmsRemoval = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -483,11 +493,19 @@ private struct AIServiceRow: View {
                 // Keeps Edit… where the other rows have it.
                 Image(systemName: "trash").hidden()
             } else {
-                Button(role: .destructive, action: onRemove) {
+                Button(role: .destructive) { confirmsRemoval = true } label: {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
+                .help("Remove this service")
+                .accessibilityLabel("Remove \(service.name)")
                 .axLeaf(leaf("Button.Remove"))
+                .confirmationDialog("Remove \(service.name)?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                    Button("Remove", role: .destructive, action: onRemove)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(losesKey ? "Parola forgets its key too. What it was chosen for is done on this Mac again." : "What it was chosen for is done on this Mac again.")
+                }
             }
         }
     }

@@ -22,7 +22,7 @@ enum CaptionCues {
         guard time.isFinite, let index = lastStarted(at: time, in: segments, hint: hint) else { return nil }
         let segment = segments[index]
         guard time <= segment.end + pauseHold else { return nil }
-        let name = speakerNames ? newSpeaker(at: index, in: segments) : nil
+        let name = speakerNames ? newSpeaker(at: index, in: segments).map(SpeakerWords.app.drawn) : nil
         let pieces = cues(for: segment, translation: translation?[segment.id], speakerName: name)
         return pieces.last { $0.start <= time } ?? pieces.first
     }

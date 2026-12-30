@@ -39,7 +39,7 @@ struct FailureTextTests {
     func platformWording() throws {
         let it = try bundle("it")
         #expect(FailureText.message(for: ParolaError.modelNotFound("small"), bundle: it)
-            == "Il modello small non è ancora stato scaricato. Scaricalo da Impostazioni › Modelli sul dispositivo.")
+            == "Il modello small non è ancora stato scaricato. Scaricalo da Impostazioni › Modello.")
         #expect(FailureText.message(for: ParolaError.captureUnavailable(FixedFailureText.microphoneUnavailable), bundle: it)
             == "Registrazione audio non disponibile: Il microfono non è disponibile. Controlla che Parola possa usarlo in Impostazioni → Privacy e sicurezza → Microfono.")
     }

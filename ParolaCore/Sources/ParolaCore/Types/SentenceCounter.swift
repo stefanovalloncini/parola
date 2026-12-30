@@ -44,13 +44,18 @@ struct SentenceTally {
             previousWasDigit = false
             return
         }
-        if character == "." || character == "!" || character == "?" {
+        if Self.endsSentence(character) {
             pendingTerminator = true
             pendingDecimalPoint = character == "." && previousWasDigit
             return
         }
         insideSentence = true
         previousWasDigit = kind.isDigit
+    }
+
+    private static func endsSentence(_ character: Character) -> Bool {
+        if let ascii = character.asciiValue { return ascii == 0x2E || ascii == 0x21 || ascii == 0x3F }
+        return character == "。" || character == "！" || character == "？"
     }
 
     mutating func finish() -> Int {

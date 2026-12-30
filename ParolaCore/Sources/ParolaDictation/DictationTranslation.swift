@@ -190,7 +190,7 @@ public enum DictationTranslationFailure: Sendable, Equatable, Codable {
     /// What a model's failure to clean up and translate in one go comes to. With no model at all, the languages this Mac lacks are what can be mended.
     init(_ failure: DictationCleanupFailure, pair: DictationTranslationFailure) {
         self = switch failure {
-        case .modelUnavailable, .fallbackUnavailable: pair
+        case .modelUnavailable, .fallbackUnavailable, .maybePassword: pair
         case .timedOut: .timedOut
         case .replyCutOff: .replyCutOff
         case .factsNotKept: .numbersNotKept

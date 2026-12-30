@@ -138,9 +138,10 @@ struct RecentlyDeletedView: View {
             }
             .pickerStyle(.menu)
             Divider()
-            Button { model.restoreAllDeleted() } label: {
+            Button { model.restoreDeleted(visibleEntries.map(\.id)) } label: {
                 Label("Recover All", systemImage: "arrow.uturn.backward")
             }
+            .disabled(visibleEntries.isEmpty)
             Button(role: .destructive) { confirming = visibleEntries.map(\.id) } label: {
                 Label("Delete All…", systemImage: "trash")
             }

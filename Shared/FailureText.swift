@@ -221,7 +221,7 @@ enum FailureText {
             #if os(macOS)
             return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Local Models.", bundle: bundle)
             #else
-            return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Models on device.", bundle: bundle)
+            return String(localized: "The model \(name) isn't downloaded yet. Download it in Settings › Model.", bundle: bundle)
             #endif
         case .unknownModel(let name, let suggestion):
             guard let suggestion else { return String(localized: "Unknown model “\(name)”.", bundle: bundle) }
@@ -572,6 +572,7 @@ enum FailureText {
         switch error {
         case .tooShort: return String(localized: "This transcript is too short for a title and summary.", bundle: bundle)
         case .featureDisabled: return parola(.featureDisabled(.ai), bundle: bundle)
+        case .otherLanguage: return String(localized: "The model wrote the title in another language, so it was left out. Try again.", bundle: bundle)
         }
     }
 

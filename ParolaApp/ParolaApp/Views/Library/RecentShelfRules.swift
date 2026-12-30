@@ -11,8 +11,6 @@ extension EnvironmentValues {
 enum RecentShelfRules {
     static let maximumTiles = 3
     static let minimumPageCount = 8
-    /// Rows the list keeps under the shelf: a page the shelf would leave nearly empty shows no shelf.
-    static let minimumListRows = 4
     static let maximumAge: TimeInterval = 14 * 86_400
     static let minimumTileWidth: CGFloat = 200
     static let tileSpacing = DS.Spacing.regular
@@ -23,7 +21,7 @@ enum RecentShelfRules {
         return threeFit ? maximumTiles : maximumTiles - 1
     }
 
-    /// The newest unpinned entries of a page read newest first with no filter, up to `tiles` and none older than two weeks; none on a short page, with a single tile to show, or when the list would be left with too few rows.
+    /// The newest unpinned entries of a page read newest first with no filter, up to `tiles` and none older than two weeks; none on a short page or with a single tile to show.
     static func entries(
         in rows: [LibraryEntry],
         pageCount: Int,
@@ -39,8 +37,7 @@ enum RecentShelfRules {
             guard shelf.count < tiles, entry.createdAt >= oldest else { break }
             shelf.append(entry)
         }
-        guard shelf.count >= 2, rows.count - shelf.count >= minimumListRows else { return [] }
-        return shelf
+        return shelf.count >= 2 ? shelf : []
     }
 
     enum Key {
@@ -76,12 +73,6 @@ enum RecentShelfRules {
         case .optionReturn: return .open(cursor, inNewWindow: true)
         case .delete: return .delete(cursor)
         }
-    }
-
-    /// A shelf tile that is the whole selection gets the keyboard back when the list regains focus.
-    static func cursorToRestore(selection: Set<LibraryEntry.ID>, shelfIDs: [LibraryEntry.ID]) -> LibraryEntry.ID? {
-        guard selection.count == 1, let only = selection.first, shelfIDs.contains(only) else { return nil }
-        return only
     }
 
     enum SelectionLook: Equatable {

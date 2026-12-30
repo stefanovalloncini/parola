@@ -2,10 +2,9 @@ import AppKit
 import SwiftUI
 import ParolaCore
 
-/// The newest takes as tiles above the list: what you most likely came back for, larger than the rest.
+/// The newest takes as pictures above the list, which holds them too and says what is in them.
 struct RecentShelf: View {
     let rows: [LibraryRowDisplay]
-    @Binding var selection: Set<LibraryEntry.ID>
     let cursor: LibraryEntry.ID?
     let listHasFocus: Bool
     let rename: (LibraryEntry) -> Void
@@ -18,14 +17,16 @@ struct RecentShelf: View {
                 .padding(.top, DS.Spacing.large)
                 .accessibilityHidden(true)
             HStack(alignment: .top, spacing: RecentShelfRules.tileSpacing) {
-                ForEach(rows) { row in
+                // An id of its own: the list has the same recording as a row, and scrolls to it by that id.
+                ForEach(rows, id: \.shelfID) { row in
                     RecentTile(
                         row: row,
-                        isSelected: selection.contains(row.id),
-                        hasFocus: cursor == row.id || (listHasFocus && selection.count > 1),
+                        isSelected: cursor == row.id,
+                        hasFocus: listHasFocus,
                         rename: rename,
                         delete: delete,
-                        select: { choose(row.id) }
+                        select: { choose(row.id) },
+                        showsExcerpt: false
                     )
                 }
             }
@@ -37,6 +38,10 @@ struct RecentShelf: View {
     }
 }
 
+extension LibraryRowDisplay {
+    fileprivate var shelfID: String { "shelf/\(id)" }
+}
+
 struct RecentTile: View {
     let row: LibraryRowDisplay
     let isSelected: Bool
@@ -44,6 +49,8 @@ struct RecentTile: View {
     let rename: (LibraryEntry) -> Void
     let delete: (Set<LibraryEntry.ID>) -> Void
     let select: () -> Void
+    /// Off on the shelf, whose recordings have their words in the list below.
+    var showsExcerpt = true
     /// The page's selection, which the card's menu acts on while the card is part of it; the shelf's tiles act on themselves.
     var selection: Binding<Set<LibraryEntry.ID>>?
     var identifierPrefix = "library.shelf."
@@ -137,9 +144,15 @@ struct RecentTile: View {
                 SoundPictureView(entry: row.entry, updated: row.entry.updatedAt, kind: row.sourceKind, onAccent: onAccent)
                     .frame(height: 36)
             }
-            ViewThatFits(in: .horizontal) {
-                text(titleLines: 1, excerptLines: 3)
-                text(titleLines: 2, excerptLines: 2)
+            Group {
+                if showsExcerpt {
+                    ViewThatFits(in: .horizontal) {
+                        text(titleLines: 1, excerptLines: 3)
+                        text(titleLines: 2, excerptLines: 2)
+                    }
+                } else {
+                    heading(titleLines: 1)
+                }
             }
             .padding(.top, DS.Spacing.regular)
         }
@@ -148,26 +161,7 @@ struct RecentTile: View {
     /// A title that needs two lines gives the excerpt one fewer, so every card holds five lines of text and none leaves dead space.
     private func text(titleLines: Int, excerptLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(row.displayTitle)
-                .font(DS.Font.heading)
-                .foregroundStyle(primaryInk)
-                .lineLimit(titleLines)
-                .fixedSize(horizontal: titleLines == 1, vertical: true)
-            HStack(spacing: DS.Spacing.snug) {
-                if SoundPicture.media(of: row.entry) != nil {
-                    EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 16, onAccent: onAccent)
-                }
-                Text(verbatim: [row.when, row.duration].compactMap { $0 }.joined(separator: " · "))
-                    .font(DS.Font.secondary)
-                    .monospacedDigit()
-                    .foregroundStyle(secondaryInk)
-                    .lineLimit(1)
-                LabelDots(names: row.labels, onAccent: onAccent)
-                if let state = row.takeState, !state.hintsTranscribing {
-                    TakeStateChip(state: state, onAccent: onAccent)
-                }
-            }
-            .padding(.top, DS.Spacing.tight)
+            heading(titleLines: titleLines, isWhole: titleLines == 1)
             // Its ideal width is 0, so only the title decides whether the first candidate fits.
             excerptText
                 .font(DS.Font.excerpt)
@@ -177,6 +171,38 @@ struct RecentTile: View {
                 .frame(minWidth: 0, idealWidth: 0, maxWidth: .infinity, alignment: .leading)
                 .padding(.top, DS.Spacing.small)
         }
+    }
+
+    private func heading(titleLines: Int, isWhole: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(row.displayTitle)
+                .font(DS.Font.heading)
+                .foregroundStyle(primaryInk)
+                .lineLimit(titleLines)
+                .fixedSize(horizontal: isWhole, vertical: true)
+            HStack(spacing: DS.Spacing.snug) {
+                if SoundPicture.media(of: row.entry) != nil {
+                    EntryTile(kind: row.sourceKind, sourceAppBundleID: row.entry.sourceAppBundleID, side: 16, onAccent: onAccent)
+                }
+                whenOrState
+                    .font(DS.Font.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                LabelDots(names: row.labels, onAccent: onAccent)
+                if let state = row.takeState, !state.hintsTranscribing {
+                    TakeStateChip(state: state, onAccent: onAccent)
+                }
+            }
+            .padding(.top, DS.Spacing.tight)
+        }
+    }
+
+    /// With no excerpt to say it, a recording without text says so in place of its date, which its row in the list keeps.
+    private var whenOrState: Text {
+        if !showsExcerpt, !hasExcerpt, let state = row.takeState, state.hintsTranscribing {
+            return Text(state.chipTitle).foregroundStyle(onAccent ? DS.Color.onAccent : DS.Color.warningChip.text)
+        }
+        return Text(verbatim: [row.when, row.duration].compactMap { $0 }.joined(separator: " · ")).foregroundStyle(secondaryInk)
     }
 
     /// A recording with no text says why there is none where its text would be, so nothing cuts its date.

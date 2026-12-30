@@ -24,6 +24,13 @@ public struct DeliveryPayload: Codable, Sendable, Equatable {
     public var markdown: String
     /// Personal data was hidden in the title, so another recording's can read the same.
     public private(set) var titleIsHidden: Bool?
+    /// The words for the voices nobody named, for a destination that writes a note a person reads; a webhook gets the labels as stored.
+    public var speakerWords: SpeakerWords?
+
+    private enum CodingKeys: String, CodingKey {
+        case entryID, title, aiTitle, shortSummary, createdAt, duration, language, modelName, sourceURL, sourceAppBundleID, speakers, labels
+        case category, transcript, summary, favorites, takeNotes, markdown, titleIsHidden
+    }
 
     public init(
         entryID: LibraryEntry.ID,
@@ -157,6 +164,9 @@ public extension DeliveryPayload {
 }
 
 extension DeliveryPayload {
+    /// Draws the voices nobody named in the texts written about the transcript.
+    var mentions: SpeakerMentions { speakerWords.map { SpeakerMentions(of: speakers, words: $0) } ?? .none }
+
     /// The transcript's own chapter list, or the summary's for a transcript that never had one of its own.
     var chapters: [Chapter] {
         (transcript.chapters ?? (summary ?? transcript.summary)?.chapters ?? []).sorted { $0.start < $1.start }

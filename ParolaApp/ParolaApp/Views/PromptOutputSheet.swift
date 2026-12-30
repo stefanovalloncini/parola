@@ -30,7 +30,7 @@ struct PromptOutputSheet: View {
             } description: {
                 Text(verbatim: failure.message)
             } actions: {
-                if failure.opensSettings {
+                if failure.opensSettings, failure.asked == nil || !OtherModels.options(in: model, besides: failure.asked).isEmpty {
                     OpenAISettingsButton(leaf: "PromptOutput.Button.OpenAISettings")
                         .sheetSecondaryAction()
                 }
@@ -49,6 +49,15 @@ struct PromptOutputSheet: View {
                     MarkdownText(text: shownText, style: .body)
                         .padding(DS.Spacing.regular)
                 }
+                if !output.leftOut.isEmpty {
+                    Label(SummaryLeftOut.text(ofAnswer: output.leftOut), systemImage: "text.badge.minus")
+                        .font(DS.Font.secondary)
+                        .foregroundStyle(DS.Color.secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding([.horizontal, .top], DS.Spacing.regular)
+                        .padding(.bottom, output.unsaid.isEmpty ? DS.Spacing.regular : 0)
+                        .axLeaf("PromptOutput.Label.LeftOut")
+                }
                 if !output.unsaid.isEmpty {
                     Text("Not in the transcript: \(DictationEditText.list(output.unsaid))")
                         .font(DS.Font.secondary)
@@ -61,16 +70,20 @@ struct PromptOutputSheet: View {
         }
     }
 
-    private var shownText: String { Self.displayText(output.text) }
+    private var shownText: String { model.peopleController.mentions.drawn(Self.displayText(output.text)) }
 
     static func displayText(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     @ViewBuilder private var footerBody: some View {
-        if output.failure != nil {
-            HStack {
+        if let failure = output.failure {
+            HStack(spacing: DS.Spacing.small) {
                 Spacer()
+                if failure.asked != nil, let job = output.job {
+                    TryAnotherModel(failure: failure, place: "PromptOutput") { model.run(job, with: $0) }
+                        .sheetSecondaryAction()
+                }
                 Button("Close") { dismiss() }
                     .sheetPrimaryAction()
                     .keyboardShortcut(.defaultAction)

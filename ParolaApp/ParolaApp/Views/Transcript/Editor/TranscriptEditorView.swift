@@ -22,13 +22,14 @@ struct TranscriptEditorSource {
 struct TranscriptEditorDecorInputs: Equatable {
     var favorites: Set<TranscriptSegment.ID>
     var chapters: [Chapter]
+    var mentions = SpeakerMentions.none
     var timestamps: TranscriptTimestamps
     var speakerColorIndices: [String: Int]
     var look: TranscriptEditorDecor.Look
     var speakerColor: (String) -> NSColor
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.favorites == rhs.favorites && lhs.chapters == rhs.chapters && lhs.timestamps == rhs.timestamps
+        lhs.favorites == rhs.favorites && lhs.chapters == rhs.chapters && lhs.mentions == rhs.mentions && lhs.timestamps == rhs.timestamps
             && lhs.speakerColorIndices == rhs.speakerColorIndices && lhs.look == rhs.look
     }
 }
@@ -902,7 +903,8 @@ final class TranscriptEditorController: NSObject {
             let time = Timecode.format(paragraph.start, milliseconds: false)
             return TranscriptEditorTurn(
                 range: NSRange(location: starts[index], length: starts[index + 1] - starts[index]),
-                label: [paragraph.heading?.label, time].compactMap { $0 }.joined(separator: ", ")
+                label: [paragraph.heading?.label.map(SpeakerWords.app.drawn), time].compactMap { $0 }.joined(separator: ", "),
+                speaker: paragraph.heading?.label
             )
         }
     }
@@ -916,9 +918,9 @@ final class TranscriptEditorController: NSObject {
         defer { lastTurnStart = start }
         guard let last = lastTurnStart, last != start else { return }
         if let announce {
-            announce(label)
+            announce(SpeakerWords.app.drawn(label))
         } else {
-            NSAccessibility.post(element: textView, notification: .announcementRequested, userInfo: [.announcement: label])
+            NSAccessibility.post(element: textView, notification: .announcementRequested, userInfo: [.announcement: SpeakerWords.app.drawn(label)])
         }
     }
 
@@ -928,7 +930,7 @@ final class TranscriptEditorController: NSObject {
         guard let index = pieceParagraph[id], index < paragraphs.count else { return "" }
         let paragraph = paragraphs[index]
         let body = paragraph.pieces.map(\.text).joined(separator: " ")
-        return paragraph.heading?.label.map { $0 + "\n" + body } ?? body
+        return paragraph.heading?.label.map { SpeakerWords.app.drawn($0) + "\n" + body } ?? body
     }
 
     func hostRect(_ rect: CGRect) -> CGRect {
@@ -963,7 +965,7 @@ final class TranscriptEditorController: NSObject {
         guard let mark else { return drawn }
         let start = text.attribute(.parolaTurnStart, at: 0, effectiveRange: nil) as? Double ?? 0
         drawn.showsLine = mark.showsLine
-        drawn.label = mark.label
+        drawn.label = mark.label.map(SpeakerWords.app.drawn)
         if let speaker = text.attribute(.parolaSpeaker, at: 0, effectiveRange: nil) as? String {
             drawn.labelColor = decor.speakerColor(speaker)
         } else {
@@ -972,7 +974,7 @@ final class TranscriptEditorController: NSObject {
         drawn.time = mark.showsLine ? decor.timestamps.text(start) : nil
         drawn.chapters = mark.chapterIDs.compactMap { id in
             decor.chapters.first { $0.id == id }.map {
-                TranscriptEditorDecor.ChapterLine(id: id, title: $0.title, time: decor.timestamps.text($0.start))
+                TranscriptEditorDecor.ChapterLine(id: id, title: decor.mentions.drawn($0.title), time: decor.timestamps.text($0.start))
             }
         }
         return drawn
@@ -988,6 +990,8 @@ struct TranscriptEditorPlace: Equatable {
 struct TranscriptEditorTurn: Equatable {
     let range: NSRange
     let label: String
+    /// Who speaks as the transcript holds it, which a search finds too.
+    var speaker: String?
 }
 
 struct TranscriptEditorFindInputs: Equatable {
@@ -1199,7 +1203,7 @@ struct TranscriptEditorPane: View {
             assigning = nil
         }
         .alert("Rename speaker", isPresented: isRenamingSpeaker, presenting: renamingSpeaker) { current in
-            TextField("Name", text: $draftSpeakerName)
+            TextField(SpeakerWords.app.placeholder(for: current), text: $draftSpeakerName)
             Button("Cancel", role: .cancel) { renamingSpeaker = nil }
             Button("Rename") {
                 let trimmed = draftSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1229,6 +1233,7 @@ struct TranscriptEditorPane: View {
         return TranscriptEditorDecorInputs(
             favorites: host.favorites,
             chapters: host.chapters,
+            mentions: host.mentions,
             timestamps: model.settings.transcriptTimestamps,
             speakerColorIndices: host.speakerColorIndices,
             look: TranscriptEditorDecor.Look(
@@ -1305,7 +1310,7 @@ struct TranscriptEditorPane: View {
             id: "assignSpeaker", title: Text("Assign Speaker"), symbol: "person.crop.circle",
             submenu: AnyView(Group {
                 ForEach(choices.speakers, id: \.self) { name in
-                    Button(name) { model.assignSpeaker(name, toSegmentIDs: ids) }
+                    Button(SpeakerWords.app.drawn(name)) { model.assignSpeaker(name, toSegmentIDs: ids) }
                 }
                 if !choices.speakers.isEmpty { Divider() }
                 ForEach(choices.people.top) { person in
@@ -1327,7 +1332,7 @@ struct TranscriptEditorPane: View {
                 .offset(x: assigning.rect.minX, y: assigning.rect.minY)
                 .popover(isPresented: isAssigning, arrowEdge: .bottom) {
                     AssignSpeakerPopover(label: assigning.label, turnAt: assigning.segmentID) {
-                        draftSpeakerName = assigning.label
+                        draftSpeakerName = SpeakerWords.field(for: assigning.label)
                         renamingSpeaker = assigning.label
                     }
                     .environment(model)

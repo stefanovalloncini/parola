@@ -50,7 +50,7 @@ struct ExportFormatsPane: View {
                            description: "For subtitle files, and for the warning about long lines in a transcript.") {
                     Picker("", selection: $settings.subtitleCaptionLengthRaw) {
                         ForEach(CaptionLength.allCases) { preset in
-                            Text(preset.displayName).tag(preset.rawValue)
+                            Text(LocalizedStringKey(preset.displayName)).tag(preset.rawValue)
                         }
                     }
                     .labelsHidden()
@@ -74,7 +74,7 @@ struct ExportFormatsPane: View {
                            description: "The colors of an exported web page.") {
                     Picker("", selection: $settings.htmlExportThemeRaw) {
                         ForEach(HtmlExportTheme.allCases) { theme in
-                            Text(theme.displayName).tag(theme.rawValue)
+                            Text(LocalizedStringKey(theme.displayName)).tag(theme.rawValue)
                         }
                     }
                     .labelsHidden()
@@ -198,13 +198,16 @@ private struct ExportPresetRow: View {
             .help(isRenaming ? "Save the name" : "Rename")
             .accessibilityLabel(isRenaming ? "Save the name" : "Rename")
             .axLeaf("ExportFormats.Button.Rename.\(ExportPresetChecks.slug(preset))")
-            Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }
-                .disabled(preset.isBuiltIn)
-                .help("Delete this preset")
-                .accessibilityLabel("Delete this preset")
-                .axLeaf("ExportFormats.Button.Delete.\(ExportPresetChecks.slug(preset))")
+            if preset.isBuiltIn { deleteButton.hidden() } else { deleteButton }
         }
         .buttonStyle(.rowAction)
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }
+            .help("Delete this preset")
+            .accessibilityLabel("Delete this preset")
+            .axLeaf("ExportFormats.Button.Delete.\(ExportPresetChecks.slug(preset))")
     }
 }
 
@@ -216,8 +219,7 @@ struct BatchExportSettingsPane: View {
             SettingsSection("Export Presets") {
                 VStack(alignment: .leading, spacing: DS.Spacing.small) {
                     Text("Written beside each file when you transcribe several at once.")
-                        .font(DS.Font.secondary)
-                        .foregroundStyle(DS.Color.secondaryText)
+                        .settingNote()
                     ExportPresetChecks(
                         presets: model.exportPresets,
                         leafPrefix: "BatchExport",

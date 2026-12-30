@@ -56,6 +56,25 @@ extension AppModel {
         find.noteReplacement()
     }
 
+    /// The open transcript as `rule` writes it, and how many lines that changes; nil when none does, or while the text is locked: one written anew comes in with the list applied.
+    func openTranscript(applying rule: FindReplaceRule) -> (transcript: Transcript, lines: Int)? {
+        guard transcriptEditLockReason == nil, let transcript else { return nil }
+        let changed = transcript.applying(rule)
+        let lines = zip(transcript.segments, changed.segments).count { $0.text != $1.text }
+        return lines == 0 ? nil : (changed, lines)
+    }
+
+    /// Only in the transcript the word was picked in, as one edit to undo.
+    func write(_ rule: FindReplaceRule, in opened: OpenTranscriptID) {
+        guard isStillOpen(opened) else { return }
+        flushTranscriptText()
+        guard let transcript, let changed = openTranscript(applying: rule)?.transcript else { return }
+        applyTranscriptEdit(
+            changed.droppingTranslations(ofLinesChangedFrom: transcript), actionName: String(localized: "Always Write It This Way")
+        )
+        if find.isOpen { find.rescanNow(selecting: true) }
+    }
+
     func replaceAllMatches() {
         guard let transcript, !find.query.isEmpty else { return }
         applyTranscriptEdit(

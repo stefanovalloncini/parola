@@ -65,7 +65,7 @@ extension AppModel {
     /// What Copy All puts on the pasteboard: each turn with its speaker's name in front.
     func liveTranscriptPlainText() -> String {
         LiveParagraphs.make(from: liveSegments)
-            .map { paragraph in [paragraph.speaker, paragraph.text].compactMap { $0 }.joined(separator: ": ") }
+            .map { paragraph in [paragraph.speaker.map(SpeakerWords.app.drawn), paragraph.text].compactMap { $0 }.joined(separator: ": ") }
             .joined(separator: "\n\n")
     }
 }

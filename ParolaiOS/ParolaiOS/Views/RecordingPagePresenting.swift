@@ -7,19 +7,18 @@ struct RecordingPagePresenting: ViewModifier {
     /// Closes whatever would hide the page.
     let closeOthers: () -> Void
     let chooseModel: () -> Void
+    let showStorage: () -> Void
     let openRecording: (LibraryEntry.ID) -> Void
     @Environment(AppModel.self) private var model
-    @State private var choosesModelNext = false
+    /// What is opened once the page has gone.
+    @State private var next: (() -> Void)?
 
     private var page: RecordingPage { model.recordingPage }
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: Bindable(page).isOpen, onDismiss: dismissed) {
-                RecordingSheet(onChooseModel: {
-                    choosesModelNext = true
-                    page.isOpen = false
-                }, onEnded: openLanded)
+                RecordingSheet(onChooseModel: { goOn(to: chooseModel) }, onShowStorage: { goOn(to: showStorage) }, onEnded: openLanded)
                 .presentationDetents([.large])
                 .presentationSizing(.page)
                 .pageMessages(.quietSheet)
@@ -53,14 +52,21 @@ struct RecordingPagePresenting: ViewModifier {
     }
 
     private func dismissed() {
-        guard choosesModelNext else { return }
-        choosesModelNext = false
-        chooseModel()
+        next?()
+        next = nil
+    }
+
+    private func goOn(to other: @escaping () -> Void) {
+        next = other
+        page.isOpen = false
     }
 
     private var isAnythingPresented: Bool {
         UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController != nil }
     }
+
+    /// An iPad has fields on the page itself, where a phone has sheets.
+    private var isWritingOnPage: Bool { PadLayout.isPad && (model.menu.isTyping || model.menu.page?.isCorrecting == true) }
 
     /// With its page put aside, a recording that ends by itself says so on whatever page is in front.
     private func phaseChanged(to phase: TranscriptionCoordinator.Phase) {
@@ -71,7 +77,7 @@ struct RecordingPagePresenting: ViewModifier {
         case .idle where !page.isShown:
             page.isOpen = false
             // Something opened over the page since, like a line being corrected, isn't closed for it.
-            if page.opensWhenSaved, !isAnythingPresented, let id = model.coordinator.landed {
+            if page.opensWhenSaved, !isAnythingPresented, !isWritingOnPage, let id = model.coordinator.landed {
                 closeOthers()
                 openRecording(id)
             }

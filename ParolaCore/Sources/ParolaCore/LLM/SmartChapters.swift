@@ -21,10 +21,26 @@ public enum SmartChapters {
         model: any LanguageModel,
         budget: TokenBudget
     ) async throws -> [Chapter] {
-        let language = TextLanguageGuess.dominantLanguage(of: transcript.segments).map { " Write the titles in \(TranscriptLanguageName.english($0))." } ?? ""
-        return try await markers(
-            for: transcript, model: model, budget: budget, wholeCount: TranscriptWindows.wholeChapterCount(of: transcript), ask: { smartChaptersAsk($0) + language }
-        ).chapters
+        let language = WrittenLanguage.of(transcript)
+        let named = language.map { " " + WrittenLanguage.sentence("the titles", in: $0) } ?? ""
+        func ask(_ reminder: String) async throws -> [Chapter] {
+            try await markers(
+                for: transcript, model: model, budget: budget, wholeCount: TranscriptWindows.wholeChapterCount(of: transcript),
+                ask: { smartChaptersAsk($0) + named + reminder }
+            ).chapters
+        }
+        let chapters = try await ask("")
+        guard let language, isOther(chapters, than: language) else { return chapters }
+        ParolaLog.notice(.ai, "chapter titles came back in another language, asking again", [.language: .safe(LanguageToken(language))])
+        guard let again = try? await ask(" " + WrittenLanguage.reminder(language)), !again.isEmpty, !isOther(again, than: language) else {
+            try Task.checkCancellation()
+            return chapters
+        }
+        return again
+    }
+
+    private static func isOther(_ chapters: [Chapter], than language: String) -> Bool {
+        WrittenLanguage.isOther(chapters.map(\.title).joined(separator: ". "), than: language)
     }
 
     struct Markers {
@@ -59,24 +75,43 @@ public enum SmartChapters {
             render: { prompt($0, .widest) }
         )
         let cap = transcript.segments.map(\.end).max()
+        var patience = TranscriptWindows.Patience(windows: windows.count)
+        func settled(_ chapters: [Chapter]) -> [Chapter] {
+            SummaryService.thinChapters(SummaryService.mergeChapters(chapters), end: cap ?? 0)
+        }
+        /// One response where the model answers, or one for each stretch it does answer about when it runs on over the whole.
+        func markers(about window: Transcript, from: Double, before next: Double?, _ request: Ask) async throws -> [(response: String, chapters: [Chapter])] {
+            try await TranscriptWindows.answers(about: window, patience: &patience) { piece in
+                let isWhole = piece.segments == window.segments
+                let start = isWhole || piece.segments.first?.start == window.segments.first?.start ? from : piece.segments.first?.start ?? from
+                let response = try await model.respond(
+                    to: prompt(piece, isWhole ? request : Ask(firstMarker: Timecode.format(start), markers: "one or two", part: request.part))
+                )
+                let end = isWhole ? next : window.segments.first { $0.start > (piece.segments.last?.start ?? 0) }?.start ?? next
+                let found = ChapterLines.settled(parseResponse(response, maxSeconds: cap), on: piece.segments)
+                guard windows.count > 1 || !isWhole else { return (response, found) }
+                // The model is told whole seconds, so a stretch that starts at 75.4 has its first marker at 1:15.
+                return (response, found.filter { chapter in
+                    chapter.start >= start.rounded(.down) && end.map { chapter.start < $0.rounded(.down) } ?? true
+                })
+            }.given
+        }
         guard windows.count > 1 else {
-            let response = try await model.respond(to: prompt(transcript, Ask(firstMarker: "00:00", markers: wholeCount, part: nil)))
-            return Markers(responses: [response], chapters: ChapterLines.settled(parseResponse(response, maxSeconds: cap), on: transcript.segments))
+            let found = try await markers(about: transcript, from: 0, before: nil, Ask(firstMarker: "00:00", markers: wholeCount, part: nil))
+            guard found.count > 1 else { return Markers(responses: found.map(\.response), chapters: found.flatMap(\.chapters)) }
+            return Markers(responses: found.map(\.response), chapters: settled(found.flatMap(\.chapters)))
         }
         var responses: [String] = []
         var chapters: [Chapter] = []
         for (index, (window, part)) in zip(windows, TranscriptWindows.parts(of: windows, in: transcript)).enumerated() {
             let from = index == 0 ? 0 : window.transcript.segments.first?.start ?? 0
             let request = Ask(firstMarker: Timecode.format(from), markers: "\(part.chapters)", part: part)
-            let response = try await model.respond(to: prompt(window.transcript, request))
-            responses.append(response)
             let next = index + 1 < windows.count ? windows[index + 1].transcript.segments.first?.start : nil
-            chapters += ChapterLines.settled(parseResponse(response, maxSeconds: cap), on: window.transcript.segments).filter { chapter in
-                chapter.start >= from && next.map { chapter.start < $0 } ?? true
-            }
+            let found = try await markers(about: window.transcript, from: from, before: next, request)
+            responses += found.map(\.response)
+            chapters += found.flatMap(\.chapters)
         }
-        let merged = SummaryService.mergeChapters(chapters)
-        return Markers(responses: responses, chapters: SummaryService.thinChapters(merged, end: cap ?? 0))
+        return Markers(responses: responses, chapters: settled(chapters))
     }
 
     static func partNote(_ part: TranscriptWindows.Part?) -> String {

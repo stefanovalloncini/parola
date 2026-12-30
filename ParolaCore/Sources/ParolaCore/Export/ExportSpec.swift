@@ -236,6 +236,8 @@ public struct ExportOptions: Sendable, Codable, Hashable {
     public var leavesFindings: Set<PersonalDataFinding.ID> = []
     /// The lines the export covers; nil for the whole recording. Never saved.
     public var lines: Set<TranscriptSegment.ID>?
+    /// The words for the voices nobody named, in a format a person reads; without them their labels are written as stored. Never saved.
+    public var speakerWords: SpeakerWords?
 
     /// Whether some of the recording stays behind.
     public var coversPart: Bool { favoritesOnly || lines != nil }
@@ -298,6 +300,7 @@ public struct ExportOptions: Sendable, Codable, Hashable {
         out.documentTitle = documentTitle
         out.takeNotes = takeNotes
         out.lines = lines
+        out.speakerWords = speakerWords
         for field in format.optionFields {
             switch field {
             case .timestamps: out.timestamps = timestamps
@@ -313,6 +316,17 @@ public struct ExportOptions: Sendable, Codable, Hashable {
             }
         }
         return out
+    }
+
+    /// Draws the voices nobody named in what else a person reads, such as a chapter's title.
+    func mentions(in transcript: Transcript) -> SpeakerMentions {
+        speakerWords.map { SpeakerMentions(of: transcript.uniqueSpeakers, words: $0) } ?? .none
+    }
+
+    /// Who the export says is speaking, for a format a person reads; nil when speakers are off or the line has none.
+    func shownSpeaker(_ label: String?) -> String? {
+        guard speakers, let label = Format.presentationSpeakerLabel(label) else { return nil }
+        return speakerWords?.drawn(label) ?? label
     }
 
     /// The stamp a text format puts in front of a segment, or nil when timestamps are off.

@@ -78,6 +78,26 @@ struct AppModelModelsTests {
         #expect(model.settings.modelName == known)
     }
 
+    @Test("the chosen model is missing while it is neither here nor on its way, and not when its files only need a repair")
+    func lacksTheChosenModel() throws {
+        func info(_ name: String, installed: Bool) -> ModelInfo { ModelInfo(name: name, label: name, approximateSizeBytes: nil, isMultilingual: true, isInstalled: installed) }
+        let model = try makeModel(), id = UserSettings.firstModelID
+        model.settings.modelName = id
+        model.availableModels = []
+        #expect(!model.lacksChosenModel, "the list isn't read yet")
+        model.availableModels = [info(id, installed: true)]
+        #expect(!model.lacksChosenModel)
+
+        model.availableModels = [info(id, installed: false)]
+        #expect(model.lacksChosenModel)
+        model.incompleteModels[id] = IncompleteModel(reason: .interrupted, heldBytes: 1)
+        #expect(model.lacksChosenModel)
+        model.incompleteModels[id] = IncompleteModel(reason: .interrupted, heldBytes: 1, isComing: true)
+        #expect(!model.lacksChosenModel)
+        model.incompleteModels[id] = IncompleteModel(reason: .damaged, heldBytes: 1)
+        #expect(!model.lacksChosenModel)
+    }
+
     @Test("a refresh superseded by a newer one never installs its list")
     func supersededRefreshDropped() async throws {
         let model = try makeModel()

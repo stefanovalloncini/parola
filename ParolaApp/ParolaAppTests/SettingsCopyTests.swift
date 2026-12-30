@@ -174,20 +174,21 @@ struct SettingsCopyTests {
 
     private static let textRoles: Set<String> = [NSAccessibility.Role.textField.rawValue, NSAccessibility.Role.textArea.rawValue]
 
-    @Test("the AI title and summary instructions are named fields under Titles and summaries; vocabulary sits with the model it feeds")
-    func instructionsAreNamedAndVocabularyMoves() {
+    @Test("the AI title and summary instructions are named fields under Titles and summaries; vocabulary sits with the words")
+    func instructionsAreNamedAndVocabularySitsWithTheWords() {
         let model = makeModel("settings-copy-instructions")
         let general = elements(GeneralPane(), model: model)
         let generalFields = general.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
         #expect(generalFields == ["Title instructions", "Summary instructions"])
         let generalWords = general.flatMap(\.words)
         #expect(!generalWords.contains("Custom instructions"), "\(generalWords)")
-        #expect(!generalWords.contains("Custom vocabulary"), "\(generalWords)")
+        #expect(!generalWords.contains("Vocabulary for Whisper"), "\(generalWords)")
 
-        let defaults = elements(TranscriptionDefaultsPane(), model: model)
-        let defaultsFields = defaults.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
-        #expect(defaultsFields == ["Custom vocabulary"])
-        #expect(SettingsPaneScope.transcriptionDefaults.defaultsKeys.contains("initialPrompt"))
+        let words = elements(WordsPane(), model: model)
+        let wordFields = words.filter { Self.textRoles.contains($0.role ?? "") }.map { $0.name ?? "unnamed" }
+        #expect(wordFields == ["Vocabulary for Whisper"])
+        #expect(SettingsPaneScope.words.defaultsKeys.contains("initialPrompt"))
+        #expect(!SettingsPaneScope.transcriptionDefaults.defaultsKeys.contains("initialPrompt"))
         #expect(!SettingsPaneScope.general.defaultsKeys.contains("initialPrompt"))
     }
 
@@ -203,6 +204,27 @@ struct SettingsCopyTests {
         #expect(words.contains("Dictation shortcut"), "\(words)")
         #expect(words.contains("Recording shortcut"), "\(words)")
         #expect(words.contains("Accessibility"), "\(words)")
+    }
+
+    @Test("a shortcut that is off keeps its keys from the others, so its row still shows them")
+    func shortcutsThatAreOffShowTheirKeys() {
+        let model = makeModel("settings-copy-shortcut-keys")
+        let keys = HotkeyDisplay.description(keyCode: model.settings.scratchpadHotkeyKeyCode, modifiers: SystemShortcut.scratchpad.setting(in: model).modifiers)
+        let isBlocked = model.storedShortcuts(besides: .recording).contains { $0.keyCode == model.settings.scratchpadHotkeyKeyCode }
+        #expect(!model.settings.scratchpadHotkeyEnabled)
+        #expect(isBlocked)
+        let shown = words(ShortcutsPane(), model: model)
+        #expect(shown.contains(keys), "\(shown)")
+    }
+
+    @Test("Dictation names the default language as its own only while the keyboard doesn't choose it")
+    func dictationNamesItsLanguage() {
+        let model = makeModel("settings-copy-dictation-language")
+        model.settings.selectedLanguage = "en"
+        model.settings.dictationMatchesKeyboardLanguage = false
+        #expect(words(DictationPane(), model: model).contains("English, for dictation, files and recordings."))
+        model.settings.dictationMatchesKeyboardLanguage = true
+        #expect(words(DictationPane(), model: model).contains("English, for files and recordings."))
     }
 
     @Test("the microphone error offers System Settings when access is off, whatever language the error is in")
@@ -223,9 +245,8 @@ struct SettingsCopyTests {
             model.settings.meetingCaptureAppOnly = appOnly
             let pane = elements(RecordMeetingsPane(), model: model)
             let words = pane.flatMap(\.words)
-            let notNeededTexts = pane.filter { $0.role == NSAccessibility.Role.staticText.rawValue && $0.words == ["Not needed"] }
-            let notNeeded = Set(notNeededTexts.map { "\($0.frame)" }).count
-            #expect(notNeeded == (appOnly ? 0 : 1), "\(appOnly): \(words)")
+            #expect(words.contains("Screen & System Audio Recording"), "\(appOnly): \(words)")
+            #expect(words.contains("System Audio Recording Only") == appOnly, "\(appOnly): \(words)")
             #expect(!words.contains("Parola watches running applications; nothing leaves your Mac."))
         }
     }
@@ -242,7 +263,9 @@ struct SettingsCopyTests {
             let defaults = temporaryDefaults()
             if on { defaults.set(true, forKey: WholeMacTap.enabledKey) }
             DefaultsStore.current = defaults
-            let words = elements(RecordMeetingsPane(), model: makeModel("settings-copy-meetings-tap")).flatMap(\.words)
+            let model = makeModel("settings-copy-meetings-tap")
+            model.settings.meetingCaptureAppOnly = true
+            let words = elements(RecordMeetingsPane(), model: model).flatMap(\.words)
             #expect(words.contains { $0.contains(tapWords) } == on, "\(on): \(words)")
             #expect(words.contains { $0.contains("Calls in a browser always record all of your Mac's audio.") } == !on, "\(on)")
             let audioRow = try #require(words.firstIndex(of: "System Audio Recording Only"), "\(words)")

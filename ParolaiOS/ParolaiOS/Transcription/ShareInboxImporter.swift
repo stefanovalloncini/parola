@@ -17,6 +17,8 @@ final class ShareInboxImporter {
     private var signal: ShareInboxSignal?
     var onExistingEntry: (@MainActor (LibraryEntry.ID) -> Void)?
     var onGaveUp: (@MainActor (String) -> Void)?
+    var onRefused: (@MainActor (String) -> Void)?
+    var isSeen: @MainActor () -> Bool = { UIApplication.shared.applicationState != .background }
     var digest: @Sendable (URL) async -> String? = { await SourceDigest.digest(of: $0) }
 
     init(library: LibraryStore, coordinator: TranscriptionCoordinator, background: BackgroundRunController? = nil) {
@@ -84,6 +86,14 @@ final class ShareInboxImporter {
             case .saved:
                 ShareInbox.remove(item)
             case .landed:
+                ShareInbox.remove(item)
+            case .refused(let message):
+                // With nobody there to read why, the file waits until somebody is.
+                guard isSeen(), let onRefused else {
+                    _ = ShareInbox.giveBackAttempt(item)
+                    continue
+                }
+                onRefused(message)
                 ShareInbox.remove(item)
             case .failed(let transient):
                 if transient {

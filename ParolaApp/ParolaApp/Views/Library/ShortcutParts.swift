@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import ParolaCore
 
-/// Where a shortcut list is drawn; Hide Shortcuts hides the place it was chosen in.
+/// Where a shortcut list is drawn; Hide Quick Actions hides the place it was chosen in.
 enum ShortcutPlace {
     case sidebar, libraryPage
 }
@@ -23,6 +23,8 @@ struct ShortcutGlyph: View {
     var chip = false
     /// The symbol's point size where it should not follow `side`: an app icon fills the frame, a symbol sits smaller inside it.
     var symbolSize: CGFloat?
+    /// Drawn as the sidebar's list draws its own signs.
+    var isListSign = false
 
     @Environment(\.sourceAppIcons) private var injectedIcons
     @Environment(\.colorScheme) private var scheme
@@ -46,8 +48,8 @@ struct ShortcutGlyph: View {
                 .accessibilityHidden(true)
         } else {
             Image(systemName: shortcut.systemImage)
-                .font(.system(size: symbolSize ?? side * 0.72, weight: .medium))
-                .foregroundStyle(DS.Color.accentInk)
+                .font(.system(size: symbolSize ?? side * 0.72, weight: isListSign ? .regular : .medium))
+                .foregroundStyle(isListSign ? DS.Color.accent : DS.Color.accentInk)
                 .frame(width: side, height: side)
                 .overlay(alignment: .topTrailing) { recordingDot }
                 .accessibilityHidden(true)
@@ -80,17 +82,17 @@ struct ShortcutContextMenu: View {
         let store = model.shortcuts
         return [
             [
-                MenuActionItem(id: "left", title: Text("Move Left"), isEnabled: { store.canMove(shortcut, by: -1) }) {
+                MenuActionItem(id: "left", title: place == .sidebar ? Text("Move Up") : Text("Move Left"), isEnabled: { store.canMove(shortcut, by: -1) }) {
                     store.move(shortcut, by: -1)
                 },
-                MenuActionItem(id: "right", title: Text("Move Right"), isEnabled: { store.canMove(shortcut, by: 1) }) {
+                MenuActionItem(id: "right", title: place == .sidebar ? Text("Move Down") : Text("Move Right"), isEnabled: { store.canMove(shortcut, by: 1) }) {
                     store.move(shortcut, by: 1)
                 },
                 MenuActionItem(id: "remove", title: Text("Remove"), perform: { store.remove(shortcut) }),
             ],
             [
-                MenuActionItem(id: "hide", title: Text("Hide Shortcuts"), perform: { ShortcutHiding.hide(place, in: store) }),
-                MenuActionItem(id: "edit", title: Text("Edit Shortcuts…"), perform: {
+                MenuActionItem(id: "hide", title: Text("Hide Quick Actions"), perform: { ShortcutHiding.hide(place, in: store) }),
+                MenuActionItem(id: "edit", title: Text("Edit Quick Actions…"), perform: {
                     store.asksForButtons = true
                     model.openSettings(route: .shortcuts)
                 }),
@@ -224,9 +226,9 @@ struct ShortcutAddMenu<Label: View>: View {
         .menuStyle(.button)
         .buttonStyle(QuietButtonStyle(reach: reach))
         .fixedSize()
-        .help("Add Shortcut")
+        .help("Add Quick Action")
         // Hosted in a Settings pane, the Menu's own AXMenuButton comes out unnamed; the stand-in carries the title.
-        .accessibilityRepresentation { Menu("Add Shortcut") { ShortcutAddMenuItems() } }
+        .accessibilityRepresentation { Menu("Add Quick Action") { ShortcutAddMenuItems() } }
         .axLeaf(axID)
     }
 }

@@ -59,23 +59,16 @@ struct TranscriptionDefaultsPane: View {
                         SettingsWarning(notice)
                             .axLeaf("TranscriptionDefaults.Label.EnglishOnlyAutoNotice")
                     }
-                    Text("The Library page shows these same settings. You can change them in either place.")
+                    Text("Model and Language in the + menu shows these same settings. You can change them in either place.")
                         .foregroundStyle(.secondary)
                 }
                 .fixedSize(horizontal: false, vertical: true)
             }
 
-            SettingsSection("Custom vocabulary") {
-                VStack(alignment: .leading, spacing: 8) {
-                    TextField("Custom vocabulary", text: $settings.initialPrompt,
-                              prompt: Text("Names or jargon, comma-separated"), axis: .vertical)
-                        .labelsHidden()
-                        .lineLimit(2...6)
-                        .textFieldStyle(.roundedBorder)
-                        .axLeaf("TranscriptionDefaults.TextField.InitialPrompt")
-                    Text("Names and terms Whisper should get right. With other models, add them to Words.")
-                        .font(DS.Font.secondary)
-                        .foregroundStyle(DS.Color.secondaryText)
+            SettingsSection {
+                SettingRow("Names and terms", description: "Corrections and Whisper's vocabulary are on one page, Words.") {
+                    Button("Open Words") { model.openSettings(route: .words) }
+                        .axLeaf("TranscriptionDefaults.Button.OpenWords")
                 }
             }
 

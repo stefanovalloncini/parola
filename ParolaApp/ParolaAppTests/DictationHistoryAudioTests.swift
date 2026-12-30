@@ -193,9 +193,9 @@ struct DictationHistoryAudioTests {
             defer { hosted.close() }
             return HostedAccessibility.elements(in: hosted.host).first { $0.actions.contains("Delete") }?.actions
         }
-        #expect(actions(hasAudio: true) == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Delete"])
+        #expect(actions(hasAudio: true) == ["Copy", "Play Audio", "Copy Original", "Transcribe Again", "Export Audio…", "Save to Library", "Always Write a Word This Way…", "Delete"])
         #expect(actions(hasAudio: true, playing: true)?.contains("Stop Audio") == true)
-        #expect(actions(hasAudio: false) == ["Copy", "Copy Original", "Save to Library", "Delete"])
+        #expect(actions(hasAudio: false) == ["Copy", "Copy Original", "Save to Library", "Always Write a Word This Way…", "Delete"])
     }
 
     private struct StubSource: AudioSource {

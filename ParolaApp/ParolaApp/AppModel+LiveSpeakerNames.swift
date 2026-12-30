@@ -10,6 +10,8 @@ struct LiveSpeakerNaming: Codable, Equatable, Sendable {
     var me: String?
 
     var assignment: SpeakerAssignmentEdit { SpeakerAssignmentEdit(assign: people) }
+    /// The voices others were said to be.
+    var joins: Set<String> { Set(renames.values).subtracting(people.keys) }
 }
 
 /// A name being typed in the floating panel for one live speaker, and the person the arrow keys reached.
@@ -28,8 +30,11 @@ struct LiveTakeNames: Sendable {
     var me: String?
     var placeable: Bool
     var guests: [SpeakerCandidate] = []
+    /// The voices others were said to be. A run that hears the take anew tells them apart again.
+    var joins: Set<String> = []
 
-    var isEmpty: Bool { given.isEmpty }
+    var isEmpty: Bool { given.isEmpty && joins.isEmpty }
+    var names: [String] { joins.union(given.keys).sorted() }
 }
 
 extension AppModel {
@@ -52,11 +57,12 @@ extension AppModel {
         return liveSpeakerLabels(showing: shown).lazy.compactMap { live.names[$0]?.personID }.first.flatMap(peopleController.person(id:))
     }
 
-    /// A typed name that someone in the directory already has stands for them. A take other than `takeID` is left alone.
-    func nameLiveSpeaker(_ shown: String, to name: String, inTake takeID: Int? = nil) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// A typed name that someone in the directory already has stands for them, and the words of a numbered voice are its label and nobody's name.
+    /// A take other than `takeID` is left alone.
+    func nameLiveSpeaker(_ shown: String, to name: String, inTake takeID: Int? = nil, words: SpeakerWords = .app) {
+        let trimmed = words.label(typed: name, among: Set(liveMeeting?.segments.compactMap(\.speaker) ?? []).sorted())
         guard !trimmed.isEmpty else { return }
-        if let known = peopleController.person(named: trimmed) {
+        if !SpeakerWords.isDetected(trimmed), let known = peopleController.person(named: trimmed) {
             nameLiveSpeaker(shown, to: known, inTake: takeID)
         } else {
             setLiveName(LiveSpeakerName(name: trimmed), for: shown, inTake: takeID)
@@ -159,14 +165,15 @@ extension AppModel {
         return settled
     }
 
-    /// At a live landing: every name the take shows lands, linked to its person.
+    /// At a live landing: every name the take shows lands, linked to its person. A voice said to be another one lands under that label.
     func settleLiveSpeakerNames(of live: LiveMeetingTake, guests: [SpeakerCandidate] = []) async -> LiveSpeakerNaming {
         var naming = LiveSpeakerNaming()
         guard !live.names.isEmpty else { return naming }
         var given: [String: UUID?] = [:]
-        for name in live.names.values { given[name.name] = given[name.name] ?? name.personID }
+        for name in live.names.values where !name.isVoice { given[name.name] = given[name.name] ?? name.personID }
         let settled = await settlePeople(given, guests: guests)
         for (label, name) in live.names {
+            if name.isVoice { naming.renames[label] = name.name }
             guard let person = settled[name.name] else { continue }
             naming.renames[label] = person.name
             naming.people[person.name] = person.id
@@ -179,10 +186,10 @@ extension AppModel {
     func keptLiveNames(of live: LiveMeetingTake) -> LiveTakeNames? {
         guard !live.names.isEmpty else { return nil }
         var given: [String: UUID?] = [:]
-        for name in live.names.values { given[name.name] = given[name.name] ?? name.personID }
+        for name in live.names.values where !name.isVoice { given[name.name] = given[name.name] ?? name.personID }
         return LiveTakeNames(
             segments: live.shownSegments, given: given, me: live.names[live.meLabel]?.name, placeable: !live.droppedAudio,
-            guests: liveSpeakerCandidates(inTake: live.takeID)
+            guests: liveSpeakerCandidates(inTake: live.takeID), joins: Set(live.names.values.filter(\.isVoice).map(\.name))
         )
     }
 
@@ -199,15 +206,16 @@ extension AppModel {
         return moves
     }
 
-    /// The full pass's labels that take the names given during the take, the people they then stand for, and the names left out.
+    /// The full pass's labels that take the names given during the take, the people they then stand for, and the names left out: voices that were
+    /// joined are among those, since the pass told them apart again.
     func carryLiveSpeakerNames(
         onto result: Transcript, from pass: LivePass
     ) -> (transcript: Transcript, assignment: SpeakerAssignmentEdit?, unplaced: [String]) {
         let naming = pass.naming
-        guard !naming.people.isEmpty else { return (result, nil, []) }
+        guard !naming.people.isEmpty else { return (result, nil, naming.joins.sorted()) }
         let moves = liveNameMoves(Set(naming.people.keys), me: naming.me, from: pass.live.segments, onto: result)
         let placed = Set(moves.values)
-        let unplaced = naming.people.keys.filter { !placed.contains($0) }.sorted()
+        let unplaced = naming.joins.union(naming.people.keys.filter { !placed.contains($0) }).sorted()
         guard !moves.isEmpty else { return (result, nil, unplaced) }
         let assign = naming.people.filter { placed.contains($0.key) }
         return (result.renamingSpeakers(moves), SpeakerAssignmentEdit(assign: assign), unplaced)
@@ -219,7 +227,7 @@ extension AppModel {
     ) async -> (transcript: Transcript, assignment: SpeakerAssignmentEdit, unplaced: [String]) {
         guard let kept, !kept.isEmpty else { return (result, SpeakerAssignmentEdit(), []) }
         let names = Set(kept.given.keys)
-        guard kept.placeable else { return (result, SpeakerAssignmentEdit(), names.sorted()) }
+        guard kept.placeable else { return (result, SpeakerAssignmentEdit(), kept.names) }
         let moves = liveNameMoves(names, me: kept.me, from: kept.segments, onto: result)
         let settled = await settlePeople(kept.given.filter { Set(moves.values).contains($0.key) }, guests: kept.guests)
         var renames: [String: String] = [:]
@@ -229,7 +237,7 @@ extension AppModel {
             renames[label] = person.name
             assign[person.name] = person.id
         }
-        let unplaced = names.subtracting(moves.values).sorted()
+        let unplaced = kept.joins.union(names.subtracting(moves.values)).sorted()
         return (result.renamingSpeakers(renames), SpeakerAssignmentEdit(assign: assign), unplaced)
     }
 
@@ -237,7 +245,7 @@ extension AppModel {
     func noteUnplacedLiveNames(_ names: [String]) {
         guard !names.isEmpty else { return }
         exportNotice = ExportNotice(
-            message: Self.unplacedLiveNamesMessage(names), failures: [], folder: nil, tone: .info
+            message: Self.unplacedLiveNamesMessage(names.map(SpeakerWords.app.drawn)), failures: [], folder: nil, tone: .info
         )
     }
 

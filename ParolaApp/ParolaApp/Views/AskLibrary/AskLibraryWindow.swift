@@ -167,6 +167,9 @@ struct AskLibraryWindow: View {
         return ChatComposer(
             input: $ask.draft,
             isReplying: ask.isRunning,
+            isWaiting: ask.arriving?.live.replyID == nil,
+            hasFailed: ask.turns.last?.failure != nil,
+            canAnswer: unavailableReason == nil,
             isSendDisabled: isSendDisabled,
             focused: $fieldFocused,
             onSend: { if !isSendDisabled { ask.ask() } },

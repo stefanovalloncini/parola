@@ -424,7 +424,7 @@ extension SettingKey {
         case .dictationHistoryKeepsAudio: .bool(true, .pane(.dictation)) { $0.settings.dictationHistoryKeepsAudio = try $1.settingBool() }
         case .libraryShortcuts: .owner(.pane(.shortcuts))
         case .shortcutsInSidebar: .bool(true, .pane(.shortcuts))
-        case .shortcutsOnLibraryPage: .string(LibraryPageShortcuts.whenSidebarHidden.rawValue, .pane(.shortcuts))
+        case .shortcutsOnLibraryPage: .string(LibraryPageShortcuts.never.rawValue, .pane(.shortcuts))
         case .hiddenRecordApps: .string("", .pane(.shortcuts))
 
         case .inputDeviceUID: .string("", .pane(.microphone))
@@ -489,7 +489,7 @@ extension SettingKey {
         }
         case .expectedSpeakersRaw: .int(0, .pane(.transcriptionDefaults))
         case .pausePlayerOnAppHidden: .bool(false, .pane(.transcriptionDefaults))
-        case .initialPrompt: .string("", .pane(.transcriptionDefaults)) { $0.settings.initialPrompt = try $1.settingString() }
+        case .initialPrompt: .string("", .pane(.words), survives: true) { $0.settings.initialPrompt = try $1.settingString() }
         case .wordTimestamps: .bool(false, .pane(.transcriptionDefaults)) { $0.settings.wordTimestamps = try $1.settingBool() }
         case .removeHesitations: .bool(false, .pane(.transcriptionDefaults)) { $0.settings.removeHesitations = try $1.settingBool() }
         case .joinSentences: .bool(true, .pane(.transcriptionDefaults)) { $0.settings.joinsSentences = try $1.settingBool() }

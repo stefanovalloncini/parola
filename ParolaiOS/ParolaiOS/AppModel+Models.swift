@@ -28,6 +28,13 @@ extension AppModel {
         modelPreparation.prepare(settings.recordsWithModel ? [settings.takeModel(), settings.modelName] : [settings.modelName])
     }
 
+    /// The chosen model is neither on this device nor on its way. A damaged or an outdated one is here, and its page says what it needs.
+    var lacksChosenModel: Bool {
+        let id = settings.modelName
+        guard downloadLane.download(id) == nil, availableModels.contains(where: { $0.name == id && !$0.isInstalled }) else { return false }
+        return incompleteModels[id].map { $0.reason == .interrupted && !$0.isComing } ?? true
+    }
+
     private func installModelList(_ listed: [ModelInfo]) {
         availableModels = Self.inOrder(listed, languages: settings.spokenLanguages)
         if !availableModels.contains(where: { $0.name == settings.modelName }) {

@@ -1,4 +1,5 @@
 import Foundation
+import ParolaCore
 
 /// What the Speakers sheet writes on Done: the names typed for the speakers, and the speakers folded into another.
 struct SpeakerNameDrafts: Equatable {
@@ -11,8 +12,13 @@ struct SpeakerNameDrafts: Equatable {
         typed[speaker] ?? speaker
     }
 
+    /// What stands in the speaker's field. A voice nobody named has nothing in it, and its label shows as the placeholder.
+    func field(of speaker: String) -> String {
+        typed[speaker] ?? SpeakerWords.field(for: speaker)
+    }
+
     mutating func rename(_ speaker: String, to name: String) {
-        typed[speaker] = name
+        typed[speaker] = name.isEmpty && SpeakerWords.isDetected(speaker) ? nil : name
     }
 
     mutating func merge(_ speaker: String, into other: String) {

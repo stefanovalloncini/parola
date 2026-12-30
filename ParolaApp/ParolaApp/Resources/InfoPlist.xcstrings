@@ -101,7 +101,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parola legge l'evento del calendario in corso quando inizia la registrazione di una riunione, per darle il nome dell'evento e proporre gli invitati come nomi degli speaker. Se attivi le prossime riunioni, legge anche gli eventi di oggi e di domani per mostrarli e proporre di registrare ognuna quando inizia. Nulla esce dal Mac."
+            "value" : "Parola legge l'evento del calendario in corso quando inizia la registrazione di una riunione, per darle il nome dell'evento e proporre gli invitati come nomi di chi parla. Se attivi le prossime riunioni, legge anche gli eventi di oggi e di domani per mostrarli e proporre di registrare ognuna quando inizia. Nulla esce dal Mac."
           }
         }
       }

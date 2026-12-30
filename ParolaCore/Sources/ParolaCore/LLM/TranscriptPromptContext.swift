@@ -29,7 +29,13 @@ enum TranscriptPromptContext {
 
 /// A language as the English prompts around it name it.
 enum TranscriptLanguageName {
-    static func english(_ code: String) -> String {
-        Locale(identifier: "en_US_POSIX").localizedString(forLanguageCode: code) ?? code
+    static func english(_ code: String) -> String { known(code) ?? code }
+
+    static func known(_ code: String) -> String? {
+        switch code {
+        case "zh-Hans": "Simplified Chinese"
+        case "zh-Hant": "Traditional Chinese"
+        default: Locale(identifier: "en_US_POSIX").localizedString(forLanguageCode: code)
+        }
     }
 }

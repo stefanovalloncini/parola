@@ -14,6 +14,7 @@ struct DictationHistoryRowActions {
     var showInLibrary: () -> Void
     var playAudio: () -> Void
     var exportAudio: () -> Void
+    var alwaysWrite: () -> Void = {}
     var delete: () -> Void
 }
 
@@ -316,6 +317,9 @@ struct DictationHistoryRow: View {
             items.append(MenuActionItem(id: "showInLibrary", title: Text("Show in Library"), perform: actions.showInLibrary))
         } else if record.hasText {
             items.append(MenuActionItem(id: "saveToLibrary", title: Text("Save to Library"), perform: actions.saveToLibrary))
+        }
+        if record.hasText {
+            items.append(MenuActionItem(id: "alwaysWrite", title: Text("Always Write a Word This Way…"), perform: actions.alwaysWrite))
         }
         return [items, [MenuActionItem(id: "delete", title: Text("Delete"), isDestructive: true, perform: actions.delete)]]
     }

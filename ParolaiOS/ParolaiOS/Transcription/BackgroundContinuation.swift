@@ -30,6 +30,8 @@ enum FileRunResult {
     case landed(LibraryEntry)
     case stopped
     case failed(transient: Bool)
+    /// There is no sound in the file, so it became no recording. Whoever sent it says so.
+    case refused(message: String)
     case cancelled
     case blocked
 }

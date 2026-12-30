@@ -31,9 +31,10 @@ enum AskCitationLinks {
     }
 
     /// The same for the words of an answer still being written from `passages`.
-    static func blocks(of text: String, from passages: [LibraryPassage]) -> [ChatMarkdown.Block] {
+    static func blocks(of text: String, from passages: [LibraryPassage], words: SpeakerWords = .app) -> [ChatMarkdown.Block] {
         let shown = shownNumbers(in: text, from: passages)
-        return ChatMarkdown.blocks(text) { linking(passages, in: $0, shown: shown) }
+        let mentions = SpeakerMentions(of: LibraryAnswer.speakers(citedIn: text, from: passages), words: words)
+        return ChatMarkdown.blocks(text) { mentions.drawn(linking(passages, in: $0, shown: shown)) }
     }
 
     /// The model cites passages under the numbers it was given, which can start at [39]. A reader sees them counted from 1, in the

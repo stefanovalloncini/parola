@@ -8,7 +8,7 @@ Scroll to read ahead and the page stays where you are; **Go on at 2:05**, above 
 
 ## Who is speaking
 
-When Parola has told the voices apart, they're called Speaker 1, Speaker 2 and so on.
+When Parola has told the voices apart, they're called Speaker 1, Speaker 2 and so on, in the language of the app. Text you copy or export reads the same.
 
 1. Click a name above a paragraph.
 2. Choose a person, or type a new name. **All turns** changes every line of that voice, **This turn only** changes the one you clicked.
@@ -32,7 +32,7 @@ For more than one line, work in segments (**View ▸ Segments**, ⌃⌘2): point
 
 The **…** beside the pencil can split a segment, join it with the next one, or move its start and end. Press ⌃⌘1 to go back to paragraphs.
 
-For a mistake that comes back again and again, press ⌘F, open **Replace**, and use **Replace All**. If the model will make the same mistake in the next recording, add the word to [your words](words-and-snippets.md) as well.
+For a mistake that comes back again and again, press ⌘F, open **Replace**, and use **Replace All**. If the model will make the same mistake in the next recording, select the word, right-click it and choose **Always Write It This Way…**. It joins [your words](words-and-snippets.md).
 
 ⌘Z takes back any of this.
 

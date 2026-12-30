@@ -52,7 +52,7 @@ struct StageControls: View {
         switch control {
         case .pause: return withKey(String(localized: "Pause Recording", bundle: bundle), space)
         case .resume: return withKey(String(localized: "Resume Recording", bundle: bundle), space)
-        case .mark: return withKey(String(localized: "Add Marker", bundle: bundle), "⌘B")
+        case .mark: return withKey(String(localized: "Add Flag", bundle: bundle), "⌘B")
         case .stop: return withKey(String(localized: "Stop recording and transcribe", bundle: bundle), "⌘↩")
         case .cancel: return withKey(String(localized: "Cancel the recording before it starts", bundle: bundle), "Esc")
         }
@@ -286,12 +286,12 @@ struct StageControls: View {
         return Button {
             markerPress.release(groups: labels) { model.addTakeMarker() }
         } label: {
-            Label("Mark", systemImage: "flag.fill")
+            Label("Flag", systemImage: "flag.fill")
                 .symbolEffect(.bounce.up, value: reduceMotion ? 0 : take.markers.count)
         }
         .disabled(!take.isCapturing)
         .help(Self.help(for: .mark))
-        .accessibilityLabel("Add Marker")
+        .accessibilityLabel("Add Flag")
         .axLeaf("Stage.Button.Mark")
         .markerLabels(labels, press: markerPress)
         .tip(.markerLabels, when: take.isCapturing && !labels.isEmpty, used: take.markerLabels.contains { $0 != nil }, arrowEdge: .top)

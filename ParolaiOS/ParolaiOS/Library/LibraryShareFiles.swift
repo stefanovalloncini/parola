@@ -46,7 +46,7 @@ extension AppModel {
     func shareItem(for id: LibraryEntry.ID) async -> ShareItem? {
         guard let loaded = try? await library.load(id) else { return nil }
         let transcript = loaded.document.transcript
-        let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript) }.value
+        let text = await Task.detached(priority: .userInitiated) { TranscriptParagraphRule.plainText(of: transcript, speakerWords: .app) }.value
         if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .text(text) }
         return loaded.document.audioURL.map(ShareItem.audio)
     }

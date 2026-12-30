@@ -2,19 +2,29 @@ import Foundation
 
 /// The app a take was dictated into, read where its capture ended.
 public struct DictationTarget: Sendable, Equatable {
+    /// 0 when only the field's secrecy is known, not the app.
     public var processID: Int32
     public var bundleID: String?
     public var appName: String?
     public var url: URL?
-    /// True when a password field or secure keyboard input was active as the capture ended.
-    public var isSecure: Bool
+    /// What the field in focus was as the capture ended.
+    public var secrecy: DictationFieldSecrecy
 
-    public init(processID: Int32, bundleID: String? = nil, appName: String? = nil, url: URL? = nil, isSecure: Bool = false) {
+    /// True when a password field or secure keyboard input was active as the capture ended.
+    public var isSecure: Bool { secrecy == .secure }
+
+    public init(
+        processID: Int32, bundleID: String? = nil, appName: String? = nil, url: URL? = nil, secrecy: DictationFieldSecrecy = .open
+    ) {
         self.processID = processID
         self.bundleID = bundleID
         self.appName = appName
         self.url = url
-        self.isSecure = isSecure
+        self.secrecy = secrecy
+    }
+
+    public init(processID: Int32, bundleID: String? = nil, appName: String? = nil, url: URL? = nil, isSecure: Bool) {
+        self.init(processID: processID, bundleID: bundleID, appName: appName, url: url, secrecy: isSecure ? .secure : .open)
     }
 }
 
@@ -60,6 +70,8 @@ public struct DictationPipelineConfiguration: Sendable {
     public var pasteDelayMs: Int
     /// Read per press: whether the take's audio is kept for the history.
     public var keepsAudio: Bool
+    /// Set when a password field had focus as the key went down: a crash leaves no audio of the take to bring back.
+    public var beganInPasswordField = false
     /// Off for a take whose text stays in the app: no app or page is read for it, so `bind` gets nil and the take's report names no app.
     public var readsTarget: Bool
     public var bind: (@Sendable (DictationTarget?) -> DictationTakeBinding)?

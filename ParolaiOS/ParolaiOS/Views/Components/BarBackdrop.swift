@@ -6,7 +6,8 @@ extension View {
         background {
             Color(ground)
                 .overlay(alignment: .top) { Divider() }
-                .ignoresSafeArea(edges: [.bottom, .horizontal])
+                // Beside an iPad's list the page's own column ends at the list, and the line would come out on its other side.
+                .ignoresSafeArea(edges: PadLayout.isPad ? .bottom : [.bottom, .horizontal])
         }
     }
 

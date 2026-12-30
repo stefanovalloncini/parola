@@ -52,6 +52,8 @@ struct SearchPill: View {
                 .accessibilityLabel(placeholder)
                 .textFieldStyle(.plain)
                 .font(DS.Font.secondary)
+                // A popover opened from a form's row takes over that row's alignment, which stands typed text at the right end.
+                .multilineTextAlignment(.leading)
                 .focused($focused)
                 .axLeaf(leaf)
                 .onKeyPress(.escape) {

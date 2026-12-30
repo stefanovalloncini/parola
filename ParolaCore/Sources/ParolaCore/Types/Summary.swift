@@ -61,10 +61,11 @@ public struct Summary: Codable, Hashable, Sendable {
     }
 
     /// The text with the action items in a section under it, for a place that has no list of its own for them; empty without a text.
-    public func page(actionItemsHeading: String = String(localized: "Action Items")) -> String {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// `mentions` draws the voices nobody named, for a page a person reads.
+    public func page(actionItemsHeading: String = String(localized: "Action Items"), mentions: SpeakerMentions = .none) -> String {
+        let text = mentions.drawn(text.trimmingCharacters(in: .whitespacesAndNewlines))
         guard !text.isEmpty, !actionItems.isEmpty else { return text }
-        return text + "\n\n## \(actionItemsHeading)\n\n" + actionItems.map { "- \($0)" }.joined(separator: "\n")
+        return text + "\n\n## \(actionItemsHeading)\n\n" + actionItems.map { "- \(mentions.drawn($0))" }.joined(separator: "\n")
     }
 
     private enum CodingKeys: String, CodingKey {

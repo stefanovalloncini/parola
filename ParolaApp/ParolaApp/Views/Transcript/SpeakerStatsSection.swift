@@ -30,7 +30,7 @@ private struct StatRow: View {
                     .fill(color)
                     .frame(width: 8, height: 8)
                     .accessibilityHidden(true)
-                Text(verbatim: stats.speaker)
+                Text(verbatim: SpeakerWords.app.drawn(stats.speaker))
                     .font(DS.Font.body)
                     .foregroundStyle(DS.Color.primaryText)
                     .lineLimit(1)

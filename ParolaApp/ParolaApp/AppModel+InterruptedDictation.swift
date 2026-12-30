@@ -3,7 +3,7 @@ import Foundation
 import ParolaCore
 import ParolaDictation
 
-/// The dictation scratch files a launch finds: those to offer in History, and those that hold no audio.
+/// The dictation scratch files a launch finds: those to offer in History, and those to delete, with no audio in them or a password.
 struct InterruptedDictations {
     var offered: [(url: URL, modified: Date)] = []
     var empty: [URL] = []
@@ -17,11 +17,12 @@ extension AppModel {
         in files: [(url: URL, modified: Date)], inUse: Set<String>, now: Date
     ) -> InterruptedDictations {
         var found = InterruptedDictations()
-        for file in files where file.url.lastPathComponent.hasPrefix(RecordingScratch.dictationPrefix + "-") {
+        let prefixes = [RecordingScratch.dictationPrefix, RecordingScratch.privatePrefix]
+        for file in files where prefixes.contains(where: { file.url.lastPathComponent.hasPrefix($0 + "-") }) {
             guard !inUse.contains(file.url.resolvingSymlinksInPath().path),
                   file.modified < now.addingTimeInterval(-interruptedDictationQuiet) else { continue }
             let bytes = (try? file.url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-            if bytes > emptyTakeBytes {
+            if bytes > emptyTakeBytes, !file.url.lastPathComponent.hasPrefix(RecordingScratch.privatePrefix + "-") {
                 found.offered.append(file)
             } else {
                 found.empty.append(file.url)

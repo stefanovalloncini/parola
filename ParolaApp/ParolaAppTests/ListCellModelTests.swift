@@ -51,7 +51,7 @@ struct ListCellModelTests {
         #expect(renders(RecentlyDeletedRow(display: display, daysLeft: 3, timeLeft: "3 days", onRestore: {}, onPurge: {})))
     }
 
-    @Test("the page's top row draws with no model: header, chips, bulk actions, intake settings and failure banner")
+    @Test("the page's top row draws with no model: header, chips, bulk actions and failure banner")
     func pageTop() {
         let filters = LibraryFilterBar(
             labelFilter: .constant("Work"),
@@ -68,7 +68,6 @@ struct ListCellModelTests {
             subtitleHelp: nil,
             filters: filters,
             showsListControls: true,
-            showsIntakeSettings: true,
             selection: .constant(["a", "b"]),
             pendingBulkDelete: .constant(false)
         )

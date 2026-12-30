@@ -68,7 +68,7 @@ struct AddToRemindersSheet: View {
     private func row(_ task: ReminderTask, _ reminders: TaskReminders) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.regular) {
             Toggle(isOn: Binding(get: { task.isTicked }, set: { reminders.tick(task.id, $0) })) {
-                Text(OverviewActionItems.line(assignee: task.owner, task: task.title))
+                Text(OverviewActionItems.line(assignee: task.owner, task: task.title, mentions: model.peopleController.mentions))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .toggleStyle(.checkbox)

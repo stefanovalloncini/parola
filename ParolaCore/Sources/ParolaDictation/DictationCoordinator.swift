@@ -24,6 +24,8 @@ public actor DictationCoordinator {
     private let mediaConfigProvider: (@Sendable () async -> MediaSessionConfig)?
     private var configurationProvider: (@Sendable () async -> DictationPipelineConfiguration)?
     private var targetProvider: (@Sendable (DictationPipelineConfiguration) async -> DictationTarget?)?
+    /// Asked as a take begins, as it ends and before its words go to a model.
+    private let secrecyProvider: (@Sendable () async -> DictationFieldSecrecy)?
     private var willListen: (@Sendable () async -> Void)?
     private let onTakeFinished: (@Sendable (DictationTakeReport) async -> Void)?
     private var captureBegan: ContinuousClock.Instant?
@@ -90,6 +92,9 @@ public actor DictationCoordinator {
     private var resting: State = .idle
     private var processing = 0
     private var captureConfiguration: DictationPipelineConfiguration?
+    /// What the field was as the key went down, for a take that ends with no field to look at.
+    private var pressSecrecy: Task<DictationFieldSecrecy, Never>?
+    private var captureDiscretion = LogDiscretion()
     private var jobs: [UInt64: Job] = [:]
     private var lastSettled: AsyncStream<Void>?
     private var completions: [UInt64: Task<Void, Never>] = [:]
@@ -109,6 +114,7 @@ public actor DictationCoordinator {
         mediaConfigProvider: (@Sendable () async -> MediaSessionConfig)? = nil,
         configurationProvider: (@Sendable () async -> DictationPipelineConfiguration)? = nil,
         targetProvider: (@Sendable (DictationPipelineConfiguration) async -> DictationTarget?)? = nil,
+        secrecyProvider: (@Sendable () async -> DictationFieldSecrecy)? = nil,
         willListen: (@Sendable () async -> Void)? = nil,
         onTakeFinished: (@Sendable (DictationTakeReport) async -> Void)? = nil,
         features: FeatureSet = .resolve(),
@@ -123,6 +129,7 @@ public actor DictationCoordinator {
         self.mediaConfigProvider = mediaConfigProvider
         self.configurationProvider = configurationProvider
         self.targetProvider = targetProvider
+        self.secrecyProvider = secrecyProvider
         self.willListen = willListen
         self.onTakeFinished = onTakeFinished
         self.features = features
@@ -139,6 +146,7 @@ public actor DictationCoordinator {
         mediaConfigProvider: (@Sendable () async -> MediaSessionConfig)? = nil,
         configurationProvider: (@Sendable () async -> DictationPipelineConfiguration)? = nil,
         targetProvider: (@Sendable (DictationPipelineConfiguration) async -> DictationTarget?)? = nil,
+        secrecyProvider: (@Sendable () async -> DictationFieldSecrecy)? = nil,
         willListen: (@Sendable () async -> Void)? = nil,
         onTakeFinished: (@Sendable (DictationTakeReport) async -> Void)? = nil,
         features: FeatureSet = .resolve()
@@ -152,6 +160,7 @@ public actor DictationCoordinator {
         self.mediaConfigProvider = mediaConfigProvider
         self.configurationProvider = configurationProvider
         self.targetProvider = targetProvider
+        self.secrecyProvider = secrecyProvider
         self.willListen = willListen
         self.onTakeFinished = onTakeFinished
         self.features = features
@@ -404,8 +413,10 @@ public actor DictationCoordinator {
         await recorder.levelMeter()
     }
 
+    /// The words as they are heard; none for a password field, where they would stand on the screen.
     public func partials() async -> AsyncStream<String> {
-        await recorder.partials()
+        if await pressSecrecy?.value == .secure { return AsyncStream { $0.finish() } }
+        return await recorder.partials()
     }
 
     func handle(_ event: HotkeyEvent, capturedAt: Date = Date()) async {
@@ -533,6 +544,9 @@ public actor DictationCoordinator {
         stopRequestedDuringStart = false
         holdsNextTake = false
         let configuration = await configurationProvider?()
+        let discretion = LogDiscretion()
+        captureDiscretion = discretion
+        pressSecrecy = Task { [looks = look(for: configuration)] in await Self.secrecy(looks, keeping: discretion) }
         await recorder.whenTakeEnds { [weak self] reason in
             Task { await self?.takeEndedByItself(reason, generation: myGeneration) }
         }
@@ -552,10 +566,12 @@ public actor DictationCoordinator {
             }
         }
         do {
-            if let configuration {
-                try await recorder.start(configuration: configuration)
-            } else {
-                try await recorder.start()
+            try await ParolaLog.with(discretion) {
+                if let configuration {
+                    try await recorder.start(configuration: configuration)
+                } else {
+                    try await recorder.start()
+                }
             }
         } catch {
             if error is CancellationError {
@@ -650,7 +666,9 @@ public actor DictationCoordinator {
         pressToInsert = nil
         endedBecause = nil
         // A held take didn't end at the user's hand, so whatever has focus now isn't where it was going.
-        let binding = Task { await bindTake(configuration, readsTarget: !holdsText) }
+        let discretion = captureDiscretion, looks = look(for: configuration), atPress = pressSecrecy
+        let secrecy = Task { holdsText ? await atPress?.value ?? .open : await Self.secrecy(looks, keeping: discretion) }
+        let binding = Task { await bindTake(configuration, readsTarget: !holdsText, secrecy: secrecy.value, keeping: discretion) }
         let startedAt = ContinuousClock.now
         let endedAt = Date()
         let captured = captureBegan.map { $0.duration(to: startedAt) } ?? .zero
@@ -675,29 +693,69 @@ public actor DictationCoordinator {
             await finishEnding(token)
             return
         }
-        let finalizing = Task { try await take.finalize() }
+        // The log says less of a password from the first line on, so what the field is comes first.
+        let finalizing = Task {
+            _ = await secrecy.value
+            return try await ParolaLog.with(discretion) { try await take.finalize() }
+        }
         jobs[id]?.take = take
         jobs[id]?.finalizing = finalizing
         completions[id] = Task {
-            await complete(
-                id, take: take, finalizing: finalizing, binding: binding, after: previous, startedAt: startedAt,
-                endedAt: endedAt, captured: captured, release: release
-            )
+            await ParolaLog.with(discretion) {
+                await complete(
+                    id, take: take, finalizing: finalizing, binding: binding, configuration: configuration, after: previous,
+                    startedAt: startedAt, endedAt: endedAt, captured: captured, release: release
+                )
+            }
             completions[id] = nil
         }
         await finishEnding(token)
     }
 
-    private func bindTake(_ configuration: DictationPipelineConfiguration?, readsTarget: Bool) async -> TakeBinding {
-        guard let configuration else { return .insertion(DictationTakeBinding(postProcessor: postProcessor, inserter: inserter)) }
-        guard configuration.bind != nil || configuration.handover != nil else {
-            return .insertion(DictationTakeBinding(postProcessor: configuration.postProcessor, inserter: inserter))
+    /// How to look at the field in focus; nil for a take whose words stay in the app.
+    private func look(for configuration: DictationPipelineConfiguration?) -> (@Sendable () async -> DictationFieldSecrecy)? {
+        configuration?.readsTarget == false ? nil : secrecyProvider
+    }
+
+    private static func secrecy(
+        _ look: (@Sendable () async -> DictationFieldSecrecy)?, keeping discretion: LogDiscretion
+    ) async -> DictationFieldSecrecy {
+        let found = await look?() ?? .open
+        if found == .secure { discretion.begin() }
+        return found
+    }
+
+    private func bindTake(
+        _ configuration: DictationPipelineConfiguration?, readsTarget: Bool, secrecy: DictationFieldSecrecy, keeping discretion: LogDiscretion
+    ) async -> TakeBinding {
+        let binds = configuration?.bind != nil || configuration?.handover != nil
+        var target: DictationTarget?
+        if let configuration, binds, readsTarget, configuration.readsTarget { target = await targetProvider?(configuration) }
+        if secrecy > target?.secrecy ?? .open {
+            target = target ?? DictationTarget(processID: 0)
+            target?.secrecy = secrecy
         }
-        let target = readsTarget && configuration.readsTarget ? await targetProvider?(configuration) : nil
-        if let handover = configuration.handover { return .handover(handover(target)) }
-        var binding = configuration.bind?(target) ?? DictationTakeBinding(postProcessor: configuration.postProcessor, inserter: inserter)
+        if target?.isSecure == true { discretion.begin() }
+        if let handover = configuration?.handover { return .handover(handover(target)) }
+        return .insertion(binding(configuration, for: target))
+    }
+
+    private func binding(_ configuration: DictationPipelineConfiguration?, for target: DictationTarget?) -> DictationTakeBinding {
+        guard var binding = configuration?.bind?(target) else {
+            // Nothing says where a bare processor sends the words.
+            let processor = target?.secrecy ?? .open == .open ? configuration?.postProcessor ?? postProcessor : PassThroughPostProcessor()
+            return DictationTakeBinding(postProcessor: processor, inserter: inserter, target: target)
+        }
         binding.target = target
-        return .insertion(binding)
+        return binding
+    }
+
+    /// The field in focus as the take ended decides what becomes of it. One that turned into a password field since only keeps the words from an online service.
+    private func lookedAtAgain(_ bound: DictationTakeBinding, _ configuration: DictationPipelineConfiguration?) async -> DictationTakeBinding {
+        guard bound.target?.secrecy ?? .open == .open, await look(for: configuration)?() ?? .open != .open else { return bound }
+        var target = bound.target ?? DictationTarget(processID: 0)
+        target.secrecy = .unknown
+        return binding(configuration, for: target)
     }
 
     private func complete(
@@ -705,6 +763,7 @@ public actor DictationCoordinator {
         take: DictationTake,
         finalizing: Task<String, any Error>,
         binding: Task<TakeBinding, Never>,
+        configuration: DictationPipelineConfiguration?,
         after previous: AsyncStream<Void>?,
         startedAt: ContinuousClock.Instant,
         endedAt: Date,
@@ -717,7 +776,7 @@ public actor DictationCoordinator {
         Self.signposter.endInterval("finalize", finalize)
         if let previous { for await _ in previous {} }
         guard let holdsText = jobs[id]?.holdsText else { return }
-        let bound: DictationTakeBinding
+        var bound: DictationTakeBinding
         switch await binding.value {
         case .insertion(let insertion):
             bound = insertion
@@ -735,6 +794,7 @@ public actor DictationCoordinator {
         do {
             rawText = try raw.get().trimmingCharacters(in: .whitespacesAndNewlines)
             if !rawText.isEmpty, jobs[id] != nil {
+                if !holdsText { bound = await lookedAtAgain(bound, configuration) }
                 let processed = await bound.postProcessor.processReporting(rawText)
                 finalText = processed.textToInsert
                 cleanupFailure = processed.cleanupFailure
@@ -751,7 +811,8 @@ public actor DictationCoordinator {
                     } catch is CancellationError {
                         dropped = true
                     } catch {
-                        outcome = .onClipboard(reason: error.localizedDescription)
+                        let reason = error.localizedDescription
+                        outcome = bound.target?.isSecure == true ? .notInserted(reason: reason) : .onClipboard(reason: reason)
                         if jobs[id] != nil { noteFailure(error, startedAt: startedAt) }
                     }
                 }
@@ -788,9 +849,11 @@ public actor DictationCoordinator {
         if dropped {
             await take.discard()
         } else if let onTakeFinished, let details {
+            // The words of a password end here.
+            let isSecure = bound.target?.isSecure == true
             let report = DictationTakeReport(
-                endedAt: endedAt, duration: captured / .seconds(1),
-                target: bound.target, rawText: rawText, finalText: bound.inserter.textAsInserted(finalText), outcome: outcome,
+                endedAt: endedAt, duration: captured / .seconds(1), target: bound.target, rawText: isSecure ? "" : rawText,
+                finalText: isSecure ? "" : bound.inserter.textAsInserted(finalText), outcome: outcome,
                 details: details,
                 cleanupFailure: cleanupFailure,
                 edit: edit,

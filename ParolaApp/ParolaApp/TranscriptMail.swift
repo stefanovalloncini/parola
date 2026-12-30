@@ -10,13 +10,13 @@ enum TranscriptMail {
 
     static func body(of transcript: Transcript) async -> String {
         guard transcript.segments.count > TranscriptDerive.synchronousCap else {
-            return TranscriptTimestampedText.render(transcript)
+            return TranscriptTimestampedText.render(transcript, speakerWords: .app)
         }
-        return await Task.detached(priority: .userInitiated) { TranscriptTimestampedText.render(transcript) }.value
+        return await Task.detached(priority: .userInitiated) { TranscriptTimestampedText.render(transcript, speakerWords: .app) }.value
     }
 
     static func mailtoURL(title: String, transcript: Transcript) -> URL? {
-        mailtoURL(title: title, body: TranscriptTimestampedText.render(transcript))
+        mailtoURL(title: title, body: TranscriptTimestampedText.render(transcript, speakerWords: .app))
     }
 
     static func mailtoURL(title: String, body: String) -> URL? {

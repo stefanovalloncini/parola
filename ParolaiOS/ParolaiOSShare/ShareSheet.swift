@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ShareSheet: View {
     let model: ShareModel
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack {
@@ -78,11 +79,12 @@ struct ShareSheet: View {
     /// As the library lists a recording.
     private func row(_ candidate: ShareModel.Candidate) -> some View {
         HStack(spacing: 12) {
+            let color = color(isVideo: candidate.isVideo)
             Image(systemName: candidate.isVideo ? "film" : "waveform")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.white)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(color)
                 .frame(width: 36, height: 36)
-                .background(tint(isVideo: candidate.isVideo).gradient, in: .rect(cornerRadius: 9, style: .continuous))
+                .background(color.opacity(scheme == .dark ? 0.22 : 0.13), in: .rect(cornerRadius: 9, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(candidate.name).fontWeight(.semibold).lineLimit(2)
@@ -97,8 +99,8 @@ struct ShareSheet: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func tint(isVideo: Bool) -> Color {
-        let pair = isVideo ? BrandPalette.KindTile.video : BrandPalette.KindTile.audio
+    private func color(isVideo: Bool) -> Color {
+        let pair = isVideo ? BrandPalette.KindSound.video : BrandPalette.KindSound.audio
         return Color(uiColor: UIColor { traits in
             let shade = traits.userInterfaceStyle == .dark ? pair.dark : pair.light
             return UIColor(red: shade.r, green: shade.g, blue: shade.b, alpha: shade.a)

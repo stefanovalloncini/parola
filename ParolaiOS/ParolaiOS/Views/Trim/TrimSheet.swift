@@ -62,6 +62,7 @@ struct TrimSheet: View {
             }
         }
         .presentationDetents([.large])
+        .presentationSizing(.page)
         .interactiveDismissDisabled(isRunning || draft.removesSomething)
         .task { await load() }
         .task {

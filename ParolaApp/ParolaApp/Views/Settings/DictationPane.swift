@@ -39,6 +39,7 @@ struct DictationPane: View {
         .onAppear {
             customApps = model.customDictationOverrideApps()
             model.dictationPermissions.refresh()
+            model.capturePermissions.refresh()
         }
         .onChange(of: model.settings.dictationPerAppOverridesJSON) { _, _ in
             customApps = model.customDictationOverrideApps()
@@ -52,6 +53,7 @@ struct DictationPane: View {
             SettingRow("Dictation shortcut",
                        descriptionVerbatim: activationDescription) {
                 HotkeyRecorder(
+                    name: Text("Dictation shortcut"),
                     keyCode: $userSettings.dictationKeyCode,
                     modifierRawValue: $userSettings.dictationKeyModifiers,
                     allowsLoneModifier: true,
@@ -81,7 +83,7 @@ struct DictationPane: View {
             )
             .axLeaf("Dictation.Toggle.Sounds")
         }
-        SettingsSection("Preview") {
+        SettingsSection("What you see while you dictate") {
             DictationHUDPreview(
                 style: model.settings.dictationIndicatorStyle,
                 modeName: currentModeName
@@ -101,13 +103,19 @@ struct DictationPane: View {
         }
         SettingsSection("Model and language") {
             DictationModelRow()
-            SettingToggle(
-                "Transcribe while you speak",
-                description: "The text is ready sooner when you stop. Off, Parola transcribes once you are done.",
-                isOn: $userSettings.useStreaming
-            )
-            .axLeaf("Dictation.Toggle.UseStreaming")
-            .help("Works with Whisper and Parakeet models.")
+            if modelStreams {
+                SettingToggle(
+                    "Transcribe while you speak",
+                    description: "The text is ready sooner when you stop. Off, Parola transcribes once you are done.",
+                    isOn: $userSettings.useStreaming
+                )
+                .axLeaf("Dictation.Toggle.UseStreaming")
+                .help("Works with Whisper and Parakeet models.")
+            }
+            SettingRow("Default language", descriptionVerbatim: languageDescription) {
+                Button("Open Transcription Defaults") { model.openSettings(route: .transcriptionDefaults) }
+                    .axLeaf("Dictation.Button.OpenTranscriptionDefaults")
+            }
             SettingToggle(
                 "Use the keyboard's language",
                 description: "Listens in the language of the keyboard layout you're typing with.",
@@ -183,6 +191,17 @@ struct DictationPane: View {
                 isOn: $userSettings.dictationContextScreen
             )
             .axLeaf("Dictation.Toggle.ContextScreen")
+            if model.settings.dictationContextScreen, !model.capturePermissions.screenRecordingGranted {
+                PermissionRow(
+                    title: String(localized: "Screen & System Audio Recording"),
+                    detail: String(localized: "Until macOS allows it, dictation goes on without what's on screen."),
+                    granted: false,
+                    axID: "Dictation.Button.GrantScreenRecording",
+                    action: { model.capturePermissions.requestScreenRecording() },
+                    actionLabel: String(localized: "Allow…"),
+                    reset: { Task { await model.resetAndAskAgain(.screenCapture) } }
+                )
+            }
         }
         SettingHelper(text: "The style Voice sends none of this to an AI. If your cleanup runs on an online service, selected text, the clipboard and the screen go to it when they are on.")
 
@@ -265,6 +284,20 @@ struct DictationPane: View {
             text += " " + String(localized: "Needs Accessibility permission.")
         }
         return text
+    }
+
+    private var modelStreams: Bool {
+        let runs = ModelCatalog.dictationModel(
+            picked: model.dictationPickedModel, language: model.settings.selectedLanguage, isInstalled: model.modelResidency.isInstalled
+        ).model
+        return ModelCatalog.canStream(id: runs, for: .dictation)
+    }
+
+    private var languageDescription: String {
+        let language = model.settings.selectedLanguage.map { SupportedLanguages.displayName(for: $0) } ?? LanguagePickerPopover.autoLabel
+        return model.settings.dictationMatchesKeyboardLanguage
+            ? String(localized: "\(language), for files and recordings.")
+            : String(localized: "\(language), for dictation, files and recordings.")
     }
 
     private var spokenPunctuationDescription: String {

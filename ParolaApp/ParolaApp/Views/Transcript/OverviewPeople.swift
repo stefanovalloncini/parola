@@ -22,6 +22,8 @@ struct OverviewPeople: View {
             speakerRows = model.peopleController.speakerShares
             firstLines = SpeakerFirstLine.lines(in: model.transcript?.segments ?? [])
         }
+        .onTranscriptReplaced { model.peopleController.dropSpotlight() }
+        .onDisappear { model.peopleController.dropSpotlight() }
     }
 }
 
@@ -128,6 +130,8 @@ struct SpeakerPersonRow: View {
     @State private var hovering = false
 
     private var person: Person? { model.peopleController.person(forSpeaker: label) }
+    /// The label as it reads; everything that finds the speaker takes the stored one.
+    private var shownLabel: String { SpeakerWords.app.drawn(label) }
     private var state: SpeakerRowState { SpeakerRowState.of(person: person, label: label) }
     /// How long they talk, or in how many segments where the lines have no length.
     private var share: String {
@@ -168,19 +172,49 @@ struct SpeakerPersonRow: View {
         .alert("Assign speaker", isPresented: $naming) {
             TextField("Name", text: $draftName)
             Button("Cancel", role: .cancel) {}
-            Button("Assign") { Task { await model.peopleController.assignSpeaker(label: label, toNewPersonNamed: draftName) } }
+            Button("Assign") { Task { await model.peopleController.nameSpeaker(label, typed: draftName) } }
         }
     }
 
     /// The row's insets sit inside the menu, so an assigned row answers a click anywhere but on play.
     private var speakerLine: some View {
         HStack(spacing: 0) {
+            spotlightButton
             speakerMenu
             if let firstLine, model.player != nil {
                 FirstLineButton(label: label, line: firstLine)
                     .padding(.trailing, DS.Spacing.snug)
             }
         }
+        .inspectorRowHover(hovering && state != .unassigned)
+        .onHover { inside in
+            let people = model.peopleController
+            if inside { people.pointedSpeaker = label } else if people.pointedSpeaker == label { people.pointedSpeaker = nil }
+        }
+        // A row that goes from under the pointer gets no exit.
+        .onDisappear { if model.peopleController.pointedSpeaker == label { model.peopleController.pointedSpeaker = nil } }
+    }
+
+    /// The circle, which keeps this speaker lit on the player's line; pointing at the row lights them for a look.
+    private var spotlightButton: some View {
+        let photo = person.flatMap { model.peopleController.personPhotos[$0.id] }
+        let tint = model.peopleController.speakerTint(for: label)
+        let isHeld = model.peopleController.heldSpeaker == label
+        return Button { model.peopleController.heldSpeaker = isHeld ? nil : label } label: {
+            PersonAvatar(name: person?.name ?? shownLabel, tint: tint, side: DS.Library.avatarSidebar, photo: photo)
+                .overlay {
+                    if photo != nil || isHeld {
+                        Circle().strokeBorder(tint.color, lineWidth: isHeld ? 2 : 1.5)
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, DS.Spacing.regular)
+        .help("Show when \(shownLabel) speaks")
+        .accessibilityLabel(Text("Show when \(shownLabel) speaks"))
+        .accessibilityAddTraits(isHeld ? .isSelected : [])
+        .axLeaf("Inspector.Button.Spotlight")
     }
 
     @ViewBuilder private var speakerMenu: some View {
@@ -196,7 +230,7 @@ struct SpeakerPersonRow: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .layoutPriority(1)
-                .accessibilityLabel(Text("Assign \(label)…"))
+                .accessibilityLabel(Text("Assign \(shownLabel)…"))
                 .axLeaf("Inspector.Menu.Assign")
             }
             .modifier(SpeakerRowInsets(beforePlay: playsFirstLine))
@@ -209,7 +243,6 @@ struct SpeakerPersonRow: View {
             .menuStyle(.button)
             .buttonStyle(.plain)
             .menuIndicator(.hidden)
-            .inspectorRowHover(hovering)
             .onHover { hovering = $0 }
             .accessibilityLabel(Text(verbatim: spokenName))
             .axLeaf("Inspector.Menu.Person")
@@ -218,7 +251,7 @@ struct SpeakerPersonRow: View {
 
     /// The label, the person when the label doesn't already say it, and how much they say.
     private var spokenName: String {
-        var parts = [label]
+        var parts = [shownLabel]
         if case .person(let name) = state { parts.append(name) }
         if voiceNamed != nil { parts.append(VoiceNameAnswers.spokenMark) }
         parts.append(spokenShare)
@@ -227,16 +260,8 @@ struct SpeakerPersonRow: View {
 
     /// The time stays at the trailing edge on every row, so `accessory` goes between the name and it.
     private func identity<Accessory: View>(@ViewBuilder accessory: () -> Accessory) -> some View {
-        let photo = person.flatMap { model.peopleController.personPhotos[$0.id] }
-        let tint = model.peopleController.speakerTint(for: label)
-        return HStack(spacing: DS.Spacing.small) {
-            PersonAvatar(name: person?.name ?? label, tint: tint, side: DS.Library.avatarSidebar, photo: photo)
-                .overlay {
-                    if photo != nil {
-                        Circle().strokeBorder(tint.color, lineWidth: 1.5)
-                    }
-                }
-            Text(verbatim: label)
+        HStack(spacing: DS.Spacing.small) {
+            Text(verbatim: shownLabel)
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.primaryText)
                 .lineLimit(1)
@@ -316,20 +341,20 @@ struct FirstLineButton: View {
                 .foregroundStyle(DS.Color.secondaryText)
         }
         .buttonStyle(GlyphButtonStyle(side: 24))
-        .help(playing ? Text("Stop") : Text("Play the first line of \(label)"))
-        .accessibilityLabel(playing ? Text("Stop") : Text("Play the first line of \(label)"))
+        .help(playing ? Text("Stop") : Text("Play the first line of \(SpeakerWords.app.drawn(label))"))
+        .accessibilityLabel(playing ? Text("Stop") : Text("Play the first line of \(SpeakerWords.app.drawn(label))"))
         .axLeaf(leaf)
     }
 }
 
-/// A speaker row's insets in its well; beside play the trailing one shrinks, since play's own frame already holds its glyph off the edge.
+/// The insets of a speaker's name, after their circle; beside play the trailing one shrinks, since play's own frame already holds its glyph off the edge.
 private struct SpeakerRowInsets: ViewModifier {
     let beforePlay: Bool
 
     func body(content: Content) -> some View {
         content
             .frame(minHeight: DS.Layout.inspectorRowHeight)
-            .padding(.leading, DS.Spacing.regular)
+            .padding(.leading, DS.Spacing.small)
             .padding(.trailing, beforePlay ? DS.Spacing.tight : DS.Spacing.regular)
     }
 }

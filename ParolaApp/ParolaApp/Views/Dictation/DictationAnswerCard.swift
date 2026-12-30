@@ -88,6 +88,7 @@ struct DictationAnswerCard: View {
                 HStack(spacing: DS.Spacing.small) {
                     ChatThinkingIndicator(isActive: true)
                         .fixedSize()
+                        .accessibilityElement()
                         .accessibilityLabel("Answering")
                     if card.isQueued {
                         Text("Queued")

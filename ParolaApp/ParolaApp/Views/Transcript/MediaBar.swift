@@ -81,7 +81,7 @@ struct PlayPauseButton: View {
     }
 }
 
-/// The player under the text: one opaque band whose controls sit on the reading column's edges.
+/// The player under the text: the recording's line across the whole page, then the controls on the reading column's edges.
 struct MediaBar: View {
     let playback: TranscriptPlayback
     var chapters: [Chapter] = []
@@ -106,8 +106,8 @@ struct MediaBar: View {
     @AppStorage("mediaBarShowsRemaining", store: DefaultsStore.current) private var showsRemaining = false
 
     static let height = DS.Layout.mediaBand
-    static let hidesTimesBelow: CGFloat = 460
-    static let hidesSkipsBelow: CGFloat = 380
+    static let hidesTimesBelow: CGFloat = 340
+    static let hidesSkipsBelow: CGFloat = 240
     nonisolated static let bandSpace = "mediaBand"
 
     private var previewSource: FramePreviewSource {
@@ -122,41 +122,51 @@ struct MediaBar: View {
 
     var body: some View {
         let _ = BodyProbe.hit("MediaBar", model)
-        GlassEffectContainer(spacing: 0) {
-            HStack(spacing: 0) {
-                transport
+        let loudness = shownLoudness
+        VStack(spacing: DS.Spacing.snug) {
+            PageLine(columnWidth: columnWidth) { pageWidth in
                 PlaybackProgressView(
                     playback: playback,
                     scrubbingTo: $scrubbingTo,
                     chapters: chapters,
                     flags: flags,
-                    bandWidth: columnWidth,
+                    style: .page,
+                    bandWidth: pageWidth,
                     preview: model.hasVideo ? preview : nil,
                     find: find,
-                    loudness: shownLoudness,
+                    loudness: loudness,
                     speakerPaint: speakerHost.map { SpeakerBandPaint(host: $0, displayMode: model.settings.transcriptDisplayMode) },
                     showsRunReach: showsRunReach
                 )
-                .padding(.horizontal, DS.Spacing.regular)
+            }
+            controls
+                .onReadingColumn(hasTranslation: hasTranslation)
+        }
+        .padding(.top, DS.Spacing.snug)
+        .coordinateSpace(.named(Self.bandSpace))
+        .task(id: previewSource) { preview.attach(url: previewSource.url) }
+        .task(id: loudnessSource) { await loadLoudness() }
+        .frame(height: Self.height, alignment: .top)
+        .background(DS.Palette.band)
+        .overlay(alignment: .top) { BandHairline() }
+        .toastAnchor(above: true)
+    }
+
+    private var controls: some View {
+        GlassEffectContainer(spacing: 0) {
+            HStack(spacing: DS.Spacing.regular) {
+                transport
                 if columnWidth >= Self.hidesTimesBelow {
                     PlaybackReadout(playback: playback, scrubbingTo: scrubbingTo, showsRemaining: $showsRemaining) {
                         model.copyTime(of: playback)
                     }
-                    .padding(.trailing, DS.Spacing.regular)
                 }
+                Spacer(minLength: 0)
                 options
             }
             .frame(height: 36)
         }
-        .coordinateSpace(.named(Self.bandSpace))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { columnWidth = $0 }
-        .task(id: previewSource) { preview.attach(url: previewSource.url) }
-        .task(id: loudnessSource) { await loadLoudness() }
-        .onReadingColumn(hasTranslation: hasTranslation)
-        .frame(height: Self.height)
-        .background(DS.Palette.band)
-        .overlay(alignment: .top) { BandHairline() }
-        .toastAnchor(above: true)
     }
 
     private struct LoudnessSource: Equatable {
@@ -253,6 +263,31 @@ struct MediaBar: View {
 
     private var speedMenu: some View {
         PlaybackSpeedMenu(playback: playback)
+    }
+}
+
+/// The line's place on the page. It reads the page's width here, so resizing the window redraws the line and not the player around it.
+private struct PageLine<Line: View>: View {
+    let columnWidth: CGFloat
+    @ViewBuilder let line: (CGFloat) -> Line
+
+    @State private var pageWidth: CGFloat = .infinity
+
+    private static var leastOverhang: CGFloat { 80 }
+
+    /// The page's own margin; on a page little wider than its text the line starts and ends with the text.
+    private var margin: CGFloat {
+        let besideText = (pageWidth - columnWidth) / 2
+        return besideText.isFinite && besideText < Self.leastOverhang ? max(besideText, 0) : DS.Spacing.large
+    }
+
+    var body: some View {
+        line(pageWidth)
+            // A flag's tick stands over the bars, so the line keeps its place whether or not it has a speaker band under it.
+            .frame(height: ScrubberTrack.Style.page.height(showsSpeakers: true))
+            .padding(.horizontal, margin - ScrubberTrack.Style.page.travelInset)
+            .frame(maxWidth: .infinity)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { pageWidth = $0 }
     }
 }
 
@@ -367,7 +402,7 @@ struct PlaybackProgressView: View {
         .accessibilityIdentifier("transcript.player.scrub")
         .accessibilityAction(named: Text("Copy Time")) { model.copyTime(of: playback) }
         .overlay(alignment: .topLeading) {
-            if style == .band, let find {
+            if !style.isCompact, let find {
                 let below = ScrubberTrack.showsSpeakers(speakers, style: style, duration: playback.durationSeconds)
                 FindScrubberStrip(find: find, duration: playback.durationSeconds, inset: style.travelInset, top: style.height(showsSpeakers: below))
             }
@@ -403,7 +438,7 @@ private struct PlaybackReadout: View {
         let length = showsRemaining
             ? "\u{2212}" + PlaybackProgressView.format(max(0, total - current))
             : PlaybackProgressView.format(total)
-        ZStack(alignment: .trailing) {
+        ZStack(alignment: .leading) {
             Text(verbatim: Self.widest(total: total, showsRemaining: showsRemaining)).hidden()
             HStack(spacing: 0) {
                 Text(verbatim: PlaybackProgressView.format(current))
@@ -464,28 +499,32 @@ struct PlaybackTimeLabel: View {
 
 struct ScrubberTrack: View {
     enum Style {
+        /// Across the whole page, over the player's controls.
+        case page
+        /// Between two times, as in full screen.
         case band
         case compact
 
-        var hitHeight: CGFloat { self == .band ? 24 : 12 }
-        var track: CGFloat { self == .band ? 4 : 3 }
-        var knob: CGFloat { self == .band ? 14 : 10 }
+        var isCompact: Bool { self == .compact }
+        var hitHeight: CGFloat { self == .page ? 32 : isCompact ? 12 : 24 }
+        var track: CGFloat { isCompact ? 3 : 4 }
+        var knob: CGFloat { isCompact ? 10 : 14 }
         /// The knob's centre stops this far from each end, so the knob stays inside the track.
         var travelInset: CGFloat { knob / 2 }
-        var hairlineHeight: CGFloat { self == .band ? 12 : 8 }
-        var tallestBar: CGFloat { 18 }
-        var playheadHeight: CGFloat { 22 }
+        var hairlineHeight: CGFloat { isCompact ? 8 : 12 }
+        var tallestBar: CGFloat { self == .page ? 24 : 18 }
+        var playheadHeight: CGFloat { tallestBar + 4 }
         var flagOverBars: CGFloat { 4 }
         /// The speaker band's middle sits this far under the track's, 2 pt clear of the tallest bar.
-        var speakerBandDrop: CGFloat { self == .band ? tallestBar / 2 + 2 + speakerBandHeight / 2 : hitHeight / 2 - speakerBandHeight / 2 - 1 }
-        var speakerBandHeight: CGFloat { self == .band ? 3 : 2 }
+        var speakerBandDrop: CGFloat { isCompact ? hitHeight / 2 - speakerBandHeight / 2 - 1 : tallestBar / 2 + 2 + speakerBandHeight / 2 }
+        var speakerBandHeight: CGFloat { isCompact ? 2 : 3 }
         static let barWidth: CGFloat = 2
         static let barGap: CGFloat = 1
         /// The hit area grows this much above and below while the speaker band shows, so the bars stay put and the band stays clickable.
         static let speakerLane: CGFloat = 4
 
         func height(showsSpeakers: Bool) -> CGFloat {
-            hitHeight + (showsSpeakers && self == .band ? 2 * Self.speakerLane : 0)
+            hitHeight + (showsSpeakers && !isCompact ? 2 * Self.speakerLane : 0)
         }
 
         /// The speaker band's top edge at the middle of the track, where its tip points.
@@ -576,10 +615,10 @@ struct ScrubberTrack: View {
             let hoverSpot = hoverRatio.map { Self.knobCentre(ratio: $0, width: width, inset: inset) }
             let spot = isDragging ? knobX : hoverSpot
             let bubbleTime = isDragging ? progress : hoverRatio.map { $0 * duration }
-            let showsBubble = style == .band && duration > 0 && width > 0 && spot != nil
-            let showsKnob = duration > 0 && (style == .band || isDragging || hoverX != nil)
+            let showsBubble = !style.isCompact && duration > 0 && width > 0 && spot != nil
+            let showsKnob = duration > 0 && (!style.isCompact || isDragging || hoverX != nil)
 
-            let bars = style == .band && duration > 0
+            let bars = !style.isCompact && duration > 0
                 ? loudness.map { barMemo.heights($0, duration: duration, count: Self.barCount(width: width, inset: inset)) }
                 : nil
             let gaps = gapFractions(width: width, inset: inset)
@@ -624,8 +663,8 @@ struct ScrubberTrack: View {
                         .accessibilityHidden(true)
                 }
 
-                if style == .band, !flags.isEmpty {
-                    FlagTicks(ratios: flagFractions(width: width, inset: inset), color: DS.Palette.warning)
+                if !style.isCompact, !flags.isEmpty {
+                    FlagTicks(ratios: flagFractions(width: width, inset: inset), color: DS.Color.flag)
                         .equatable()
                         .frame(width: width, height: bars == nil ? style.hairlineHeight : style.flagOverBars)
                         .offset(y: bars == nil ? 0 : -(style.tallestBar + style.flagOverBars) / 2 - 1)
@@ -633,7 +672,7 @@ struct ScrubberTrack: View {
                         .accessibilityHidden(true)
                 }
 
-                if style == .band, !isDragging, duration > 0, let x = hoverSpot {
+                if !style.isCompact, !isDragging, duration > 0, let x = hoverSpot {
                     Capsule()
                         .fill(DS.Color.primaryText.opacity(0.55))
                         .frame(width: 1.5, height: bars == nil ? style.hairlineHeight : style.tallestBar)
@@ -725,19 +764,19 @@ struct ScrubberTrack: View {
         .focusable(duration > 0, interactions: .activate)
         .onKeyPress(.leftArrow) { step(by: PlaybackSkip.back.seconds) }
         .onKeyPress(.rightArrow) { step(by: PlaybackSkip.forward.seconds) }
-        .tip(.speakerBand, when: showsSpeakers && style == .band, arrowEdge: .top, attachment: .point(style.speakerBandTop))
+        .tip(.speakerBand, when: showsSpeakers && !style.isCompact, arrowEdge: .top, attachment: .point(style.speakerBandTop))
     }
 
     /// Each bar in the colour of who speaks in it; nil keeps the bar's own grey, for a pause and for a speaker the filter leaves out.
     private func tints(_ voices: [String?], isPlayed: Bool) -> [Color?] {
-        let strength = isPlayed ? 1 : contrast == .increased ? Self.aheadIncreased : Self.ahead
+        let strength = isPlayed || speakerPaint.isSpotlight ? 1 : contrast == .increased ? Self.aheadIncreased : Self.ahead
         return voices.map { voice in
             voice.flatMap { speakerPaint.isDimmed($0) ? nil : speakerPaint.color(for: $0).opacity(strength) }
         }
     }
 
     private func gapFractions(width: CGFloat, inset: CGFloat) -> [Double] {
-        guard style == .band, duration > 0, width > 0 else { return [] }
+        guard !style.isCompact, duration > 0, width > 0 else { return [] }
         return chapters.map { $0.start / duration }.filter { $0 > 0.002 && $0 < 0.998 }.sorted()
             .map { Double(Self.knobCentre(ratio: $0, width: width, inset: inset) / width) }
     }
@@ -895,7 +934,7 @@ struct FindScrubberStrip: View {
     let duration: Double
     let inset: CGFloat
     /// The scrubber's height, which the strip sits just under.
-    var top = ScrubberTrack.Style.band.hitHeight
+    var top = ScrubberTrack.Style.page.hitHeight
 
     static let height: CGFloat = 8
 

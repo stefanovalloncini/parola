@@ -383,6 +383,10 @@ struct Transcribe: AsyncParsableCommand {
         guard !mcp, let skipped = transcript.skippedAudio else { return }
         let seconds = skipped.seconds < 1 ? "under a second" : "\(Int(skipped.seconds.rounded())) s"
         let places = skipped.places == 1 ? "" : " in \(skipped.places) places"
+        guard skipped.lostByModel != true else {
+            stderr("note: the model got stuck on \(seconds) of the audio\(places), so words spoken there may be missing. The file itself is complete.")
+            return
+        }
         stderr("note: \(seconds) of the audio couldn't be decoded\(places) and was read as silence; words spoken there are missing.")
     }
 

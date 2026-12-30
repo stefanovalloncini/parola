@@ -14,7 +14,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Word timings.** Click a word to hear it, and see it marked as the recording plays.
 - **About 100 languages** with Whisper, also several in one recording.
 - **Translate to English.** Whisper can write English straight from speech in another language.
-- **Custom vocabulary.** Names and jargon that Whisper should expect.
+- **Vocabulary for Whisper.** Names and jargon that Whisper should expect, on the same page as your word list.
 - **Ignored phrases.** Leaves out what models invent over silence, such as "Thanks for watching!"
 - **Titles.** Each transcript gets a short title and one line about what it says.
 
@@ -47,6 +47,7 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 ## Dictation
 
 - **Type by voice in any app.** Hold a key, speak, let go. [Dictate into any app](dictate.md)
+- **A sign at the text cursor** shows that Parola listens. You can have a pill, a dot or nothing instead.
 - **Your own key**, or a mouse button. Hold it, or press once to start and once to stop.
 - **Cleanup.** Leave your words as spoken, or have an AI rewrite them, as an email or a message for example.
 - **Rules for each app and website**, so a chat and an email come out differently.
@@ -65,7 +66,8 @@ All the features of Parola 1.1 for the Mac, with a line on each. Follow a link t
 - **Paragraphs or segments.** Read in one, correct in the other. [Read and correct a transcript](correct-a-transcript.md)
 - **Edit, split, join and retime** segments.
 - **Find and replace**, one by one or all at once.
-- **Name, merge and hear speakers.** A band under the player shows who speaks when.
+- **Always write it this way.** Correct a name once, and Parola offers to write it so in every new transcript. [Words and snippets](words-and-snippets.md)
+- **Name, merge and hear speakers.** The player's line shows who speaks when; point at a person to see only them.
 - **Flags, favorites, notes and chapters** to mark what matters.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
 - **Transcribe Again** with another model or language, and compare the two word by word.
@@ -155,10 +157,11 @@ The app for iPhone and iPad is free in the [App Store](https://apps.apple.com/ap
 - **Listen** with the screen off, by chapter, at another speed or without the pauses, and go on where you stopped.
 - **Drag along the sound** to see who speaks at each place and what they say.
 - **Trim Audio** cuts the start, the end or the middle, and the text goes with it. The original can be restored for 30 days.
-- **Share** a transcript or a part of it as text, Word, PDF, Markdown or subtitles, or share the sound.
+- **Share** a transcript or a part of it as text, Word, PDF, Markdown, subtitles or sound.
 - **Translate** a transcript line by line on the device, and read it under the original or in its place.
 - **Summaries, prompts and chat**, on devices with Apple Intelligence.
 - **Ask Library** across all your recordings, also with Siri and Shortcuts. It needs Apple Intelligence.
 - **Catch Me Up** sums up a recording while it is still running. It needs Apple Intelligence and live text.
 - **Pocket Mode** keeps the screen dark and ignores touches.
 - **Storage** shows what takes space, and deletes the audio of the recordings you tick while their text stays.
+- **On an iPad**, notes, the summary and Chat stand beside the text. Drop files on the window, and use [the keys](keyboard-shortcuts.md#on-an-ipad) of a keyboard.

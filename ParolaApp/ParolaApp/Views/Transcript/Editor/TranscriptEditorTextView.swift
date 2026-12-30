@@ -601,7 +601,9 @@ extension TranscriptEditorTextView: @MainActor NSAccessibilityCustomRotorItemSea
     nonisolated static func turn(
         in turns: [TranscriptEditorTurn], from location: Int, hasCurrent: Bool, forward: Bool, filter: String
     ) -> TranscriptEditorTurn? {
-        let matching = filter.isEmpty ? turns : turns.filter { $0.label.localizedCaseInsensitiveContains(filter) }
+        let matching = filter.isEmpty ? turns : turns.filter {
+            $0.label.localizedCaseInsensitiveContains(filter) || $0.speaker?.localizedCaseInsensitiveContains(filter) == true
+        }
         if forward {
             return matching.first { hasCurrent ? $0.range.location > location : $0.range.location >= location }
         }

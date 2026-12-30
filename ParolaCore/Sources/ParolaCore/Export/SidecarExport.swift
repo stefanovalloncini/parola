@@ -219,20 +219,21 @@ public enum SidecarExportPlanner {
 
 /// Renders export jobs off the caller's actor and writes them on GCD, logging every failure.
 public enum ExportRunner {
-    /// With a finder, what is written is the hidden copy: the text, its heading and the files' names.
+    /// With a finder, what is written is the hidden copy: the text, its heading and the files' names. `speakerWords` are what a voice nobody
+    /// named is called in the formats a person reads.
     @concurrent
     public static func run(
-        _ jobs: [ExportJob], transcript: Transcript, hidingWith finder: PersonalDataFinder? = nil
+        _ jobs: [ExportJob], transcript: Transcript, hidingWith finder: PersonalDataFinder? = nil, speakerWords: SpeakerWords? = nil
     ) async -> [ExportJobResult] {
-        guard let finder, !jobs.isEmpty else { return await writeAll(jobs, transcript: transcript) }
+        guard let finder, !jobs.isEmpty else { return await writeAll(jobs, transcript: transcript, speakerWords: speakerWords) }
         let names = Set(jobs.flatMap { [$0.baseName, $0.spec.options.documentTitle].compactMap { $0 } }).sorted()
         let content = PersonalDataContent(transcript: transcript, labels: names, takeNotes: jobs.first?.spec.options.takeNotes ?? [])
         let mask = await finder.search(content).mask()
-        return await writeAll(jobs.map { $0.hiding(with: mask) }, transcript: mask.hiding(transcript))
+        return await writeAll(jobs.map { $0.hiding(with: mask) }, transcript: mask.hiding(transcript), speakerWords: speakerWords)
     }
 
     @concurrent
-    private static func writeAll(_ jobs: [ExportJob], transcript: Transcript) async -> [ExportJobResult] {
+    private static func writeAll(_ jobs: [ExportJob], transcript: Transcript, speakerWords: SpeakerWords?) async -> [ExportJobResult] {
         var groups: [SourceKey: [Int]] = [:]
         var order: [SourceKey] = []
         for (index, job) in jobs.enumerated() {
@@ -251,7 +252,7 @@ public enum ExportRunner {
                 )
             }
             for index in indices {
-                results[index] = await write(jobs[index], number: number, transcript: transcript)
+                results[index] = await write(jobs[index], number: number, transcript: transcript, speakerWords: speakerWords)
             }
             let written = indices.filter { results[$0]?.error == nil }.map { jobs[$0] }
             for failure in await offActorIO({ sweepOlderCopies(of: written, keeping: number) }) {
@@ -261,10 +262,11 @@ public enum ExportRunner {
         return results.compactMap { $0 }
     }
 
-    private static func write(_ job: ExportJob, number: Int, transcript: Transcript) async -> ExportJobResult {
+    private static func write(_ job: ExportJob, number: Int, transcript: Transcript, speakerWords: SpeakerWords?) async -> ExportJobResult {
         do {
             var spec = job.spec
             if spec.options.documentTitle == nil { spec.options.documentTitle = job.baseName }
+            spec.options.speakerWords = speakerWords
             let data = try Exporters.exporter(for: spec).render(transcript)
             let target = job.target(number: number)
             try await offActorIO { Result { try store(data, at: target, for: job) } }.get()

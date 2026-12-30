@@ -187,4 +187,59 @@ struct LineEditsTests {
         #expect(rig.edits.reverts == 1 && rig.edits.failure != nil)
         #expect(!rig.edits.canUndo)
     }
+
+    @Test("what was typed on a page that closed is saved, or copied where its line is another one by now")
+    func typedWordsOfAClosedPage() async throws {
+        let rig = try await makeRig()
+        let before = Self.meeting()
+        let draft = LineDraft(line: before.segments[0])
+        draft.text = "Hello world"
+        var copied: [String] = []
+        #expect(await draft.keep(in: rig.edits) { copied.append($0) } == nil)
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+        #expect(copied.isEmpty)
+
+        draft.text = "Hello again"
+        #expect(await draft.keep(in: rig.edits) { copied.append($0) } != nil)
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+        #expect(copied == ["Hello again"])
+    }
+
+    @Test("what is typed while a line is being saved is saved after it")
+    func typedWhileSaving() async throws {
+        let rig = try await makeRig()
+        let draft = LineDraft(line: Self.meeting().segments[0])
+        draft.text = "Hello world"
+        let words = draft.words
+        try await rig.edits.reword(draft.line, to: words)
+        draft.text += " again"
+
+        #expect(!draft.isDone(with: words, as: try await rig.stored().segments[0]))
+        #expect(draft.words == "Hello world again")
+        try await rig.edits.reword(draft.line, to: draft.words)
+        #expect(try await rig.stored().segments[0].text == "Hello world again")
+        #expect(draft.isDone(with: draft.words, as: try await rig.stored().segments[0]))
+    }
+
+    @Test("a menu names the last correction, and each step back or forward takes one")
+    func stepsAreNamed() async throws {
+        let rig = try await makeRig()
+        let before = Self.meeting()
+        try await rig.edits.reword(before.segments[0], to: "Hello world")
+        try await rig.edits.remove(before.segments[2])
+        try await pollUntil { rig.edits.undoTitle == rig.undo.undoMenuItemTitle && rig.undo.canUndo }
+        #expect(rig.edits.redoTitle == nil)
+
+        rig.edits.undo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments.map(\.text) == ["Hello world", "Good morning", "Shall we"])
+        rig.edits.undo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments.map(\.text) == ["Hello word", "Good morning", "Shall we"])
+        try await pollUntil { rig.edits.undoTitle == nil && rig.edits.redoTitle?.isEmpty == false }
+
+        rig.edits.redo()
+        await rig.edits.reverting?.value
+        #expect(try await rig.stored().segments[0].text == "Hello world")
+    }
 }

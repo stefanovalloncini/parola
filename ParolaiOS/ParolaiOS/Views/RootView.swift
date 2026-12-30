@@ -4,69 +4,135 @@ import ParolaCore
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var hSize
-    @Environment(\.verticalSizeClass) private var vSize
-    /// A large iPhone on its side is wide enough for two columns and too low to read in either.
-    private var room: UserInterfaceSizeClass? { vSize == .compact ? .compact : hSize }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Follows `room`, but not while a transcript is open in a narrow window: the layouts are different views, so a switch closes its sheets and loses what was typed.
-    @State private var layoutSize: UserInterfaceSizeClass?
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var selectedEntry: LibraryEntry.ID?
+    /// What a narrow iPad window shows of the two columns.
+    @State private var narrowColumn = NavigationSplitViewColumn.sidebar
+    @State private var columns = NavigationSplitViewVisibility.automatic
+    @State private var width: CGFloat = 0
+    /// Whether the recording open when the app was left is open again.
+    @State private var hasReturned = false
+    @State private var isKeyboardOnScreen = false
     /// While a page is over the library, and a moment before it comes.
     @State private var isFootAway = false
     @State private var category: EntryCategory?
     @State private var span: LibrarySpan?
+    /// The last recording made that the list has made room for.
+    @State private var shownTake: LibraryEntry.ID?
     @State private var sort: LibrarySort = .newestFirst
     @State private var picking = LibrarySelection()
     @State private var showingSettings = false
+    /// Settings opens at the page that frees some room.
+    @State private var showsStorageFirst = false
     @State private var showingImporter = false
     /// The page of the file being written, which has no recording yet.
     @State private var showingFileRun = false
     @State private var showingTrash = false
     @State private var showingLiveCaptions = false
     @State private var showingAskLibrary = false
+    /// Whether the library's question has room beside a recording.
+    @State private var askFitsBeside = false
     @State private var searchText = ""
     @FocusState private var isTyping: Bool
 
+    /// One layout for each device, whatever the size of its window: another one would be other views, which close their sheets and lose what was typed. A large iPhone on its side is wide enough for two columns and too low to read in either.
+    private static let hasColumns = PadLayout.isPad
+
+    private var isBesideList: Bool { Self.hasColumns && hSize == .regular }
+
+    private var window: some View {
+        pages
+            .onChange(of: selectedEntry) { _, id in
+                isFootAway = id != nil
+                narrowColumn = id == nil ? .sidebar : .detail
+                    arrangeColumns()
+                forgetOpenedRun()
+                model.recordingPage.opensWhenSaved = false
+                showNewTake()
+            }
+            .onChange(of: model.recordingPage.isOpen) { _, _ in showNewTake() }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { now in
+                let isFirst = width == 0
+                width = now
+                if isFirst { arrangeColumns() }
+            }
+            .onChange(of: [isBesideList, isRoomy]) { _, _ in arrangeColumns() }
+            .modifier(ScreenKeyboard(isUp: $isKeyboardOnScreen))
+            .onChange(of: model.menu.request) { _, request in if let request { act(request.action) } }
+            .task(id: selectedEntry) { await rememberOpenRecording() }
+    }
+
     var body: some View {
+        window
+            .onChange(of: FileRuns(model.coordinator)) { before, now in
+                if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
+                    showingFileRun = false
+                    if now.finished.count > before.finished.count, let run = now.finished.last { show(run.id) }
+                }
+                forgetOpenedRun()
+            }
+            .onAppear {
+                showingLiveCaptions = model.widgets.liveCaptionsOpen
+                openPendingEntry()
+                goBackToOpenRecording()
+            }
+            .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
+            .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
+            .sensoryFeedback(.success, trigger: finishedElsewhere.count) { before, now in now > before }
+            .onChange(of: model.widgets.liveCaptionsOpen) { _, open in
+                if open { closePages() }
+                showingLiveCaptions = open
+            }
+            .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
+            .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
+            .onChange(of: model.libraryRevision) { _, _ in
+                goBackToOpenRecording()
+                showNewTake()
+                if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
+                if model.libraryEntries.isEmpty {
+                    searchText = ""
+                    category = nil
+                    span = nil
+                    picking.mode = .inactive
+                }
+            }
+    }
+
+    /// Whoever comes back from a recording just made finds it in the list, whatever that was narrowed to before.
+    private func showNewTake() {
+        guard isBesideList || selectedEntry == nil && !model.recordingPage.isOpen, let id = model.coordinator.landed, id != shownTake,
+              let take = model.libraryEntries.first(where: { $0.id == id }) else { return }
+        shownTake = id
+        if let category, take.category != category { self.category = nil }
+        if let start = span?.start(), take.createdAt < start { span = nil }
+        if let label = model.labels.filter, !LibraryLabel.contains(label, in: take.labels) { model.labels.filter = nil }
+        if let person = model.people.filter, !model.people.isHeard(person, in: id) { model.people.filter = nil }
+    }
+
+    private var pages: some View {
         ZStack {
-            if (layoutSize ?? room) == .regular {
-                splitView
-            } else {
-                stackView
-            }
+            if Self.hasColumns { splitView.takesDroppedFiles() } else { stackView }
         }
-        .onChange(of: room, initial: true) { _, _ in followWidth() }
-        .onChange(of: selectedEntry) { _, id in
-            isFootAway = id != nil
-            followWidth()
-            forgetOpenedRun()
-            model.recordingPage.opensWhenSaved = false
-        }
-        .onChange(of: FileRuns(model.coordinator)) { before, now in
-            if showingFileRun, now.finished.count > before.finished.count || !now.isRunning {
-                showingFileRun = false
-                if now.finished.count > before.finished.count, let run = now.finished.last { show(run.id) }
-            }
-            forgetOpenedRun()
-        }
-        .sheet(isPresented: $showingSettings) {
-            SettingsSheet()
+        .sheet(isPresented: $showingSettings, onDismiss: { showsStorageFirst = false }) {
+            SettingsSheet(showsStorage: $showsStorageFirst)
                 .presentationDetents([.large])
+                .presentationSizing(.page)
                 .pageMessages()
         }
-        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, openRecording: show))
+        .modifier(RecordingPagePresenting(closeOthers: closePages, chooseModel: { showingSettings = true }, showStorage: {
+            showsStorageFirst = true
+            showingSettings = true
+        }, openRecording: show))
         .sheet(isPresented: $showingTrash) {
             RecentlyDeletedView()
                 .presentationDetents([.large])
                 .pageMessages()
         }
-        .sheet(isPresented: $showingAskLibrary) {
-            AskLibrarySheet { cited in
-                model.askLibrary.cited = cited
-                model.pendingOpenEntryID = cited.entryID
-            }
-            .presentationDetents([.large])
-            .pageMessages()
+        .sheet(isPresented: Binding(get: { showingAskLibrary && !askFitsBeside }, set: { showingAskLibrary = $0 })) {
+            askLibraryPage
+                .presentationDetents([.large])
+                .pageMessages()
         }
         .sheet(isPresented: $showingLiveCaptions) {
             LiveCaptionsSheet().environment(model)
@@ -75,51 +141,70 @@ struct RootView: View {
         .fileImporter(
             isPresented: $showingImporter,
             allowedContentTypes: [.audio, .movie],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: Self.hasColumns
         ) { result in
             switch result {
-            case .success(let urls):
-                if let url = urls.first { model.coordinator.startFileTranscription(at: url) }
+            case .success(let urls): model.coordinator.startFileTranscriptions(at: urls)
             case .failure(let error):
                 model.coordinator.reportFileImportFailure(error)
             }
         }
         .pageMessages(.root)
         .keepsScreenAwake(model.backgroundRuns.foregroundOnlyNote != nil)
-        .onAppear {
-            showingLiveCaptions = model.widgets.liveCaptionsOpen
-            openPendingEntry()
-        }
-        .sensoryFeedback(.success, trigger: model.coordinator.savedTakes) { _, saved in saved > 0 }
-        .sensoryFeedback(.success, trigger: writtenElsewhere?.id) { before, id in id != nil && id != before }
-        .sensoryFeedback(.success, trigger: finishedElsewhere.count) { before, now in now > before }
-        .onChange(of: model.widgets.liveCaptionsOpen) { _, open in
-            if open { closePages() }
-            showingLiveCaptions = open
-        }
-        .onChange(of: showingLiveCaptions) { _, open in model.widgets.liveCaptionsOpen = open }
-        .onChange(of: model.pendingOpenEntryID) { _, _ in openPendingEntry() }
-        .onChange(of: model.libraryRevision) { _, _ in
-            if let id = selectedEntry, model.deletedEntries.contains(where: { $0.id == id }) { selectedEntry = nil }
-            if model.libraryEntries.isEmpty {
-                searchText = ""
-                category = nil
-                span = nil
-                picking.mode = .inactive
-            }
-        }
-    }
-
-    private func followWidth() {
-        guard layoutSize != room else { return }
-        if selectedEntry != nil {
-            if layoutSize == .compact { return }
-            model.playback.keepPlace()
-        }
-        layoutSize = room
     }
 
     private var isRecording: Bool { model.coordinator.takePhase.isBusy }
+
+    /// Whether a text beside the list still has the width it is best read at.
+    private var isRoomy: Bool { width - Self.listWidth >= DS.Layout.readingMeasure(.large) }
+
+    private static let listWidth: CGFloat = 400
+
+    private func arrangeColumns() {
+        guard isBesideList, width > 0 else { return }
+        let shows = model.pad.showsList(isRoomy: isRoomy, isReading: selectedEntry != nil)
+        // Left to the system, an upright iPad starts without the list.
+        let isFirst = columns == .automatic && !isRoomy
+        guard isFirst || shows != (columns != .detailOnly) else { return }
+        withAnimation(isFirst || reduceMotion ? nil : .default) { columns = shows ? .all : .detailOnly }
+    }
+
+    /// Hidden or brought back by hand, the list stays so where there is room for it.
+    private var chosenColumns: Binding<NavigationSplitViewVisibility> {
+        Binding(get: { columns }, set: { chosen in
+            guard chosen != columns else { return }
+            let isShown = chosen != .detailOnly, wasShown = columns != .detailOnly
+            columns = chosen
+            guard isShown != wasShown, isBesideList, selectedEntry != nil else { return }
+            let before = width
+            Task {
+                // As the iPad turns the system moves the list itself, and before the window has its new width.
+                try? await Task.sleep(for: .seconds(1))
+                if width == before, isShown == (columns != .detailOnly) { model.pad.chooseList(isShown, isRoomy: isRoomy) }
+            }
+        })
+    }
+
+    /// An iPad opens on the recording it was left on.
+    private func goBackToOpenRecording() {
+        guard Self.hasColumns, !hasReturned, model.libraryRevision > 0 else { return }
+        hasReturned = true
+        if let id = model.pad.openRecording, selectedEntry == nil, model.pendingOpenEntryID == nil, model.libraryEntries.contains(where: { $0.id == id }) { selectedEntry = id }
+    }
+
+    /// Only once it has been on screen for a moment: a recording that Parola can't open would otherwise come back at every start.
+    private func rememberOpenRecording() async {
+        guard Self.hasColumns, hasReturned else { return }
+        model.pad.openRecording = nil
+        guard let id = selectedEntry, (try? await Task.sleep(for: .seconds(2))) != nil else { return }
+        model.pad.openRecording = id
+    }
+
+    private var lastRead: StartPage.Last? {
+        let opened = model.libraryEntries.filter { $0.lastOpenedAt != nil && model.places[$0.id] != nil }
+        guard let entry = opened.max(by: { ($0.lastOpenedAt ?? .distantPast) < ($1.lastOpenedAt ?? .distantPast) }), let place = model.places[entry.id] else { return nil }
+        return .init(title: model.openings.name(of: entry), kind: EntrySourceKind(entry: entry), place: place) { show(entry.id) }
+    }
 
     private func openPendingEntry() {
         guard let id = model.pendingOpenEntryID else { return }
@@ -136,27 +221,63 @@ struct RootView: View {
     /// Opens a recording over the library. The bar at the foot belongs to the whole stack and would lie over the page, the player's buttons under it, until it has come in: so it goes first.
     private func show(_ id: LibraryEntry.ID) {
         // Under the recording page nobody sees it, and a search takes its field away with the keyboard.
-        guard layoutSize == .compact, selectedEntry == nil, !isTyping, !model.recordingPage.isOpen else { return selectedEntry = id }
+        guard !isBesideList, selectedEntry == nil, !isTyping, !model.recordingPage.isOpen else { return selectedEntry = id }
         var still = Transaction()
         still.disablesAnimations = true
         withTransaction(still) { isFootAway = true }
         Task { selectedEntry = id }
     }
 
+    private var askLibraryPage: some View {
+        AskLibrarySheet(close: { withAnimation(DS.Motion.crossfade) { showingAskLibrary = false } }) { cited in
+            model.askLibrary.cited = cited
+            model.pendingOpenEntryID = cited.entryID
+        }
+    }
+
     /// The pages that would hide a transcript or a take asked for from outside the app.
     private func closePages() {
         showingSettings = false
         showingTrash = false
-        showingAskLibrary = false
+        if !askFitsBeside { showingAskLibrary = false }
         showingFileRun = false
         picking.mode = .inactive
     }
 
+    private func act(_ action: MenuTargets.Action) {
+        switch action {
+        case .importFiles: showingImporter = true
+        case .settings: showingSettings = true
+        case .recentlyDeleted: showingTrash = true
+        case .askLibrary: askLibrary()
+        case .searchLibrary:
+            // A narrow window shows the library or a recording.
+            if !isBesideList { selectedEntry = nil }
+            picking.mode = .inactive
+            isTyping = true
+        default: break
+        }
+    }
+
+    private func askLibrary() { withAnimation(askFitsBeside ? DS.Motion.crossfade : nil) { showingAskLibrary = true } }
+
     private func startRecording() { NotificationCenter.default.post(name: .parolaStartRecording, object: nil) }
 
-    private func libraryColumn(isSidebar: Bool) -> some View {
-        LibraryListView(
-            selection: Binding(get: { selectedEntry }, set: { if let id = $0 { show(id) } else { selectedEntry = nil } }),
+    /// Beside the text, larger letters leave four buttons and a title no room: it would read "Li…".
+    private func libraryTitle(isSidebar: Bool) -> Text {
+        if isSidebar, picking.isOn || typeSize > .large { return Text(verbatim: "") }
+        return picking.isOn ? picking.title : Text("Library")
+    }
+
+    private var libraryColumn: some View {
+        let isSidebar = isBesideList
+        return LibraryListView(
+            selection: Binding(get: { selectedEntry }, set: { id in
+                guard let id else { return selectedEntry = nil }
+                // Beside the list the field stays, and its keyboard would cover what was found. Someone at a real keyboard goes on typing.
+                if isBesideList, isKeyboardOnScreen { isTyping = false }
+                show(id)
+            }),
             category: $category,
             span: $span,
             sort: sort,
@@ -182,13 +303,13 @@ struct RootView: View {
             // Not up into the bar, where it would cover the large title.
             .background(isSidebar ? Color.clear : Color(.systemBackground), ignoresSafeAreaEdges: [])
         }
-        .navigationTitle(!picking.isOn ? Text("Library") : isSidebar ? Text(verbatim: "") : picking.title)
+        .navigationTitle(libraryTitle(isSidebar: isSidebar))
         .toolbar { if !picking.isOn { toolbarItems(isSidebar: isSidebar) } }
         .searchable(
             when: !model.libraryEntries.isEmpty,
             text: $searchText,
-            // The library loads after the first draw, and a sidebar shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
-            placement: isSidebar ? .navigationBarDrawer(displayMode: .always) : picking.isOn || isRecording ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
+            // The library loads after the first draw, and an iPad shows a field that comes late only in its bar's drawer. While recordings are picked, the foot of an iPhone belongs to them.
+            placement: Self.hasColumns ? .navigationBarDrawer(displayMode: .always) : picking.isOn ? .navigationBarDrawer(displayMode: .automatic) : .automatic,
             prompt: "Search transcripts"
         )
         .searchFocused($isTyping)
@@ -196,9 +317,17 @@ struct RootView: View {
         .onChange(of: searchText) { _, newValue in model.search(newValue) }
         .onChange(of: picking.isOn) { _, isOn in if isOn { isTyping = false } }
         .modifier(LibrarySelecting(selection: picking, isSidebar: isSidebar))
-        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty))
+        .modifier(LibraryFoot(isAway: isFootAway && !isSidebar, hasGround: !isSidebar && !model.libraryEntries.isEmpty, hasSearch: !Self.hasColumns && !picking.isOn))
         .safeAreaBar(edge: .bottom) {
-            if isRecording { TakeBar().transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if isRecording {
+                // Beside the recording's own page on an iPad there would be two clocks. It keeps its place, or the rows would jump.
+                let isDouble = Self.hasColumns && model.recordingPage.isOpen
+                TakeBar()
+                    .opacity(isDouble ? 0 : 1)
+                    .accessibilityHidden(isDouble)
+                    .animation(DS.Motion.crossfade, value: isDouble)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
         }
     }
 
@@ -206,7 +335,7 @@ struct RootView: View {
         let fileName = model.coordinator.runName ?? ""
         return VStack(spacing: DS.Spacing.small) {
             if let offer = model.deletions.offer {
-                DeletedBanner(offer: offer, undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
+                DeletedBanner(id: offer.id, text: DeletedBanner.text(of: offer), undo: { model.undoDeletion() }, dismiss: { model.deletions.dismiss(offer.id) })
             }
             runBanner
         }
@@ -292,7 +421,7 @@ struct RootView: View {
 
     private var stackView: some View {
         NavigationStack {
-            libraryColumn(isSidebar: false)
+            libraryColumn
                 .navigationDestination(item: $selectedEntry) { id in
                     TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
                         .id(id)
@@ -302,21 +431,34 @@ struct RootView: View {
     }
 
     private var splitView: some View {
-        NavigationSplitView {
-            libraryColumn(isSidebar: true)
+        NavigationSplitView(columnVisibility: chosenColumns, preferredCompactColumn: $narrowColumn) {
+            libraryColumn
                 // At the system's own width the title is cut in German and French.
-                .navigationSplitViewColumnWidth(min: 360, ideal: 380, max: 420)
+                .navigationSplitViewColumnWidth(min: Self.listWidth, ideal: Self.listWidth, max: 440)
         } detail: {
-            if let id = selectedEntry {
-                TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
-                    .id(id)
-            } else {
-                StartPage(
-                    canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording,
-                    record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
-                    askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { showingAskLibrary = true } : nil
-                )
-            }
+            Group { detail }
+                .modifier(BesidePanel(isShown: showingAskLibrary && askFitsBeside, tellsFit: { askFitsBeside = $0 }) { askLibraryPage })
+        }
+        .onChange(of: narrowColumn) { _, column in
+            if column == .sidebar, hSize == .compact { selectedEntry = nil }
+        }
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let id = selectedEntry {
+            TranscriptDetailView(entryID: id, onClosed: { selectedEntry = nil })
+                .id(id)
+                .toolbarVisibility(.hidden, for: .bottomBar)
+                .environment(\.isBesideList, isBesideList && columns != .detailOnly)
+        } else if picking.isOn, isBesideList {
+            PickedPage(selection: picking)
+        } else {
+            StartPage(
+                canRecord: model.coordinator.takePhase != .finishing, isRecording: isRecording, last: lastRead,
+                record: isRecording ? { model.recordingPage.isOpen = true } : startRecording, importFile: { showingImporter = true },
+                askLibrary: model.intelligence.isOffered && !model.libraryEntries.isEmpty ? { askLibrary() } : nil
+            )
         }
     }
 
@@ -325,13 +467,12 @@ struct RootView: View {
 
     @ToolbarContentBuilder
     private func toolbarItems(isSidebar: Bool) -> some ToolbarContent {
-        let hasBarGlass = Self.needsBarGlass && !isSidebar
         ToolbarItem(placement: .topBarLeading) {
             Button("Settings", systemImage: "gearshape") { showingSettings = true }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if model.intelligence.isOffered, !model.libraryEntries.isEmpty {
-                Button { showingAskLibrary = true } label: { Image(systemName: "sparkles") }
+                Button { askLibrary() } label: { Image(systemName: "sparkles") }
                     .accessibilityLabel(Text("Ask Library"))
             }
             Button { openLiveCaptions() } label: { Image(systemName: "captions.bubble") }
@@ -341,8 +482,9 @@ struct RootView: View {
             }
         }
         // An iPhone's empty library has both buttons on its page.
+        // Under the bar of a recording that runs, a field that moved to the top would not be shown.
+        if !Self.hasColumns, !model.libraryEntries.isEmpty { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
         if !isRecording, isSidebar || !model.libraryEntries.isEmpty {
-            if !isSidebar { DefaultToolbarItem(kind: .search, placement: .bottomBar) }
             ToolbarSpacer(.flexible, placement: .bottomBar)
             ToolbarItem(placement: .bottomBar) {
                 Button("Import File…", systemImage: "plus") { showingImporter = true }
@@ -352,9 +494,12 @@ struct RootView: View {
                 recordButton(side: isSidebar ? 36 : 56)
                     // A bar's item brings five points of its own on each side. Without them the bar's glass is as large as the button and lies hidden behind it.
                     .padding(.horizontal, isSidebar ? 0 : -5)
-                    .padding(.vertical, hasBarGlass ? -5 : 0)
+                    .padding(.vertical, Self.needsBarGlass && !isSidebar ? -5 : 0)
             }
-            .sharedBackgroundVisibility(hasBarGlass ? .automatic : .hidden)
+            // The same at every width: an item that changes this is gone from the bar.
+            .sharedBackgroundVisibility(Self.needsBarGlass ? .automatic : .hidden)
+            // In the middle: a window is made larger and smaller by its corner.
+            if Self.hasColumns, !isSidebar { ToolbarSpacer(.flexible, placement: .bottomBar) }
         }
     }
 
@@ -417,7 +562,7 @@ struct RootView: View {
             Button { showingTrash = true } label: {
                 Label("Recently Deleted", systemImage: "trash")
                 if !model.deletedEntries.isEmpty {
-                    Text("\(model.deletedEntries.count) items")
+                    Text("\(model.deletedEntries.count) recordings")
                 }
             }
         } label: {
@@ -441,6 +586,25 @@ struct RootView: View {
     }
 }
 
+/// Whether the on-screen keyboard is up. One that is attached leaves only its row of shortcuts there.
+private struct ScreenKeyboard: ViewModifier {
+    @Binding var isUp: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in isUp = false }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { note in
+                let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect ?? .zero
+                isUp = frame.height > 160
+            }
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the library stands beside the page, with a bar of its own for a recording that runs.
+    @Entry var isBesideList = false
+}
+
 /// Watched as one: a run that ends and the recording it leaves come in the same moment, and the page of the first turns into the second.
 private struct FileRuns: Equatable {
     let isRunning: Bool
@@ -457,6 +621,10 @@ private struct FileRuns: Equatable {
 private struct LibraryFoot: ViewModifier {
     let isAway: Bool
     let hasGround: Bool
+    /// The search field grows with the text, out of the bar that holds it.
+    let hasSearch: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var line: CGFloat = 22
     /// What the bar takes while it is there, and what it takes now.
     @State private var room: CGFloat = 0
     @State private var taken: CGFloat = 0
@@ -465,6 +633,7 @@ private struct LibraryFoot: ViewModifier {
 
     private static let fade: CGFloat = 14
 
+    private var taller: CGFloat { hasGround && hasSearch && typeSize.isAccessibilitySize ? max(0, (line - 27) / 2) : 0 }
     private var kept: CGFloat { isAway ? room : isKept ? max(0, room - taken) : 0 }
 
     func body(content: Content) -> some View {
@@ -474,7 +643,7 @@ private struct LibraryFoot: ViewModifier {
                     Color.clear.frame(height: 0).overlay(alignment: .top) { ground }
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kept).allowsHitTesting(false) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: kept + taller).allowsHitTesting(false) }
             .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { inset in
                 taken = max(0, inset - Self.windowInset)
                 guard !isAway else { return }

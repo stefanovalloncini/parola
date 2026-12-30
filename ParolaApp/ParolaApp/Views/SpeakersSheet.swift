@@ -69,6 +69,7 @@ struct SpeakersSheet: View {
         guard !query.isEmpty else { return transcript.uniqueSpeakers }
         return transcript.uniqueSpeakers.filter { speaker in
             speaker.localizedCaseInsensitiveContains(query) ||
+            SpeakerWords.app.drawn(speaker).localizedCaseInsensitiveContains(query) ||
             drafts.name(of: speaker).localizedCaseInsensitiveContains(query)
         }
     }
@@ -100,15 +101,16 @@ struct SpeakersSheet: View {
 
     /// Who spoke and for how long on the left, the name they get on the right, with what else can become of them under it.
     private func speakerRow(_ speaker: String, among speakers: [String]) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) {
+        let shown = SpeakerWords.app.drawn(speaker)
+        return HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.small) {
             if let line = firstLines[speaker], model.player != nil {
                 FirstLineButton(label: speaker, line: line, leaf: "Speakers.Button.PlayFirstLine")
             }
             VStack(alignment: .leading, spacing: DS.Spacing.hair) {
-                Text(verbatim: speaker)
+                Text(verbatim: shown)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help(Text(verbatim: speaker))
+                    .help(Text(verbatim: shown))
                 if let seconds = spokenSeconds[speaker] {
                     Text(verbatim: Timecode.format(seconds.rounded()))
                         .font(DS.Font.secondaryDigits)
@@ -123,7 +125,7 @@ struct SpeakersSheet: View {
                 if drafts.merged.contains(speaker) {
                     mergedLine(speaker)
                 } else {
-                    TextField("Rename", text: renameBinding(for: speaker))
+                    TextField("Rename", text: renameBinding(for: speaker), prompt: SpeakerWords.isDetected(speaker) ? Text(verbatim: shown) : nil)
                         .labelsHidden()
                         .textFieldStyle(.roundedBorder)
                         .focused($focusedSpeaker, equals: speaker)
@@ -143,7 +145,7 @@ struct SpeakersSheet: View {
         if !others.isEmpty {
             Menu {
                 ForEach(others, id: \.self) { other in
-                    Button(drafts.outcome(of: other).name) {
+                    Button(SpeakerWords.app.drawn(drafts.outcome(of: other).name)) {
                         if focusedSpeaker == speaker { focusedSpeaker = nil }
                         drafts.merge(speaker, into: other)
                     }
@@ -158,15 +160,15 @@ struct SpeakersSheet: View {
             .buttonStyle(.quiet)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Merge \(speaker) into…")
-            .accessibilityLabel(Text("Merge \(speaker) into…"))
+            .help("Merge \(SpeakerWords.app.drawn(speaker)) into…")
+            .accessibilityLabel(Text("Merge \(SpeakerWords.app.drawn(speaker)) into…"))
             .axLeaf("Speakers.Menu.MergeInto")
         }
     }
 
     @ViewBuilder
     private func mergedLine(_ speaker: String) -> some View {
-        Text("Will merge into \(drafts.outcome(of: speaker).name)")
+        Text("Will merge into \(SpeakerWords.app.drawn(drafts.outcome(of: speaker).name))")
             .foregroundStyle(DS.Color.secondaryText)
             .multilineTextAlignment(.trailing)
             .lineLimit(2)
@@ -179,14 +181,14 @@ struct SpeakersSheet: View {
         }
         .buttonStyle(.quiet)
         .fixedSize()
-        .help("Keep \(speaker) separate")
-        .accessibilityLabel(Text("Keep \(speaker) separate"))
+        .help("Keep \(SpeakerWords.app.drawn(speaker)) separate")
+        .accessibilityLabel(Text("Keep \(SpeakerWords.app.drawn(speaker)) separate"))
         .axLeaf("Speakers.Button.KeepSeparate")
     }
 
     private func renameBinding(for speaker: String) -> Binding<String> {
         Binding(
-            get: { drafts.name(of: speaker) },
+            get: { drafts.field(of: speaker) },
             set: { drafts.rename(speaker, to: $0) }
         )
     }

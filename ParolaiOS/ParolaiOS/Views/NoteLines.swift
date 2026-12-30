@@ -9,7 +9,8 @@ struct NoteLines: View {
     var writeRequest = 0
     /// Nil where there is nothing to play, and a time is then only read.
     var play: ((Double) -> Void)?
-    var showsDelete = false
+    /// Nil where a note goes only with its words.
+    var delete: ((TakeNote.ID) -> Void)?
     @State private var blank = UUID()
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -54,14 +55,14 @@ struct NoteLines: View {
             time(row.note)
                 .font(.subheadline.monospacedDigit())
                 .frame(minWidth: timeWidth, minHeight: 44, alignment: .leading)
-            TextField("Note", text: text(of: row), prompt: row.note == nil ? Text("Type a note…") : nil, axis: .vertical)
+            TextField("Note", text: text(of: row), prompt: row.note == nil ? Text(typeSize.isAccessibilitySize ? "Note" : "Type a note…") : nil, axis: .vertical)
                 .font(.body)
                 .focused($focused, equals: row.id)
                 .submitLabel(.next)
                 .onSubmit { focused = blank }
                 .accessibilityLabel(row.note.map { Text("Note at \(ClockTime.string($0.time))") } ?? Text("New note"))
-            if showsDelete, let note = row.note {
-                Button { draft.delete(note.id) } label: {
+            if let delete, let note = row.note {
+                Button { delete(note.id) } label: {
                     Image(systemName: "trash")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

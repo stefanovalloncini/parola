@@ -484,9 +484,7 @@ extension AppModel {
 
     /// Labels the speaker detection made, in the words it makes them.
     nonisolated static func isDetectedSpeakerLabel(_ label: String) -> Bool {
-        guard label.hasPrefix("Speaker ") else { return false }
-        let number = label.dropFirst("Speaker ".count)
-        return !number.isEmpty && number.allSatisfy(\.isASCII) && number.allSatisfy(\.isNumber) && number.first != "0"
+        SpeakerWords.isNumbered(label)
     }
 
     /// Whether a landing will wait for voice names, so its batch sidecars are written after them.

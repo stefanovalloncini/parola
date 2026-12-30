@@ -417,7 +417,8 @@ public actor LibrarySearchIndex {
 
     // v12: one file per entry under `entries/` and its body under `bodies/`, listed by `manifest.json`; older snapshots are discarded and rebuilt.
     // v13: an imported file's own name joins the auxiliary text.
-    private static let snapshotVersion = 13
+    // v14: a word stands apart from the article an apostrophe ties to it.
+    private static let snapshotVersion = 14
     private static let noOffset = -1
     /// The length a library row quotes; excerpts are cut once, at index time, to this.
     public static let excerptLength = 240
@@ -1680,12 +1681,39 @@ public actor LibrarySearchIndex {
         var cursor = text.startIndex
         var offset = 0
         tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
-            let token = text[range].lowercased()
-            guard token.count > 1 else { return true }
-            offset += text.distance(from: cursor, to: range.lowerBound)
-            cursor = range.lowerBound
-            return visit(token, offset, range)
+            for piece in pieces(of: range, in: text) {
+                let token = text[piece].lowercased().replacing("\u{2019}", with: "'")
+                guard token.count > 1 else { continue }
+                offset += text.distance(from: cursor, to: piece.lowerBound)
+                cursor = piece.lowerBound
+                guard visit(token, offset, piece) else { return false }
+            }
+            return true
         }
+    }
+
+    /// The short words Italian and French tie to the next one, which two letters may follow: "l'Ue", "s'il".
+    private static let elided: Set<String> = [
+        "l", "d", "un", "dell", "nell", "all", "dall", "sull", "quest", "c", "j", "m", "n", "qu", "s", "t",
+    ]
+
+    /// A word apart from the article or preposition tied to it by an apostrophe, so "esame" finds "l'esame". "don't" and "we'll" stay whole.
+    private static func pieces(of word: Range<String.Index>, in text: String) -> [Range<String.Index>] {
+        // An apostrophe, straight or the first byte of a curly one.
+        guard text[word].utf8.contains(where: { $0 == 0x27 || $0 == 0xE2 }) else { return [word] }
+        var pieces: [Range<String.Index>] = []
+        var start = word.lowerBound
+        var from = start
+        while let mark = text[from..<word.upperBound].firstIndex(where: { $0 == "'" || $0 == "\u{2019}" }) {
+            let next = text.index(after: mark)
+            let rest = text[next..<word.upperBound].prefix { $0 != "'" && $0 != "\u{2019}" }
+            if mark > start, rest.count > 2 || (rest.count == 2 && elided.contains(text[start..<mark].lowercased())) {
+                pieces.append(start..<mark)
+                start = next
+            }
+            from = next
+        }
+        return pieces + [start..<word.upperBound]
     }
 
     private struct TitleScan: Sendable {

@@ -13,8 +13,7 @@ extension DS {
         static let listTopInset: CGFloat = 10
         static let avatarSidebar: CGFloat = 20
         static let avatarPage: CGFloat = 40
-        static let shortcutTileHeight: CGFloat = 66
-        static let shortcutTileGlyph: CGFloat = 18
+        static let shortcutRowGlyph: CGFloat = 18
         static let shortcutCapsuleHeight: CGFloat = 28
         static let statTileMinimum: CGFloat = 144
         static let statTilePadding: CGFloat = 12

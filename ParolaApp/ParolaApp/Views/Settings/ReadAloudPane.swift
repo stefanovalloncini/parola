@@ -36,6 +36,9 @@ struct ReadAloudPane: View {
         .onChange(of: model.readAloud.voicesRevision) { _, _ in
             personalStatus = model.readAloud.personalVoiceStatus
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            personalStatus = model.readAloud.personalVoiceStatus
+        }
         .voiceAcknowledgementSheet(yieldsToChooser: true)
         .confirmationDialog(
             pendingDeletion.map { String(localized: "Delete \(ReadAloudVoices.packTitle($0.pack))?") } ?? "",
@@ -155,9 +158,10 @@ struct ReadAloudPane: View {
             }
         case .deniedNote:
             SettingsSection("Personal Voice") {
-                Text("Parola can't use your Personal Voice. Allow it in System Settings, under Privacy & Security.")
-                    .foregroundStyle(DS.Color.secondaryText)
-                    .axLeaf("ReadAloud.Text.PersonalVoiceDenied")
+                SettingsWarningRow(
+                    text: String(localized: "Parola can't use your Personal Voice. Allow it in System Settings, under Privacy & Security."),
+                    button: "Open System Settings…", leaf: "ReadAloud.Button.OpenPersonalVoiceSettings"
+                ) { SystemCapturePermissions.openSystemSettings(pane: "Privacy") }
             }
         case .granted(let count):
             SettingsSection("Personal Voice") {

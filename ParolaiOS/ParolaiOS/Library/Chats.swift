@@ -76,6 +76,7 @@ final class Chat {
     @ObservationIgnored private var read: [TranscriptSegment] = []
     @ObservationIgnored private var answering: Task<Void, Never>?
     @ObservationIgnored private var isOpen = false
+    @ObservationIgnored private var page: UUID?
     /// The transcript changed under a question on its way: the next one needs a session that has read the new text.
     @ObservationIgnored private var isOutdated = false
     @ObservationIgnored private unowned let chats: Chats
@@ -88,8 +89,9 @@ final class Chat {
     var isAnswering: Bool { asked != nil }
 
     /// Gets the chat ready for its page, from what the library holds now. Call it again when the transcript has changed.
-    func open(canAnswer: Bool) async {
+    func open(canAnswer: Bool, on page: UUID? = nil) async {
         isOpen = true
+        if let page { self.page = page }
         do {
             let transcript = try await chats.library.load(entryID).document.transcript
             guard !Task.isCancelled else { return }
@@ -103,22 +105,29 @@ final class Chat {
             history = stored
             // On a device that will never have a model, a chat that came with its transcript is there to read.
             guard canAnswer, !(isReady && isUpToDate) else { return }
-            isReady = false
             obstacle = nil
+            // Until the new session is there the old one stays: without either the field goes, and its keyboard with it while somebody types.
             let made = try await chats.makeSession(entryID, transcript, stored)
-            guard !Task.isCancelled, asked == nil else { return }
+            guard !Task.isCancelled else { return }
+            guard asked == nil else {
+                isOutdated = true
+                return
+            }
             session = made
             read = transcript.segments
             isReady = true
             await made.prepare()
         } catch {
             guard !Task.isCancelled, asked == nil else { return }
+            isReady = false
             obstacle = FailureText.cardMessage(for: error)
         }
     }
 
     /// The page has closed. The answer on its way goes on; without one, the model's memory of the transcript goes.
-    func close() {
+    func close(on page: UUID? = nil) {
+        // From a sheet into a panel or back, the chat opens in its new place before the old one is gone.
+        if let page, self.page != page { return }
         isOpen = false
         if asked == nil { letGo() }
     }

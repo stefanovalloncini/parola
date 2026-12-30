@@ -110,7 +110,7 @@ struct RecordingStatusItemTests {
         var take = capturingTake()
         _ = take.markCapturing(at: .now)
         #expect(RecordingStatusItem.menuTitles(for: take)
-            == ["Stop Recording", "Pause", "Add Marker", "Discard…", "Show Recording"])
+            == ["Stop Recording", "Pause", "Add Flag", "Discard…", "Show Recording"])
         _ = take.pause(at: .now)
         #expect(RecordingStatusItem.menuTitles(for: take)[1] == "Resume")
     }
@@ -122,7 +122,7 @@ struct RecordingStatusItemTests {
         _ = take.markCapturing(at: .now)
         let menu = RecordingStatusItem.menu(RecordingStatusItem.controls(for: take), target: nil)
         #expect(menu.items.map { $0.isSeparatorItem ? "—" : $0.title }
-            == ["Stop Recording", "Pause", "Add Marker", "Discard…", "—", "Show Recording"])
+            == ["Stop Recording", "Pause", "Add Flag", "Discard…", "—", "Show Recording"])
         #expect(!menu.autoenablesItems)
     }
 
@@ -214,7 +214,7 @@ struct RecordingStatusItemTests {
         _ = take.markCapturing(at: .now)
         let controls = RecordingStatusItem.controls(for: take, liveTranscriptShown: false, pillHidden: true)
         #expect(controls.map(\.title)
-            == ["Stop Recording", "Pause", "Add Marker", "Discard…", "Show Live Transcript", "Show Recording Pill", "Show Recording"])
+            == ["Stop Recording", "Pause", "Add Flag", "Discard…", "Show Live Transcript", "Show Recording Pill", "Show Recording"])
         let menu = RecordingStatusItem.menu(controls, target: nil)
         #expect(menu.items.suffix(3).map { $0.isSeparatorItem ? "—" : $0.title } == ["Show Recording Pill", "—", "Show Recording"])
     }
@@ -260,7 +260,7 @@ struct RecordingStatusItemTests {
         #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "In pausa, \(time)")
         _ = take.resume(at: at)
         _ = take.finish(at: at)
-        #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "Chiusura in corso, \(time)")
+        #expect(TakeRemote.spokenStatus(for: take, at: at, bundle: it, locale: italian) == "Salvataggio, \(time)")
     }
 }
 
@@ -313,7 +313,7 @@ struct RecordingSurfaceTests {
         let shown = await waitUntil { item.face?.clock.hasPrefix("12:3") == true }
         #expect(shown)
         #expect(item.face?.lamp == .recording)
-        #expect(item.face?.controls.map(\.title) == ["Stop Recording", "Pause", "Add Marker", "Decision", "Action item", "Question", "Mute Microphone", "Microphone", "Discard…", "Show Recording"])
+        #expect(item.face?.controls.map(\.title) == ["Stop Recording", "Pause", "Add Flag", "Decision", "Action item", "Question", "Mute Microphone", "Microphone", "Discard…", "Show Recording"])
 
         #expect(model.pauseTake())
         let paused = await waitUntil { item.face?.lamp == .paused }
@@ -349,7 +349,7 @@ struct RecordingSurfaceTests {
         model.installTestTake(source: .microphone, liveSource: StubSource(url: audio), startedAt: Date(timeIntervalSinceNow: -30))
         let handed = await waitUntil { extra.faces.last?.lamp == .recording }
         #expect(handed)
-        #expect(extra.items.last?.map(\.title) == ["Stop Recording", "Pause", "Add Marker", "Decision", "Action item", "Question", "Mute Microphone", "Microphone", "Discard…", "", "Show Recording"])
+        #expect(extra.items.last?.map(\.title) == ["Stop Recording", "Pause", "Add Flag", "Decision", "Action item", "Question", "Mute Microphone", "Microphone", "Discard…", "", "Show Recording"])
 
         model.showMenuBarExtra = false
         let taken = await waitUntil { extra.clears > 0 }

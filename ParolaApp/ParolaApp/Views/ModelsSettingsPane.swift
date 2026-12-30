@@ -420,7 +420,7 @@ struct ModelsSettingsPane: View {
             Text("Newer versions of these models replaced them, and Parola no longer uses them.")
                 .foregroundStyle(.secondary)
         case .orphans:
-            Text("These directories aren't in the current model catalog — usually leftovers from older app versions. Safe to delete.")
+            Text("Folders Parola doesn't know, mostly left behind by older versions. You can delete them.")
                 .foregroundStyle(.secondary)
         case .more:
             if let note = model.hiddenModelsNote {

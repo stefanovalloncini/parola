@@ -143,6 +143,11 @@ final class FinishedNotifier: NSObject {
         postedIDs = []
     }
 
+    /// Whether macOS was told to show none of Parola's notifications.
+    func isRefused() async -> Bool {
+        await center.authorizationStatus() == .denied
+    }
+
     /// Asked once, the first time there is something to post; an answer still pending posts nothing.
     private func mayPost() async -> Bool {
         switch await center.authorizationStatus() {

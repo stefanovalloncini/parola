@@ -348,7 +348,7 @@ enum LanguageSwitches {
     /// Whether a window was heard as another language, or not clearly enough as the pinned one. A window that came out
     /// as a word or two is mostly silence, which Whisper hears as anything ("Grazie." over an Italian pause reads en 0.21).
     static func doubts(_ window: WindowLanguages.Heard, pinned: String) -> Bool {
-        guard window.text.split(whereSeparator: \.isWhitespace).count >= minimumWindowWords else { return false }
+        guard WordCounter.count(window.text) >= minimumWindowWords else { return false }
         return window.language != pinned || (window.probabilities[pinned] ?? 0) < windowCertainty
     }
 
@@ -513,7 +513,7 @@ enum LanguageSwitches {
     static func isSparse(_ line: TranscriptionSegment, in samples: [Float], sampleRate: Int) -> Bool {
         let start = Double(line.start), end = Double(line.end)
         let voiced = TurnChange.voicedSeconds(in: samples, from: start, to: end, against: start..<end, sampleRate: sampleRate)
-        let words = line.text.split(whereSeparator: \.isWhitespace).count
+        let words = WordCounter.count(line.text)
         return voiced >= sparseVoice && Double(words) < sparseWordsPerSecond * voiced
     }
 
@@ -680,7 +680,7 @@ enum LanguageSwitches {
     static func textLanguage(of text: String) -> String? {
         let letters = text.filter(\.isLetter).count
         guard letters >= minimumGuessLetters,
-              text.split(whereSeparator: \.isWhitespace).count >= minimumGuessWords else { return nil }
+              WordCounter.count(text) >= minimumGuessWords else { return nil }
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
         guard let (language, probability) = recognizer.languageHypotheses(withMaximum: 1).first,

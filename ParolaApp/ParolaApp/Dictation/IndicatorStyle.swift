@@ -24,11 +24,11 @@ enum DictationIndicatorStyle: String, CaseIterable, Identifiable {
 
     var description: String {
         switch self {
-        case .nearField: return String(localized: "Compact pill next to the field you're dictating into.")
+        case .nearField: return String(localized: "A small sign at the text cursor. Point at it to stop or cancel.")
         case .overlay:   return String(localized: "Floating pill near the bottom of the screen.")
         case .notch:     return String(localized: "Sits under the camera notch, or under the menu bar on a screen without one.")
         case .minimal:   return String(localized: "Tiny dot in the bottom-right corner.")
-        case .hidden:    return String(localized: "Nothing shows while you dictate. Errors still appear.")
+        case .hidden:    return String(localized: "Nothing shows while you dictate. Errors still appear. For no more than a small sign at the cursor, choose Near field.")
         }
     }
 }

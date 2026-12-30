@@ -26,6 +26,7 @@ enum LineChange: Equatable, Sendable {
     case reshape(LineReshape)
     /// Found words replaced, in one line or in all of them at once.
     case replace([LineChange], all: Bool)
+    case speakers(SpeakerChange)
 
     var reversed: LineChange {
         switch self {
@@ -34,6 +35,7 @@ enum LineChange: Equatable, Sendable {
         case .restore(let back): .remove(back)
         case .reshape(let reshape): .reshape(reshape.reversed)
         case .replace(let changes, let all): .replace(changes.reversed().map(\.reversed), all: all)
+        case .speakers(let change): .speakers(change.reversed)
         }
     }
 
@@ -43,6 +45,7 @@ enum LineChange: Equatable, Sendable {
         case .remove, .restore: String(localized: "Delete Line")
         case .reshape(let reshape): reshape.name
         case .replace(_, let all): all ? String(localized: "Replace All") : String(localized: "Replace")
+        case .speakers: String(localized: "Rename Speaker")
         }
     }
 
@@ -66,11 +69,12 @@ enum LineChange: Equatable, Sendable {
                 oldMarks: reshape.oldMarks, newMarks: reshape.newMarks
             ))
         case .replace(let changes, let all): .replace(changes.map { $0.renamingSpeakers(names) }, all: all)
+        case .speakers(let change): .speakers(change.renamingSpeakers(names))
         }
     }
 }
 
-/// The edits a person makes to the lines of an open transcript. Each goes into what the library holds now, and only where the line still says what it said when the edit was opened: anything else is refused, so neither side's words are lost.
+/// The edits a person makes to the lines of an open transcript and to the names in it. Each goes into what the library holds now, and only where the line still says what it said when the edit was opened: anything else is refused, so neither side's words are lost.
 @MainActor
 @Observable
 final class LineEdits {
@@ -78,30 +82,39 @@ final class LineEdits {
     private(set) var canUndo = false
     /// Whether there is something to undo or to redo.
     private(set) var hasHistory = false
+    /// What a menu calls the next step back and the next one forward; nil where there is none.
+    private(set) var undoTitle: String?
+    private(set) var redoTitle: String?
     /// Goes up with each edit that was undone or redone, or could not be.
     private(set) var reverts = 0
     /// Why the last one could not be.
     private(set) var failure: (any Error)?
+    /// The note deleted last, as long as that is what an undo takes back.
+    private(set) var deletedNote: TakeNote?
+    @ObservationIgnored private var offerAgain: (@MainActor (LineEdits) -> Void)?
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let entryID: LibraryEntry.ID
-    @ObservationIgnored private let undoManager: UndoManager
+    /// Its own: in the window's, what was typed in a field that is gone would be undone first, and nothing be seen of it.
+    @ObservationIgnored let undoManager: UndoManager
     @ObservationIgnored private(set) var reverting: Task<Void, Never>?
     @ObservationIgnored private var depth = 0
-    /// The names speakers got since the first of these edits, in the order they got them.
-    @ObservationIgnored private var renames: [[String: String]] = []
+    /// What became of the speakers since the first of these edits other than by one of them, in that order.
+    @ObservationIgnored private var elsewhere: [SpeakersElsewhere] = []
+    /// What the library held after the last of these edits. A speaker who goes by another name there got it elsewhere: an undone name is no new one.
+    @ObservationIgnored private var left: Transcript?
+    @ObservationIgnored private var writing: Task<Void, Never>?
     @ObservationIgnored private var isClosed = false
 
-    init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager?) {
+    init(library: LibraryStore, entryID: LibraryEntry.ID, undoManager: UndoManager = UndoManager()) {
         self.library = library
         self.entryID = entryID
-        self.undoManager = undoManager ?? UndoManager()
+        self.undoManager = undoManager
     }
 
     /// The line with new words, timed the way the Mac times an edited line.
     func reword(_ line: TranscriptSegment, to text: String) async throws {
         await reverting?.value
-        let change = try await write { $0.reword(line, to: text) }
-        register(change)
+        try await change { $0.reword(line, to: text) }
     }
 
     /// The line goes, with its star and its note.
@@ -110,26 +123,67 @@ final class LineEdits {
         let entry = try await library.load(entryID).entry
         let isStarred = entry.manifest.favoriteSegments.contains(line.id)
         let note = entry.segmentNotes[String(line.id)]
-        let change = try await write { stored in
+        let change = try await change { stored in
             guard var gone = stored.remove(line) else { return nil }
             gone.isStarred = isStarred
             gone.note = note
             return .remove(gone)
         }
-        register(change)
         // The line is gone by now: a mark that stays behind names nothing.
         try? await moveMarks(of: change)
     }
 
-    func undo() { undoManager.undo() }
+    /// The page's notes are undone in turn with its lines.
+    func deleteNote(_ id: TakeNote.ID, from draft: NotesDraft) {
+        guard let note = draft.pad.lines.first(where: { $0.id == id }) else { return }
+        draft.delete(id)
+        guard note.text.contains(where: { !$0.isWhitespace }) else { return }
+        offer(note, of: draft)
+    }
+
+    private func offer(_ note: TakeNote, of draft: NotesDraft) {
+        register(named: String(localized: "Delete Note")) { edits in
+            let id = draft.restore(note)
+            edits.register(named: String(localized: "Delete Note")) { $0.deleteNote(id, from: draft) }
+        }
+        guard !isClosed else { return }
+        deletedNote = note
+        offerAgain = { $0.offer(note, of: draft) }
+    }
+
+    /// The message is gone; the page's Undo stays.
+    func dismissDeletedNote() { deletedNote = nil }
+
+    func undo() { if undoManager.canUndo { undoManager.undo() } }
+
+    func redo() { if undoManager.canRedo { undoManager.redo() } }
+
+    /// A step belongs to its manager once the event it was made in is over.
+    private func nameSteps() {
+        Task {
+            undoTitle = undoManager.canUndo ? undoManager.undoMenuItemTitle : nil
+            redoTitle = undoManager.canRedo ? undoManager.redoMenuItemTitle : nil
+        }
+    }
+
+    /// The text was written anew. A note deleted a moment ago has nothing to do with it and can still come back.
+    func textChanged() {
+        let again = deletedNote == nil ? nil : offerAgain
+        forget()
+        again?(self)
+    }
 
     /// The lines are not the ones these edits were made to any more.
     func forget() {
         undoManager.removeAllActions(withTarget: self)
-        renames = []
+        deletedNote = nil
+        offerAgain = nil
+        elsewhere = []
+        left = nil
         depth = 0
         canUndo = false
         hasHistory = false
+        nameSteps()
     }
 
     /// The page is gone. An edit still on its way is saved, but no page is left to undo it on.
@@ -138,34 +192,43 @@ final class LineEdits {
         isClosed = true
     }
 
-    /// The page shows `new` in place of `old`. A speaker whose lines all went to another name goes by that one in what an undo puts back.
-    func speakersChanged(from old: Transcript, to new: Transcript) {
-        guard hasHistory else { return }
-        let names = new.newNames(since: old)
-        if !names.isEmpty { renames.append(names) }
+    /// `known` is how much had become of the speakers elsewhere when the change was made.
+    private func register(_ change: LineChange, since known: Int) {
+        register(named: change.name) { $0.revert(change, since: known) }
     }
 
-    func register(_ change: LineChange) {
+    private func register(named name: String, _ takeBack: @escaping @MainActor (LineEdits) -> Void) {
         guard !isClosed else { return }
-        let known = renames.count
-        undoManager.registerUndo(withTarget: self) { edits in
-            MainActor.assumeIsolated { edits.revert(edits.renames.dropFirst(known).reduce(change) { $0.renamingSpeakers($1) }) }
-        }
-        undoManager.setActionName(change.name)
+        undoManager.registerUndo(withTarget: self) { edits in MainActor.assumeIsolated { takeBack(edits) } }
+        undoManager.setActionName(name)
+        deletedNote = nil
         depth += undoManager.isUndoing ? -1 : 1
         canUndo = depth > 0
         hasHistory = true
+        nameSteps()
     }
 
-    private func revert(_ change: LineChange) {
+    private func revert(_ change: LineChange, since known: Int) {
         let back = change.reversed
         // While the undo manager is undoing, this is what a redo takes back.
-        register(back)
+        register(back, since: known)
         let earlier = reverting
         reverting = Task {
             await earlier?.value
+            let isPartial = OSAllocatedUnfairLock(initialState: false)
             do {
-                try await moveMarks(of: write { $0.make(back) ? back : nil })
+                let made = try await write { stored, elsewhere in
+                    guard let back = back.following(elsewhere.dropFirst(known)) else { return nil }
+                    guard case .speakers(let speakers) = back else { return stored.make(back) ? back : nil }
+                    let others = speakers.make(in: &stored)
+                    isPartial.withLock { $0 = others > 0 }
+                    return others < speakers.lines.count ? back : nil
+                }
+                guard let change = made.change else { throw LibraryStore.LibraryError.staleContent(entryID) }
+                try await moveMarks(of: change)
+                if isPartial.withLock(\.self) {
+                    throw PresentedFailure(message: String(localized: "Some lines have changed since then and stay as they are."))
+                }
                 failure = nil
             } catch {
                 forget()
@@ -175,23 +238,47 @@ final class LineEdits {
         }
     }
 
-    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil.
-    func write(_ edit: @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
-        let made = OSAllocatedUnfairLock<LineChange?>(initialState: nil)
-        try await library.mutateTranscript(for: entryID) { stored in
-            var edited = stored
-            guard let change = edit(&edited) else { return }
-            stored = edited
-            made.withLock { $0 = change }
-        }
-        guard let change = made.withLock(\.self) else { throw LibraryStore.LibraryError.staleContent(entryID) }
+    /// Makes an edit that can be undone, or refuses it where `edit` returns nil.
+    @discardableResult
+    func change(_ edit: @escaping @Sendable (inout Transcript) -> LineChange?) async throws -> LineChange {
+        guard let change = try await make(edit).change else { throw LibraryStore.LibraryError.staleContent(entryID) }
         return change
+    }
+
+    /// The same where there may be nothing to change.
+    func make(_ edit: @escaping @Sendable (inout Transcript) -> LineChange?) async throws -> (change: LineChange?, stored: Transcript) {
+        try await write(canBeUndone: true) { stored, _ in edit(&stored) }
+    }
+
+    /// Writes what `edit` makes of the transcript, or nothing at all when it returns nil. It gets what became of the speakers elsewhere, up to this moment.
+    private func write(
+        canBeUndone: Bool = false, _ edit: @escaping @Sendable (inout Transcript, [SpeakersElsewhere]) -> LineChange?
+    ) async throws -> (change: LineChange?, stored: Transcript) {
+        let earlier = writing
+        let task = Task {
+            await earlier?.value
+            let made = OSAllocatedUnfairLock<(change: LineChange, elsewhere: [SpeakersElsewhere])?>(initialState: nil)
+            let stored = try await library.mutateTranscript(for: entryID) { [left, elsewhere] stored in
+                let known = elsewhere + [left.flatMap { SpeakersElsewhere(from: $0, to: stored) }].compactMap(\.self)
+                var edited = stored
+                guard let change = edit(&edited, known) else { return }
+                stored = edited
+                made.withLock { $0 = (change, known) }
+            }
+            guard let made = made.withLock(\.self) else { return (change: LineChange?.none, stored: stored) }
+            elsewhere = made.elsewhere
+            left = stored
+            if canBeUndone { register(made.change, since: elsewhere.count) }
+            return (made.change, stored)
+        }
+        writing = Task { _ = await task.result }
+        return try await task.value
     }
 
     func moveMarks(of change: LineChange) async throws {
         let (line, stays): (RemovedLine, Bool)
         switch change {
-        case .reword: return
+        case .reword, .speakers: return
         case .remove(let gone): (line, stays) = (gone, false)
         case .restore(let back): (line, stays) = (back, true)
         case .reshape(let reshape): return try await moveMarks(of: reshape)
@@ -213,17 +300,6 @@ extension TranscriptSegment {
 }
 
 extension Transcript {
-    /// The new name of each speaker of `old` whose lines are all under that one name by now, as far as they are still there.
-    fileprivate func newNames(since old: Transcript) -> [String: String] {
-        let now = Dictionary(segments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var names: [String: Set<String?>] = [:]
-        for line in old.segments {
-            guard let speaker = line.speaker, let same = now[line.id], same.start == line.start else { continue }
-            names[speaker, default: []].insert(same.speaker)
-        }
-        return names.compactMapValues { $0.count == 1 ? $0.first ?? nil : nil }.filter { $0.key != $0.value }
-    }
-
     func position(of line: TranscriptSegment) -> Int? {
         segments.firstIndex { $0.isStill(line) }
     }
@@ -283,6 +359,8 @@ extension Transcript {
             return make(reshape)
         case .replace(let changes, _):
             return changes.allSatisfy { make($0) }
+        case .speakers(let change):
+            return change.make(in: &self) == 0
         }
         return true
     }

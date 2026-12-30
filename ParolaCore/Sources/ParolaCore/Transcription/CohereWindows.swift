@@ -88,6 +88,31 @@ enum CohereWindows {
         var spaceless = false
     }
 
+    /// No speech fills the decoder in so little time: it wrote the same words over and over, and cutting once more brings nothing back.
+    static let shortestCutSamples = 4 * sampleRate
+
+    /// One window, or its two halves when the whole of it fills the decoder, which drops what is said after that point. A half that fills it
+    /// too is cut again, so a loop over laughter or music takes the seconds it runs over and not the talk around it.
+    static func decoded(
+        _ samples: [Float], at range: Range<Int>, lost: LostAudio, isolation: isolated (any Actor)? = #isolation,
+        once: (_ samples: [Float], _ range: Range<Int>) async throws -> (chunk: Decoded, filled: Bool)
+    ) async throws -> [Decoded] {
+        let whole = try await once(samples, range)
+        guard whole.filled else { return [whole.chunk] }
+        guard samples.count > shortestCutSamples, let cut = halfway(in: samples) else {
+            let seconds = lostEnd(of: whole.chunk)
+            ParolaLog.notice(
+                .engineCohere, "a window filled the decoder and lost its end",
+                [.offset: .seconds(whole.chunk.end - seconds), .audioSeconds: .seconds(seconds)]
+            )
+            lost.add(seconds: seconds)
+            return [whole.chunk]
+        }
+        let middle = range.lowerBound + cut
+        let head = try await decoded(Array(samples[..<cut]), at: range.lowerBound..<middle, lost: lost, once: once)
+        return head + (try await decoded(Array(samples[cut...]), at: middle..<range.upperBound, lost: lost, once: once))
+    }
+
     /// Seconds from the last word a filled decoder placed to the end of its window: what was said there is missing. The whole window when no word has a time.
     static func lostEnd(of chunk: Decoded) -> Double {
         let heard = chunk.timings.map(\.endTime).max().map { chunk.timeOffset + $0 } ?? chunk.start

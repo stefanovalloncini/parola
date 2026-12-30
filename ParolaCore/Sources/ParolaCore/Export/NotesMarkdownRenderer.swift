@@ -3,11 +3,12 @@ import Foundation
 public enum NotesMarkdownRenderer {
     /// The notes on the transcript's lines and the ones written about the recording, in one list by time.
     public static func render(
-        transcript: Transcript, notes: [String: String], takeNotes: [TakeNote] = [], title: String
+        transcript: Transcript, notes: [String: String], takeNotes: [TakeNote] = [], title: String, speakerWords: SpeakerWords? = nil
     ) -> String {
         let onLines = transcript.segments.compactMap { segment -> (time: Double, line: String)? in
             guard let note = notes[String(segment.id)], !note.isEmpty else { return nil }
-            return (segment.start, item(note, at: segment.start, speaker: Format.presentationSpeakerLabel(segment.speaker)))
+            let speaker = Format.presentationSpeakerLabel(segment.speaker).map { speakerWords?.drawn($0) ?? $0 }
+            return (segment.start, item(note, at: segment.start, speaker: speaker))
         }
         let written = takeNotes.tidied().map { (time: $0.time, line: item($0.text, at: $0.time)) }
         let lines = (onLines + written).enumerated()

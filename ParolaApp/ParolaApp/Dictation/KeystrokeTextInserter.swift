@@ -10,6 +10,8 @@ struct KeystrokeTextInserter: TextInserter {
     var pasteboardName: NSPasteboard.Name = .general
     /// A typed line break is Return, and in a terminal Return runs the line.
     var flattensLineBreaks = false
+    /// Off for a password.
+    var leavesCopy = true
 
     private static let paceBatchSize = 8
 
@@ -43,6 +45,7 @@ struct KeystrokeTextInserter: TextInserter {
     func insert(_ text: String) async throws {
         guard trustCheck() else {
             ParolaLog.notice(.appPermissions, "keystroke insertion blocked: accessibility not granted")
+            guard leavesCopy else { throw TextInsertionError.passwordNotTyped }
             await MainActor.run {
                 let pasteboard = NSPasteboard(name: pasteboardName)
                 pasteboard.clearContents()

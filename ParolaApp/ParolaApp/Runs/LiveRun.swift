@@ -99,7 +99,7 @@ final class LiveRun {
             segments.insert(TranscriptSegment(id: nextID, start: line.start, end: end, text: line.text), at: index)
             if index > 0 { segments[index - 1].end = line.start }
             nextID += 1
-            wordCount += line.text.split(whereSeparator: \.isWhitespace).count
+            wordCount += WordCounter.count(line.text)
         }
         transcript.segments = segments
         version += 1

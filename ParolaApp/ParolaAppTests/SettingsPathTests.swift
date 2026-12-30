@@ -10,7 +10,7 @@ struct SettingsPathTests {
     private static let settingsWord = ["en": "Settings", "de": "Einstellungen", "es": "Ajustes", "fr": "Réglages", "it": "Impostazioni"]
 
     /// The iPhone's own settings, in texts the two apps share.
-    private static let phoneNames = ["Privacy & Security", "Models on device", "General › Keyboard"]
+    private static let phoneNames = ["Privacy & Security", "Model.", "General › Keyboard"]
 
     private struct Catalog: Decodable {
         struct Entry: Decodable { var localizations: [String: Localization]? }

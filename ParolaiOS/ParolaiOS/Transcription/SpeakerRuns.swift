@@ -54,7 +54,8 @@ final class SpeakerRuns {
     /// Hears that a recording has its speakers, and whether somebody asked for them.
     @ObservationIgnored var onLabelled: (LibraryEntry, _ isAsked: Bool) -> Void = { _, _ in }
     @ObservationIgnored var onRunEnded: () -> Void = {}
-    @ObservationIgnored var tell: (String) -> Void = { _ in }
+    /// Says something on the page of the recording it is about, or false where that isn't in front.
+    @ObservationIgnored var tell: (String, LibraryEntry.ID) -> Bool = { _, _ in false }
     @ObservationIgnored var longestSeconds = SpeakerRuns.longestSeconds()
 
     private static let mostTries = 2
@@ -105,6 +106,17 @@ final class SpeakerRuns {
 
     func isWaiting(_ id: LibraryEntry.ID) -> Bool { waiting[id] != nil }
 
+    /// Said under the recording's title once it is open.
+    func message(about id: LibraryEntry.ID) -> String? { settings.speakerMessages[id] }
+
+    func messageWasSeen(about id: LibraryEntry.ID) {
+        if settings.speakerMessages[id] != nil { settings.speakerMessages[id] = nil }
+    }
+
+    private func say(_ message: String, about id: LibraryEntry.ID) {
+        if !tell(message, id) { settings.speakerMessages[id] = message }
+    }
+
     // MARK: - What asks for speakers
 
     /// Called with the text in the library, never before.
@@ -115,6 +127,8 @@ final class SpeakerRuns {
     }
 
     func ask(for id: LibraryEntry.ID, people: Int?) {
+        messageWasSeen(about: id)
+        settings.knowsOfSpeakers = true
         waiting[id] = SpeakerRequest(people: people, isAsked: true)
         passedOver.remove(id)
         if let attempt, attempt.entryID == id || !attempt.request.isAsked { end(attempt, as: .makesWay) }
@@ -122,7 +136,10 @@ final class SpeakerRuns {
     }
 
     func settingChanged() {
-        if settings.detectsSpeakers { return fetchAhead() }
+        if settings.detectsSpeakers {
+            settings.knowsOfSpeakers = true
+            return fetchAhead()
+        }
         waiting = waiting.filter(\.value.isAsked)
         if let attempt, !attempt.request.isAsked { end(attempt, as: .stopped) }
     }
@@ -250,12 +267,12 @@ final class SpeakerRuns {
 
     /// Without an answer to give, what the setting asked for waits for the next time the app is opened.
     private func modelsDidNotCome(_ error: any Error) {
-        let isAsked = waiting.values.contains(where: \.isAsked)
+        let asked = waiting.filter(\.value.isAsked).keys
         if case ParolaError.modelDownloadFailed(_, FixedFailureText.downloadCancelled) = error {
             waiting = [:]
         } else {
             waiting = waiting.filter { !$0.value.isAsked }
-            if isAsked { tell(FailureText.message(for: error)) }
+            for id in asked { say(FailureText.message(for: error), about: id) }
         }
     }
 
@@ -284,7 +301,7 @@ final class SpeakerRuns {
         let seconds = loaded.entry.durationSeconds ?? transcript.durationSeconds
         guard !isTooLong(seconds) else {
             waiting[id] = nil
-            if request.isAsked { tell(Self.tooLong(longestSeconds)) }
+            if request.isAsked { say(Self.tooLong(longestSeconds), about: id) }
             return
         }
         guard !isBeingTrimmed(id) else {
@@ -353,7 +370,9 @@ final class SpeakerRuns {
             try await write(labels, on: id, isAsked: attempt.request.isAsked)
             ParolaLog.info(.models, "speakers detected", [.elapsed: .duration(elapsed), .count: .int(labels.voices)])
             waiting[id] = nil
-            if labels.isOneVoice, attempt.request.isAsked { tell(labels.voices == 0 ? Self.couldNot : String(localized: "Parola heard only one person in this recording.")) }
+            if labels.isOneVoice, attempt.request.isAsked {
+                say(labels.voices == 0 ? Self.couldNot : String(localized: "Parola heard only one person in this recording."), about: id)
+            }
             return true
         } catch LibraryStore.LibraryError.notFound(_) {
             waiting[id] = nil
@@ -390,7 +409,7 @@ final class SpeakerRuns {
     private func giveUp(_ id: LibraryEntry.ID, isAsked: Bool, because error: (any Error)? = nil) async {
         waiting[id] = nil
         guard !isAsked else {
-            tell(error.map { FailureText.message(for: $0) } ?? Self.couldNot)
+            say(error.map { FailureText.message(for: $0) } ?? Self.couldNot, about: id)
             return
         }
         let marked = try? await library.mutateTranscript(for: id, reindex: false) { stored in

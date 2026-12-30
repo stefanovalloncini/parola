@@ -38,6 +38,6 @@ If each file is one speaker of the same conversation, as podcast recorders save 
 
 ## If the text comes out wrong
 
-- **It's in the wrong language.** With the built-in recognizer, **Auto-detect** only tries the languages your Mac is set up for, four at most. If you recorded another one, name it: click the small waveform button at the top of the Library and pick the **Language**. Then choose **Transcript ▸ Transcribe Again**.
+- **It's in the wrong language.** With the built-in recognizer, **Auto-detect** only tries the languages your Mac is set up for, four at most. If you recorded another one, name it: choose **Model and Language…** in the **+** menu at the top of the window and pick the **Language**. Then choose **Transcript ▸ Transcribe Again**.
 - **Many words are wrong.** Try a better model. Parola suggests one on a small card in the Library, and [Choose a speech model](speech-models.md) explains the differences.
 - **One name is always wrong.** Add it to your [words](words-and-snippets.md).

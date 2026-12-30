@@ -190,10 +190,10 @@ enum TakeRemote {
         model.noteTipUsed(.markerLabels)
     }
 
-    /// What confirms a new marker: "Marker", or "Marker · Decision" for one with a label.
+    /// What confirms a new flag: "Flag", or "Flag · Decision" for one with a name.
     nonisolated static func markerAdded(label: String?, bundle: Bundle = .main) -> String {
-        guard let label else { return String(localized: "Marker", bundle: bundle) }
-        return String(localized: "Marker · \(label)", bundle: bundle)
+        guard let label else { return String(localized: "Flag", bundle: bundle) }
+        return String(localized: "Flag · \(label)", bundle: bundle)
     }
 
     /// A line for the call's chat, so it is offered only while a call or the Mac's audio records.

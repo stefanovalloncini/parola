@@ -4,6 +4,11 @@ import QuickLookUI
 import UniformTypeIdentifiers
 
 class ParolaPreviewProvider: QLPreviewProvider, QLPreviewingController {
+    private static let speakerWords = SpeakerWords(
+        numbered: Bundle.main.localizedString(forKey: "Speaker %lld", value: nil, table: nil),
+        unknown: Bundle.main.localizedString(forKey: "Unknown", value: nil, table: nil)
+    )
+
     func providePreview(for request: QLFilePreviewRequest) async throws -> QLPreviewReply {
         let url = request.fileURL
         let doc: ParolaDocument
@@ -14,7 +19,9 @@ class ParolaPreviewProvider: QLPreviewProvider, QLPreviewingController {
         }
         let data: Data
         do {
-            data = try HtmlExporter().render(doc.transcript)
+            var spec = ExportSpec.standard(for: .html)
+            spec.options.speakerWords = Self.speakerWords
+            data = try HtmlExporter(spec: spec).render(doc.transcript)
         } catch {
             return errorReply(message: "Couldn't render this transcript: \(error.localizedDescription)")
         }

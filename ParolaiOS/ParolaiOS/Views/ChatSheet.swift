@@ -4,21 +4,21 @@ import ParolaCore
 struct ChatSheet: View {
     let entry: LibraryEntry
     let transcript: Transcript
+    var mentions = SpeakerMentions.none
     let close: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.isBesidePage) private var isBesidePage
 
+    @State private var place = UUID()
+
     private var chat: Chat { model.chats[entry.id] }
 
     var body: some View {
         Group {
             if isBesidePage {
-                VStack(spacing: 0) {
-                    heading
-                    page
-                }
+                page
             } else {
                 NavigationStack {
                     page
@@ -33,28 +33,9 @@ struct ChatSheet: View {
             }
         }
         .task(id: Contents(segments: transcript.segments, lastTurn: transcript.chatHistory?.last?.id, obstacle: model.intelligence.obstacle)) {
-            await chat.open(canAnswer: model.intelligence.isOffered)
+            await chat.open(canAnswer: model.intelligence.isOffered, on: place)
         }
-        .onDisappear { chat.close() }
-    }
-
-    private var heading: some View {
-        HStack {
-            Text("Chat")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-            Spacer()
-            Button("Close", systemImage: "xmark", action: close)
-                .labelStyle(.iconOnly)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
-                .buttonStyle(.plain)
-                .hoverEffect()
-        }
-        .padding(.leading, DS.Layout.screenMargin)
-        .padding(.trailing, DS.Spacing.small)
+        .onDisappear { chat.close(on: place) }
     }
 
     private var page: some View {
@@ -118,7 +99,7 @@ struct ChatSheet: View {
                     LazyVStack(alignment: .leading, spacing: DS.Spacing.regular) {
                         if transcript.isStaleAfterTrim(.chat) { BeforeTrimNote(part: .chat) }
                         ForEach(chat.history) { msg in
-                            ChatBubble(message: msg)
+                            ChatBubble(message: msg, mentions: mentions)
                                 .id(msg.id)
                                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                         }
@@ -129,7 +110,7 @@ struct ChatSheet: View {
                                 if ChatBubble.displayText(chat.reply).isEmpty {
                                     ChatBubble.thinking
                                 } else {
-                                    ChatBubble(message: ChatMessage(id: asked.id, role: .assistant, text: chat.reply))
+                                    ChatBubble(message: ChatMessage(id: asked.id, role: .assistant, text: chat.reply), mentions: mentions)
                                 }
                             }
                         } else if let unanswered = chat.unanswered {
@@ -205,46 +186,24 @@ struct ChatSheet: View {
 
     private var composer: some View {
         @Bindable var chat = chat
-        return HStack(alignment: .bottom, spacing: DS.Spacing.small) {
-            TextField("Ask about this transcript…", text: $chat.draft, axis: .vertical)
-                .lineLimit(1...5)
-                .submitLabel(.send)
-                // In a field that grows, the Send key types a line break and submits nothing.
-                .onChange(of: chat.draft) { before, now in
-                    guard now == before + "\n" else { return }
-                    chat.draft = before
-                    chat.sendDraft()
-                }
-            Button { chat.isAnswering ? chat.stop() : chat.sendDraft() } label: {
-                Image(systemName: chat.isAnswering ? "stop.fill" : "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(isSendDisabled ? Color.secondary : DS.Color.onAccent)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(isSendDisabled ? Color(.tertiarySystemFill) : DS.Color.accentFill))
-            }
-            .accessibilityLabel(chat.isAnswering ? Text("Stop") : Text("Send"))
-            .disabled(isSendDisabled)
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, DS.Spacing.snug)
-        .padding(.vertical, DS.Spacing.snug)
-        .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
+        return QuestionField(
+            prompt: "Ask about this transcript…", draft: $chat.draft, progress: progress,
+            send: { chat.sendDraft() }, stop: { chat.stop() }
+        )
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.vertical, DS.Spacing.small)
     }
 
-    private var isSendDisabled: Bool {
-        !chat.isAnswering && Self.isSendDisabled(input: chat.draft, isSending: false)
+    private var progress: QuestionField.Progress {
+        if chat.isAnswering { return ChatBubble.displayText(chat.reply).isEmpty ? .waiting : .answering }
+        return chat.unanswered == nil ? .idle : .failed
     }
-
-    static func isSendDisabled(input: String, isSending: Bool) -> Bool {
-        input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isSending
-    }
-
 }
 
 struct ChatBubble: View {
     let message: ChatMessage
+    /// Draws the transcript's voices in a reply; a question stays as it was typed.
+    var mentions = SpeakerMentions.none
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -302,7 +261,10 @@ struct ChatBubble: View {
             .accessibilityLabel(Text("Thinking…"))
     }
 
-    private var shown: String { Self.displayText(message.text) }
+    private var shown: String {
+        let text = Self.displayText(message.text)
+        return message.role == .user ? text : mentions.drawn(text)
+    }
 
     private func spokenLabel(_ blocks: [ChatMarkdown.Block], cutNote: String?) -> Text {
         if message.role == .user { return Text("\(String(localized: "You")): \(shown)") }

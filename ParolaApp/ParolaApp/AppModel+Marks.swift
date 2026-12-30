@@ -204,7 +204,7 @@ extension AppModel {
 
     /// The opening words of the line a chapter starts at, as its first name.
     static func chapterTitle(openingWith text: String) -> String {
-        let words = text.split(whereSeparator: \.isWhitespace).prefix(6).joined(separator: " ")
+        let words = WordCounter.opening(of: text, words: 6)
         let title = words.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
         return title.isEmpty ? String(localized: "New Chapter") : title
     }

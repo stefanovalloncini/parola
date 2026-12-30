@@ -75,10 +75,7 @@ struct LiveTranscriptPanelView: View {
 
     private var emptyState: some View {
         VStack(spacing: DS.Spacing.small) {
-            Image(systemName: "waveform")
-                .font(.system(size: 28))
-                .symbolEffect(.variableColor.iterative, isActive: !reduceMotion)
-                .accessibilityHidden(true)
+            ListeningSymbol(name: "waveform", size: 28, color: DS.Color.secondaryText, isActive: true)
             Text(model.recording?.liveTextNote == .loading ? Self.loadingLine : "Waiting for speech…")
                 .font(DS.Font.body)
                 .multilineTextAlignment(.center)
@@ -154,7 +151,7 @@ struct LiveTranscriptPanelView: View {
 
     private func announceNewestTurn() {
         guard isOnScreen, let last = LiveParagraphs.make(from: model.liveSegments).last else { return }
-        announce([last.speaker, last.text].compactMap { $0 }.joined(separator: ", "), priority: .medium)
+        announce([last.speaker.map(SpeakerWords.app.drawn), last.text].compactMap { $0 }.joined(separator: ", "), priority: .medium)
     }
 
     private func copyAll() {
@@ -310,7 +307,7 @@ struct LiveTurnRow: View, Equatable {
                 .textSelection(.enabled)
         }
         .accessibilityElement(children: isEditing ? .contain : .combine)
-        .accessibilityLabel(Text(verbatim: [paragraph.speaker, paragraph.text].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [paragraph.speaker.map(SpeakerWords.app.drawn), paragraph.text].compactMap { $0 }.joined(separator: ", ")))
         .accessibilityAction(named: "Name Speaker") {
             if let speaker = paragraph.speaker, canName { model.beginLiveNaming(speaker, row: paragraph.id) }
         }
@@ -322,7 +319,7 @@ struct LiveTurnRow: View, Equatable {
     }
 
     private func name(_ speaker: String) -> some View {
-        Text(verbatim: speaker)
+        Text(verbatim: SpeakerWords.app.drawn(speaker))
             .font(DS.Font.bodyStrong)
             .foregroundStyle(color)
     }
@@ -341,9 +338,9 @@ private struct LiveNameEditor: View {
         VStack(alignment: .leading, spacing: 2) {
             TextField(
                 text: Binding(get: { model.liveNaming?.text ?? "" }, set: { model.setLiveNamingText($0) }),
-                prompt: Text(verbatim: speaker)
+                prompt: Text(verbatim: SpeakerWords.app.drawn(speaker))
             ) {
-                Text("Name for \(speaker)")
+                Text("Name for \(SpeakerWords.app.drawn(speaker))")
             }
             .textFieldStyle(.plain)
             .font(DS.Font.bodyStrong)
@@ -361,7 +358,7 @@ private struct LiveNameEditor: View {
             .onExitCommand { model.endLiveNaming() }
             .onChange(of: focused) { _, now in if !now { model.endLiveNaming() } }
             .onAppear { focused = true }
-            .accessibilityLabel(Text("Name for \(speaker)"))
+            .accessibilityLabel(Text("Name for \(SpeakerWords.app.drawn(speaker))"))
             .axLeaf("TextField.SpeakerName")
             ForEach(Array(matches.enumerated()), id: \.element.id) { index, choice in
                 Button { model.pickLiveNaming(choice) } label: {

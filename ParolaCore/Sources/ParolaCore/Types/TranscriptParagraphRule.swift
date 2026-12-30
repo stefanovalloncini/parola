@@ -75,10 +75,12 @@ public enum TranscriptParagraphRule {
     }
 
     /// Paragraphs separated by a blank line, speaker runs opened by their label: what a select-all of the transcript pane copies.
+    /// `speakerWords` are what a voice nobody named is called; without them its label is written as stored.
     public static func plainText(
         segments: [TranscriptSegment],
         includeSpeakerLabels: Bool,
-        pause: Double = pauseSeconds
+        pause: Double = pauseSeconds,
+        speakerWords: SpeakerWords? = nil
     ) -> String {
         var out = ""
         var shownSpeaker: String?
@@ -96,7 +98,7 @@ public enum TranscriptParagraphRule {
             let label = includeSpeakerLabels ? speakerLabel(for: seg.speaker) : nil
             if let label, label != shownSpeaker {
                 if !out.isEmpty { out += "\n\n" }
-                out += label + "\n"
+                out += (speakerWords?.drawn(label) ?? label) + "\n"
                 shownSpeaker = label
             } else if pauseBreak, !out.isEmpty {
                 out += "\n\n"
@@ -110,8 +112,8 @@ public enum TranscriptParagraphRule {
     }
 
     /// Copy Transcript's text, which every way of handing the transcript out shares: speaker names once two or more speak.
-    public static func plainText(of transcript: Transcript) -> String {
-        plainText(segments: transcript.segments, includeSpeakerLabels: transcript.uniqueSpeakers.count >= 2)
+    public static func plainText(of transcript: Transcript, speakerWords: SpeakerWords? = nil) -> String {
+        plainText(segments: transcript.segments, includeSpeakerLabels: transcript.uniqueSpeakers.count >= 2, speakerWords: speakerWords)
     }
 
     public static func speakerLabel(for speaker: String?) -> String? {

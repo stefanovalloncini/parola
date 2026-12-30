@@ -28,15 +28,13 @@ enum LibraryDateRangeFilter: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Labels, People, Language and date pull-downs: chips in the header, submenus of More once they fold.
+/// The Labels, People, Language and date pull-downs: submenus of Filter, and in the header a chip for each one in use.
 struct LibraryFilterBar: View {
     enum Presentation {
-        /// A chip names its dimension at rest and only the value it keeps once it filters.
+        /// A chip shows only while it filters, with the value it keeps.
         case chips
-        /// A submenu of More keeps the dimension's name in front of the value.
+        /// A submenu of Filter keeps the dimension's name in front of the value.
         case submenus
-        /// Language alone, the submenu More keeps for it while the chips are out.
-        case language
     }
 
     // Optional: AppKit can build a List cell after SwiftUI tore the List down, and a required read traps "No Observable object of type AppModel found".
@@ -52,12 +50,7 @@ struct LibraryFilterBar: View {
     /// A person's own page has no People chip: the person is the page, and the sidebar switches people.
     var hidesPeople = false
 
-    /// A category with no speakers (Dictations) must not make an active person filter disappear.
-    static func showsPersonFilter(peopleOptions: [Person], personFilter: UUID?) -> Bool {
-        !peopleOptions.isEmpty || personFilter != nil
-    }
-
-    /// One long label or name shouldn't be enough to send the other menus into More.
+    /// One long label or name shouldn't be enough to fold the chips.
     static let valueCharacterCap = 24
 
     static func capped(_ value: String) -> String {
@@ -81,16 +74,16 @@ struct LibraryFilterBar: View {
         labelFilter != nil || languageFilter != nil || dateRangeFilter != .all || (personFilter != nil && !hidesPeople)
     }
 
-    /// A chip only while it filters; in More once the page holds two languages, or one is already picked.
-    static func showsLanguage(in presentation: Presentation, optionCount: Int, filtering: Bool) -> Bool {
-        switch presentation {
-        case .chips: return filtering
-        case .submenus, .language: return optionCount >= 2 || filtering
-        }
+    /// Whether the presentation offers a dimension: Filter needs something to choose from, a chip a value in use, which stays so it can be cleared.
+    static func shows(in presentation: Presentation, optionCount: Int, least: Int = 1, filtering: Bool) -> Bool {
+        filtering || (presentation == .submenus && optionCount >= least)
     }
 
-    var showsLanguage: Bool {
-        Self.showsLanguage(in: presentation, optionCount: languageOptions.count, filtering: languageFilter != nil)
+    func clear() {
+        labelFilter = nil
+        languageFilter = nil
+        dateRangeFilter = .all
+        if !hidesPeople { personFilter = nil }
     }
 
     func presented(as presentation: Presentation) -> LibraryFilterBar {
@@ -100,21 +93,17 @@ struct LibraryFilterBar: View {
     }
 
     var body: some View {
-        Group {
-            if presentation != .language {
-                if !labelOptions.isEmpty || labelFilter != nil {
-                    labelsMenu
-                }
-                if !hidesPeople, Self.showsPersonFilter(peopleOptions: peopleOptions, personFilter: personFilter) {
-                    peopleMenu
-                }
-            }
-            if showsLanguage {
-                languageMenu
-            }
-            if presentation != .language {
-                dateMenu
-            }
+        if Self.shows(in: presentation, optionCount: labelOptions.count, filtering: labelFilter != nil) {
+            labelsMenu
+        }
+        if !hidesPeople, Self.shows(in: presentation, optionCount: peopleOptions.count, filtering: personFilter != nil) {
+            peopleMenu
+        }
+        if Self.shows(in: presentation, optionCount: languageOptions.count, least: 2, filtering: languageFilter != nil) {
+            languageMenu
+        }
+        if Self.shows(in: presentation, optionCount: LibraryDateRangeFilter.allCases.count, filtering: dateRangeFilter != .all) {
+            dateMenu
         }
     }
 
@@ -172,7 +161,7 @@ struct LibraryFilterBar: View {
         }
         .filterChip(isActive: languageFilter != nil)
         .modifier(FilterValue(name: Text("Language"), value: name.map { Text("Language: \($0)") }))
-        .axLeaf(presentation == .chips ? "Menu.ActiveLanguage" : "Menu.Language")
+        .axLeaf("Menu.Language")
     }
 
     private var dateMenu: some View {
@@ -184,7 +173,7 @@ struct LibraryFilterBar: View {
                 .axLeaf("MenuItem.Date.\(option.rawValue)")
             }
         } label: {
-            menuLabel(Text(dateRangeFilter.label), symbol: "calendar")
+            menuLabel(presentation == .chips || dateRangeFilter != .all ? Text(dateRangeFilter.label) : Text("Date"), symbol: "calendar")
         }
         .filterChip(isActive: dateRangeFilter != .all)
         .axLeaf("Menu.Date")
@@ -203,7 +192,7 @@ struct LibraryFilterBar: View {
     private func menuLabel(_ text: Text, symbol: String) -> some View {
         switch presentation {
         case .chips: text
-        case .submenus, .language: Label { text } icon: { Image(systemName: symbol) }
+        case .submenus: Label { text } icon: { Image(systemName: symbol) }
         }
     }
 

@@ -126,7 +126,7 @@ struct PeopleDirectoryList: View {
                     .axLeaf("People.Image.Voice.\(person.name)")
             }
             Spacer(minLength: DS.Spacing.small)
-            Text(verbatim: SegmentCount.assignments(model.peopleController.usageCount(of: person)))
+            Text("\(model.peopleController.transcriptCount(of: person)) transcripts")
                 .font(DS.Font.secondaryDigits)
                 .foregroundStyle(DS.Color.secondaryText)
             Menu {

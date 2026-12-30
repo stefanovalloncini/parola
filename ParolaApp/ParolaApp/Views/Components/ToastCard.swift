@@ -193,6 +193,7 @@ enum ToastItem: Equatable {
     case arrival(ArrivalNotice)
     case burn(BurnJob)
     case delivery(DeliveryNotice)
+    case word(WordOffer)
 
     var id: String {
         switch self {
@@ -201,13 +202,14 @@ enum ToastItem: Equatable {
         case .arrival(let notice): "arrival-\(notice.id)"
         case .burn(let job): "burn-\(job.id)"
         case .delivery(let notice): "delivery-\(notice.destinationID)-\(notice.state)"
+        case .word(let offer): "word-\(offer.id)"
         }
     }
 
     /// Needs the user: a failure, or work that stopped and waits for a Retry.
     var needsAttention: Bool {
         switch self {
-        case .work: false
+        case .work, .word: false
         case .export(let notice): notice.tone == .failure
         case .arrival(let notice):
             switch notice.state {
@@ -231,6 +233,7 @@ enum ToastItem: Equatable {
         if let notice = model.arrivalNotice ?? model.runningArrivalNotice { candidates.append(.arrival(notice)) }
         if let job = model.burn.burnJob { candidates.append(.burn(job)) }
         if let notice = model.delivery.visibleDeliveryNotice { candidates.append(.delivery(notice)) }
+        if let offer = model.ruleLists.wordOffer { candidates.append(.word(offer)) }
         return candidates.first(where: \.needsAttention) ?? candidates.first
     }
 }
@@ -279,6 +282,7 @@ struct ToastHost: View {
         case .arrival(let notice): ArrivalToast(notice: notice)
         case .burn(let job): BurnJobStrip(job: job)
         case .delivery(let notice): DeliveryToast(notice: notice)
+        case .word(let offer): WordOfferToast(offer: offer)
         }
     }
 }

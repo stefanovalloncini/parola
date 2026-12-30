@@ -3,9 +3,10 @@ import ParolaCore
 
 /// Questions about all the recordings at once. Each answer names the lines it comes from, a tap away.
 struct AskLibrarySheet: View {
+    let close: () -> Void
     let open: (LibraryCitation) -> Void
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.isBesidePage) private var isBesidePage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static let end = "end"
@@ -13,30 +14,58 @@ struct AskLibrarySheet: View {
     private var ask: AskLibrary { model.askLibrary }
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if ask.turns.isEmpty { start } else { conversation }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)).barBackdrop() }
-            .scrollEdgeEffectStyle(.hard, for: .bottom)
-            .navigationTitle("Ask Library")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                if !ask.turns.isEmpty {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Clear Conversation", systemImage: "eraser") { ask.clear() }
+        Group {
+            if isBesidePage {
+                VStack(spacing: 0) {
+                    PanelHead(close: close) {
+                        Text("Ask Library").accessibilityAddTraits(.isHeader)
+                    } tools: {
+                        if !ask.turns.isEmpty {
+                            clearButton
+                                .labelStyle(.iconOnly)
+                                .foregroundStyle(.secondary)
+                                .frame(width: 44, height: 44)
+                                .contentShape(.rect)
+                                .buttonStyle(.plain)
+                                .hoverEffect()
+                        }
                     }
+                    page
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(role: .close) { dismiss() }
+            } else {
+                NavigationStack {
+                    page
+                        .navigationTitle("Ask Library")
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            if !ask.turns.isEmpty {
+                                ToolbarItem(placement: .topBarLeading) { clearButton }
+                            }
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button(role: .close, action: close)
+                            }
+                        }
                 }
             }
         }
+        .closesOnEscape(isBesidePage ? nil : close)
         .onChange(of: ask.landed) { _, landed in announce(landed) }
         .onChange(of: model.libraryRevision, initial: true) { _, _ in
             if case .entry(let id) = ask.scope, !model.libraryEntries.contains(where: { $0.id == id }) { ask.scope = .all }
         }
+    }
+
+    private var clearButton: some View {
+        Button("Clear Conversation", systemImage: "eraser") { ask.clear() }
+    }
+
+    private var page: some View {
+        Group {
+            if ask.turns.isEmpty { start } else { conversation }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .safeAreaBar(edge: .bottom) { AskLibraryComposer(ask: ask, scopeName: scopeName(ask.scope)).barBackdrop() }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
     }
 
     // MARK: - Before the first question
@@ -128,7 +157,8 @@ struct AskLibrarySheet: View {
                             turn: turn, scopeNote: note(at: index), isAnswering: ask.isAnswering && turn.id == ask.turns.last?.id,
                             retry: ask.isAnswering ? nil : { ask.askAgain(turn) },
                             open: { cited in
-                                dismiss()
+                                // Beside the recording the answer stays, for its next source.
+                                if !isBesidePage { close() }
                                 open(cited)
                             }
                         )
@@ -176,7 +206,7 @@ struct AskLibrarySheet: View {
         if let smallTalk = turn.smallTalk {
             AccessibilityNotification.Announcement(AskLibraryTurn.words(for: smallTalk)).post()
         } else if let answer = turn.answer {
-            AccessibilityNotification.Announcement(ChatMarkdown.spoken(ChatMarkdown.blocks(LibraryAnswer.withoutCitations(answer.text)))).post()
+            AccessibilityNotification.Announcement(ChatMarkdown.spoken(ChatMarkdown.blocks(answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text))))).post()
         } else if let failure = turn.failure {
             AccessibilityNotification.Announcement(failure).post()
         }
@@ -297,7 +327,7 @@ private struct AskLibraryTurn: View {
 
     private func copyButton(_ answer: LibraryAnswer) -> some View {
         Button {
-            UIPasteboard.general.string = LibraryAnswer.withoutCitations(answer.text)
+            UIPasteboard.general.string = answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text))
             copied = true
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
@@ -405,39 +435,18 @@ private struct AskLibraryComposer: View {
             .accessibilityLabel(Text("Recordings"))
             .accessibilityValue(Text(verbatim: scopeName))
             .padding(.leading, DS.Spacing.regular)
-            field
+            QuestionField(
+                prompt: "Ask about your recordings", draft: $ask.draft, progress: progress,
+                send: { ask.sendDraft() }, stop: { ask.stop() }
+            )
         }
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.bottom, DS.Spacing.small)
         .frame(maxWidth: 680)
     }
 
-    private var isSendDisabled: Bool { !ask.isAnswering && ask.draft.allSatisfy(\.isWhitespace) }
-
-    private var field: some View {
-        HStack(alignment: .bottom, spacing: DS.Spacing.small) {
-            TextField("Ask about your recordings", text: $ask.draft, axis: .vertical)
-                .lineLimit(1...5)
-                .submitLabel(.send)
-                // In a field that grows, the Send key types a line break and submits nothing.
-                .onChange(of: ask.draft) { before, now in
-                    guard now == before + "\n" else { return }
-                    ask.draft = before
-                    ask.sendDraft()
-                }
-            Button { ask.isAnswering ? ask.stop() : ask.sendDraft() } label: {
-                Image(systemName: ask.isAnswering ? "stop.fill" : "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(isSendDisabled ? Color.secondary : DS.Color.onAccent)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(isSendDisabled ? Color(.tertiarySystemFill) : DS.Color.accentFill))
-            }
-            .accessibilityLabel(ask.isAnswering ? Text("Stop") : Text("Send"))
-            .disabled(isSendDisabled)
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, DS.Spacing.snug)
-        .padding(.vertical, DS.Spacing.snug)
-        .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
+    private var progress: QuestionField.Progress {
+        if ask.isAnswering { return ask.turns.last?.words.isEmpty == false ? .answering : .waiting }
+        return ask.turns.last?.failure == nil ? .idle : .failed
     }
 }

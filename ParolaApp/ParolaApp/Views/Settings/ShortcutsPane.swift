@@ -49,6 +49,7 @@ struct ShortcutsPane: View {
                     SettingRow("Dictation shortcut",
                                description: "Starts dictation in the app you're using.") {
                         HotkeyRecorder(
+                            name: Text("Dictation shortcut"),
                             keyCode: $settings.dictationKeyCode,
                             modifierRawValue: $settings.dictationKeyModifiers,
                             allowsLoneModifier: true,
@@ -71,6 +72,7 @@ struct ShortcutsPane: View {
                     SettingRow("Cancel dictation key",
                                description: "Stops a dictation and drops what it heard. It's Escape until you record another key.") {
                         HotkeyRecorder(
+                            name: Text("Cancel dictation key"),
                             keyCode: $settings.dictationCancelKeyCode,
                             modifierRawValue: $settings.dictationCancelKeyModifiers,
                             acceptsAnyKey: true,
@@ -107,7 +109,7 @@ struct ShortcutsPane: View {
                             shortcut: .pauseRecording, switchLeaf: "Shortcuts.Toggle.PauseHotkeyEnabled"
                         )
                         SystemShortcutRow(
-                            "Add marker shortcut", description: "Marks this moment in the current recording.",
+                            "Add flag shortcut", description: "Flags this moment in the current recording.",
                             shortcut: .addMarker, switchLeaf: "Shortcuts.Toggle.MarkerHotkeyEnabled"
                         )
                         SystemShortcutRow(
@@ -261,6 +263,7 @@ private struct OwnKeyRecorder: View {
     var body: some View {
         HStack(spacing: 6) {
             HotkeyRecorder(
+                name: Text(verbatim: name),
                 keyCode: $keyCode,
                 modifierRawValue: $modifiers,
                 otherShortcuts: others,
@@ -283,7 +286,7 @@ private struct OwnKeyRecorder: View {
     }
 }
 
-/// The switch and the recorder of one system-wide shortcut; the recorder waits while the switch is off.
+/// The switch of one system-wide shortcut, with the recorder before it while it is on. Off, the shortcut keeps its keys from the others, so they stay in sight.
 private struct SystemShortcutRow: View {
     let title: LocalizedStringKey
     let description: LocalizedStringKey
@@ -301,15 +304,21 @@ private struct SystemShortcutRow: View {
     var body: some View {
         @Bindable var settings = model.settings
         return SettingRow(title, description: description) {
-            HStack(spacing: 8) {
+            HStack(spacing: DS.Spacing.regular) {
+                if settings[keyPath: shortcut.enabledPath] {
+                    HotkeyRecorder(
+                        name: Text(title),
+                        keyCode: $settings[dynamicMember: shortcut.keyCodePath],
+                        modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
+                        otherShortcuts: model.storedShortcuts(besides: shortcut)
+                    )
+                } else if settings[keyPath: shortcut.keyCodePath] != SystemShortcut.noKey {
+                    let setting = shortcut.setting(in: model)
+                    Text(verbatim: HotkeyDisplay.description(keyCode: setting.keyCode, modifiers: setting.modifiers))
+                        .foregroundStyle(DS.Color.secondaryText)
+                }
                 SettingSwitch(title, isOn: $settings[dynamicMember: shortcut.enabledPath])
                     .axLeaf(switchLeaf)
-                HotkeyRecorder(
-                    keyCode: $settings[dynamicMember: shortcut.keyCodePath],
-                    modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
-                    otherShortcuts: model.storedShortcuts(besides: shortcut)
-                )
-                .disabled(!settings[keyPath: shortcut.enabledPath])
             }
         }
     }
@@ -323,7 +332,7 @@ private struct ShortcutButtonsSection: View {
 
     var body: some View {
         let store = model.shortcuts
-        SettingsSection("Buttons in Parola's window") {
+        SettingsSection("Quick Actions") {
             SettingToggle(
                 "In the sidebar", description: "Under the list, on every page.",
                 isOn: Binding(get: { store.inSidebar }, set: { store.setInSidebar($0) })
@@ -349,13 +358,13 @@ private struct ShortcutButtonsSection: View {
             }
             .onMove { store.move(fromOffsets: $0, toOffset: $1) }
             HStack {
-                ShortcutAddMenu(label: { Label("Add Shortcut", systemImage: "plus") }, axID: "Shortcuts.Add", reach: CGSize(width: 5, height: 3))
+                ShortcutAddMenu(label: { Label("Add Quick Action", systemImage: "plus") }, axID: "Shortcuts.Add", reach: CGSize(width: 5, height: 3))
                     .sheetButton()
                 Spacer()
             }
         }
         .task { await store.refreshMeetingApps() }
-        SettingHelper(text: "Drag to change the order. Right-click a shortcut button to move or remove it.")
+        SettingHelper(text: "Drag to change the order. Right-click a quick action to move or remove it.")
     }
 }
 

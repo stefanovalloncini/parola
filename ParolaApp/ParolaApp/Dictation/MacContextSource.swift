@@ -66,11 +66,9 @@ struct MacContextSource: DictationContextSource {
     private func readEditSelectionViaAccessibility() -> AXSelection {
         if IsSecureEventInputEnabled() { return .secure }
         guard AXIsProcessTrusted(), let element = focusedElementOfTarget() else { return .unknown }
-        var subrole: CFTypeRef?
-        if AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) == .success,
-           (subrole as? String) == kAXSecureTextFieldSubrole as String {
-            return .secure
-        }
+        if FocusedFieldLocator.mayBeSecure(element) { return .secure }
+        // They join paragraphs, and Visual Studio Code says nothing is selected whatever is: ⌘C has it right.
+        if FocusedFieldLocator.mayBeInWokenPage(element) { return .unknown }
         var selectedText: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextAttribute as CFString, &selectedText) == .success,
               let value = selectedText as? String else { return .unknown }
@@ -89,7 +87,7 @@ struct MacContextSource: DictationContextSource {
     }
 
     private func readSelectionViaAccessibility() -> String? {
-        guard let axElement = focusedElementOfTarget() else { return nil }
+        guard !IsSecureEventInputEnabled(), let axElement = focusedElementOfTarget(), !FocusedFieldLocator.mayBeSecure(axElement) else { return nil }
         var selectedText: CFTypeRef?
         let textResult = AXUIElementCopyAttributeValue(
             axElement,
@@ -101,11 +99,8 @@ struct MacContextSource: DictationContextSource {
     }
 
     private func readFieldViaAccessibility() -> DictationFieldText? {
-        guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(), let element = focusedElementOfTarget() else { return nil }
-        var subrole: CFTypeRef?
-        let isSecure = AXUIElementCopyAttributeValue(element, kAXSubroleAttribute as CFString, &subrole) == .success
-            && (subrole as? String) == kAXSecureTextFieldSubrole as String
-        guard !isSecure else { return nil }
+        guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(), let element = focusedElementOfTarget(),
+              !FocusedFieldLocator.mayBeSecure(element) else { return nil }
         var value: CFTypeRef?
         var rangeValue: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXValueAttribute as CFString, &value) == .success,
@@ -115,7 +110,24 @@ struct MacContextSource: DictationContextSource {
         else { return nil }
         var range = CFRange()
         guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &range) else { return nil }
+        guard Self.countsAlike(text, upTo: range.location + max(range.length, 0), asked: { Self.text(of: element, upTo: $0) }) else { return nil }
         return DictationFieldText.around(text, selection: (range.location, range.length), isSecure: false)
+    }
+
+    /// Chrome leaves the breaks between the paragraphs of a rich text field out of its count, but not out of the text: the cursor would stand a letter off for each.
+    static func countsAlike(_ text: String, upTo location: Int, asked: (Int) -> String?) -> Bool {
+        let text = text as NSString
+        guard (0...text.length).contains(location) else { return true }
+        let before = text.substring(to: location)
+        return !before.contains(where: \.isNewline) || asked(location).map { $0 == before } ?? true
+    }
+
+    private static func text(of element: AXUIElement, upTo location: Int) -> String? {
+        var range = CFRange(location: 0, length: location), value: CFTypeRef?
+        guard let parameter = AXValueCreate(.cfRange, &range),
+              AXUIElementCopyParameterizedAttributeValue(element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &value) == .success
+        else { return nil }
+        return value as? String
     }
 
     private func focusedElementOfTarget() -> AXUIElement? {

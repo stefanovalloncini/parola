@@ -75,7 +75,14 @@ public enum WordFrequency {
     }
 
     /// Counts one run of letters, digits and apostrophes, lowercased and stripped of its outer apostrophes.
+    /// A run in a script without spaces is counted by its words, less the Japanese endings and particles, which are written in hiragana alone.
     static func tally(_ raw: Substring, into counts: inout [String: Int], minLength: Int, stopWords: Set<String>) {
+        guard !WordCounter.hasUnspacedLetters(raw) else {
+            for word in WordCounter.words(in: raw) where word.count >= minLength && !CaptionScript.isHiraganaOnly(String(word)) {
+                counts[word.lowercased(), default: 0] += 1
+            }
+            return
+        }
         var token = raw.lowercased()
         while token.first?.isApostrophe == true { token.removeFirst() }
         while token.last?.isApostrophe == true { token.removeLast() }

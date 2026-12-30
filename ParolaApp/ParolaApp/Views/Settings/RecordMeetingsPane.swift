@@ -39,16 +39,16 @@ struct RecordMeetingsPane: View {
                     .axLeaf("RecordMeetings.Toggle.Enabled")
                     .help("Parola knows a call has started when an app keeps your microphone on and plays sound. Nothing leaves your Mac.")
                 } children: {
-                    SettingToggle("Record without asking", description: "Parola tells you with a notification.", isOn: $settings.meetingAutoRecord)
-                        .disabled(!detector.isEnabled)
-                        .axLeaf("RecordMeetings.Toggle.AutoRecord")
-                    SettingToggle(
-                        "Stop when the call ends", description: "10 seconds later, unless you keep the recording going.",
-                        isOn: $settings.meetingAutoStop
-                    )
-                    .disabled(!detector.isEnabled)
-                    .axLeaf("RecordMeetings.Toggle.AutoStop")
-                    .help("If the app still plays sound, Parola asks instead.")
+                    if detector.isEnabled {
+                        SettingToggle("Record without asking", description: "Parola tells you with a notification.", isOn: $settings.meetingAutoRecord)
+                            .axLeaf("RecordMeetings.Toggle.AutoRecord")
+                        SettingToggle(
+                            "Stop when the call ends", description: "10 seconds later, unless you keep the recording going.",
+                            isOn: $settings.meetingAutoStop
+                        )
+                        .axLeaf("RecordMeetings.Toggle.AutoStop")
+                        .help("If the app still plays sound, Parola asks instead.")
+                    }
                 }
             }
             SettingsSection("Settings.Section.Recording") {
@@ -110,7 +110,9 @@ struct RecordMeetingsPane: View {
                 .axLeaf("RecordMeetings.Toggle.UpcomingMeetings")
                 .help("Lists meetings with a call link or guests, or tomorrow's first once today has none left. Each gets a Record button ten minutes before it starts.")
                 if let note = model.calendarMeetings.accessNote {
-                    SettingsWarning(note)
+                    SettingsWarningRow(text: note, button: "Open System Settings…", leaf: "RecordMeetings.Button.OpenCalendarSettings") {
+                        SystemCapturePermissions.openSystemSettings(pane: "Privacy_Calendars")
+                    }
                 }
             }
             SettingHelper(text: "Parola reads only the events around a recording, or today's and tomorrow's for the list. Nothing leaves your Mac.")
@@ -136,7 +138,10 @@ struct RecordMeetingsPane: View {
         }
         .onAppear {
             model.capturePermissions.refresh()
-            model.calendarMeetings.noteLostAccess()
+            model.calendarMeetings.checkAccess()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.calendarMeetings.checkAccess()
         }
         .task { defaultInputIsBluetooth = await AppModel.askCoreAudio { AudioDevices.defaultInputIsBluetooth() } }
     }
@@ -160,9 +165,9 @@ struct RecordMeetingsPane: View {
                 screenRecordingRow(
                     String(localized: "Needed to record what your Mac plays, such as the other people in a call."), needed: needed.screenRecording
                 )
-                systemAudioRow(
-                    String(localized: "Needed when “Record only the meeting app's audio” is on."), needed: needed.systemAudio
-                )
+                if needed.systemAudio {
+                    systemAudioRow(String(localized: "Needed when “Record only the meeting app's audio” is on."), needed: true)
+                }
             }
         }
     }

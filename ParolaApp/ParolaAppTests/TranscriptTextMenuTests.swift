@@ -74,7 +74,7 @@ struct TranscriptTextMenuTests {
         let groups = menu(model, host: .main(model), segment: 0, context(selection: "one beta", link: 0), board: board).groups
         #expect(titles(groups) == [
             "Read Aloud from Here", "Add Flag Here", "Start Chapter Here", "Copy", "Copy with Speaker Name", "Copy Link", "Look Up “one beta”",
-            "Edit Segment", "Add Note…", "Favorite",
+            "Edit Segment", "Always Write It This Way…", "Add Note…", "Favorite",
             "Ignore This Phrase…",
         ])
         groups.joined().first { $0.id == "copy" }?.perform()
@@ -260,7 +260,7 @@ struct TranscriptTextMenuTests {
 
         text.setSelectedRange((text.string as NSString).range(of: "beta"))
         let selected = try #require(text.menu(for: Self.rightClick(on: text, at: 7)))
-        #expect(Self.titles(of: selected) == ["Copy", "Look Up “beta”"] + cardItems)
+        #expect(Self.titles(of: selected) == ["Copy", "Look Up “beta”", "Always Write It This Way…"] + cardItems)
         #expect(!selected.allowsContextMenuPlugIns)
         #expect(!selected.automaticallyInsertsWritingToolsItems)
         #expect(text.selectedText == "beta")

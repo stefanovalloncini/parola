@@ -137,7 +137,7 @@ public struct HtmlExporter: TranscriptExporter {
             if let stamp = options.timestampLabel(start: seg.start, end: seg.end) {
                 paragraph += "<a class=\"t\" href=\"#\(anchor)\">[\(Format.escapeHTML(stamp))]</a> "
             }
-            if options.speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+            if let speaker = options.shownSpeaker(seg.speaker) {
                 paragraph += "<span class=\"s\">\(Format.escapeHTML(speaker))</span>: "
             }
             paragraph += text
@@ -225,7 +225,7 @@ struct DocxExporter: TranscriptExporter {
             let tail = translation(for: seg, in: transcript).map {
                 "<w:r><w:br/><w:t xml:space=\"preserve\">\(Format.escapeXML($0))</w:t></w:r>"
             } ?? ""
-            if options.speakers, let speaker = Format.presentationSpeakerLabel(seg.speaker) {
+            if let speaker = options.shownSpeaker(seg.speaker) {
                 let escapedSpeaker = Format.escapeXML(speaker)
                 body += "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space=\"preserve\">\(escapedSpeaker): </w:t></w:r><w:r><w:t xml:space=\"preserve\">\(text)</w:t></w:r>\(tail)</w:p>"
             } else {

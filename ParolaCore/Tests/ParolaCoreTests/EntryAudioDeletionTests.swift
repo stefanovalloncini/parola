@@ -213,6 +213,36 @@ struct EntryAudioDeletionTests {
         #expect(!afterCuts)
     }
 
+    @Test("a Japanese full transcription marked when a line counted as one word no longer passes for whole once half of it is cut")
+    func oldCountOfUnspacedTextIsNotTrusted() async throws {
+        let (store, _) = try makeLibrary()
+        let audio = try makeAudio()
+        defer { try? FileManager.default.removeItem(at: audio) }
+        func lines(_ count: Int, _ first: String = "今日は先週の温泉旅行のお話をしたいと思います。") -> Transcript {
+            Transcript(segments: (0..<count).map { index in
+                TranscriptSegment(id: index, start: Double(index), end: Double(index) + 1, text: index == 0 ? first : "今日は先週の温泉旅行のお話をしたいと思います。")
+            }, language: "ja", modelName: "tiny", durationSeconds: 60)
+        }
+        func markedByAnEarlierVersion() async throws -> LibraryEntry.ID {
+            let entry = try await store.add(transcript: lines(60), audioSource: audio, isFullTranscription: true)
+            try ParolaDocument.updateManifest(at: entry.bundleURL) {
+                $0.wordCount = 60
+                $0.fullTranscriptionWords = 60
+            }
+            await store.invalidateListCaches()
+            return entry.id
+        }
+        let cut = try await markedByAnEarlierVersion(), corrected = try await markedByAnEarlierVersion()
+        #expect(try await store.load(cut).entry.isFullyTranscribed)
+
+        try await store.updateTranscript(lines(30), for: cut)
+        #expect(try await !store.load(cut).entry.isFullyTranscribed)
+        try await store.updateTranscript(lines(60, "今日は先週の旅行のお話をしたいと思います。"), for: corrected)
+        #expect(try await store.load(corrected).entry.isFullyTranscribed)
+        try await store.updateTranscript(lines(50), for: corrected)
+        #expect(try await !store.load(corrected).entry.isFullyTranscribed)
+    }
+
     @Test("a note of unheard audio that can't be read still counts as one")
     func unreadableNoteCounts() throws {
         for note in [#""skippedAudio":"some""#, #""audioTrack":"two""#, #""hasUnsureTrack":"maybe""#] {

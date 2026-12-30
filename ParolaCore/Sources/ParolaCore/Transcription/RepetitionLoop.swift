@@ -57,6 +57,12 @@ enum RepetitionLoop {
     /// segment into the next; a segment left without words goes.
     static func cuttingRunaway(_ segments: [TranscriptionSegment]) -> [TranscriptionSegment]? {
         let timed = !segments.isEmpty && segments.allSatisfy { !($0.words ?? []).isEmpty }
+        let original = segments
+        let segments = timed ? segments : segments.map { segment in
+            var segment = segment
+            segment.text = UnspacedLoops.cut(segment.text)
+            return segment
+        }
         let tokens = segments.enumerated().flatMap { index, segment -> [Token] in
             if timed, let words = segment.words {
                 return words.enumerated().map { Token(segment: index, text: $1.word, word: $0) }
@@ -77,7 +83,7 @@ enum RepetitionLoop {
             start += copies * length
             start += brokenCopyLength(of: phrase.map(\.key), at: start, in: tokens)
         }
-        guard out.count < tokens.count else { return nil }
+        guard out.count < tokens.count else { return zip(segments, original).contains { $0.text != $1.text } ? segments : nil }
         return segments.indices.compactMap { index in
             let kept = out.filter { $0.segment == index }
             return kept.isEmpty ? nil : rebuilt(segments[index], from: kept, timed: timed)

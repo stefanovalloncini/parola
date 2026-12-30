@@ -56,6 +56,12 @@ struct MicrophonePane: View {
                     )
                     .axLeaf("Microphone.Toggle.LiveText")
                     .help("Works with Whisper and Parakeet models. The others write the text only after you stop.")
+                    if settings.recordingLiveText, !modelShowsWordsWhileRecording {
+                        SettingsWarningRow(
+                            text: String(localized: "With \(AppModel.modelLabel(settings.selectedModel)) the text still comes only after you stop. Whisper models show it while you record, and so does Parakeet in the languages it knows."),
+                            button: "Open Transcription Defaults", leaf: "Microphone.Button.OpenTranscriptionDefaults"
+                        ) { model.openSettings(route: .transcriptionDefaults) }
+                    }
                 }
                 SettingRow("Countdown",
                            description: "Counts down in Parola's window before recording starts. Esc cancels.") {
@@ -127,6 +133,11 @@ struct MicrophonePane: View {
         sideEffects: Set<BootstrapSideEffect>, environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> Bool {
         sideEffects.contains(.microphonePreview) && !TestHostSandbox.isTestHost(environment)
+    }
+
+    private var modelShowsWordsWhileRecording: Bool {
+        let id = model.settings.selectedModel
+        return ModelCatalog.canStream(id: id, for: .take) || ModelCatalog.canPreviewTake(id: id, language: model.settings.selectedLanguage)
     }
 
     /// The input a take would open: until CoreAudio answers, the first choice, as a take with one choice opens it.
@@ -399,9 +410,9 @@ struct MarkerLabelRows: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        SettingRow("Marker labels",
-                   description: "Names for the moments you mark. While recording, hold the marker button to pick one.") {
-            Button("Add Label") { model.addMarkerLabel() }
+        SettingRow("Flag names",
+                   description: "Names for the moments you flag. While recording, hold the Flag button to pick one.") {
+            Button("Add Name") { model.addMarkerLabel() }
                 .disabled(!model.canAddMarkerLabel)
                 .axLeaf("\(pane).Button.AddMarkerLabel")
         }
@@ -426,7 +437,7 @@ struct MarkerLabelRows: View {
                 }
                 .buttonStyle(.rowAction)
             } label: {
-                TextField(String(localized: "Label \(index + 1)"), text: text(at: index), prompt: Text("Label"))
+                TextField(String(localized: "Name \(index + 1)"), text: text(at: index), prompt: Text("Name"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
                     .frame(maxWidth: 220)
@@ -439,7 +450,7 @@ struct MarkerLabelRows: View {
     private func name(at index: Int) -> String {
         let typed = model.settings.markerLabels.indices.contains(index)
             ? model.settings.markerLabels[index].trimmingCharacters(in: .whitespacesAndNewlines) : ""
-        return typed.isEmpty ? String(localized: "Label \(index + 1)") : typed
+        return typed.isEmpty ? String(localized: "Name \(index + 1)") : typed
     }
 
     private func text(at index: Int) -> Binding<String> {

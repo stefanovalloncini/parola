@@ -271,8 +271,9 @@ extension AppModel {
         dictationController.appModel = self
         if mode == .test {
             dictationController.targetReader = { workflows in
-                await DictationController.readTarget(workflows: workflows, isSecure: { false })
+                await DictationController.readTarget(workflows: workflows, secrecy: { .open })
             }
+            dictationController.fieldSecrecy = { .open }
             // A sandbox never reads what another app on the Mac has selected.
             dictationController.question.readSelection = { _ in EditSelection.none }
             dictationController.question.selectionNow = { AXSelection.none }
@@ -447,7 +448,6 @@ extension AppModel {
     /// (English-only, no streaming, not installed).
     nonisolated static func dictationModelWarnings(
         model: String,
-        useStreaming: Bool,
         language: String?,
         isInstalled: Bool,
         whisperFallbackInstalled: Bool = false
@@ -468,9 +468,7 @@ extension AppModel {
             }
         }
         if !ModelCatalog.canStream(id: model, for: .dictation) {
-            warnings.append(String(localized: "\(label) doesn't stream: no live preview, and the text arrives only after processing."))
-        } else if !useStreaming {
-            warnings.append(String(localized: "Streaming is off in General settings, so dictation shows no live preview."))
+            warnings.append(String(localized: "\(label) can't write while you speak. The text comes after you stop."))
         }
         if let variant, !isInstalled, !(variant.engineID == .parakeet && whisperFallbackInstalled) {
             warnings.append(String(localized: "\(label) isn't installed. The first dictation press downloads \(AppFormat.byteSize(variant.sizeBytes))."))
@@ -487,7 +485,6 @@ extension AppModel {
         let model = standsIn ? choice.model : dictationPickedModel
         let warnings = AppModel.dictationModelWarnings(
             model: model,
-            useStreaming: settings.useStreaming,
             language: settings.selectedLanguage,
             isInstalled: standsIn ? modelResidency.isInstalled(model) : availableModels.first(where: { $0.name == model })?.isInstalled ?? false,
             whisperFallbackInstalled: choice.replacedParakeet
@@ -518,6 +515,7 @@ extension AppModel {
 
     nonisolated static func dictationProcessor(for target: DictationTarget?, pieces: DictationProcessorPieces) -> any TextPostProcessor {
         var prompt = pieces.prompt.targeting(target)
+        if target?.secrecy == .unknown { prompt.cleanupRunner = pieces.offlineRunner }
         prompt.snippets = target.flatMap {
             pieces.snippets?.targeting(appName: $0.appName, selectionSource: MacContextSource(targetProcessID: $0.processID))
         } ?? pieces.snippets
@@ -566,7 +564,9 @@ extension AppModel {
         }
         let userName = peopleController.mePerson?.name ?? NSFullUserName()
         let expander = ruleLists.snippets.contains(where: { $0.enabled }) ? ruleLists.makeSnippetExpander(userName: userName) : nil
-        return DictationProcessorPieces(prompt: prompt, before: before, snippets: expander)
+        return DictationProcessorPieces(
+            prompt: prompt, before: before, snippets: expander, offlineRunner: dictationCleanupRunner(staysOnMac: true)
+        )
     }
 
     func dictationPipelineConfiguration(translatingInto language: String? = nil) -> DictationPipelineConfiguration {
@@ -587,6 +587,7 @@ extension AppModel {
             postProcessor: Self.dictationProcessor(for: nil, pieces: pieces),
             pasteDelayMs: pasteDelay,
             bind: { target in
+                if let target, target.isSecure { return Self.passwordBinding(for: target) }
                 var inserter = Self.dictationInserter(for: target, workflows: workflows, pasteDelay: pasteDelay, keepsHistory: keepsHistory)
                 let resolved = DictationWorkflowMap.resolve(in: workflows, bundleID: target?.bundleID, url: target?.url)
                 inserter.send = send.overridden(by: resolved.sends)
@@ -600,6 +601,14 @@ extension AppModel {
                     postProcessor: Self.dictationProcessor(for: target, pieces: pieces), inserter: inserter, translatesInto: language
                 )
             }
+        )
+    }
+
+    /// A password goes in as it was heard, with nothing taken off its end and no Return after it. It is typed, since a paste would leave it on the clipboard for a moment.
+    nonisolated static func passwordBinding(for target: DictationTarget) -> DictationTakeBinding {
+        let typed = KeystrokeTextInserter(flattensLineBreaks: isTerminal(target.bundleID), leavesCopy: false)
+        return DictationTakeBinding(
+            postProcessor: DictationNoProcessing(), inserter: TargetedTextInserter(base: typed, target: target, leavesCopy: false)
         )
     }
 
@@ -639,7 +648,8 @@ extension AppModel {
         var configuration = dictationPipelineConfiguration(translatingInto: press == .translation ? settings.dictationTranslateTarget : nil)
         configuration.language = dictationBaseLanguage()
         configuration.initialPrompt = dictationInitialPrompt(language: configuration.language)
-        configuration.keepsAudio = dictationHistoryKeepsAudioNow && !secureInputIsOn()
+        configuration.beganInPasswordField = secureInputIsOn()
+        configuration.keepsAudio = dictationHistoryKeepsAudioNow && !configuration.beganInPasswordField
         lastDictationModel = configuration.modelName
         dictationController.notePress(press)
         switch press {
@@ -738,6 +748,8 @@ struct DictationProcessorPieces: Sendable {
     var prompt: PromptDictationProcessor
     let before: [any TextPostProcessor]
     let snippets: SnippetExpander?
+    /// The clean-up for a field that may hold a password: on this Mac or not at all.
+    var offlineRunner: @Sendable (Prompt, String) async throws -> String? = { _, _ in throw DictationCleanupFailure.maybePassword }
 }
 
 struct DictationNoProcessing: TextPostProcessor {

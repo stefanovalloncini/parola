@@ -20,6 +20,8 @@ public enum RecordingScratch {
     /// A WAV header and next to nothing after it: nothing was recorded.
     public static let emptyTakeBytes = 8_192
     public static let dictationPrefix = "parola-dictation"
+    /// A dictation that began in a password field: a leftover is deleted, never brought back.
+    public static let privatePrefix = "parola-private"
     public static let previewPrefix = "parola-preview"
     /// A meeting's microphone track: it belongs to its take, so it is never a take of its own.
     public static let meetingMicPrefix = "parola-meetmic"

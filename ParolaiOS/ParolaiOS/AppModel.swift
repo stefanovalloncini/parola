@@ -33,6 +33,8 @@ final class AppModel {
     let dictation = DictationSession()
     @ObservationIgnored let recordingActivity = RecordingActivityOwner()
     let recordingPage = RecordingPage()
+    let menu = MenuTargets()
+    let pad: PadLayout
     let downloadGate: CellularDownloadGate
     @ObservationIgnored let crashReports: CrashReportStore
     @ObservationIgnored var crashCollector: CrashReportCollector?
@@ -133,6 +135,8 @@ final class AppModel {
         let writtenAt = Date()
         /// What the text states and the transcript doesn't, for a prompt that should add nothing.
         var unsaid: [String] = []
+        /// Stretches of the recording the model gave no answer about.
+        var leftOut: [Range<Double>] = []
     }
 
     init(
@@ -172,14 +176,17 @@ final class AppModel {
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
-            try await TranscriptChat.makeSession(
+            let session = try await TranscriptChat.makeSession(
                 transcript: transcript, history: history, provider: .onDevice, digest: { [summaries] in try await summaries.digest(for: id) }
             )
+            await session.understand(.app)
+            return session
         }
         askLibrary = AskLibrary(library: store)
         translations = Translations(library: store, defaults: defaults)
         trims = AudioTrims(library: store)
         places = PlaybackPlaces(defaults: defaults)
+        pad = PadLayout(defaults: defaults)
         let userSettings = UserSettings(defaults: defaults)
         self.settings = userSettings
         let coordinator = TranscriptionCoordinator(library: store, settings: userSettings)
@@ -199,7 +206,11 @@ final class AppModel {
             if !isAsked { self?.runAutoExports(for: entry) }
         }
         coordinator.speakers.onRunEnded = { [weak self] in self?.takeCompression.run() }
-        coordinator.speakers.tell = { [weak self] in self?.lastError = $0 }
+        coordinator.speakers.tell = { [weak self] message, id in
+            guard let self, menuPage?.entryID == id else { return false }
+            lastError = message
+            return true
+        }
         backgroundRuns.speakersFollow = { [weak coordinator] in coordinator?.speakers.isAboutToRun ?? false }
         coordinator.onTakeAudioSaved = { [takeCompression] in takeCompression.add($0) }
         takeCompression.isBusy = { [weak coordinator] in coordinator.map { $0.isOccupied || $0.speakers.isWorking } ?? true }
@@ -217,7 +228,7 @@ final class AppModel {
         coordinator.fetchSpeakerModels(through: speakerModels)
         coordinator.runObserver = backgroundRuns
         coordinator.onSalvage = { [weak self] in self?.refreshLibrary() }
-        coordinator.onFileFailure = { [weak self] in self?.lastError = $0 }
+        coordinator.onFileFailure = { [weak self] in self?.tellOfFile($0) }
         coordinator.onNotesSaved = { [weak self] in self?.entryEditEnded($0) }
         labels.saved = { [weak self] in self?.entryEditEnded($0) }
         coordinator.endLiveCaptions = { [weak self] in
@@ -232,6 +243,7 @@ final class AppModel {
         shareInboxImporter.onGaveUp = { [weak self] name in
             self?.lastError = String(localized: "Couldn't transcribe \(name). It's in your library: open it and tap Transcribe.")
         }
+        shareInboxImporter.onRefused = { [weak self] in self?.tellOfFile($0) }
         connectPlayback()
         connectTrims()
         connectStorage()

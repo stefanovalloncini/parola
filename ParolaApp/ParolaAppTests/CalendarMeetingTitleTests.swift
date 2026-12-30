@@ -223,18 +223,25 @@ struct CalendarMeetingTitleTests {
         let revoked = FakeCalendar(access: .refused)
         let model = makeRecordingModel("calendar-title-revoked")
         model.calendarMeetings.calendar = revoked
-        model.calendarMeetings.noteLostAccess()
+        model.calendarMeetings.checkAccess()
         #expect(model.calendarMeetings.accessNote == nil, "a switch that is off says nothing")
 
         model.settings.meetingTitlesFromCalendar = true
-        model.calendarMeetings.noteLostAccess()
+        model.calendarMeetings.checkAccess()
         #expect(model.calendarMeetings.accessNote == AppModel.calendarAccessOffMessage())
         #expect(model.settings.meetingTitlesFromCalendar)
         #expect(revoked.requests == 0)
 
-        model.calendarMeetings.accessNote = nil
+        model.settings.meetingTitlesFromCalendar = false
+        model.calendarMeetings.checkAccess()
+        #expect(model.calendarMeetings.accessNote == AppModel.calendarAccessOffMessage(), "a refusal turns the switch off and stays said")
+        model.calendarMeetings.calendar = FakeCalendar(access: .granted)
+        model.calendarMeetings.checkAccess()
+        #expect(model.calendarMeetings.accessNote == nil, "access was given in System Settings")
+
+        model.settings.meetingTitlesFromCalendar = true
         model.calendarMeetings.calendar = FakeCalendar(access: .notDetermined)
-        model.calendarMeetings.noteLostAccess()
+        model.calendarMeetings.checkAccess()
         #expect(model.calendarMeetings.accessNote == nil)
     }
 

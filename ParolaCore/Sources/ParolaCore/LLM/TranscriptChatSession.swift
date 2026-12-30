@@ -26,6 +26,8 @@ public actor TranscriptChatSession {
     /// Tokens the replayed turns and the new message may take together; nil replays every turn.
     private let turnRoom: Int?
 
+    private var mentions = SpeakerMentions.none
+
     /// Characters the next message may use, attachments included, while recent turns keep room; nil when unbounded.
     public nonisolated let messageCharacterLimit: Int?
 
@@ -51,17 +53,26 @@ public actor TranscriptChatSession {
         }
     }
 
+    /// Lets a question call a voice what the app calls it: the model gets the label it knows, and history keeps what was typed.
+    public func understand(_ words: SpeakerWords) {
+        mentions = SpeakerMentions(of: transcript.uniqueSpeakers, words: words)
+    }
+
+    private func turn(_ message: ChatMessage) -> ChatTurn {
+        message.role == .user ? ChatTurn(role: .user, text: mentions.stored(message.text)) : ChatTurn(message)
+    }
+
     /// The newest turns that fit the room left beside the new message, starting on a question.
     func turns(for message: ChatMessage) -> [ChatTurn] {
-        let user = ChatTurn(message)
-        guard let turnRoom, let budget else { return history.map(ChatTurn.init) + [user] }
+        let user = turn(message)
+        guard let turnRoom, let budget else { return history.map(turn) + [user] }
         var left = turnRoom - budget.estimate(message.text) - 4
         var kept: [ChatTurn] = []
         for turn in history.reversed() {
             let cost = budget.estimate(turn.text) + 4
             guard cost <= left else { break }
             left -= cost
-            kept.append(ChatTurn(turn))
+            kept.append(self.turn(turn))
         }
         kept.reverse()
         while kept.first?.role == .assistant { kept.removeFirst() }
@@ -98,7 +109,7 @@ public actor TranscriptChatSession {
             do {
                 raw = try await model.respond(history: turns)
             } catch where turns.count > 1 && LanguageModelFactory.isContextOverflow(error) {
-                raw = try await model.respond(history: [ChatTurn(user)])
+                raw = try await model.respond(history: [turn(user)])
             }
         } catch is CancellationError {
             throw CancellationError()
@@ -177,7 +188,7 @@ public actor TranscriptChatSession {
                         continuation.yield(.delta(delta))
                     }
                 } catch where collected.isEmpty && turns.count > 1 && LanguageModelFactory.isContextOverflow(error) {
-                    for try await delta in model.stream(history: [ChatTurn(user)]) {
+                    for try await delta in model.stream(history: [turn(user)]) {
                         try Task.checkCancellation()
                         collected += delta
                         continuation.yield(.delta(delta))

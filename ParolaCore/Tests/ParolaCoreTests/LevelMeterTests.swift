@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import os
 import Testing
 @testable import ParolaCore
 
@@ -17,6 +18,21 @@ struct LevelMeterTests {
         #expect(meter.endedAt == last && last != nil)
         #expect(meter.lastReadingAt == nil)
         #expect(meter.level == 0)
+    }
+
+    @Test("a reader that rests is called once when sound returns, not for a quiet buffer, and not after it stopped waiting")
+    func soundReturns() {
+        let meter = LevelMeter(), calls = OSAllocatedUnfairLock(initialState: 0)
+        meter.whenSoundReturns { calls.withLock { $0 += 1 } }
+        meter.record(0.01)
+        #expect(calls.withLock(\.self) == 0)
+        meter.record(0.4)
+        meter.record(0.5)
+        #expect(calls.withLock(\.self) == 1)
+        meter.whenSoundReturns { calls.withLock { $0 += 1 } }
+        meter.whenSoundReturns(nil)
+        meter.record(0.4)
+        #expect(calls.withLock(\.self) == 1)
     }
 
     @Test("a capture that keeps time starts its first reading where its file starts, and ends where the file was filled to")

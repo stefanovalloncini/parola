@@ -37,7 +37,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .customization: return "Appearance"
         case .watchedFolders: return "Watched Folders"
         case .recordMeetings: return "Meetings"
-        case .shortcuts: return "Shortcuts"
+        case .shortcuts: return "Keyboard Shortcuts"
         case .microphone: return "Microphone"
         case .liveCaptions: return "Live Captions"
         case .dictation: return "Dictation"
@@ -68,7 +68,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .customization: return String(localized: "Appearance")
         case .watchedFolders: return String(localized: "Watched Folders")
         case .recordMeetings: return String(localized: "Meetings")
-        case .shortcuts: return String(localized: "Shortcuts")
+        case .shortcuts: return String(localized: "Keyboard Shortcuts")
         case .microphone: return String(localized: "Microphone")
         case .liveCaptions: return String(localized: "Live Captions")
         case .dictation: return String(localized: "Dictation")
@@ -105,7 +105,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
         case .liveCaptions: return ["captions", "translate", "live", "appearance", "style", "size", "opacity", "cinema", "aspetto", "stile", "dimensione", "opacità"]
         case .dictation: return ["model", "hotkey", "f5", "push to talk", "toggle", "indicator", "notch", "overlay", "cleanup", "style", "fits the app", "workflows", "per-app", "hud", "opacity", "context", "clipboard", "screen", "ocr", "paste delay", "self-corrections", "url rule", "keyboard language", "language", "sound", "sounds", "chime", "history", "recent dictations", "keep for", "audio"]
         case .snippets: return ["snippet", "expand", "abbreviation", "trigger", "placeholder", "date", "time"]
-        case .words: return ["correction", "corrections", "fix", "replace", "find & replace", "find and replace", "regex", "term pack", "substitution", "rule", "dictation", "vocabulary", "learned", "starred", "correzioni", "trova e sostituisci", "parole"]
+        case .words: return ["correction", "corrections", "fix", "replace", "find & replace", "find and replace", "regex", "term pack", "substitution", "rule", "dictation", "vocabulary", "jargon", "names", "whisper", "learned", "starred", "correzioni", "trova e sostituisci", "parole"]
         case .translation: return ["translate", "english", "side by side", "language"]
         case .readAloud: return ["voice", "speak", "speech", "text to speech", "tts", "listen", "read aloud", "premium", "enhanced", "voce", "leggi", "lettura ad alta voce", "sintesi vocale", "voices", "voci", "supertonic", "pocket", "personal voice", "voce personale", "download"]
         case .people: return ["people", "person", "speaker", "diarize", "identify speakers", "name", "colour", "color", "merge"]
@@ -127,7 +127,7 @@ enum SettingsPaneScope: String, CaseIterable, Identifiable {
 
     /// The take's menu bar and pill switches and its marker labels, which the Microphone pane shows, and Record Meetings in a build without that pane.
     static let recordingControlsKeys = [SettingKey.showRecordingStatusItem, .showRecordingPill, .markerLabels].map(\.rawValue)
-    static let recordingControlsKeywords = ["menu bar", "pill", "floating", "marker", "label", "barra dei menu", "pillola", "fluttuante", "marcatore", "etichetta"]
+    static let recordingControlsKeywords = ["menu bar", "pill", "floating", "flag", "marker", "label", "barra dei menu", "pillola", "fluttuante", "bandiera", "marcatore", "etichetta"]
 
     /// What a pane holds only in some builds: Record Meetings shows the recording switches where there is no Microphone pane, so its reset and its search cover them there.
     func defaultsKeys(features: FeatureSet) -> [String] {

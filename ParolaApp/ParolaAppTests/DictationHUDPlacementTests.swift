@@ -12,10 +12,12 @@ struct DictationHUDPlacementTests {
         hasPartial: Bool = false,
         failedMessageVisible: Bool = false,
         listeningCompact: Bool = false,
-        anchor: FieldAnchor? = nil
+        anchor: FieldAnchor? = nil,
+        isSign: Bool = false
     ) -> DictationHUDPlacement.Context {
         DictationHUDPlacement.Context(
             style: style,
+            isSign: isSign,
             hasPartial: hasPartial,
             failedMessageVisible: failedMessageVisible,
             listeningCompact: listeningCompact,
@@ -118,16 +120,35 @@ struct DictationHUDPlacementTests {
     @Test("near field sits below the anchor")
     func nearFieldBelow() {
         let frame = DictationHUDPlacement.frame(context(style: .nearField, anchor: fieldAnchor))
-        #expect(frame == NSRect(x: 400, y: 500 - 8 - 44, width: 200, height: 44))
+        #expect(frame == NSRect(x: 400, y: 500 - 44, width: 200, height: 44))
     }
 
-    @Test("near field flips above when the screen bottom would clip it")
+    @Test("near field goes over the line where a card would not fit under it, so words that arrive don't carry the sign across")
     func nearFieldFlipsAbove() {
         var anchor = fieldAnchor
-        anchor.rect = NSRect(x: 400, y: 30, width: 220, height: 24)
-        let frame = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))
-        // #expect misreads a bare multi-term integer sum as Int and fails the CGFloat comparison; the cast pins its type.
-        #expect(frame.origin.y == CGFloat(30 + 24 + 8))
+        for y in [30, 80] as [CGFloat] {
+            anchor.rect = NSRect(x: 400, y: y, width: 220, height: 24)
+            for hasPartial in [false, true] {
+                let frame = DictationHUDPlacement.frame(context(style: .nearField, hasPartial: hasPartial, anchor: anchor, isSign: !hasPartial))
+                #expect(frame.origin.y == y + 24)
+            }
+        }
+    }
+
+    @Test("the sign stands centred under the caret, clear of its line, and the pill opens around it")
+    func signUnderTheCaret() {
+        var anchor = fieldAnchor
+        for source in [FieldAnchor.Source.caret, .line] {
+            anchor.source = source
+            anchor.rect = NSRect(x: 400, y: 500, width: 2, height: 18)
+            let sign = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor, isSign: true))
+            #expect(sign == NSRect(x: 401 - 22, y: 500 - 44, width: 44, height: 44))
+            let pill = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))
+            #expect(pill.origin == sign.origin)
+            let card = DictationHUDPlacement.frame(context(style: .nearField, hasPartial: true, anchor: anchor))
+            #expect(card.minX == sign.minX)
+            #expect(card.maxY == sign.maxY)
+        }
     }
 
     @Test("near field clamps into the anchor's screen")
@@ -161,12 +182,12 @@ struct DictationHUDPlacementTests {
         var near = context(style: .nearField, failedMessageVisible: true, anchor: fieldAnchor)
         near.anchor?.rect.origin.y = 200
         let over = DictationHUDPlacement.answerRoom(near, spot: nil, screens: [screenFrame])
-        #expect(over.frame(height: 96).minY == CGFloat(200 + 24 + 8))
-        #expect(over.frame(height: 300).minY == CGFloat(200 + 24 + 8))
+        #expect(over.frame(height: 96).minY == CGFloat(200 + 24))
+        #expect(over.frame(height: 300).minY == CGFloat(200 + 24))
         near.anchor?.rect.origin.y = 500
         let under = DictationHUDPlacement.answerRoom(near, spot: nil, screens: [screenFrame])
-        #expect(under.frame(height: 96).maxY == CGFloat(500 - 8))
-        #expect(under.frame(height: 300).maxY == CGFloat(500 - 8))
+        #expect(under.frame(height: 96).maxY == 500)
+        #expect(under.frame(height: 300).maxY == 500)
 
         let size = NSSize(width: 200, height: 39)
         let pill = NSRect(origin: DictationHUDPlacement.aboveOverlayOrigin(for: size, in: visibleFrame), size: size)
@@ -185,6 +206,18 @@ struct DictationHUDPlacementTests {
         #expect(frame == NSRect(x: 756 - 100, y: 100, width: 200, height: 44))
     }
 
+    @Test("with only a window known, near field takes its lower middle and stays on the screen")
+    func nearFieldInAWindow() {
+        var anchor = fieldAnchor
+        anchor.source = .window
+        anchor.rect = NSRect(x: 200, y: 100, width: 900, height: 750)
+        let frame = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))
+        #expect(frame.midX == 650)
+        #expect(frame.minY == 200)
+        anchor.rect = NSRect(x: 1400, y: -200, width: 600, height: 300)
+        #expect(visibleFrame.contains(DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))))
+    }
+
     @Test("near field on a second display clamps to that display")
     func nearFieldSecondDisplay() {
         var anchor = fieldAnchor
@@ -193,6 +226,6 @@ struct DictationHUDPlacementTests {
         anchor.screenVisibleFrame = NSRect(x: 1512, y: 0, width: 1920, height: 1055)
         let frame = DictationHUDPlacement.frame(context(style: .nearField, anchor: anchor))
         #expect(frame.origin.x == CGFloat(1512 + 1920 - 200 - 8))
-        #expect(frame.origin.y == CGFloat(500 - 8 - 44))
+        #expect(frame.origin.y == CGFloat(500 - 44))
     }
 }

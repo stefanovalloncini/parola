@@ -136,6 +136,18 @@ struct AIServicesPaneTests {
         #expect(openAIKeyCleared)
     }
 
+    @Test("the question before removing a service speaks of its key only when no other service reaches it")
+    func removalSaysWhatGoes() {
+        var first = openAI(), keyless = openAI()
+        first.hasKey = true
+        var second = AIServiceConfig(kind: .openAI, name: "Personal OpenAI", endpoint: nil, model: "gpt-4o")
+        second.hasKey = true
+        keyless.hasKey = false
+        #expect(AIServicesPane.losesKey(first, among: [first]))
+        #expect(!AIServicesPane.losesKey(first, among: [first, second]))
+        #expect(!AIServicesPane.losesKey(keyless, among: [keyless]))
+    }
+
     @Test("resetting the pane deletes every configured kind's key")
     func resettingThePaneDeletesTheKeys() async throws {
         let keyStore = InMemoryAPIKeyStore()

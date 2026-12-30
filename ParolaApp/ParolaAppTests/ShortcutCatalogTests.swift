@@ -27,7 +27,7 @@ struct ShortcutCatalogTests {
     @Test("the take's own keys are listed: Space on the Stage, ⌘B, ⌘↩, and Esc while it starts")
     func takeShortcuts() {
         let recording = ShortcutCatalog.sections(features: .all).first { $0.title == "Recording" }
-        #expect(recording?.entries.map(\.label) == ["Pause or Resume Recording", "Add Marker", "Stop Recording", "Cancel a Starting Recording"])
+        #expect(recording?.entries.map(\.label) == ["Pause or Resume Recording", "Add Flag", "Stop Recording", "Cancel a Starting Recording"])
         #expect(recording?.entries.map(\.keys) == ["Space", "⌘ B", "⌘ ↩", "Esc"])
     }
 
@@ -80,7 +80,7 @@ struct ShortcutCatalogTests {
     func stageHelp() throws {
         #expect(StageControls.help(for: .pause) == "Pause Recording (Space)")
         #expect(StageControls.help(for: .resume) == "Resume Recording (Space)")
-        #expect(StageControls.help(for: .mark) == "Add Marker (⌘B)")
+        #expect(StageControls.help(for: .mark) == "Add Flag (⌘B)")
         #expect(StageControls.help(for: .stop) == "Stop recording and transcribe (⌘↩)")
         #expect(StageControls.help(for: .cancel) == "Cancel the recording before it starts (Esc)")
         let path = try #require(Bundle.main.path(forResource: "it", ofType: "lproj"))

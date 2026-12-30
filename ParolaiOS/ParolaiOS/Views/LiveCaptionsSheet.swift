@@ -15,6 +15,7 @@ struct LiveCaptionsSheet: View {
     @State private var inputRestart: Task<Void, Never>?
     @State private var startedAt: ContinuousClock.Instant?
     @State private var translate: Bool = false
+    @State private var hasCopied = false
     /// How much of the model has come in, while it is being downloaded.
     @State private var download: Double?
 
@@ -80,6 +81,12 @@ struct LiveCaptionsSheet: View {
                     .onChange(of: translate) { _, _ in restartIfNeeded() }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button("Copy", systemImage: hasCopied ? "checkmark" : "doc.on.doc", action: copy)
+                        .contentTransition(.symbolEffect(.replace))
+                        .disabled(captionLines.isEmpty)
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .close) { dismiss() }
                 }
             }
@@ -107,13 +114,27 @@ struct LiveCaptionsSheet: View {
     }
 
     private var sourceChip: some View {
-        Label("Microphone", systemImage: "mic")
-            .font(.footnote.weight(.semibold))
+        HStack(spacing: DS.Spacing.small) {
+            Label("Microphone", systemImage: "mic").fontWeight(.semibold)
+            Text("Not saved").foregroundStyle(.secondary)
+        }
+            .font(.footnote)
             .padding(.horizontal, DS.Spacing.regular)
             .padding(.vertical, DS.Spacing.snug)
             .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .padding(DS.Layout.screenMargin)
+    }
+
+    /// All that was heard, and not only the lines on screen: closing the page drops it.
+    private func copy() {
+        let earlier = state.history.count - state.confirmedLines.count
+        UIPasteboard.general.string = (state.history.prefix(max(0, earlier)) + captionLines).joined(separator: "\n")
+        hasCopied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            hasCopied = false
+        }
     }
 
     private var captions: some View {

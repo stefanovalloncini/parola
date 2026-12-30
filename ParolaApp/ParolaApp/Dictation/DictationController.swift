@@ -120,7 +120,8 @@ final class DictationController {
     @ObservationIgnored private var anchorProbeTask: Task<Bool, Never>?
     @ObservationIgnored private var anchorReprobe = false
     @ObservationIgnored private var hudRevealTask: Task<Void, Never>?
-    private static let firstAnchorWait: Duration = .milliseconds(120)
+    /// Long enough for a browser to describe its page, which it does only when asked, so the HUD comes up in its place instead of moving there.
+    private static let firstAnchorWait: Duration = .milliseconds(350)
     @ObservationIgnored private var anchorEpoch = 0
     @ObservationIgnored var hotkeyFactory: ((Int, NSEvent.ModifierFlags) -> any HotkeyMonitor)?
     /// What the press being started is, as its trigger marked it.
@@ -130,6 +131,8 @@ final class DictationController {
     @ObservationIgnored var targetReader: @Sendable ([String: [DictationWorkflow]]) async -> DictationTarget? = { workflows in
         await DictationController.readTarget(workflows: workflows)
     }
+    /// Whether a password may be going into the field in focus.
+    @ObservationIgnored var fieldSecrecy: @Sendable () async -> DictationFieldSecrecy = { await FocusedFieldLocator.focusedFieldSecrecy() }
     @ObservationIgnored private var pasteGate = PasteGate()
     @ObservationIgnored var menuPresenter: any DictationMenuPresenting = PopUpDictationMenuPresenter()
     @ObservationIgnored var menuApp: @MainActor () -> DictationMenuApp? = { DictationMenuApp.frontmost() }
@@ -146,7 +149,13 @@ final class DictationController {
     /// Kept past the menu's close: a menu item's target is weak, and the pick can be sent as tracking ends.
     @ObservationIgnored private var menuActions: DictationMenuActions?
     @ObservationIgnored private(set) var fallbackSession = TranscriptionSession()
+    /// Where the HUD stands; the caret itself can be a few letters on.
     private(set) var currentAnchor: FieldAnchor?
+    @ObservationIgnored private var foundAnchor: FieldAnchor?
+    @ObservationIgnored private var caretIsMoving = false
+    let sign = DictationSign()
+    /// The near-field sign stands alone, with no pill around it.
+    private(set) var signIsClosed = false
 
     var configuration: Configuration?
     weak var appModel: AppModel?
@@ -277,7 +286,7 @@ final class DictationController {
                         var binding = bind(target)
                         binding.inserter = MenuClosingTextInserter(
                             base: GatedTextInserter(base: SoundingTextInserter(base: binding.inserter is InAppTextInserter ? binding.inserter : (override ?? binding.inserter), inserted: finished), gate: gate),
-                            closeMenu: closeMenu, pasteboardName: clipboard
+                            closeMenu: closeMenu, pasteboardName: clipboard, leavesCopy: target?.isSecure != true
                         )
                         return binding
                     }
@@ -300,8 +309,15 @@ final class DictationController {
             mediaConfigProvider: configuration.mediaConfigProvider,
             configurationProvider: provider,
             targetProvider: { [weak self] in await self?.withPage(await reader($0.workflows)) },
+            secrecyProvider: { [weak self] in
+                guard let look = await self?.fieldSecrecy else { return .unknown }
+                return await look()
+            },
             willListen: { [weak self] in
-                await MainActor.run { self?.modelDownloadCancelled = false }
+                await MainActor.run {
+                    self?.modelDownloadCancelled = false
+                    self?.lookForCaretAhead()
+                }
                 await willListen?()
             },
             onTakeFinished: { [weak self] report in
@@ -312,6 +328,7 @@ final class DictationController {
         }
         coordinator = coord
         enqueueMonitorWork { await coord.startMonitoring() }
+        buildHUDAhead()
     }
 
     /// Where a take ends, with the page when only Fits the app needs it. The press doesn't read it: a style can't change what the microphone starts with.
@@ -708,6 +725,7 @@ final class DictationController {
             heldText = nil
             retrying = false
             if previous != .listening {
+                anchorProvider.takeBegan()
                 playSound(.start)
                 noteStyleInForce()
                 startSilenceWatch()
@@ -801,7 +819,7 @@ final class DictationController {
         lastCleanupFailure = report.cleanupFailure
         lastRecordID = appModel?.recordDictationTake(report)
         appModel?.ruleLists.watchForFix(after: report)
-        if report.outcome == .notInserted(reason: FixedFailureText.dictationHeldForLock) { heldText = report.finalText }
+        if report.outcome == .notInserted(reason: FixedFailureText.dictationHeldForLock), report.target?.isSecure != true { heldText = report.finalText }
     }
 
     /// A question's take ended, with why it brought no words when it didn't. Nothing of the last dictation shows with it.
@@ -1077,10 +1095,14 @@ final class DictationController {
         recentDictation = ""
         partialTask = Task { @MainActor [weak self] in
             let stream = await coord.partials()
+            var metPassword = false
             for await text in stream {
                 guard let self else { return }
-                if self.partialText != text {
-                    self.partialText = text
+                // Each text holds the whole take, so a password would come back in the next field.
+                metPassword = metPassword || self.appModel?.secureInputIsOn() == true
+                let shown = metPassword ? "" : text
+                if self.partialText != shown {
+                    self.partialText = shown
                 }
             }
         }
@@ -1190,6 +1212,22 @@ final class DictationController {
 
     private var showsAnswer: Bool { question.isUp && state == .idle }
 
+    private var failureIsUp: Bool {
+        if case .failed = state { !retrying } else { false }
+    }
+
+    private var hasWords: Bool { !(editInstruction ?? partialText).isEmpty || (hudNote != nil && state == .listening) }
+
+    /// Near field shows its pill only for something to read, or to press.
+    private var signIsEnough: Bool {
+        guard indicatorStyle == .nearField, !sign.isPointedAt, !hasWords, modelDownloadProgress == nil, !preparingModel else { return false }
+        switch state {
+        case .listening, .transcribing: return true
+        case .failed: return retrying
+        case .idle: return beat == .inserted || (beat == nil && !question.isUp)
+        }
+    }
+
     /// What Hidden still shows: a failure, a take that heard nothing or went in without its clean-up, a refused press, a model download, an answer.
     private var showsWhileHidden: Bool {
         if modelDownloadProgress != nil || showsAnswer { return true }
@@ -1200,6 +1238,54 @@ final class DictationController {
         }
     }
 
+    /// Builds the near-field panel a moment after dictation was switched on. The first press then finds it, and nothing is built while the microphone opens.
+    private func buildHUDAhead() {
+        guard !FloatingPanel.staysClear else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard let self, isRunning, hud == nil, indicatorStyle == .nearField, let model = appModel else { return }
+            let panel = makeHUD(model)
+            signIsClosed = true
+            // Which also asks for the screens and the app in front, slow only the first time.
+            _ = ScreenGeometry.current()
+            hudPositioner?.place(panel, hudContext())
+            panel.contentView?.layoutSubtreeIfNeeded()
+        }
+    }
+
+    /// At the press, while the microphone still opens, so the sign comes up in its place as soon as Parola listens.
+    private func lookForCaretAhead() {
+        guard indicatorStyle == .nearField, hud?.isVisible != true else { return }
+        currentAnchor = nil
+        foundAnchor = nil
+        anchorProvider.takeBegan()
+        Task { [weak self] in
+            // The microphone's start comes back to the main actor right after this; it goes first.
+            try? await Task.sleep(for: .milliseconds(10))
+            await self?.refreshAnchor()
+        }
+    }
+
+    private func makeHUD(_ model: AppModel) -> FloatingPanel {
+        hudPositioner = DictationHUDPositioner(defaults: model.defaults)
+        let panel = FloatingPanel(kind: .hud, contentRect: NSRect(x: 0, y: 0, width: 200, height: 44))
+        panel.onSecondaryClick = { [weak self] in self?.showMenu(at: $0) }
+        sign.changed = { [weak self] in self?.placeHUD(animate: true) }
+        sign.isHeldOpen = { [weak self] in self?.openMenu != nil }
+        panel.host(
+            DictationView(
+                model: model,
+                controller: self,
+                onStop: { model.stopDictationFromIntent() },
+                onCancel: { self.cancelTranscription() },
+                onDismiss: { self.dismissFailure() },
+                onShowMenu: { [weak self] in self?.showMenu() }
+            )
+        )
+        hud = panel
+        return panel
+    }
+
     private func showHUD() {
         guard indicatorStyle != .hidden || showsWhileHidden else {
             concealHUD()
@@ -1207,23 +1293,7 @@ final class DictationController {
         }
         hudIsUp = true
         guard let model = appModel else { return }
-        if hud == nil {
-            hudPositioner = DictationHUDPositioner(defaults: model.defaults)
-            let panel = FloatingPanel(kind: .hud, contentRect: NSRect(x: 0, y: 0, width: 200, height: 44))
-            panel.onSecondaryClick = { [weak self] in self?.showMenu(at: $0) }
-            panel.host(
-                DictationView(
-                    model: model,
-                    controller: self,
-                    onStop: { model.stopDictationFromIntent() },
-                    onCancel: { self.cancelTranscription() },
-                    onDismiss: { self.dismissFailure() },
-                    onShowMenu: { [weak self] in self?.showMenu() }
-                )
-            )
-            hud = panel
-        }
-        guard let panel = hud else { return }
+        let panel = hud ?? makeHUD(model)
         let awaitsFirstAnchor = indicatorStyle.drawn == .nearField && currentAnchor == nil && !panel.isVisible
         placeHUD(animate: panel.isVisible)
         if !awaitsFirstAnchor { panel.show() }
@@ -1276,7 +1346,20 @@ final class DictationController {
     }
 
     private func setAnchor(_ anchor: FieldAnchor?) -> Bool {
+        let before = foundAnchor
+        foundAnchor = anchor
+        caretIsMoving = false
         guard anchor != currentAnchor else { return false }
+        if indicatorStyle.drawn == .nearField, let panel = hud, panel.isVisible {
+            // The text just went in, and moved the caret; the sign says so where it stands and leaves.
+            guard beat != .inserted else { return false }
+            let step = DictationSign.step(
+                from: currentAnchor, to: anchor, before: before, signFrame: panel.frame,
+                isReachedFor: sign.isPointedAt || DictationSign.isReachedFor(panel.frame)
+            )
+            caretIsMoving = step == .wait
+            guard step == .go else { return false }
+        }
         currentAnchor = anchor
         return true
     }
@@ -1285,15 +1368,16 @@ final class DictationController {
         repositionTask?.cancel()
         repositionTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
+                try? await Task.sleep(for: self?.caretIsMoving == true ? .milliseconds(400) : .seconds(1))
                 if Task.isCancelled { return }
                 guard let self else { return }
                 guard let panel = self.hud, panel.isVisible else { continue }
-                if self.showsAnswer {
-                    // It holds still to be read, wherever the caret goes, and only makes way for the recording pill.
+                if self.showsAnswer || (self.failureIsUp && !self.caretIsMoving) {
+                    // It holds still to be read, wherever the caret goes, and only makes way for the recording pill. A failure can stand for hours, and nobody asks an app every second for that.
                     self.placeHUD(animate: true)
                     continue
                 }
+                if self.sign.isPointedAt { continue }
                 let anchorMoved = await self.refreshAnchor()
                 guard anchorMoved || self.hudPositioner?.follows(FrontWindowScreen.current()?.frame ?? .zero) == false else { continue }
                 self.placeHUD(animate: true)
@@ -1314,7 +1398,9 @@ final class DictationController {
 
     private func placeHUD(animate: Bool = false) {
         guard let panel = hud else { return }
+        if signIsClosed != signIsEnough { signIsClosed = signIsEnough }
         hudPositioner?.place(panel, hudContext(), animate: animate)
+        sign.placed()
     }
 
     private func hudContext() -> DictationHUDPlacement.Context {
@@ -1331,7 +1417,8 @@ final class DictationController {
         let frame = screen?.frame ?? .zero
         return DictationHUDPlacement.Context(
             style: indicatorStyle.drawn,
-            hasPartial: !(editInstruction ?? partialText).isEmpty || (hudNote != nil && state == .listening),
+            isSign: signIsClosed,
+            hasPartial: hasWords,
             failedMessageVisible: failedMessageVisible,
             listeningCompact: listeningCompact,
             anchor: currentAnchor,
@@ -1364,6 +1451,7 @@ final class DictationController {
         hudRevealTask = nil
         repositionTask?.cancel()
         repositionTask = nil
+        sign.wentDown()
         hud?.hide()
     }
 
@@ -1382,6 +1470,8 @@ final class DictationController {
         repositionTask?.cancel()
         repositionTask = nil
         currentAnchor = nil
+        foundAnchor = nil
+        sign.wentDown()
         hud?.hide()
     }
 
@@ -1391,7 +1481,7 @@ final class DictationController {
             NSWorkspace.shared.frontmostApplication.map { ($0.processIdentifier, $0.bundleIdentifier, $0.localizedName) }
         },
         browserURL: (String) async -> URL? = { await BrowserURLResolver.shared.currentURLIfAllowed(for: $0) },
-        isSecure: () async -> Bool = { await FocusedFieldLocator.focusedFieldIsSecure() }
+        secrecy: () async -> DictationFieldSecrecy = { await FocusedFieldLocator.focusedFieldSecrecy() }
     ) async -> DictationTarget? {
         guard let app = frontmostApp() else { return nil }
         var url: URL?
@@ -1399,7 +1489,7 @@ final class DictationController {
             url = await browserURL(bundleID)
         }
         return DictationTarget(
-            processID: app.processID, bundleID: app.bundleID, appName: app.name, url: url, isSecure: await isSecure()
+            processID: app.processID, bundleID: app.bundleID, appName: app.name, url: url, secrecy: await secrecy()
         )
     }
 }
@@ -1430,10 +1520,12 @@ private struct MenuClosingTextInserter: TextInserter {
     let base: any TextInserter
     let closeMenu: @Sendable () async -> Bool
     let pasteboardName: NSPasteboard.Name
+    var leavesCopy = true
 
     /// A menu that won't close would take the paste or the typed keys, so the text stays on the clipboard instead.
     func insert(_ text: String) async throws {
         guard await closeMenu() else {
+            guard leavesCopy else { throw TextInsertionError.passwordNotTyped }
             let name = pasteboardName, text = textAsInserted(text)
             await MainActor.run {
                 let pasteboard = NSPasteboard(name: name)

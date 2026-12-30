@@ -32,7 +32,7 @@ struct TurnHeader: View {
         .contextMenu { MenuActionGroups(groups: [voiceItems, menuItems]).menuIcons() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            [heading.label, voiceItems.isEmpty ? nil : VoiceNameAnswers.spokenMark, timeText].compactMap { $0 }.joined(separator: ", ")
+            [heading.label.map(SpeakerWords.app.drawn), voiceItems.isEmpty ? nil : VoiceNameAnswers.spokenMark, timeText].compactMap { $0 }.joined(separator: ", ")
         )
         .accessibilityAddTraits(.isHeader)
         .menuAccessibility([voiceItems, menuItems])
@@ -51,7 +51,7 @@ struct TurnHeader: View {
     @ViewBuilder
     private func name(_ label: String) -> some View {
         let color = speaker.map { host.speakerColor(for: $0) } ?? DS.Color.primaryText
-        let text = Text(label)
+        let text = Text(verbatim: SpeakerWords.app.drawn(label))
             .font(DS.Font.transcriptLabel(step: textStep))
             .foregroundStyle(color)
         if canAssign, let speaker {
@@ -101,7 +101,7 @@ struct TurnHeader: View {
         var items: [MenuActionItem] = []
         if canAssign, let speaker, let label = heading.label {
             items.append(MenuActionItem(
-                id: "assign", title: Text("Assign \(label)…"), symbol: "person.crop.circle", leaf: "Chunk.MenuItem.AssignSpeaker"
+                id: "assign", title: Text("Assign \(SpeakerWords.app.drawn(label))…"), symbol: "person.crop.circle", leaf: "Chunk.MenuItem.AssignSpeaker"
             ) { isAssigning = true })
             items.append(MenuActionItem(id: "rename", title: Text("Rename Label…"), symbol: "pencil", leaf: "Chunk.MenuItem.RenameLabel") {
                 onRenameLabel(speaker)

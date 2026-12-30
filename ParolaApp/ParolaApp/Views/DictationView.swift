@@ -17,18 +17,21 @@ struct DictationView: View {
 
     var body: some View {
         DictationHUDFace(
-            style: model.settings.dictationIndicatorStyle.drawn,
+            style: model.settings.dictationIndicatorStyle,
             phase: phase,
+            isSign: controller.signIsClosed,
             words: phase == .editing ? controller.editInstruction ?? "" : controller.recentDictation,
             note: controller.hudNote,
             modeName: controller.takeAsks ? nil : controller.styleName ?? model.dictationStyleName(id: model.dictationStyleID(for: nil)),
             asks: controller.takeAsks,
             translatesInto: controller.takeTranslatesInto,
             answer: DictationAnswerCard(question: controller.question),
-            meter: controller.levelMeter,
+            // SwiftUI goes on drawing a meter in a panel that isn't on the screen.
+            meter: controller.hudIsUp ? controller.levelMeter : nil,
             clock: .running(since: startedAt),
             opacity: model.settings.dictationHudOpacity,
             onStop: onStop,
+            onSignClick: { controller.sign.click { if state == .listening { onStop?() } } },
             onCancel: cancelOffered || controller.modelDownloadProgress != nil || controller.preparingModel || phase == .editing ? onCancel : nil,
             onDismiss: onDismiss,
             onShowHistory: showInHistory,
@@ -42,7 +45,10 @@ struct DictationView: View {
         )
         .padding(DS.Spacing.tight)
         .floatingFace(anchor: growthEdge)
-        .onHover { controller.question.pointer(isOver: $0) }
+        .onHover {
+            controller.question.pointer(isOver: $0)
+            controller.sign.pointer(isOver: $0)
+        }
         .onChange(of: state) { _, newValue in
             if case .listening = newValue { startedAt = Date() }
         }

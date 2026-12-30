@@ -17,9 +17,10 @@ enum NumberedAnswer {
     }
 
     /// `isArriving` for the words of an answer still being written: its last line gets its numbers when it ends.
-    static func blocks(of text: String, from passages: [LibraryPassage], isArriving: Bool = false) -> [ChatMarkdown.Block] {
+    static func blocks(of text: String, from passages: [LibraryPassage], isArriving: Bool = false, words: SpeakerWords = .app) -> [ChatMarkdown.Block] {
         let numbers = numbers(in: text, from: passages)
-        return ChatMarkdown.blocks(settled(text, from: passages, isArriving: isArriving)) { linking(numbers, in: $0) }
+        let mentions = SpeakerMentions(of: LibraryAnswer.speakers(citedIn: text, from: passages), words: words)
+        return ChatMarkdown.blocks(settled(text, from: passages, isArriving: isArriving)) { mentions.drawn(linking(numbers, in: $0)) }
     }
 
     /// The text with the numbers of one recording as one, and those before a sentence moved to its end.

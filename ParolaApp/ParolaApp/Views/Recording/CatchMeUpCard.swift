@@ -15,7 +15,7 @@ struct CatchMeUpCard: View {
                     Spacer(minLength: DS.Spacing.small)
                     if case .ready(let text) = state {
                         Button {
-                            PersonalDataHider.copy(text, within: PersonalDataContent(texts: [model.liveTranscriptPlainText()]), from: model)
+                            PersonalDataHider.copy(model.liveMentions.drawn(text), within: PersonalDataContent(texts: [model.liveTranscriptPlainText()]), from: model)
                         } label: {
                             Image(systemName: "doc.on.doc")
                         }
@@ -62,7 +62,7 @@ struct CatchMeUpCard: View {
             }
         case .ready(let text):
             ScrollView {
-                MarkdownText(text: text, style: .body)
+                MarkdownText(text: model.liveMentions.drawn(text), style: .body)
                     .foregroundStyle(DS.Color.primaryText)
             }
             .frame(maxHeight: 220)

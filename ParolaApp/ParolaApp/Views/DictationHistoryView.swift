@@ -95,6 +95,7 @@ extension DictationCleanupFailure {
         case .factsNotKept: String(localized: "Not cleaned up: the reply changed what you said", bundle: bundle)
         case .replyCutOff: String(localized: "Not cleaned up: the reply was cut off", bundle: bundle)
         case .notTranslated(let reason): reason.note(bundle: bundle)
+        case .maybePassword: String(localized: "Not cleaned up: this may be a password field", bundle: bundle)
         case .unknown: String(localized: "Not cleaned up", bundle: bundle)
         }
     }
@@ -105,7 +106,7 @@ extension DictationTranslationFailure {
     func note(bundle: Bundle = .main) -> String {
         switch self {
         case .languagesMissing(let source, let target):
-            String(localized: "Not translated: \(Self.name(source, target)) isn't on this Mac. Download it in Settings ▸ Shortcuts.", bundle: bundle)
+            String(localized: "Not translated: \(Self.name(source, target)) isn't on this Mac. Download it in Settings ▸ Keyboard Shortcuts.", bundle: bundle)
         case .unsupported(let source, let target):
             String(localized: "Not translated: this Mac can't translate \(Self.name(source, target))", bundle: bundle)
         case .timedOut: String(localized: "Not translated: it took too long", bundle: bundle)
@@ -432,6 +433,7 @@ struct DictationHistoryPage: View {
                 showInLibrary: { model.showDictationInLibrary(record) },
                 playAudio: { Task { await model.toggleDictationAudio(record.id) } },
                 exportAudio: { Task { await model.exportDictationAudio(record.id) } },
+                alwaysWrite: { model.ruleLists.beginAlwaysWriting(fromDictation: record.finalText) },
                 delete: { model.deleteDictations(selection.contains(record.id) ? Set(visibleOrder(of: selection)) : [record.id]) }
             )
         )

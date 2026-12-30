@@ -17,6 +17,7 @@ struct SegmentCard: View {
     var scrollHover = ScrollHover()
     var confidenceBucket: SegmentConfidence.Bucket? = nil
     var qcIssues: [SubtitleQC.Issue] = []
+    var flags: [EntryFlag] = []
     let translation: String?
     let translationSideBySide: Bool
     /// The width of each column when the translation sits beside its original; nil stacks it.
@@ -206,20 +207,21 @@ struct SegmentCard: View {
     }
 
     private func translationText(_ text: String) -> some View {
-        cardText(translationAttributed(text), color: DS.Color.secondaryText, leaf: "Card.Text.Translation")
+        cardText(translationAttributed(text), color: DS.Color.secondaryText, leaf: "Card.Text.Translation", isTranslation: true)
     }
 
     private func cardText(
-        _ text: AttributedString, color: Color = DS.Color.primaryText, leaf: String = "Card.Text", karaoke: TranscriptKaraoke? = nil
+        _ text: AttributedString, color: Color = DS.Color.primaryText, leaf: String = "Card.Text", karaoke: TranscriptKaraoke? = nil,
+        isTranslation: Bool = false
     ) -> some View {
-        TranscriptTextView(text: text, color: color, leaf: leaf, handlers: textHandlers, karaoke: karaoke)
+        TranscriptTextView(text: text, color: color, leaf: leaf, handlers: textHandlers(isTranslation: isTranslation), karaoke: karaoke)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     /// Clicks on the text reach the card as they would anywhere else on it; the text view keeps them from the card's own gestures.
-    private var textHandlers: TranscriptTextHandlers {
+    private func textHandlers(isTranslation: Bool) -> TranscriptTextHandlers {
         TranscriptTextHandlers(
-            menu: { context in textMenu(context) },
+            menu: { context in textMenu(context, isTranslation: isTranslation) },
             onClick: { url, modifiers in
                 let picks = isEditable && !modifiers.isDisjoint(with: [.command, .shift])
                 if !picks, let url, url.scheme == "parola-seek-time",
@@ -238,7 +240,7 @@ struct SegmentCard: View {
     }
 
     /// With text selected, Copy and Look Up act on it; the card's own items follow.
-    private func textMenu(_ context: TranscriptTextMenuContext) -> [[MenuActionItem]] {
+    private func textMenu(_ context: TranscriptTextMenuContext, isTranslation: Bool) -> [[MenuActionItem]] {
         guard let selected = context.selectedText else { return menuGroups(before: context.textBefore) }
         var selection = [
             MenuActionItem(id: "copySelection", title: Text("Copy"), symbol: "doc.on.doc", leaf: "Card.MenuItem.CopySelection") {
@@ -251,6 +253,12 @@ struct SegmentCard: View {
                 leaf: "Card.MenuItem.LookUp", perform: lookUp
             ))
         }
+        if isEditable, !isTranslation, RuleListsController.offersAlwaysWriting(selected) {
+            let opened = model.openTranscriptID
+            selection.append(MenuActionItem(
+                id: "alwaysWrite", title: Text("Always Write It This Way…"), symbol: DS.Symbol.words, leaf: "Card.MenuItem.AlwaysWrite"
+            ) { [model] in model.ruleLists.beginAlwaysWriting(selected, language: model.transcript?.language, in: opened) })
+        }
         return [selection] + menuGroups(before: context.textBefore)
     }
 
@@ -261,7 +269,7 @@ struct SegmentCard: View {
 
     private var labelledSpeaker: (raw: String, label: String)? {
         guard let raw = segment.speaker, let label = Self.speakerLabel(for: raw) else { return nil }
-        return (raw, label)
+        return (raw, SpeakerWords.app.drawn(label))
     }
 
     private var topLine: some View {
@@ -270,6 +278,10 @@ struct SegmentCard: View {
                 speakerChip(raw: speaker.raw, label: speaker.label)
             }
             if let time = timestamps.text(segment.start) { timestampButton(time) }
+            if !flags.isEmpty {
+                LineFlags(flags: flags, playback: playback)
+                    .padding(.leading, DS.Spacing.small)
+            }
             Spacer(minLength: DS.Spacing.small)
             trailingSlot
         }
@@ -305,7 +317,7 @@ struct SegmentCard: View {
 
     private var restGlyphs: some View {
         HStack(spacing: DS.Spacing.snug) {
-            if isFavorite {
+            if isFavorite, !flags.contains(where: \.isFromTake) {
                 Image(systemName: "star.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(DS.Color.accentInk)
@@ -411,7 +423,7 @@ struct SegmentCard: View {
             .onHover { speakerHovered($0, raw: raw) }
             .popover(isPresented: $assigningPerson, arrowEdge: .bottom) {
                 AssignSpeakerPopover(label: raw, turnAt: segment.id) {
-                    draftSpeakerName = label
+                    draftSpeakerName = SpeakerWords.field(for: raw)
                     renamingSpeaker = true
                 }
                 .environment(model)
@@ -419,7 +431,7 @@ struct SegmentCard: View {
             .contextMenu {
                 Group {
                     Button("Rename \(label)…", systemImage: "pencil") {
-                        draftSpeakerName = label
+                        draftSpeakerName = SpeakerWords.field(for: raw)
                         renamingSpeaker = true
                     }
                     assignSegmentMenu
@@ -851,7 +863,7 @@ struct SegmentCard: View {
         let stamp = Timecode.format(segment.start)
         let body = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let speaker = Self.speakerLabel(for: segment.speaker) {
-            return "\(stamp)  \(speaker): \(body)"
+            return "\(stamp)  \(SpeakerWords.app.drawn(speaker)): \(body)"
         }
         return "\(stamp)  \(body)"
     }
@@ -863,6 +875,7 @@ extension SegmentCard: Equatable {
             && lhs.isCurrent == rhs.isCurrent
             && lhs.confidenceBucket == rhs.confidenceBucket
             && lhs.qcIssues == rhs.qcIssues
+            && lhs.flags == rhs.flags
             && lhs.translation == rhs.translation
             && lhs.translationSideBySide == rhs.translationSideBySide
             && lhs.pairColumn == rhs.pairColumn
@@ -906,7 +919,7 @@ private struct SegmentCardAlerts: ViewModifier {
         if isEditable {
             content
                 .alert("Rename speaker", isPresented: $renamingSpeaker, presenting: speaker) { current in
-                    TextField("Name", text: $draftSpeakerName)
+                    TextField(SpeakerWords.app.placeholder(for: current), text: $draftSpeakerName)
                     Button("Cancel", role: .cancel) {}
                     Button("Rename") {
                         let trimmed = draftSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -918,7 +931,7 @@ private struct SegmentCardAlerts: ViewModifier {
                     Button("Cancel", role: .cancel) {}
                     Button("Assign") {
                         let trimmed = draftAssignSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
-                        Task { await model.peopleController.assignSegment(segmentID, toNewPersonNamed: trimmed) }
+                        Task { await model.peopleController.nameLine(segmentID, typed: trimmed) }
                     }
                 }
         } else {
@@ -945,7 +958,7 @@ private struct SegmentAssignItems: View, Equatable {
                 get: { name == segment.speaker },
                 set: { _ in model.assignSpeaker(name, toSegmentID: segment.id) }
             )) {
-                Text(verbatim: name)
+                Text(verbatim: SpeakerWords.app.drawn(name))
             }
             .axLeaf("Card.MenuItem.AssignSpeaker.\(name)")
         }

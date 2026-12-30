@@ -10,19 +10,20 @@ struct MouseButtonRecorder: View {
 
     private var isSet: Bool { DictationMouseButton.isUsable(buttonNumber) }
 
+    private var value: Text {
+        if recording { return Text("Click a mouse button…") }
+        return isSet ? Text(verbatim: DictationMouseButton.displayName(buttonNumber)) : Text("Use Mouse Button…")
+    }
+
     var body: some View {
         HStack(spacing: 6) {
             Button {
                 if recording { stop() } else { start() }
             } label: {
-                if recording {
-                    Text("Click a mouse button…")
-                } else if isSet {
-                    Text(verbatim: DictationMouseButton.displayName(buttonNumber))
-                } else {
-                    Text("Use Mouse Button…")
-                }
+                value
             }
+            .accessibilityLabel("Dictation mouse button")
+            .accessibilityValue(value)
             .axLeaf("Shortcuts.Button.RecordMouseButton")
             if isSet, !recording {
                 Button {

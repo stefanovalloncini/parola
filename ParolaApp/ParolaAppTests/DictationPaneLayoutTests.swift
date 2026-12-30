@@ -34,7 +34,7 @@ struct DictationPaneLayoutTests {
         defer { hosted.close() }
         let elements = HostedAccessibility.elements(in: hosted.host)
         let toggle = try #require(elements.first { $0.identifier?.hasSuffix("Dictation.Toggle.Enabled") == true })
-        let preview = try #require(elements.first { $0.words.contains(String(localized: "Preview")) })
+        let preview = try #require(elements.first { $0.words.contains(String(localized: "What you see while you dictate")) })
         #expect(toggle.frame.minY > preview.frame.maxY, "the preview sits above the switch")
         let others = elements.filter {
             guard let id = $0.identifier, id.contains("Dictation.") else { return false }

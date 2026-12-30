@@ -145,7 +145,7 @@ struct DictationParakeetTests {
     func paneLine() {
         func warnings(_ model: String, _ language: String?, fallback: Bool) -> [String] {
             AppModel.dictationModelWarnings(
-                model: model, useStreaming: true, language: language, isInstalled: true, whisperFallbackInstalled: fallback
+                model: model, language: language, isInstalled: true, whisperFallbackInstalled: fallback
             )
         }
         let line = String(localized: "Parakeet can't dictate in \(LanguageDisplay.name(for: "it") ?? "it"). Whisper will be used.")
@@ -153,7 +153,7 @@ struct DictationParakeetTests {
         #expect(warnings(Self.v3, "ja", fallback: true).count == 1)
         #expect(warnings(Self.v2, "it", fallback: false).contains { $0.contains("English-only") }, "no Whisper to promise")
         let notInstalled = AppModel.dictationModelWarnings(
-            model: Self.v2, useStreaming: true, language: "it", isInstalled: false, whisperFallbackInstalled: true
+            model: Self.v2, language: "it", isInstalled: false, whisperFallbackInstalled: true
         )
         #expect(notInstalled == [line], "Whisper runs, so no Parakeet download is promised")
         #expect(warnings(Self.v3, "it", fallback: true).isEmpty)
@@ -161,11 +161,11 @@ struct DictationParakeetTests {
         #expect(warnings(Self.v2, nil, fallback: false).isEmpty, "Parakeet streams now, so no 'after processing' note")
     }
 
-    @Test("Apple Speech still says it doesn't stream")
+    @Test("Apple Speech still says its text comes after you stop")
     func appleSpeechKeepsItsNote() throws {
         let apple = try #require(ModelCatalog.all.first { $0.engineID == .appleSpeech })
-        let notes = AppModel.dictationModelWarnings(model: apple.id, useStreaming: true, language: nil, isInstalled: true)
-        #expect(notes.contains { $0.contains("doesn't stream") })
+        let notes = AppModel.dictationModelWarnings(model: apple.id, language: nil, isInstalled: true)
+        #expect(notes.contains { $0.contains("can't write while you speak") })
     }
 
     @Test("the arm-time prewarm loads Parakeet, or the Whisper that will run when the language needs it")

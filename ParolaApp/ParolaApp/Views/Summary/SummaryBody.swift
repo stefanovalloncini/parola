@@ -10,7 +10,7 @@ struct SummaryBody: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !summaryText.isEmpty {
-                MarkdownText(text: summaryText, style: style)
+                MarkdownText(text: model.peopleController.mentions.drawn(summaryText), style: style)
                     .foregroundStyle(DS.Color.primaryText)
             }
             if !summary.chapters.isEmpty {
@@ -67,7 +67,8 @@ struct SummaryBody: View {
     private var actionItemsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             sectionHeading("Action Items")
-            MarkdownView(blocks: [.list(summary.actionItems.map(listItem))], style: style)
+            let mentions = model.peopleController.mentions
+            MarkdownView(blocks: [.list(summary.actionItems.map { listItem($0, mentions) })], style: style)
                 .foregroundStyle(DS.Color.primaryText)
             if let entryID = model.selectedEntryID {
                 AddToRemindersButton(entryID: entryID, place: .summary) { summary.actionItems.map(OverviewActionItems.item(from:)) }
@@ -76,11 +77,11 @@ struct SummaryBody: View {
         }
     }
 
-    private func listItem(_ line: String) -> MarkdownListItem<AttributedString> {
+    private func listItem(_ line: String, _ mentions: SpeakerMentions) -> MarkdownListItem<AttributedString> {
         let parts = OverviewActionItems.split(line)
-        var words = AttributedString(parts.task)
+        var words = AttributedString(mentions.drawn(parts.task))
         if let name = parts.assignee {
-            var lead = AttributedString(name + ": ")
+            var lead = AttributedString(mentions.drawn(name) + ": ")
             lead.font = style.strong
             words = lead + words
         }

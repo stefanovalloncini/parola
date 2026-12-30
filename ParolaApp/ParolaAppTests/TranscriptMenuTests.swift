@@ -73,7 +73,7 @@ struct TranscriptMenuTests {
         let inspector = try source("Views/Transcript/OverviewPeople")
         #expect(!inspector.contains("TextField(\"Add"))
         #expect(!inspector.contains("Add a speaker…"))
-        #expect(inspector.contains("model.peopleController.assignSpeaker(label: label, toNewPersonNamed: draftName)"))
+        #expect(inspector.contains("model.peopleController.nameSpeaker(label, typed: draftName)"))
         let sheet = try source("Views/People/ManagePeopleSheet")
         #expect(sheet.contains(#"TextField("Add a person…""#))
     }
@@ -85,7 +85,7 @@ struct TranscriptMenuTests {
         let inspector = try source("Views/Transcript/OverviewPeople")
         #expect(inspector.contains("MorePeopleMenu(people: choices.more)"))
         #expect(inspector.contains(#"Button("New Person…")"#))
-        #expect(inspector.contains("model.peopleController.assignSpeaker(label: label, toNewPersonNamed: draftName)"))
+        #expect(inspector.contains("model.peopleController.nameSpeaker(label, typed: draftName)"))
     }
 
     @Test("the display options are checked View menu items")

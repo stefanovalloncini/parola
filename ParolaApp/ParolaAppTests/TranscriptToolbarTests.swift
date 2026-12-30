@@ -11,13 +11,10 @@ import ParolaTestSupport
 struct TranscriptToolbarTests {
     private static let back = "Toolbar.Transcript.Button.Back"
     private static let panes = "Toolbar.Transcript.Picker.PaneMode"
-    private static let format = "Toolbar.Transcript.Menu.Format"
-    private static let readAloud = "Toolbar.Transcript.Button.ReadAloud"
-    private static let askAI = "Toolbar.Transcript.Menu.AskAI"
     private static let share = "Toolbar.Transcript.Menu.Share"
     private static let inspector = "Toolbar.Transcript.Button.Inspector"
     private static let more = "Toolbar.Menu.More"
-    private static let controls = [back, panes, format, readAloud, askAI, share, inspector]
+    private static let controls = [back, panes, share, more, inspector]
     private static let newMenu = "Toolbar.Menu.New"
 
     private func withIsolatedDefaults(_ body: (UserDefaults) async throws -> Void) async rethrows {
@@ -66,9 +63,8 @@ struct TranscriptToolbarTests {
         HostedAccessibility.elements(in: hosted.window).first { $0.identifier?.hasSuffix(leaf) == true }
     }
 
-    /// Format counts as shown while it sits in More.
     private func shows(_ leaf: String, in ids: [String]) -> Bool {
-        ids.contains { $0.hasSuffix(leaf) || (leaf == Self.format && $0.hasSuffix(Self.more)) }
+        ids.contains { $0.hasSuffix(leaf) }
     }
 
     @Test("the titled test window stays off every screen, through a resize, and its toolbar still reads and presses")
@@ -128,7 +124,7 @@ struct TranscriptToolbarTests {
             await expectNoTranscriptControls(in: hosted, "on the library page")
 
             load(model)
-            let arrived = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+            let arrived = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(arrived)
 
             for route in [AppModel.Route.queue, .statistics] {
@@ -137,7 +133,7 @@ struct TranscriptToolbarTests {
                     in: hosted, "on \(route)", keeping: route == .queue ? [Self.inspector] : []
                 )
                 model.route = .transcript
-                let back = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+                let back = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
                 #expect(back, "not back from \(route)")
             }
 
@@ -145,7 +141,7 @@ struct TranscriptToolbarTests {
             #expect(model.isBrowsingLibrary)
             await expectNoTranscriptControls(in: hosted, "under search results over the transcript")
             model.searchRanking = nil
-            let cleared = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+            let cleared = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(cleared)
         }
     }
@@ -165,7 +161,7 @@ struct TranscriptToolbarTests {
             load(model)
             let hosted = host(model)
             defer { hosted.close() }
-            let arrived = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+            let arrived = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(arrived)
 
             model.settingsRoutePreview = true
@@ -196,37 +192,35 @@ struct TranscriptToolbarTests {
         #expect(gone, "\(place): toolbar \(shows(Self.newMenu, in: ids) ? "keeps \(left)" : "is gone")", sourceLocation: sourceLocation)
     }
 
-    @Test("with AI off there is no pane switch and no Ask AI; the rest stay")
-    func aiOffDropsThePaneSwitchAndAskAI() async {
+    @Test("with AI off there is no pane switch; the rest stay")
+    func aiOffDropsThePaneSwitch() async {
         await withIsolatedDefaults { defaults in
             let model = makeModel(defaults, features: Set(ParolaFeature.allCases).subtracting([.ai]))
             let hosted = host(model)
             defer { hosted.close() }
-            let drawn = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+            let drawn = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(drawn)
             let ids = toolbarIDs(hosted)
             #expect(!shows(Self.panes, in: ids))
-            #expect(!shows(Self.askAI, in: ids))
-            for leaf in [Self.back, Self.readAloud, Self.share, Self.inspector] {
+            for leaf in [Self.back, Self.share, Self.inspector] {
                 #expect(shows(leaf, in: ids), "no \(leaf)")
             }
         }
     }
 
-    @Test("Aa is off on Summary and Chat, which have no text to lay out")
-    func formatIsOffOutsideTheTranscript() async {
+    @Test("every pane keeps the same controls in the toolbar")
+    func panesShareTheirControls() async {
         await withIsolatedDefaults { defaults in
             let model = makeModel(defaults)
-            // Wide enough for Aa to have a place of its own; narrower, it is under More.
             let hosted = host(model, width: 1700)
             defer { hosted.close() }
-            let drawn = await waitUntil { element(Self.format, in: hosted) != nil }
-            #expect(drawn)
-            #expect(element(Self.format, in: hosted)?.isEnabled == true)
-            for mode in [AppModel.TranscriptPaneMode.summary, .chat] {
+            for mode in [AppModel.TranscriptPaneMode.transcript, .summary, .chat] {
                 model.setTranscriptPaneMode(mode)
-                let off = await waitUntil { element(Self.format, in: hosted)?.isEnabled == false }
-                #expect(off, "Aa still on in \(mode)")
+                let all = await waitUntil {
+                    let ids = toolbarIDs(hosted)
+                    return Self.controls.allSatisfy { shows($0, in: ids) }
+                }
+                #expect(all, "\(mode): \(toolbarIDs(hosted))")
             }
         }
     }
@@ -390,7 +384,7 @@ struct TranscriptToolbarTests {
             @MainActor func command() -> String? {
                 HostedAccessibility.elements(in: menu.host).first { $0.identifier?.hasSuffix("Menu.View.Inspector") == true }?.name
             }
-            let drawn = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) && shows(Self.inspector, in: toolbarIDs(hosted)) }
+            let drawn = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) && shows(Self.inspector, in: toolbarIDs(hosted)) }
             #expect(drawn, "the inspector toggle stays in the toolbar at the minimum width")
             #expect(model.transcriptPaneIsNarrow)
             #expect(!model.transcriptInspectorShown)
@@ -417,7 +411,7 @@ struct TranscriptToolbarTests {
             let model = makeModel(defaults)
             let hosted = host(model, width: width)
             defer { hosted.close() }
-            let drawn = await waitUntil { shows(Self.format, in: toolbarIDs(hosted)) }
+            let drawn = await waitUntil { shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(drawn)
             let item = try #require(searchItem(in: hosted.window))
             item.beginSearchInteraction()
@@ -425,7 +419,7 @@ struct TranscriptToolbarTests {
             #expect(focused, "the field never took the caret")
 
             try type("l", in: hosted.window)
-            let resultsUp = await waitUntil { model.isBrowsingLibrary && !shows(Self.format, in: toolbarIDs(hosted)) }
+            let resultsUp = await waitUntil { model.isBrowsingLibrary && !shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(resultsUp)
             for letter in "aunch" {
                 try type(String(letter), in: hosted.window)
@@ -443,7 +437,7 @@ struct TranscriptToolbarTests {
                 editor.deleteBackward(nil)
                 await settle(for: .milliseconds(40))
             }
-            let back = await waitUntil { model.searchQuery.isEmpty && shows(Self.format, in: toolbarIDs(hosted)) }
+            let back = await waitUntil { model.searchQuery.isEmpty && shows(Self.more, in: toolbarIDs(hosted)) }
             #expect(back)
             #expect(searchItem(in: hosted.window) === item, "the toolbar rebuilt the search item")
             #expect(item.searchField.stringValue.isEmpty)

@@ -13,7 +13,9 @@ struct ScrubberHover: Equatable {
 
     init(time: Double, chapters: [Chapter], segments: [TranscriptSegment], speakers: [SpeakerSpan] = []) {
         self.time = time
-        chapter = ScrubberTrack.chapterTitle(at: time, in: chapters)
+        chapter = ScrubberTrack.chapterTitle(at: time, in: chapters).map { title in
+            title.contains("Speaker") ? SpeakerMentions(of: Set(segments.lazy.compactMap(\.speaker))).drawn(title) : title
+        }
         let band = SpeakerTimeline.speaker(at: time, in: speakers)
         var line = Self.segment(at: time, in: segments)
         if let band, line?.speaker != band, let own = Self.segment(at: time, in: segments, spokenBy: band) {
@@ -83,7 +85,7 @@ struct ScrubberBubble: View {
                     .font(.system(size: 12, weight: .semibold).monospacedDigit())
                     .foregroundStyle(DS.Color.primaryText)
                 if let talking = hover.talking {
-                    Text(verbatim: talking)
+                    Text(verbatim: SpeakerWords.app.drawn(talking))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(paint?.color(for: talking) ?? DS.Color.primaryText)
                         .lineLimit(1)
@@ -128,7 +130,7 @@ struct ScrubberBubble: View {
 
     private func line(_ words: String) -> AttributedString {
         guard let speaker = hover.speaker else { return AttributedString(words) }
-        var name = AttributedString(speaker + "  ")
+        var name = AttributedString(SpeakerWords.app.drawn(speaker) + "  ")
         name.font = .system(size: 12, weight: .semibold)
         if let paint { name.foregroundColor = paint.color(for: speaker) }
         return name + AttributedString(words)

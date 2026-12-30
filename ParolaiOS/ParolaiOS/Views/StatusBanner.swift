@@ -226,23 +226,24 @@ struct ReadyBanner: View {
     }
 }
 
-/// What has just gone to Recently Deleted, with the way back. It leaves on its own, but not before VoiceOver has come to it.
+/// What has just been deleted, with the way back. It leaves on its own, but not before VoiceOver has come to it.
 struct DeletedBanner: View {
-    let offer: LibraryDeletions.Offer
+    let id: UUID
+    let text: String
     let undo: () -> Void
     let dismiss: () -> Void
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         MessageBanner(symbol: "trash", tint: .secondary, text: text, title: "Undo", action: undo, dismiss: dismiss)
-            .onChange(of: offer.id, initial: true) { _, _ in AccessibilityNotification.Announcement(text).post() }
-            .task(id: offer.id) {
+            .onChange(of: id, initial: true) { _, _ in AccessibilityNotification.Announcement(text).post() }
+            .task(id: id) {
                 guard !voiceOver, (try? await Task.sleep(for: .seconds(10))) != nil else { return }
                 dismiss()
             }
     }
 
-    private var text: String {
+    static func text(of offer: LibraryDeletions.Offer) -> String {
         let count = offer.entries.count
         return count == 1 ? String(localized: "Recording deleted") : String(localized: "\(count) recordings deleted")
     }

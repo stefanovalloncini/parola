@@ -76,8 +76,8 @@ struct SettingsPaneNotesTests {
     @Test("Dictation's preview is a section with its own heading, not a label inside a box")
     func dictationPreviewHasAHeading() throws {
         let found = elements(DictationPane(), model: makeModel(), height: 2400)
-        let preview = try #require(found.first { $0.words.contains(String(localized: "Preview")) })
-        #expect(preview.role == "AXHeading", "Preview reads as \(preview.role ?? "nothing")")
+        let preview = try #require(found.first { $0.words.contains(String(localized: "What you see while you dictate")) })
+        #expect(preview.role == "AXHeading", "it reads as \(preview.role ?? "nothing")")
     }
 
     /// A warning sits right under the row it is about, as a footer or part of that row, never a box of its own.
@@ -110,7 +110,7 @@ struct SettingsPaneNotesTests {
         let warning = try #require(model.cloudTranscriptionFallbackNotice)
         let found = elements(TranscriptionDefaultsPane(), model: model)
         expectUnder(warning, row: "Makes the word highlight", in: found)
-        expectUnder("The Library page shows these same settings", row: warning, in: found)
+        expectUnder("Model and Language in the + menu shows these same settings", row: warning, in: found)
     }
 
     @Test("Translation's warning sits under the switch it is about")

@@ -10,7 +10,7 @@ Open a transcript and click **Summary** at the top, then **Summarize**. You get 
 
 **Chat**, next to it, takes questions: "What did Anna say about the budget?"
 
-**Ask AI** in the toolbar has ready-made requests, such as **Find Action Items** or **Follow-up email**. In a narrow window it's inside the **…** menu. You can write your own under Settings ▸ AI ▸ Prompts.
+**Ask AI**, in the toolbar's **…** menu, has ready-made requests, such as **Find Action Items** or **Follow-up email**. You can write your own under Settings ▸ AI ▸ Prompts.
 
 From the action items on the right, **Add to Reminders…** puts the ones you choose in Apple's Reminders.
 
@@ -43,6 +43,6 @@ After each transcription, Parola writes a short title and one line for the Libra
 ## What can go wrong
 
 - **"Apple Intelligence is still preparing its model."** macOS is still downloading it. Give it some time.
-- **"Apple Intelligence wouldn't answer this request."** Apple's model turns down some subjects, even in an ordinary conversation. Another model may answer it.
+- **"Apple Intelligence wouldn't answer this request."** Apple's model turns down some subjects, even in an ordinary conversation. Another model may answer it: **Try Another Model** runs the request once with one you have set up. Your settings stay as they are.
 - **Part of a summary is missing.** When the model refuses a passage, Parola sums up the rest and says which minutes it left out.
 - **The answer sounds sure and is wrong.** Every model does this sometimes. Follow the small numbers in an Ask Library answer to hear what was really said.

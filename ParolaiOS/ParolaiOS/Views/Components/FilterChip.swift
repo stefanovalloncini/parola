@@ -74,37 +74,52 @@ struct FilterChipRow<Value: Hashable>: View {
     let menuTitle: LocalizedStringKey
     var clearHint: LocalizedStringKey?
     var margin: CGFloat = DS.Layout.screenMargin
+    /// The room the menu's button keeps for a fill it doesn't have, which is more in a list.
+    var menuInset: CGFloat = DS.Spacing.snug
+    /// Gives a name to one that has none, from the menu that holding its chip opens.
+    var naming: (Value) -> (() -> Void)? = { _ in nil }
     @Binding var selection: Value?
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            menu
-        } else {
+        if !typeSize.isAccessibilitySize {
             chips
+        } else if PadLayout.isPad {
+            ViewThatFits(in: .horizontal) {
+                row.fixedSize().padding(.horizontal, margin).frame(maxWidth: .infinity, alignment: .leading)
+                menu
+            }
+        } else {
+            menu
         }
+    }
+
+    private var row: some View {
+        HStack(spacing: DS.Spacing.small) {
+            ForEach(items) { item in
+                FilterChip(
+                    title: item.title,
+                    isSelected: selection == item.value,
+                    tint: item.tint,
+                    showsClear: true,
+                    clearHint: clearHint
+                ) {
+                    selection = selection == item.value ? nil : item.value
+                }
+                .contentShape(.contextMenuPreview, .capsule)
+                .contextMenu {
+                    if let name = naming(item.value) { Button("Name…", systemImage: "pencil", action: name) }
+                }
+                .id(item.value)
+            }
+        }
+        .padding(.vertical, DS.Spacing.hair)
     }
 
     private var chips: some View {
         ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: DS.Spacing.small) {
-                    ForEach(items) { item in
-                        FilterChip(
-                            title: item.title,
-                            isSelected: selection == item.value,
-                            tint: item.tint,
-                            showsClear: true,
-                            clearHint: clearHint
-                        ) {
-                            selection = selection == item.value ? nil : item.value
-                        }
-                        .id(item.value)
-                    }
-                }
-                .padding(.vertical, DS.Spacing.hair)
-            }
+            ScrollView(.horizontal, showsIndicators: false) { row }
             .contentMargins(.horizontal, margin, for: .scrollContent)
             .sensoryFeedback(.selection, trigger: selection)
             .onChange(of: selection) { _, value in
@@ -127,6 +142,8 @@ struct FilterChipRow<Value: Hashable>: View {
             Label(selectedTitle, systemImage: "line.3.horizontal.decrease")
                 .foregroundStyle(DS.Color.accentInk)
         }
+        // Its sign begins where the page's words do.
+        .padding(.leading, -menuInset)
         .padding(.horizontal, margin)
         .frame(maxWidth: .infinity, alignment: .leading)
     }

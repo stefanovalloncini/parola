@@ -178,6 +178,15 @@ public struct LibraryAnswer: Sendable, Hashable {
         citations = LibraryPassages.citations(in: text, passages: passages)
     }
 
+    /// The labels the speakers of the recordings it cites have, as far as the model was told them.
+    public var speakers: Set<String> { Self.speakers(citedIn: text, from: passages) }
+
+    /// The same for the words of an answer still being written from `passages`.
+    public static func speakers(citedIn text: String, from passages: [LibraryPassage]) -> Set<String> {
+        let cited = Set(LibraryPassages.citations(in: text, passages: passages).map(\.entryID))
+        return Set(passages.filter { cited.contains($0.entryID) }.flatMap { LibraryPassages.speakers(in: $0.text) })
+    }
+
     /// Nothing in scope held the question's words, so no model ran.
     public var foundNothing: Bool { passages.isEmpty }
 
@@ -803,6 +812,11 @@ enum LibraryPassages {
             }
         }
         return out.joined(separator: "\n")
+    }
+
+    /// Who speaks in a passage, read back from the names ``text(of:)`` puts before the lines.
+    static func speakers(in text: String) -> [String] {
+        text.split(separator: "\n").compactMap { line in line.firstRange(of: ": ").map { String(line[..<$0.lowerBound]) } }
     }
 
     /// The numbers an answer cites that name a passage, each once, in the order they first appear.

@@ -87,7 +87,8 @@ struct PillPopoverList<Content: View>: View {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
         }
         .frame(height: contentHeight > 0 ? min(contentHeight, maxHeight) : nil)
-        .frame(maxHeight: maxHeight)
+        // Only until the list is measured: kept on, it takes the height of a popover opened on a longer list and centres the short one in it.
+        .frame(maxHeight: contentHeight > 0 ? nil : maxHeight)
     }
 }
 
@@ -279,11 +280,7 @@ struct PillProgressRing: View {
         ZStack {
             Circle()
                 .stroke(track, lineWidth: 2)
-            Circle()
-                .trim(from: 0, to: max(0, min(1, value)))
-                .stroke(tint, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .animation(DS.Motion.progress, value: value)
+            ProgressRing(fraction: value, color: tint, lineWidth: 2)
         }
         .frame(width: 14, height: 14)
         .accessibilityHidden(true)
