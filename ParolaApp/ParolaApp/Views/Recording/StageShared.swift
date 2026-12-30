@@ -438,7 +438,7 @@ extension CAFrameRateRange {
     static let stage = CAFrameRateRange(minimum: 15, maximum: 60, preferred: 30)
     /// What the recording light's pulse runs at: its own fifteen steps a second, never more.
     static let pulse = CAFrameRateRange(minimum: 15, maximum: 15, preferred: 15)
-    /// What the clock's digit roll runs at: its own thirty frames a second.
+    /// What the clock's digit roll runs at, and the rings, bars and writing lines of a run: thirty frames a second.
     static let roll = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
 }
 

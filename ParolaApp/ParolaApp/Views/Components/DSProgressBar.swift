@@ -64,6 +64,7 @@ struct DSProgressBar: View {
         sweep.duration = sweepPeriod
         sweep.beginTime = beginTime
         sweep.repeatCount = .infinity
+        sweep.preferredFrameRateRange = .roll
         sweep.timingFunction = CAMediaTimingFunction(name: .linear)
         sweep.isRemovedOnCompletion = false
         return sweep
@@ -210,6 +211,7 @@ private struct FillLayer: NSViewRepresentable {
             slide.fromValue = shown
             slide.toValue = bar.bounds.width
             slide.duration = DS.Motion.progressSeconds
+            slide.preferredFrameRateRange = .roll
             slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
             bar.add(slide, forKey: "slide")
         }

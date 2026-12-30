@@ -131,6 +131,7 @@ private struct WritingLines: NSViewRepresentable {
         private func repeating(_ animation: CAKeyframeAnimation) -> CAKeyframeAnimation {
             animation.duration = Self.seconds
             animation.repeatCount = .infinity
+            animation.preferredFrameRateRange = .roll
             return animation
         }
     }

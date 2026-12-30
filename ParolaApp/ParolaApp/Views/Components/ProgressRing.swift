@@ -92,6 +92,7 @@ struct ProgressRing: View {
             slide.fromValue = shown
             slide.toValue = end
             slide.duration = DS.Motion.progressSeconds
+            slide.preferredFrameRateRange = .roll
             slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
             arc.add(slide, forKey: "slide")
         }
