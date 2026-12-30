@@ -133,11 +133,18 @@ struct AIServicesPane: View {
                         onRemove: {
                             results[service.id] = nil
                             model.removeAIService(id: service.id)
-                        }
+                        },
+                        losesKey: Self.losesKey(service, among: model.aiServices)
                     )
                 }
             }
         }
+    }
+
+    /// Whether removing the service deletes a key, as `removeAIService` does with the last service that reaches it.
+    static func losesKey(_ service: AIServiceConfig, among services: [AIServiceConfig]) -> Bool {
+        guard service.hasKey, let slot = service.keySlot else { return false }
+        return !services.contains { $0.id != service.id && $0.keySlot == slot }
     }
 
     // MARK: - Add
@@ -423,6 +430,8 @@ private struct AIServiceRow: View {
     let onEdit: () -> Void
     let onTest: () -> Void
     let onRemove: () -> Void
+    /// Off while another service still reaches the same key.
+    let losesKey: Bool
     @State private var confirmsRemoval = false
 
     var body: some View {
@@ -495,7 +504,7 @@ private struct AIServiceRow: View {
                     Button("Remove", role: .destructive, action: onRemove)
                     Button("Cancel", role: .cancel) {}
                 } message: {
-                    Text(service.hasKey ? "Parola forgets its key too. What it was chosen for goes back to Apple Intelligence." : "What it was chosen for goes back to Apple Intelligence.")
+                    Text(losesKey ? "Parola forgets its key too. What it was chosen for is done on this Mac again." : "What it was chosen for is done on this Mac again.")
                 }
             }
         }

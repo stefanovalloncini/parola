@@ -2016,31 +2016,31 @@
         }
       }
     },
-    "Parola forgets its key too. What it was chosen for goes back to Apple Intelligence.": {
+    "Parola forgets its key too. What it was chosen for is done on this Mac again.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola vergisst auch seinen Schlüssel. Wofür er gewählt war, übernimmt wieder Apple Intelligence."
+            "value": "Parola vergisst auch seinen Schlüssel. Wofür er gewählt war, erledigt wieder dieser Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola olvida también su clave. Aquello para lo que estaba elegido vuelve a Apple Intelligence."
+            "value": "Parola olvida también su clave. Aquello para lo que estaba elegido vuelve a hacerse en este Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola oublie aussi sa clé. Ce pour quoi il était choisi revient à Apple Intelligence."
+            "value": "Parola oublie aussi sa clé. Ce pour quoi il était choisi se fait de nouveau sur ce Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola dimentica anche la sua chiave. Ciò per cui era scelto torna ad Apple Intelligence."
+            "value": "Parola dimentica anche la sua chiave. Ciò per cui era scelto si fa di nuovo su questo Mac."
           }
         }
       }
@@ -4668,31 +4668,31 @@
         }
       }
     },
-    "What it was chosen for goes back to Apple Intelligence.": {
+    "What it was chosen for is done on this Mac again.": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wofür er gewählt war, übernimmt wieder Apple Intelligence."
+            "value": "Wofür er gewählt war, erledigt wieder dieser Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aquello para lo que estaba elegido vuelve a Apple Intelligence."
+            "value": "Aquello para lo que estaba elegido vuelve a hacerse en este Mac."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce pour quoi il était choisi revient à Apple Intelligence."
+            "value": "Ce pour quoi il était choisi se fait de nouveau sur ce Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciò per cui era scelto torna ad Apple Intelligence."
+            "value": "Ciò per cui era scelto si fa di nuovo su questo Mac."
           }
         }
       }
