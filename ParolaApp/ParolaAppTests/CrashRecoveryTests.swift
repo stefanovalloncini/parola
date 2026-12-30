@@ -327,8 +327,9 @@ extension TranscriberMockSuites {
         @Test("Not Now keeps a recording checkpoint's take in the library without opening it, then clears the checkpoint")
         func notNowKeepsTheRecordedTake() async throws {
             let lib = makeTempLibraryURL("recovery-decline")
+            let daysAgo = Date().addingTimeInterval(-3 * 86_400)
             try writeCheckpoint(
-                RecoveryCheckpoint(kind: .recording, startedAt: Date(), modelName: "m", segments: Self.makeSegments()),
+                RecoveryCheckpoint(kind: .recording, startedAt: daysAgo, modelName: "m", segments: Self.makeSegments()),
                 libraryURL: lib
             )
             let model = makeModel(libraryURL: lib)
@@ -342,6 +343,7 @@ extension TranscriberMockSuites {
             let entries = await model.library.list()
             #expect(entries.count == 1)
             #expect(entries.first?.title.hasSuffix("(recovered)") == true)
+            #expect(Calendar.current.isDate(entries.first?.createdAt ?? .now, inSameDayAs: daysAgo), "it is listed under the day it was made")
             #expect(model.transcript == nil, "a take kept for later doesn't open")
         }
 

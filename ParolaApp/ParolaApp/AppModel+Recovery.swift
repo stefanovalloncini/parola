@@ -144,7 +144,7 @@ struct RecoveryCheckpoint: Codable, Equatable, Sendable {
     /// What the take's session held for its entry, which a recovered take lands with as its own landing would have.
     var annotations: AppModel.TakeAnnotations {
         AppModel.TakeAnnotations(
-            typedTitle: typedTitle, markers: markers ?? [], markerLabels: markerLabels ?? [], notes: notes ?? [], folderID: folderID
+            startedAt: startedAt, typedTitle: typedTitle, markers: markers ?? [], markerLabels: markerLabels ?? [], notes: notes ?? [], folderID: folderID
         )
     }
 
@@ -1064,7 +1064,8 @@ extension AppModel {
                         title: AppModel.recoveredRecordingTitle(startedAt: startedAt, category: category),
                         // The Mac file's own digest, even for a mix: a copy of it left behind is then known as saved.
                         sourceDigest: digest,
-                        source: AppModel.inflightTakeSource(file)
+                        source: AppModel.inflightTakeSource(file),
+                        startedAt: startedAt
                     )
                     recovered += 1
                     var micKept = true
@@ -1133,14 +1134,16 @@ extension AppModel {
                 category: document.manifest.category,
                 title: document.manifest.title,
                 titleSource: document.manifest.titleSource,
-                source: document.manifest.source
+                source: document.manifest.source,
+                startedAt: document.manifest.startedAt ?? document.manifest.createdAt
             )
         } else if let audio = staged {
             let startedAt = (try? folder.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
             entry = try? await library.add(
                 transcript: untranscribedTranscript(of: audio, language: nil),
                 audioSource: audio,
-                title: recoveredRecordingTitle(startedAt: startedAt)
+                title: recoveredRecordingTitle(startedAt: startedAt),
+                startedAt: startedAt
             )
         } else {
             try? fm.removeItem(at: folder)

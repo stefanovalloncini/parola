@@ -9,6 +9,7 @@
 - While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
 - The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
+- A recording that Parola brings back after a crash stands under the day it was made.
 - The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
 - Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
 - Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.

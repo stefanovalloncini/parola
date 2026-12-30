@@ -1116,6 +1116,8 @@ extension TranscriberMockSuites {
             )
             try zeroSizes(of: orphan)
             let old = Date().addingTimeInterval(-3_600)
+            let daysAgo = Date().addingTimeInterval(-3 * 86_400)
+            try FileManager.default.setAttributes([.creationDate: daysAgo], ofItemAtPath: orphan.path)
             for file in [orphan, savedCopy] {
                 try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: file.path)
             }
@@ -1127,6 +1129,7 @@ extension TranscriberMockSuites {
             #expect(listed.count == 2, "the saved take isn't imported a second time")
             let recovered = try #require(listed.first { $0.title.hasSuffix("(recovered)") })
             #expect(abs((recovered.durationSeconds ?? 0) - 1) < 0.05, "the card shows the length before the entry is opened")
+            #expect(Calendar.current.isDate(recovered.createdAt, inSameDayAs: daysAgo), "it is listed under the day it was made")
             let document = try await model.library.load(recovered.id).document
             #expect(document.transcript.modelName.isEmpty)
             #expect(try AVAudioFile(forReading: try #require(document.audioURL)).length > 0, "a crashed take's header is rewritten so it plays")
@@ -1199,6 +1202,7 @@ extension TranscriberMockSuites {
             let library = makeTempLibraryURL("sweep-staging")
             try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
             let hourAgo = Date().addingTimeInterval(-3_600)
+            let daysAgo = Date().addingTimeInterval(-3 * 86_400)
 
             let audioOnly = library.appendingPathComponent("\(UUID().uuidString).parola.tmp", isDirectory: true)
             try FileManager.default.createDirectory(at: audioOnly, withIntermediateDirectories: true)
@@ -1211,7 +1215,8 @@ extension TranscriberMockSuites {
                 transcript: Transcript(segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "almost saved")], language: "en", modelName: "m"),
                 audioURL: words,
                 to: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
-                titleOverride: "Meeting notes"
+                titleOverride: "Meeting notes",
+                startedAt: daysAgo
             )
             let complete = library.appendingPathComponent("\(UUID().uuidString).parola.tmp", isDirectory: true)
             try FileManager.default.moveItem(at: written, to: complete)
@@ -1221,6 +1226,7 @@ extension TranscriberMockSuites {
                 }
                 try FileManager.default.setAttributes([.modificationDate: hourAgo], ofItemAtPath: folder.path)
             }
+            try FileManager.default.setAttributes([.creationDate: daysAgo], ofItemAtPath: audioOnly.path)
             let stillCopying = library.appendingPathComponent("\(UUID().uuidString).parola.tmp", isDirectory: true)
             try FileManager.default.createDirectory(at: stillCopying, withIntermediateDirectories: true)
             let copying = try makeTakeWAV("still-copying", seconds: 1.4)
@@ -1250,6 +1256,7 @@ extension TranscriberMockSuites {
             #expect(try await model.library.load(notes.id).document.transcript.text == "almost saved")
             let recovered = try #require(listed.first { $0.title.hasSuffix("(recovered)") })
             #expect(recovered.manifest.originalAudioName.isEmpty == false)
+            for entry in [notes, recovered] { #expect(Calendar.current.isDate(entry.createdAt, inSameDayAs: daysAgo)) }
             #expect(!FileManager.default.fileExists(atPath: audioOnly.path))
             #expect(!FileManager.default.fileExists(atPath: complete.path))
             #expect(FileManager.default.fileExists(atPath: stillCopying.path), "an old folder with a file written just now is still in use")
