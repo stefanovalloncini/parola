@@ -56,6 +56,8 @@
 - A long or repetitive transcript no longer ends a prompt with "too long".
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
 - Naming one line changes that turn only when the person is already in the recording, and Parola says when two people would become one. Before, every line of that person changed, with no way back.
+- While you type a question in Chat, the keyboard no longer closes when the transcript changes, as it did once speakers had been detected.
+- The question field in Chat and Ask Library is lit in the colors of the voices while you write in it and while the answer is on its way. In Low Power Mode the light stands still.
 - Undo takes back a speaker's name and a deleted note.
 - Search finds a sentence you half remember and opens at it.
 - Play from Here and the time beside a line play. Touching the text no longer loses your place: a new one counts after ten seconds of listening.
