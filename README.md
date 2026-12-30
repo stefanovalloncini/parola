@@ -32,7 +32,7 @@ On the Mac it works right after the first launch with Apple Speech, which needs 
 ## What it does
 
 - **Files and links.** Transcribes audio and video, one file or a whole queue, with speakers and the time of each word.
-- **Recordings and meetings.** Records your microphone and the sound of a call, and writes along while people speak.
+- **Recordings and meetings.** Records your microphone and the sound of a call, and writes the text when you stop, or as people speak if you prefer.
 - **Dictation.** Types what you say into any app, with your own words, snippets and rules for each app.
 - **Afterwards.** Search, summaries, chapters, translation and questions across your library, with Apple Intelligence, a model on your Mac, or an online service you connect.
 - **Out again.** Subtitles, documents and plain text, or straight to Notion, Obsidian, Bear, Apple Notes or a webhook.
