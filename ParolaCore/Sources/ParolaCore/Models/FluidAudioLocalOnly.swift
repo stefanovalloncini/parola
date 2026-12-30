@@ -7,7 +7,7 @@ package enum FluidAudioLocalOnly {
 
     private static let applied: Void = {
         ModelHub.offlineMode = true
-        // FluidAudio 0.18.7's AssetDownloader skips the offlineMode check (Pocket's 24-layer packs fetch voice-cloning files on every load); a file URL keeps those requests local.
+        // A request that misses the offlineMode check stays on this device all the same, as 0.18.7's for Pocket's voice files did.
         ModelRegistry.baseURL = "file:///dev/null"
     }()
 }
