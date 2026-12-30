@@ -346,6 +346,7 @@ private struct SettingsSidebar: View {
                         .lineLimit(1)
                 }
             }
+            .accessibilityElement(children: .combine)
         } icon: {
             SettingsIconTile(symbol: page.symbol, color: DS.settingsGroupTint(for: group.id))
         }
