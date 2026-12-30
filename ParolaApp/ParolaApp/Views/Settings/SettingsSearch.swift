@@ -142,6 +142,7 @@ extension SettingsRoute {
                 "Recording and files", "New places online", "Deleting for good", "Links that start recording", "Terminal command", "Command line",
             ]
         case .updates: ["Check automatically", "Install updates automatically", "Check now", "New versions"]
+        case .iCloud: ["Sync with iCloud", "Audio too"]
         case .advanced: ["Settings file", "All settings", "Diagnostics log"]
         }
     }

@@ -2969,6 +2969,42 @@
         }
       }
     },
+    "Settings.Search.iCloud": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleich, abgleichen, synchronisieren, Geräte, auf allen Geräten, Handy, Telefon, Cloud-Speicher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "synchronise, synchronize, all my devices, phone, cloud storage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizar, sincronización, dispositivos, en todos mis dispositivos, teléfono, móvil, nube"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "synchroniser, synchronisation, appareils, sur tous mes appareils, téléphone, nuage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sincronizzare, sincronizzazione, dispositivi, su tutti i dispositivi, telefono, nuvola"
+          }
+        }
+      }
+    },
     "Settings.Search.ignoredSegments": {
       "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
       "extractionState": "manual",

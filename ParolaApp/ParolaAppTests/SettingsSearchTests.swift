@@ -74,7 +74,7 @@ struct SettingsSearchTests {
     func wholePhraseComesFirst() {
         #expect(found("delete audio after") == [.general])
         #expect(found("no such setting anywhere").isEmpty)
-        #expect(found("").count == SettingsRoute.allCases.count)
+        #expect(found("").count == SettingsRoute.allCases.count { $0.isVisible(features: .all) })
     }
 
     /// The section Dictation and its first row shared an id, and the list kept the section's old rows under every search.
