@@ -28,29 +28,21 @@ struct FieldTextSyncTests {
         }
     }
 
-    /// A conversation taller than its page: the answer's text runs on behind the question field.
-    private struct LongChat: View {
-        let drafts: Drafts
-
-        var body: some View {
-            VStack(spacing: 0) {
-                ScrollView {
-                    Text(verbatim: String(repeating: "They agreed on the square and the band. ", count: 200)).textSelection(.enabled)
-                }
-                Page(drafts: drafts)
-            }
-        }
+    /// Text that is only shown, in an NSTextField that comes first in the window and lies behind the question field.
+    private struct Shown: NSViewRepresentable {
+        func makeNSView(context: Context) -> NSTextField { NSTextField(wrappingLabelWithString: "They agreed on the square and the band.") }
+        func updateNSView(_ view: NSTextField, context: Context) {}
     }
 
     private func field(in view: NSView) -> NSTextField? {
         ((view as? NSTextField).flatMap { $0.isEditable ? $0 : nil }) ?? view.subviews.lazy.compactMap(field(in:)).first
     }
 
-    @Test("a long answer above the field isn't taken for it")
-    func longAnswer() async throws {
+    @Test("text shown behind the field isn't taken for it")
+    func shownText() async throws {
         let drafts = Drafts()
         let model = AppModel(skipBootstrap: true, defaults: temporaryDefaults(), libraryURL: makeTempLibraryURL("field-text-long"))
-        let hosted = HostedWindow(LongChat(drafts: drafts).environment(model), width: 420, height: 320)
+        let hosted = HostedWindow(ZStack { Shown(); Page(drafts: drafts) }.environment(model), width: 420, height: 120)
         defer { hosted.close() }
         let field = try #require(field(in: hosted.host))
         await settle(for: .milliseconds(50))
