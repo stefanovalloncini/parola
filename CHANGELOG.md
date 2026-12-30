@@ -2,58 +2,90 @@
 
 ## Unreleased
 
-- Voices nobody has named are called in the app's language, such as Voce 1 or Sprecher 1, on the Mac and the iPhone, in what you copy or export and in the text files that auto-export and watched folders write. Summaries, chapters and answers that speak of them read the same. Files for other programs, such as JSON and CSV, keep Speaker 1.
+The changes you are most likely to notice:
+
+- Parola records first and writes the text after you stop, so a speech model can no longer cut a recording short.
+- The Library, the player and the widgets draw each recording by its own sound, in the colors of the people who speak.
+- Dictation has a style that is only a small sign at the text cursor. It moves with your voice.
+- Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk.
+- The iPhone and iPad app gets its first update since 1.0: find out who speaks, search by a half-remembered sentence, correct, split and trim, translate, share a part, and ask your library a question.
+
+### Recording and transcription
 - Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
-- Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.
 - While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
-- The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.
 - A recording that Parola brings back after a crash stands under the day it was made.
-- The cards in the Library draw each recording by its own sound, in the colours of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
-- Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
-- Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
-- The preview in Export shows a document in a normal typeface.
-- The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
+- A recording has its colors from the first second: teal for your microphone, violet for the Mac's sound, and your own color once a person is marked as you.
 - A long recording no longer loses its speakers because telling them apart takes more than three minutes.
-- Parola remembers where you stopped in each recording. It opens at the top, and Go on at 25:12 takes you there.
-- Correcting a line leaves the page as it was, with the cursor where you clicked.
-- Each row in the Library shows the recording's sound, in the colours of the people who speak.
-- Export the part you choose, as text or as sound: select its segments, or right-click a selection.
 - A recording whose transcription failed says why when you open it later, and offers Try Again.
 - The notice after a recording uses its current title, and no longer covers the recording's own page.
 - The model list recommends one model, the same as Settings, and People shows how long each person talks.
-- Dark mode has the same black on every page.
+- Cohere no longer drops the words around laughter or music. When a model got stuck, Parola says so, and not that the file is damaged.
+
+### Library and transcripts
+- The Library opens on your recordings: one Filter button, folder cards only while the sidebar is closed, and every recording under its day. Model and language for the next file are in the + menu.
+- The cards in the Library draw each recording by its own sound, in the colors of the people who speak. You see who talked, how much, and where it went quiet. The player does the same, strong where you have listened and lighter ahead.
+- Each row in the Library shows the recording's sound, in the colors of the people who speak.
+- The player's line is as wide as the page. Point at a person in the column to see when they speak; click their circle to keep it so.
+- Parola remembers where you stopped in each recording. It opens at the top, and Go on at 25:12 takes you there.
+- Correcting a line leaves the page as it was, with the cursor where you clicked.
+- Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
+- A marked moment is called a flag everywhere, and stands with its name over its paragraph.
+- Share, … and Record stay in the same place on every tab of a recording. Read Aloud, Format and Ask AI are in the … menu.
+- The column beside a transcript shows chapters and flags. The outline is in the … menu beside Chapters.
+- The buttons at the foot of the sidebar are rows, called Quick Actions. While the sidebar is closed they no longer come into the Library; Show Quick Actions in its … menu brings them there.
+- Export the part you choose, as text or as sound: select its segments, or right-click a selection.
+- The preview in Export shows a document in a normal typeface.
+
+### Dictation
+- Dictation's Near field indicator is now a small green sign under the text cursor, with your voice in it. Point at it for Stop, Cancel and the menu. It opens by itself for words, errors and downloads. The other styles stay as they are.
+- The Near field indicator of dictation finds the text cursor in Terminal, Chrome, Visual Studio Code and apps built like them. In TextEdit and other Mac apps it no longer covers part of the line you're writing.
+- Where an app doesn't say where its text cursor is, the Near field indicator stands at the field, or low in the window you're typing in. It used to go to the foot of the screen.
+- What you dictate into a password field goes to no AI any more, on this Mac or online. It's typed as you said it, without cleanup, translation, snippets or your word list, and no copy stays on the clipboard. The words don't show while you speak either. When an app doesn't say in time whether a field is a password field, no online service gets the words.
+- Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
+
+### Summaries, prompts and Chat
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
 - A short recording gets one to three chapters, not ten.
 - Chapter titles always begin with a capital.
-- Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
-- The Library opens on your recordings: one Filter button, folder cards only while the sidebar is closed, and every recording under its day. Model and language for the next file are in the + menu.
-- The player's line is as wide as the page. Point at a person in the column to see when they speak; click their circle to keep it so.
-- A marked moment is called a flag everywhere, and stands with its name over its paragraph.
-- Share, … and Record stay in the same place on every tab of a recording. Read Aloud, Format and Ask AI are in the … menu.
-- After you correct a name in a transcript, Parola offers to always write it that way. For any other word, select it, right-click it and choose Always Write It This Way.
-- Custom vocabulary has moved from Settings, Transcription Defaults to Settings, Words, and is called Vocabulary for Whisper. What you had typed there is still there.
-- A word in your list that turns a name into a longer one, such as Rossi into De Rossi, no longer doubles it where the text has the longer one already.
-- The column beside a transcript shows chapters and flags. The outline is in the … menu beside Chapters.
-- The buttons at the foot of the sidebar are rows, called Quick Actions. While the sidebar is closed they no longer come into the Library; Show Quick Actions in its … menu brings them there.
-- A recording has its colors from the first second: teal for your microphone, violet for the Mac's sound, and your own color once a person is marked as you.
-- An empty Library says that Parola also dictates.
-- The Italian texts say who speaks in plain words, and several others read less stiffly.
-- Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
-- When a prompt, summary, chapters or tasks fail, Try Another Model runs it once with another model you have set up.
-- Cohere no longer drops the words around laughter or music. When a model got stuck, Parola says so, and not that the file is damaged.
-- A long or repetitive transcript no longer ends a prompt with "too long".
 - Titles, summaries and tasks stay in the recording's language.
+- A long or repetitive transcript no longer ends a prompt with "too long".
+- When a prompt, summary, chapters or tasks fail, Try Another Model runs it once with another model you have set up.
+- The built-in prompts' names are spelled one way in every menu, and in Chat a prompt you choose stands there by its name.
+- The field in Chat and Ask Library shines softly while the cursor is in it, in the colors of the voices. After you send a question a light runs round it until the first word of the answer. With Reduce Motion it stands still.
+- Text that a text expander or another app puts into the question field in Chat and Ask Library is taken as typed, also while the cursor is elsewhere. It used to show there with Send greyed out.
+
+### Words and search
+- Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
+- After you correct a name in a transcript, Parola offers to always write it that way. For any other word, select it, right-click it and choose Always Write It This Way.
+- A word in your list that turns a name into a longer one, such as Rossi into De Rossi, no longer doubles it where the text has the longer one already.
+- Custom vocabulary has moved from Settings, Transcription Defaults to Settings, Words, and is called Vocabulary for Whisper. What you had typed there is still there.
 - Words are counted in Japanese, Chinese, Thai and other text without spaces.
 - The language list no longer leaves a gap when you search.
+
+### Settings
 - The search in Settings knows the settings by their names and by many everyday words, in all five languages. Accents and the order of the words don't matter. Its list no longer keeps rows that don't match. Under a page it says which setting it found there.
 - Settings hides most rows that don't apply. The switches for shortcuts and notifications stand in line with the others.
 - Where a permission is missing, Settings has the button that opens it: for notifications, the calendar, a Personal Voice and the screen in dictation. If your model can't show the words while you record, Settings, Microphone says so.
 - Settings, Dictation shows the default language, and Hidden mentions the style that is only a small sign at the cursor.
 - Removing an AI service asks first.
 
+### General
+- Voices nobody has named are called in the app's language, such as Voce 1 or Sprecher 1, on the Mac and the iPhone, in what you copy or export and in the text files that auto-export and watched folders write. Summaries, chapters and answers that speak of them read the same. Files for other programs, such as JSON and CSV, keep Speaker 1.
+- Hide personal data notices when macOS has no data to find names with, as on a Mac short of memory. It then hides every word that could be one and says so; before, a name could stay.
+- Buttons and menus look the same in every window, sheet and Settings page, and plain facts such as a length or a folder no longer look like buttons.
+- Dark mode has the same black on every page.
+- The Italian texts say who speaks in plain words, and several others read less stiffly.
+- An empty Library says that Parola also dictates.
+- The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
+- While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
+- While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
+- Live Captions and the Live Transcript panel use much less power while nobody speaks.
+
 ### iPhone and iPad
+Together with what 1.2.0 lists for the iPhone and iPad.
+
 - Titles, summaries and tasks stay in the recording's language, and words are counted in Japanese, Chinese, Thai and other text without spaces.
 - A long or repetitive transcript no longer ends a prompt with "too long".
 - Search finds a word behind its article: esame finds l'esame, and it no longer matters which apostrophe you type.
@@ -85,7 +117,7 @@
 - Touch and hold a recording to see its sound larger. In the largest text sizes the library shows the sound again.
 - A tap on a recording in Recently Deleted offers Recover or Delete.
 - Above a transcript, tap a speaker to see only their lines, and again to see everyone's.
-- A recording has the same colour and shape everywhere: in the library, the player and the widgets, on the Lock Screen and while its text is written. In the dark it is brighter.
+- A recording has the same color and shape everywhere: in the library, the player and the widgets, on the Lock Screen and while its text is written. In the dark it is brighter.
 - The recording page shows the sound larger, and stands still when you mark a moment or write a note.
 - The Dynamic Island shows the whole time and the sound as it comes in.
 - A marked moment is a star everywhere, also in the player.
@@ -114,7 +146,7 @@
 - Delete Audio also deletes the audio of a trimmed recording's original.
 - The widgets draw each recording by its own sound, as the library does, and This week shows how much you recorded each day.
 - The sheet for sending a file to Parola shows what you send the way the library will.
-- Stop opens the recording's own page, ready for a name. Its sound fills with colour as the text is written.
+- Stop opens the recording's own page, ready for a name. Its sound fills with color as the text is written.
 - Swipe a running recording down and read another one meanwhile. A bar shows its time and stops it.
 - The recording page says how much room is left when the device is nearly full. Discarding asks in the middle of the screen and says how long the recording is, and a pause keeps the sound on screen.
 - After Wait for Wi-Fi, the text of an older recording comes once the model is here. It never did.
@@ -138,22 +170,13 @@
 - A recording that can't get its text by itself offers Transcribe and says why, in place of waiting for good. A shortcut that stops a long recording says that the text is still being written.
 - The menu of prompts has a sign beside each, and their names are spelled one way.
 - A recording with places the model could not read says that a part is missing, as on the Mac.
-- The library draws each recording by its own sound, in the colours of the people who speak, and so does the player. A recording without text shows its sound on its page.
+- The library draws each recording by its own sound, in the colors of the people who speak, and so does the player. A recording without text shows its sound on its page.
 - In dark mode, links, menus and the skip buttons are easier to read.
 - The pages for words, ignored phrases and export rules are easier to read: the few things everyone needs first, the rest under More.
 - A recording without a name is listed as Voice recording until it has words, not by a date that stands beside it anyway.
 - Before a model is downloaded without Wi-Fi, Parola asks the same way everywhere: how large it is, that your recording is safe, and Download Now, Wait for Wi-Fi or Not Now. Until now a small bubble turned up in odd places, with no way to say no. The library shows what a download waits for, and the recordings that wait with it get their text by themselves.
 - An error message says in its title what happened, not Something went wrong.
 - An hour of recording takes about 20 MB instead of 230. Parola makes the audio smaller once the text is done. Recordings you already have stay as they are.
-- The Near field indicator of dictation finds the text cursor in Terminal, Chrome, Visual Studio Code and apps built like them. In TextEdit and other Mac apps it no longer covers part of the line you're writing.
-- Where an app doesn't say where its text cursor is, the Near field indicator stands at the field, or low in the window you're typing in. It used to go to the foot of the screen.
-- What you dictate into a password field goes to no AI any more, on this Mac or online. It's typed as you said it, without cleanup, translation, snippets or your word list, and no copy stays on the clipboard. The words don't show while you speak either. When an app doesn't say in time whether a field is a password field, no online service gets the words.
-- Dictation's Near field indicator is now a small green sign under the text cursor, with your voice in it. Point at it for Stop, Cancel and the menu. It opens by itself for words, errors and downloads. The other styles stay as they are.
-- The field in Chat and Ask Library shines softly while the cursor is in it, in the colours of the voices. After you send a question a light runs round it until the first word of the answer. With Reduce Motion it stands still.
-- Text that a text expander or another app puts into the question field in Chat and Ask Library is taken as typed, also while the cursor is elsewhere. It used to show there with Send greyed out.
-- While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
-- While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
-- Live Captions and the Live Transcript panel use much less power while nobody speaks.
 
 ## 1.2.1 — 2026-12-29
 
