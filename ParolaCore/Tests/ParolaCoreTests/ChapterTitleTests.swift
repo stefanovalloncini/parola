@@ -48,4 +48,19 @@ struct ChapterTitleTests {
     func allDecoratorIsEmpty() {
         #expect(ChapterTitle.clean("— •").isEmpty)
     }
+
+    @Test("a title written small gets its capital", arguments: [
+        ("urban heat island explained", "Urban heat island explained"),
+        ("\"état des lieux\"", "État des lieux"),
+        ("iş planı", "İş planı"),
+        ("e-mail to the band", "E-mail to the band"),
+    ])
+    func raisesTheFirstLetter(written: String, shown: String) {
+        #expect(ChapterTitle.clean(written) == shown)
+    }
+
+    @Test("a name that is written small stays so", arguments: ["iPhone setup", "macOS version", "x86 chips", "parola.app goes live", "შესავალი", "会议开始"])
+    func keepsNames(title: String) {
+        #expect(ChapterTitle.clean(title) == title)
+    }
 }

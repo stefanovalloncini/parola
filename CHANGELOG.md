@@ -25,6 +25,7 @@
 - Dark mode has the same black on every page.
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
 - A short recording gets one to three chapters, not ten.
+- Chapter titles always begin with a capital.
 - Times in a transcript are set in the same face as the rest. The typewriter face is still there, in Settings, Appearance.
 - The Library opens on your recordings: one Filter button, folder cards only while the sidebar is closed, and every recording under its day. Model and language for the next file are in the + menu.
 - The player's line is as wide as the page. Point at a person in the column to see when they speak; click their circle to keep it so.
