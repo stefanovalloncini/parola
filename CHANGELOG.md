@@ -8,6 +8,7 @@ The changes you are most likely to notice:
 - The Library, the player and the widgets draw each recording by its own sound, in the colors of the people who speak.
 - Dictation has a style that is only a small sign at the text cursor. It moves with your voice.
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk.
+- Parola needs far less of the processor while you dictate, while it transcribes and while it waits for an answer.
 - The iPhone and iPad app gets its first update since 1.0: find out who speaks, search by a half-remembered sentence, correct, split and trim, translate, share a part, and ask your library a question.
 
 ### Recording and transcription
