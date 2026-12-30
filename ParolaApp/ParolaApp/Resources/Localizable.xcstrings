@@ -1987,6 +1987,35 @@
         }
       }
     },
+    "Parola forgets its key too. What it was chosen for goes back to Apple Intelligence.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola vergisst auch seinen Schlüssel. Wofür er gewählt war, übernimmt wieder Apple Intelligence."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola olvida también su clave. Aquello para lo que estaba elegido vuelve a Apple Intelligence."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola oublie aussi sa clé. Ce pour quoi il était choisi revient à Apple Intelligence."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola dimentica anche la sua chiave. Ciò per cui era scelto torna ad Apple Intelligence."
+          }
+        }
+      }
+    },
     "Parola hears": {
       "localizations": {
         "de": {
@@ -2123,6 +2152,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "tempo reale"
+          }
+        }
+      }
+    },
+    "Remove %@?": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quitar %@?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer %@ ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovere %@?"
+          }
+        }
+      }
+    },
+    "Remove this service": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Dienst entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quitar este servicio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retirer ce service"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi questo servizio"
           }
         }
       }
@@ -4548,6 +4635,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa viene detto e da chi, mentre succede. Se è disattivato, Parola registra e basta, e scrive il testo alla fine. Se è attivo, il modello lavora durante la registrazione. Consuma più energia e memoria e, se il modello fa chiudere Parola, la registrazione finisce lì. Quello che è stato registrato fino a quel momento resta."
+          }
+        }
+      }
+    },
+    "What it was chosen for goes back to Apple Intelligence.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wofür er gewählt war, übernimmt wieder Apple Intelligence."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquello para lo que estaba elegido vuelve a Apple Intelligence."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce pour quoi il était choisi revient à Apple Intelligence."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò per cui era scelto torna ad Apple Intelligence."
           }
         }
       }

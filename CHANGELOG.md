@@ -49,6 +49,7 @@
 - Settings shows a row only while it can do something, and all switches stand at the right edge.
 - Where a permission is missing, Settings has the button that opens it: for notifications, the calendar, a Personal Voice and the screen in dictation. If your model can't show the words while you record, Settings, Microphone says so.
 - Settings, Dictation shows which language dictation listens in, and Hidden mentions the style that is only a small sign at the cursor.
+- Removing an AI service asks first, since its key goes with it.
 
 ### iPhone and iPad
 - Titles, summaries and tasks stay in the recording's language, and words are counted in Japanese, Chinese, Thai and other text without spaces.

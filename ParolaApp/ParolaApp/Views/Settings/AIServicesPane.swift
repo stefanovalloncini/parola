@@ -423,6 +423,7 @@ private struct AIServiceRow: View {
     let onEdit: () -> Void
     let onTest: () -> Void
     let onRemove: () -> Void
+    @State private var confirmsRemoval = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -483,11 +484,19 @@ private struct AIServiceRow: View {
                 // Keeps Edit… where the other rows have it.
                 Image(systemName: "trash").hidden()
             } else {
-                Button(role: .destructive, action: onRemove) {
+                Button(role: .destructive) { confirmsRemoval = true } label: {
                     Image(systemName: "trash")
                 }
                 .buttonStyle(.borderless)
+                .help("Remove this service")
+                .accessibilityLabel("Remove \(service.name)")
                 .axLeaf(leaf("Button.Remove"))
+                .confirmationDialog("Remove \(service.name)?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                    Button("Remove", role: .destructive, action: onRemove)
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(service.hasKey ? "Parola forgets its key too. What it was chosen for goes back to Apple Intelligence." : "What it was chosen for goes back to Apple Intelligence.")
+                }
             }
         }
     }
