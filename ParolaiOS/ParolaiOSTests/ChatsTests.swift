@@ -41,14 +41,16 @@ struct ChatsTests {
         let gate: Gate
     }
 
-    private func fixture(fails: Bool = false) async throws -> Fixture {
+    /// A session over other words than the first ones waits for `reading`.
+    private func fixture(fails: Bool = false, reading: Gate? = nil) async throws -> Fixture {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("parola-ios-chats-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let library = LibraryStore(libraryURL: folder, extraIndexer: nil)
         let entry = try await library.add(transcript: transcript("The budget is approved."), audioSource: nil)
         let gate = Gate()
         let chats = Chats(library: library) { _, transcript, history in
-            TranscriptChatSession(
+            if transcript.segments.first?.text != "The budget is approved." { await reading?.passed() }
+            return TranscriptChatSession(
                 transcript: transcript, history: history, model: LineModel(line: fails ? nil : transcript.segments.first?.text, gate: gate)
             )
         }
@@ -121,6 +123,30 @@ struct ChatsTests {
         await chat.open(canAnswer: true)
         chat.send("What about the budget?")
         await wait { chat.history.count == 2 }
+        #expect(chat.history.last?.text == "The budget is refused.")
+    }
+
+    @Test("while a changed transcript is read again the field stays, and a question asked meanwhile doesn't hide the new words from the next")
+    func staysWhileReadAgain() async throws {
+        let reading = Gate(), fixture = try await fixture(reading: reading)
+        await fixture.gate.open()
+        let chat = fixture.chats[fixture.entryID]
+        await chat.open(canAnswer: true)
+        chat.draft = "What about the bud"
+        let again = transcript("The budget is refused.").segments
+        _ = try await fixture.library.mutateTranscript(for: fixture.entryID) { $0.segments = again }
+        let opening = Task { await chat.open(canAnswer: true) }
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(chat.isReady)
+        #expect(chat.draft == "What about the bud")
+        chat.send("And now?")
+        await wait { chat.history.count == 2 }
+        #expect(chat.history.last?.text == "The budget is approved.")
+
+        await reading.open()
+        await opening.value
+        chat.send("What about the budget?")
+        await wait { chat.history.count == 4 }
         #expect(chat.history.last?.text == "The budget is refused.")
     }
 }

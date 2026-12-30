@@ -105,16 +105,21 @@ final class Chat {
             history = stored
             // On a device that will never have a model, a chat that came with its transcript is there to read.
             guard canAnswer, !(isReady && isUpToDate) else { return }
-            isReady = false
             obstacle = nil
+            // Until the new session is there the old one stays: without either the field goes, and its keyboard with it while somebody types.
             let made = try await chats.makeSession(entryID, transcript, stored)
-            guard !Task.isCancelled, asked == nil else { return }
+            guard !Task.isCancelled else { return }
+            guard asked == nil else {
+                isOutdated = true
+                return
+            }
             session = made
             read = transcript.segments
             isReady = true
             await made.prepare()
         } catch {
             guard !Task.isCancelled, asked == nil else { return }
+            isReady = false
             obstacle = FailureText.cardMessage(for: error)
         }
     }
