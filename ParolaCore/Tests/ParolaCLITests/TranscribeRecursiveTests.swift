@@ -95,6 +95,34 @@ struct TranscribeRecursiveTests {
         #expect(exists(talks.appendingPathComponent("2024/b.txt")))
     }
 
+    @Test("a single file goes under --output-dir too, by its own name, and -o still names the file", .timeLimit(.minutes(1)))
+    func singleFileUnderOutputDir() async throws {
+        let root = try makeRoot()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try tone("talk.wav", in: root)
+        let mocks = MockTranscriberRegistry()
+        await mocks.install(engineID: nil, response: MockTranscriberResponse(
+            segments: [TranscriptSegmentSeed(start: 0, end: 0.5, text: "Words from one file.")]
+        ))
+        let session = TranscriptionSession(
+            modelStore: ModelStore(modelsDirectory: root.appendingPathComponent("models")),
+            registry: EngineRegistry(mocks: mocks),
+            idleTimeout: 5
+        )
+        let clip = root.appendingPathComponent("talk.wav"), out = root.appendingPathComponent("new/out", isDirectory: true)
+        let named = root.appendingPathComponent("named.txt")
+        for more in [[], ["-o", named.path]] {
+            let command = try Transcribe.parse([clip.path, "-m", "openai_whisper-tiny", "--output-dir", out.path] + more)
+            try await command.transcribeSingle(
+                input: .file(clip), options: TranscriptionOptions(model: "openai_whisper-tiny"), session: session,
+                store: LibraryStore(libraryURL: root.appendingPathComponent("Library"), extraIndexer: nil), saving: nil
+            )
+        }
+        let written = try String(contentsOf: out.appendingPathComponent("talk.txt"), encoding: .utf8)
+        #expect(written.contains("Words from one file."))
+        #expect(FileManager.default.fileExists(atPath: named.path))
+    }
+
     @Test("a folder refuses -o and --tracks, and an empty folder says where to look")
     func refusals() throws {
         let root = try makeRoot()

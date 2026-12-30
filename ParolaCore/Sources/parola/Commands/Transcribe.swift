@@ -35,7 +35,7 @@ struct Transcribe: AsyncParsableCommand {
     @Option(name: .shortAndLong, help: "Write output to this path. Defaults to stdout. Ignored when multiple inputs are given.")
     var output: String?
 
-    @Option(name: .long, help: "Directory to write transcripts to when transcribing several files. Required for several files; a folder's files keep their place under it.")
+    @Option(name: .long, help: "Directory to write transcripts to, each under its file's name. Required for several files; a folder's files keep their place under it.")
     var outputDir: String?
 
     @Flag(name: .shortAndLong, help: "With a folder, also transcribe the files in its subfolders. Hidden files, packages and linked folders are skipped.")
@@ -390,6 +390,16 @@ struct Transcribe: AsyncParsableCommand {
         stderr("note: \(seconds) of the audio couldn't be decoded\(places) and was read as silence; words spoken there are missing.")
     }
 
+    /// Where one transcript goes: -o names the file, --output-dir the folder it stands in under its own name. Nil for stdout.
+    private func fileOfItsOwn(for source: URL, title: String?) throws -> URL? {
+        if let output { return URL(fileURLWithPath: output) }
+        guard let outputDir else { return nil }
+        let folder = URL(fileURLWithPath: outputDir, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        guard let title else { return Self.target(for: BatchFile(source: source, subfolders: []), outputDir: folder, format: format) }
+        return folder.appendingPathComponent("\(ObsidianNoteRenderer.sanitisedFilename(title)).\(format.fileExtension)")
+    }
+
     private func emitTranscript(
         _ transcript: Transcript,
         sourceURL: URL,
@@ -421,8 +431,7 @@ struct Transcribe: AsyncParsableCommand {
             var resultNotes = notes.map(\.message)
             if let addToLibrary { resultNotes.append(await LibraryDestination.note(for: addToLibrary)) }
             emitter.result(text: rendered, notes: resultNotes)
-        } else if let output {
-            let outURL = URL(fileURLWithPath: output)
+        } else if let outURL = try fileOfItsOwn(for: sourceURL, title: title) {
             let data = try exporter.render(transcript)
             try data.write(to: outURL, options: .atomic)
             if verbose {

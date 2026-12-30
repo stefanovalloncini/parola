@@ -84,6 +84,7 @@ The changes you are most likely to notice:
 - While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
 - While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
 - Live Captions and the Live Transcript panel use much less processor time while nobody speaks.
+- On the command line, `--output-dir` works for a single file as well. Its text used to go to the terminal only.
 
 ### iPhone and iPad
 Together with what 1.2.0 lists for the iPhone and iPad.
