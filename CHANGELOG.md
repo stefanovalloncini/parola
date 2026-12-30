@@ -50,6 +50,7 @@ The changes you are most likely to notice:
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
 - The line under a recording's title says what was said, such as "Street party on Saturday, June 12, twenty tables". It used to begin with "The recording is about" most of the time. On the iPhone too.
 - A short recording gets one to three chapters, not ten.
+- Chat keeps apart who says what. It used to join two facts of a short recording into one that nobody said.
 - Generate Chapters works on short recordings: it often came back with a single chapter or none. Each chapter starts where its subject comes up.
 - Chapter titles always begin with a capital.
 - Titles, summaries and tasks stay in the recording's language.
@@ -83,7 +84,7 @@ The changes you are most likely to notice:
 - An empty Library says that Parola also dictates.
 - The message about a better speech model stands at the top of the Library. It used to lie over the last rows.
 - While you wait for an answer in Chat or Ask Library, Parola uses next to no processor time. The three dots alone took up to a third of a processor core.
-- While a recording is transcribed, the ring in the sidebar and the progress bars no longer keep the processor busy.
+- While a recording is transcribed, the ring in the sidebar and the progress bars need far less processor time.
 - Live Captions and the Live Transcript panel use much less processor time while nobody speaks.
 - On the command line, `--output-dir` works for a single file as well. Its text used to go to the terminal only.
 

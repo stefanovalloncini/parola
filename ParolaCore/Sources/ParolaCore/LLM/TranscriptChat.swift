@@ -120,8 +120,18 @@ public enum TranscriptChat {
         That was all of it. Answer the user's questions about the recording at once, in one or two sentences unless they ask for more, and don't say who you are.
         """
 
+    private static func preamble(_ rule: String = "") -> String {
+        """
+        You answer questions about a transcript. \(rule)Be concise — one or two sentences unless the user asks for more. When you reference a moment from the audio, include its timestamp in MM:SS or HH:MM:SS form. If a message asks nothing about the transcript, answer it kindly in a few words and ask what the user would like to know about the recording; never quote the transcript then.
+        """
+    }
+
+    /// Without it a small model makes one of two: Nora asks for the tables, Leo talks to the band, and the answer is that Leo talks to the band about the
+    /// tables. Only with the whole transcript at hand: from excerpts it left out people who are in them.
+    private static let apart = "Say only what is said in it. Keep apart who says what, and join no two statements into one. "
+
     private static let systemInstructionsHeader = """
-        You answer questions about a transcript. Be concise — one or two sentences unless the user asks for more. When you reference a moment from the audio, include its timestamp in MM:SS or HH:MM:SS form. If a message asks nothing about the transcript, answer it kindly in a few words and ask what the user would like to know about the recording; never quote the transcript then.
+        \(preamble(apart))
 
         Transcript follows. Each line is prefixed with its timestamp.
 
@@ -187,7 +197,7 @@ public enum TranscriptChat {
         budget: TokenBudget
     ) -> String {
         var out = """
-        You answer questions about a transcript. Be concise — one or two sentences unless the user asks for more. When you reference a moment from the audio, include its timestamp in MM:SS or HH:MM:SS form. If a message asks nothing about the transcript, answer it kindly in a few words and ask what the user would like to know about the recording; never quote the transcript then.
+        \(preamble())
 
         The transcript is too long to include whole. Below are its summary and the excerpts most relevant to the latest question. Timestamps are from the original recording.
 

@@ -17,6 +17,19 @@ struct TranscriptChatInstructionsTests {
         #expect(out.contains("Each line is prefixed with its timestamp."))
     }
 
+    @Test("with the whole transcript at hand the instructions keep apart who says what; from excerpts they don't ask for it")
+    func keepsStatementsApart() {
+        let long = transcript([TranscriptSegment(id: 0, start: 0, end: 1, text: "I ask for the tables.")])
+        let whole = TranscriptChat.systemInstructions(for: long)
+        let condensed = TranscriptChat.condensedInstructions(
+            for: long, question: "tables", digest: Summary(text: "A party.", chapters: []), budget: .onDevice
+        )
+        let rule = "Say only what is said in it. Keep apart who says what, and join no two statements into one."
+        #expect(whole.contains(rule))
+        #expect(!condensed.contains(rule))
+        #expect(condensed.hasPrefix("You answer questions about a transcript. Be concise"))
+    }
+
     @Test("prefixes each segment with its formatted timestamp")
     func timestampedLines() {
         let out = TranscriptChat.systemInstructions(for: transcript([
