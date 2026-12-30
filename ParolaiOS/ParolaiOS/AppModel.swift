@@ -165,9 +165,11 @@ final class AppModel {
         let summaries = SummaryRuns(library: store)
         self.summaries = summaries
         chats = Chats(library: store) { [summaries] id, transcript, history in
-            try await TranscriptChat.makeSession(
+            let session = try await TranscriptChat.makeSession(
                 transcript: transcript, history: history, provider: .onDevice, digest: { [summaries] in try await summaries.digest(for: id) }
             )
+            await session.understand(.app)
+            return session
         }
         askLibrary = AskLibrary(library: store)
         translations = Translations(library: store, defaults: defaults)

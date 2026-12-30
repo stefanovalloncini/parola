@@ -32,6 +32,18 @@ public struct SpeakerMentions: Hashable, Sendable {
         return out
     }
 
+    /// A typed text with every voice it names by its drawn words given its stored label again: "Cosa dice Voce 1?" asks about "Speaker 1".
+    public func stored(_ text: String) -> String {
+        guard !labels.isEmpty else { return text }
+        let drawn = words.numbered.components(separatedBy: "%lld").map(NSRegularExpression.escapedPattern(for:)).joined(separator: "([1-9][0-9]*)")
+        guard let pattern = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])\(drawn)(?![\\p{L}\\p{N}])", options: .caseInsensitive) else { return text }
+        return pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed().reduce(into: text) { text, match in
+            guard let mention = Range(match.range, in: text), let number = Range(match.range(at: 1), in: text) else { return }
+            let label = "Speaker " + text[number]
+            if labels.contains(label) { text.replaceSubrange(mention, with: label) }
+        }
+    }
+
     private struct Edit {
         let range: Range<String.Index>
         let words: String

@@ -72,6 +72,39 @@ struct SpeakerMentionsTests {
         #expect(try mentions(language).drawn(text) == drawn)
     }
 
+    @Test("a question that names a voice as the app draws it asks about its stored label", arguments: [
+        ("it", "Cosa dice Voce 1?", "Cosa dice Speaker 1?"), ("it", "voce 12 e VOCE 2", "Speaker 12 e Speaker 2"),
+        ("de", "Was will Sprecher 2?", "Was will Speaker 2?"), ("fr", "Que dit l'intervenant 1 ?", "Que dit l'Speaker 1 ?"),
+        ("it", "Voce 9, Voce 1a e invoce 1", "Voce 9, Voce 1a e invoce 1"), ("en", "What does Speaker 1 say?", "What does Speaker 1 say?"),
+    ])
+    func asked(language: String, typed: String, sent: String) throws {
+        #expect(try mentions(language).stored(typed) == sent)
+    }
+
+    private actor Heard: LanguageModel {
+        var turns: [ChatTurn] = []
+        func respond(history: [ChatTurn]) async throws -> String {
+            turns = history
+            return "Speaker 1 brings the tables."
+        }
+    }
+
+    @Test("the model gets the stored label, and the chat keeps what was typed")
+    func chatKeepsTheQuestion() async throws {
+        let model = Heard()
+        let session = TranscriptChatSession(
+            transcript: Transcript(
+                segments: [TranscriptSegment(id: 0, start: 0, end: 1, text: "I bring the tables.", speaker: "Speaker 1")], language: "en", modelName: "tiny"
+            ),
+            model: model
+        )
+        await session.understand(try #require(Self.words["it"]))
+        _ = try await session.ask("Cosa porta Voce 1?")
+        _ = try await session.ask("E poi?")
+        #expect(await model.turns.map(\.text) == ["Cosa porta Speaker 1?", "Speaker 1 brings the tables.", "E poi?"])
+        #expect(await session.history.first?.text == "Cosa porta Voce 1?")
+    }
+
     @Test("links and styles stay on their words")
     func attributed() throws {
         var text = AttributedString("Lo ")

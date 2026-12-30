@@ -486,9 +486,20 @@ extension AppModel {
         askLibrary.endOutdated(by: askLibrarySessionKey)
     }
 
-    /// Chat's one entry point, sized off the main actor: the on-device path keeps its condensed-context
-    /// handling, and every other choice answers through a model built for it.
+    /// Chat's one entry point.
     func makeChatSession(
+        transcript: Transcript,
+        history: [ChatMessage],
+        entryID: LibraryEntry.ID?
+    ) async throws -> TranscriptChatSession {
+        let session = try await newChatSession(transcript: transcript, history: history, entryID: entryID)
+        await session.understand(.app)
+        return session
+    }
+
+    /// Sized off the main actor: the on-device path keeps its condensed-context handling, and every other choice
+    /// answers through a model built for it.
+    private func newChatSession(
         transcript: Transcript,
         history: [ChatMessage],
         entryID: LibraryEntry.ID?
