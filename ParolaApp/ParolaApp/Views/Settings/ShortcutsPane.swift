@@ -49,6 +49,7 @@ struct ShortcutsPane: View {
                     SettingRow("Dictation shortcut",
                                description: "Starts dictation in the app you're using.") {
                         HotkeyRecorder(
+                            name: Text("Dictation shortcut"),
                             keyCode: $settings.dictationKeyCode,
                             modifierRawValue: $settings.dictationKeyModifiers,
                             allowsLoneModifier: true,
@@ -71,6 +72,7 @@ struct ShortcutsPane: View {
                     SettingRow("Cancel dictation key",
                                description: "Stops a dictation and drops what it heard. It's Escape until you record another key.") {
                         HotkeyRecorder(
+                            name: Text("Cancel dictation key"),
                             keyCode: $settings.dictationCancelKeyCode,
                             modifierRawValue: $settings.dictationCancelKeyModifiers,
                             acceptsAnyKey: true,
@@ -261,6 +263,7 @@ private struct OwnKeyRecorder: View {
     var body: some View {
         HStack(spacing: 6) {
             HotkeyRecorder(
+                name: Text(verbatim: name),
                 keyCode: $keyCode,
                 modifierRawValue: $modifiers,
                 otherShortcuts: others,
@@ -305,6 +308,7 @@ private struct SystemShortcutRow: View {
                 SettingSwitch(title, isOn: $settings[dynamicMember: shortcut.enabledPath])
                     .axLeaf(switchLeaf)
                 HotkeyRecorder(
+                    name: Text(title),
                     keyCode: $settings[dynamicMember: shortcut.keyCodePath],
                     modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
                     otherShortcuts: model.storedShortcuts(besides: shortcut)

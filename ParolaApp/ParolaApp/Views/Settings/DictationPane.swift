@@ -52,6 +52,7 @@ struct DictationPane: View {
             SettingRow("Dictation shortcut",
                        descriptionVerbatim: activationDescription) {
                 HotkeyRecorder(
+                    name: Text("Dictation shortcut"),
                     keyCode: $userSettings.dictationKeyCode,
                     modifierRawValue: $userSettings.dictationKeyModifiers,
                     allowsLoneModifier: true,

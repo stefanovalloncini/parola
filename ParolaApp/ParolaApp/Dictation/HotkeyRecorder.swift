@@ -3,6 +3,8 @@ import Carbon.HIToolbox
 import SwiftUI
 
 struct HotkeyRecorder: View {
+    /// The setting's name, which VoiceOver says before the keys.
+    let name: Text
     @Binding var keyCode: Int
     @Binding var modifierRawValue: Int
     var allowsLoneModifier = false
@@ -42,6 +44,11 @@ struct HotkeyRecorder: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    private var value: Text {
+        if recording { return Text("Press a key…") }
+        return keyCode < 0 ? Text("Record Shortcut") : Text(verbatim: HotkeyDisplay.description(keyCode: keyCode, modifiers: modifiers))
+    }
+
     private var recorderButton: some View {
         Button {
             if recording {
@@ -51,15 +58,9 @@ struct HotkeyRecorder: View {
             }
         } label: {
             HStack(spacing: 8) {
-                if recording {
-                    Text("Press a key…")
-                        .foregroundStyle(.secondary)
-                } else if keyCode < 0 {
-                    Text("Record Shortcut")
-                } else {
-                    Text(HotkeyDisplay.description(keyCode: keyCode, modifiers: modifiers))
-                        .fontWeight(.medium)
-                }
+                value
+                    .fontWeight(recording || keyCode < 0 ? nil : .medium)
+                    .foregroundStyle(recording ? AnyShapeStyle(.secondary) : AnyShapeStyle(DS.Color.primaryText))
                 Image(systemName: recording ? "stop.circle.fill" : "record.circle")
                     .foregroundStyle(recording ? .red : .secondary)
             }
@@ -72,6 +73,8 @@ struct HotkeyRecorder: View {
             }
         }
         .buttonStyle(WashOverButtonStyle(tinted: false, isChosen: recording))
+        .accessibilityLabel(name)
+        .accessibilityValue(value)
         .onDisappear { stop() }
     }
 
