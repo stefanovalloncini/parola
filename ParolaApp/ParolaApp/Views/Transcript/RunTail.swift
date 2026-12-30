@@ -21,6 +21,7 @@ struct RunTail: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay { WritingLines(moves: state == .writing && !reduceMotion) }
+            .padding(.top, textStep.leading)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .transition(.opacity)

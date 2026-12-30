@@ -436,17 +436,19 @@ extension CATransaction {
 extension CAFrameRateRange {
     /// What the Stage's render-server motion runs at: about thirty frames a second, the cadence it was filmed at.
     static let stage = CAFrameRateRange(minimum: 15, maximum: 60, preferred: 30)
-    /// What the recording light's pulse runs at: its own fifteen steps a second, never more.
+    /// What the recording light's pulse and a run's bars and blank words run at: fifteen steps a second, never more.
     static let pulse = CAFrameRateRange(minimum: 15, maximum: 15, preferred: 15)
-    /// What the clock's digit roll runs at, and the endless bar: thirty frames a second.
+    /// What the clock's digit roll runs at: its own thirty frames a second.
     static let roll = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
 
-    /// A frame for each point a slide crosses, fifteen to thirty a second: more would show nearly the same picture twice.
+    /// What a slide over this many points needs: more frames would show nearly the same picture twice.
     /// Nil when it crosses less than a point, which nobody sees move.
-    static func crossing(_ points: CGFloat, in seconds: Double) -> CAFrameRateRange? {
-        guard abs(points) >= 1 else { return nil }
-        let frames = Float(min(max(abs(points) / seconds, 15), 30))
-        return CAFrameRateRange(minimum: frames, maximum: frames, preferred: frames)
+    static func crossing(_ points: CGFloat) -> CAFrameRateRange? {
+        switch abs(points) {
+        case ..<1: nil
+        case ...15: .pulse
+        default: .roll
+        }
     }
 }
 

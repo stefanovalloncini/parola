@@ -11,7 +11,7 @@ struct DSProgressBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     nonisolated static let sweepSpan = 0.3
-    nonisolated static let sweepPeriod: Double = 1.4
+    nonisolated static let sweepPeriod: Double = 2.8
     nonisolated static let sweepKey = "sweep"
 
     private var fraction: Double? { value.map { min(max($0, 0), 1) } }
@@ -64,7 +64,7 @@ struct DSProgressBar: View {
         sweep.duration = sweepPeriod
         sweep.beginTime = beginTime
         sweep.repeatCount = .infinity
-        sweep.preferredFrameRateRange = .roll
+        sweep.preferredFrameRateRange = .pulse
         sweep.timingFunction = CAMediaTimingFunction(name: .linear)
         sweep.isRemovedOnCompletion = false
         return sweep
@@ -206,7 +206,7 @@ private struct FillLayer: NSViewRepresentable {
                 bar.cornerRadius = bounds.height / 2
             }
             bar.removeAnimation(forKey: "slide")
-            guard sliding, let frames = CAFrameRateRange.crossing(bar.bounds.width - shown, in: DS.Motion.progressSeconds) else { return }
+            guard sliding, let frames = CAFrameRateRange.crossing(bar.bounds.width - shown) else { return }
             let slide = CABasicAnimation(keyPath: "bounds.size.width")
             slide.fromValue = shown
             slide.toValue = bar.bounds.width
