@@ -20,6 +20,8 @@ struct VoiceGlow: View {
     let cornerRadius: CGFloat
     /// The plain line that takes the light's place under Increase Contrast.
     let accent: Color
+    /// Lit without moving, as under Reduce Motion.
+    var standsStill = false
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -33,7 +35,7 @@ struct VoiceGlow: View {
     var body: some View {
         Host(
             light: light,
-            look: Look(isDark: colorScheme == .dark, cornerRadius: cornerRadius, scale: displayScale, moves: !reduceMotion, shines: !reduceTransparency),
+            look: Look(isDark: colorScheme == .dark, cornerRadius: cornerRadius, scale: displayScale, moves: !reduceMotion && !standsStill, shines: !reduceTransparency),
             solidLine: contrast == .increased ? accent : nil
         )
         .padding(-Self.reach)

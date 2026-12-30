@@ -435,39 +435,18 @@ private struct AskLibraryComposer: View {
             .accessibilityLabel(Text("Recordings"))
             .accessibilityValue(Text(verbatim: scopeName))
             .padding(.leading, DS.Spacing.regular)
-            field
+            QuestionField(
+                prompt: "Ask about your recordings", draft: $ask.draft, progress: progress,
+                send: { ask.sendDraft() }, stop: { ask.stop() }
+            )
         }
         .padding(.horizontal, DS.Layout.screenMargin)
         .padding(.bottom, DS.Spacing.small)
         .frame(maxWidth: 680)
     }
 
-    private var isSendDisabled: Bool { !ask.isAnswering && ask.draft.allSatisfy(\.isWhitespace) }
-
-    private var field: some View {
-        HStack(alignment: .bottom, spacing: DS.Spacing.small) {
-            TextField("Ask about your recordings", text: $ask.draft, axis: .vertical)
-                .lineLimit(1...5)
-                .submitLabel(.send)
-                // In a field that grows, the Send key types a line break and submits nothing.
-                .onChange(of: ask.draft) { before, now in
-                    guard now == before + "\n" else { return }
-                    ask.draft = before
-                    ask.sendDraft()
-                }
-            Button { ask.isAnswering ? ask.stop() : ask.sendDraft() } label: {
-                Image(systemName: ask.isAnswering ? "stop.fill" : "arrow.up")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(isSendDisabled ? Color.secondary : DS.Color.onAccent)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(isSendDisabled ? Color(.tertiarySystemFill) : DS.Color.accentFill))
-            }
-            .accessibilityLabel(ask.isAnswering ? Text("Stop") : Text("Send"))
-            .disabled(isSendDisabled)
-        }
-        .padding(.leading, 14)
-        .padding(.trailing, DS.Spacing.snug)
-        .padding(.vertical, DS.Spacing.snug)
-        .background(Capsule(style: .continuous).fill(Color(.secondarySystemFill)))
+    private var progress: QuestionField.Progress {
+        if ask.isAnswering { return ask.turns.last?.words.isEmpty == false ? .answering : .waiting }
+        return ask.turns.last?.failure == nil ? .idle : .failed
     }
 }
