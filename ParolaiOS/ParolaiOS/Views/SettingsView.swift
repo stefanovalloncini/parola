@@ -142,17 +142,26 @@ struct SettingsSheet: View {
             Text("Transcription")
         } footer: {
             VStack(alignment: .leading, spacing: DS.Spacing.small) {
+                if model.lacksChosenModel {
+                    Text("\(AppModel.modelLabel(settings.modelName)) isn't downloaded yet. Tap Model to download it.")
+                }
                 if isEnglishOnlyModel {
                     Text("This model is English-only. Pick a multilingual model to transcribe other languages.")
                 } else if let language = settings.language, !capabilities.supportedLanguages.allows(language) {
                     Text("\(AppModel.modelLabel(settings.modelName)) can't transcribe \(LanguageDisplay.midSentenceName(for: language) ?? language). Pick another model.")
                 }
+                if supportsTranslate, settings.translate {
+                    Text("Whisper then writes English instead of the language spoken. To keep both, choose Translate… in the menu of a transcript.")
+                }
                 if settings.detectsSpeakers {
                     Text("Once the text is saved, Parola splits it by who is speaking, so you can name each one. A recording with one voice stays as it is, and so does one longer than \(SpeakerRuns.hours(model.coordinator.speakers.longestSeconds)).")
+                } else {
+                    Text("Detect speakers splits the text by who is speaking.")
                 }
             }
         }
         .animation(.default, value: settings.detectsSpeakers)
+        .animation(.default, value: settings.translate)
     }
 
     private var appSection: some View {
@@ -201,13 +210,17 @@ struct SettingsSheet: View {
 
     private var vocabularySection: some View {
         @Bindable var settings = model.settings
-        return Section("settings.vocabulary.title") {
+        return Section {
             TextField(
                 "settings.vocabulary.placeholder",
                 text: $settings.initialPrompt,
                 axis: .vertical
             )
             .lineLimit(2...5)
+        } header: {
+            Text("settings.vocabulary.title")
+        } footer: {
+            Text("Whisper hears these names and terms better when they stand here. What any model gets wrong goes in Words, below.")
         }
     }
 

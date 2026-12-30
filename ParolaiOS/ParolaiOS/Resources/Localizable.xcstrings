@@ -85,6 +85,35 @@
         }
       }
     },
+    "%@ isn't downloaded yet. Tap Model to download it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ist noch nicht geladen. Tippe auf „Modell“, um es zu laden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ aún no está descargado. Toca Modelo para descargarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n'est pas encore téléchargé. Touchez Modèle pour le télécharger."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non è ancora scaricato. Tocca Modello per scaricarlo."
+          }
+        }
+      }
+    },
     "%@ isn't installed on this Mac.": {
       "extractionState": "manual",
       "localizations": {
@@ -1722,6 +1751,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deseleziona tutto"
+          }
+        }
+      }
+    },
+    "Detect speakers splits the text by who is speaking.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Sprecher erkennen“ teilt den Text danach auf, wer spricht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Detectar hablantes” divide el texto según quién habla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« Détecter les intervenants » découpe le texte selon la personne qui parle."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“Riconosci chi parla” divide il testo secondo chi parla."
           }
         }
       }
@@ -10020,6 +10078,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durante la registrazione"
+          }
+        }
+      }
+    },
+    "Whisper hears these names and terms better when they stand here. What any model gets wrong goes in Words, below.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper hört diese Namen und Begriffe besser, wenn sie hier stehen. Was ein Modell falsch schreibt, gehört in „Wörter“ weiter unten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper oye mejor estos nombres y términos si están aquí. Lo que cualquier modelo escriba mal va en Palabras, más abajo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper entend mieux ces noms et ces termes s'ils figurent ici. Ce qu'un modèle écrit mal va dans Mots, plus bas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper sente meglio questi nomi e termini se li scrivi qui. Quello che un modello sbaglia va in Parole, più in basso."
+          }
+        }
+      }
+    },
+    "Whisper then writes English instead of the language spoken. To keep both, choose Translate… in the menu of a transcript.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper schreibt dann Englisch statt der gesprochenen Sprache. Willst du beides, wähle „Übersetzen …“ im Menü eines Transkripts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper escribe entonces en inglés en lugar del idioma hablado. Para tener ambos, elige Traducir… en el menú de una transcripción."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper écrit alors en anglais au lieu de la langue parlée. Pour garder les deux, choisissez Traduire… dans le menu d'une transcription."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whisper allora scrive in inglese invece che nella lingua parlata. Per avere entrambe, scegli Traduci… nel menu di una trascrizione."
           }
         }
       }
