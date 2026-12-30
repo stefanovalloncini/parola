@@ -8,6 +8,28 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <language>en</language>
         <!-- New items go directly below this line, newest first. -->
         <item>
+            <title>Version 1.3.0</title>
+            <pubDate>Wed, 30 Dec 2026 11:40:18 +0000</pubDate>
+            <sparkle:version>6383</sparkle:version>
+            <sparkle:shortVersionString>1.3.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[
+The changes you are most likely to notice:
+
+- Parola records first and writes the text after you stop, so a speech model can no longer cut a recording short.
+- The Library, the player and the widgets draw each recording by its own sound, in the colors of the people who speak.
+- Dictation has a style that is only a small sign at the text cursor. It moves with your voice.
+- Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk.
+- Parola needs far less of the processor while you dictate, while it transcribes and while it waits for an answer.
+- The iPhone and iPad app gets its first update since 1.0: find out who speaks, search by a half-remembered sentence, correct, split and trim, translate, share a part, and ask your library a question.
+]]></description>
+            <enclosure
+                url="https://github.com/stefanovalloncini/Parola/releases/download/v1.3.0/Parola-1.3.0.dmg"
+                sparkle:edSignature="Twz5+vpuvMP7xQkEJ0H/MbE08Fd4tO0lYjFyqcV6Y+UriLMcnTMrNsaqtICUiTD3baRu0n1d+SDGyRcq44xjDw=="
+                length="88264782"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.2.1</title>
             <pubDate>Tue, 29 Dec 2026 08:51:35 +0000</pubDate>
             <sparkle:version>5991</sparkle:version>
@@ -74,6 +96,6 @@ The changes you are most likely to notice:
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: Hk4WfdgpN462W/nKTf+Dl064PYgHi0ySpafjhlbmuuCMeVBRkLYMF6Paj2rxjdicVRsX7jY6Sa4meTdA/k3+Cw==
-length: 6227
+edSignature: epTn8Fl36RL/AFmEE5HkCC1HxGycO2w0jaY2IkWkkTv1vK/JbzmpdgU0UXYp/5NLHkJ3oO4ERCZ6fSgtUufjCg==
+length: 7779
 -->
