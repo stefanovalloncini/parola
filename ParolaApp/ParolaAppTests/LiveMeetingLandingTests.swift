@@ -518,7 +518,8 @@ extension TranscriberMockSuites {
                 let naming = await model.settleLiveSpeakerNames(of: live)
                 #expect(naming.renames == ["Speaker 2": "Speaker 3"])
                 #expect(naming.people.isEmpty)
-                #expect(model.keptLiveNames(of: live)?.isEmpty == true)
+                let kept = try #require(model.keptLiveNames(of: live))
+                #expect(kept.given.isEmpty && kept.names == ["Speaker 3"])
                 #expect(model.peopleController.people.map(\.name) == known)
                 model.cancelLiveMeeting(includingStopping: true)
             }
@@ -641,6 +642,29 @@ extension TranscriberMockSuites {
                 #expect(linked)
                 #expect(model.exportNotice?.message != AppModel.unplacedLiveNamesMessage(["Anna"]))
             }
+        }
+
+        @Test("voices joined during the take that the full pass told apart again are said, and make nobody", arguments: [false, true])
+        func joinsThatComeApartAreSaid(withAName: Bool) async throws {
+            let model = makeModel()
+            func line(_ id: Int, _ speaker: String) -> TranscriptSegment {
+                TranscriptSegment(id: id, start: Double(id * 2), end: Double(id * 2 + 2), text: "line \(id)", speaker: speaker)
+            }
+            let result = Transcript(segments: [line(0, "Speaker 1"), line(1, "Speaker 2")], language: "en", modelName: "m")
+            var kept = LiveTakeNames(segments: [line(0, "Speaker 3"), line(1, "Speaker 3")], given: [:], me: nil, placeable: true)
+            kept.joins = ["Speaker 3"]
+            if withAName { kept.given = ["Bruno": nil] }
+            let expected = withAName ? ["Bruno", "Speaker 3"] : ["Speaker 3"]
+            let placed = await model.placeKeptLiveNames(kept, onto: result)
+            #expect(placed.transcript == result)
+            #expect(placed.unplaced == expected)
+            #expect(model.peopleController.people.isEmpty)
+
+            var naming = LiveSpeakerNaming()
+            naming.renames = ["Speaker 2": "Speaker 3"]
+            #expect(naming.joins == ["Speaker 3"])
+            model.noteUnplacedLiveNames(placed.unplaced)
+            #expect(model.exportNotice?.message == AppModel.unplacedLiveNamesMessage(expected.map(SpeakerWords.app.drawn)))
         }
 
         @Test("names a take can't place are said once, and no person is made for them")

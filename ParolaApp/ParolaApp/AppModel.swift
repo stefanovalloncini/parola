@@ -5777,7 +5777,7 @@ final class AppModel {
                     replacing: recovery, take: take?.id, annotations: given, liveNames: keptNames, mayRemoveAudio: true
                 )
             } catch let cut as CaptureInterrupted {
-                noteUnplacedLiveNames(live.flatMap(keptLiveNames(of:)).map { $0.given.keys.sorted() } ?? [])
+                noteUnplacedLiveNames(live.flatMap(keptLiveNames(of:))?.names ?? [])
                 live.map(abandonLiveMeeting)
                 let micFile = await finishMicTrack(mic)
                 mute.release()
@@ -6076,7 +6076,7 @@ final class AppModel {
             )
             resolveRecordingOutcome(.success(processed.text), take: take)
         } catch {
-            noteUnplacedLiveNames(liveNames.map { $0.given.keys.sorted() } ?? [])
+            noteUnplacedLiveNames(liveNames?.names ?? [])
             keepUntranscribedTake(
                 url: url, title: title, source: source, category: category, error: error,
                 recovery: recovery, forNewWork: takeRunStoppedByNewWork == run,
