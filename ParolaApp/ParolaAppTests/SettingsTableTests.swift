@@ -84,7 +84,7 @@ struct SettingsTableTests {
     ]
 
     private static let keptOutsideTheTable = [
-        "didMigrateSlateAccentToSage", "didKeepF5DictationKey", "didMoveToWordList", "showMenuBarExtra", "hasSeenWelcome",
+        "didMigrateSlateAccentToSage", "didAdoptRecordFirst", "didKeepF5DictationKey", "didMoveToWordList", "showMenuBarExtra", "hasSeenWelcome",
         "parola.modelsStoragePath", "readAloudVoiceSpeeds", "readAloudSupertonicAcknowledged",
         "inspectorVisible", "inspectorForcedAtNarrowWidth", "sidebarFoldedByTake", "batch.exportPaneVisible", "chat.searchExpanded",
         "tips",

@@ -11,7 +11,7 @@ The changes you are most likely to notice:
 - The iPhone and iPad app gets its first update since 1.0: find out who speaks, search by a half-remembered sentence, correct, split and trim, translate, share a part, and ask your library a question.
 
 ### Recording and transcription
-- Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
+- Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings, also if you have seen them until now. Each says what it costs. Dictation and Live Captions work as before.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.
 - While the text of a recording is being written, the Library shows it at the top with how far it is and how long it still needs, and the sidebar comes back. The recording's own page says that it is saved and that you can leave.
 - If Parola quit before a recording had its text, the question at the next start says that the recording is saved.

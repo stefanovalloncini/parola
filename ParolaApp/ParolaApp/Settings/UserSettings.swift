@@ -69,6 +69,7 @@ final class UserSettings {
     }
 
     func read() {
+        Self.adoptNewDefaults(in: defaults)
         self.dictationEnabled = defaults.bool(.dictationEnabled)
         self.dictationModeRaw = defaults.string(.dictationModeRaw)
         self.dictationModelRaw = defaults.string(.dictationModel)
@@ -251,6 +252,16 @@ final class UserSettings {
         self.libraryLayout = LibraryLayout(rawValue: defaults.string(.libraryLayout)) ?? .list
         self.lastRecordSource = AppModel.RecordSource(rawValue: defaults.string(.lastRecordSource)) ?? .microphone
         self.queueSaveToFolder = UUID(uuidString: defaults.string(.queueSaveToFolder))
+    }
+
+    /// Until 1.2 each launch wrote these two back as they stood, so what is stored is the old default and not a choice: an update takes the
+    /// new one, once. The accent's flag tells an install that ran before from a new one.
+    private static func adoptNewDefaults(in defaults: UserDefaults) {
+        let adoptedKey = "didAdoptRecordFirst"
+        guard !defaults.bool(forKey: adoptedKey) else { return }
+        defaults.set(true, forKey: adoptedKey)
+        guard defaults.bool(forKey: "didMigrateSlateAccentToSage") else { return }
+        for key in [SettingKey.meetingLiveTranscript, .monospacedTimestamps] { defaults.removeObject(forKey: key.rawValue) }
     }
 
     /// Every pre-Sage install wrote "slate" back on each launch, so nil-means-unset would never surface Sage; migrates that one value once, behind a flag a later explicit pick of Slate won't retrigger.

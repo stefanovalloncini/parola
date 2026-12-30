@@ -84,6 +84,22 @@ struct ReloadSettingsTests {
         #expect(afterChoosingSlateAgain.settings.appAccentRaw == ThemePreset.slate.rawValue)
     }
 
+    @Test("an update from 1.2 takes the new defaults once, which every start until then had written over with the old ones")
+    func updateTakesNewDefaultsOnce() {
+        let defaults = temporaryDefaults()
+        for key in ["didMigrateSlateAccentToSage", "meetingLiveTranscript", "monospacedTimestamps"] { defaults.set(true, forKey: key) }
+
+        let updated = makeModel(defaults)
+        #expect(!updated.settings.meetingLiveTranscript, "a meeting gets its text after Stop, as every recording does")
+        #expect(!updated.settings.monospacedTimestamps)
+
+        updated.settings.meetingLiveTranscript = true
+        updated.settings.monospacedTimestamps = true
+        let later = makeModel(defaults)
+        #expect(later.settings.meetingLiveTranscript)
+        #expect(later.settings.monospacedTimestamps)
+    }
+
     /// Excludes `.slate`, migrated instead of surviving untouched — see `slateMigratesToSageOnce`.
     @Test("a stored accent survives the change of default", arguments: ThemePreset.allCases.filter { $0 != .slate })
     func storedAccentSurvives(preset: ThemePreset) {
