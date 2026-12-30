@@ -14,7 +14,7 @@ You can start right after you open it. The speech recognizer built into macOS do
 
 There is no Save button. The transcript is in your Library as soon as it's done, with a copy of the audio, and your file stays where it was.
 
-![The Library, with recent transcripts at the top, folders under them, and the sidebar on the left](../../site/src/assets/shots/library-light.png)
+![The Library, with recent recordings as cards at the top, the others under their day with their sound beside them, and the sidebar on the left](../../site/src/assets/shots/library-light.png)
 
 ## From a link
 

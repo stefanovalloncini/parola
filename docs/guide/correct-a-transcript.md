@@ -4,7 +4,7 @@ Click a word to hear it. The player at the bottom moves there, and the text foll
 
 Scroll to read ahead and the page stays where you are; **Go on at 2:05**, above the player, takes you back to the line being spoken. A recording you left partway opens at its top with the same button: it brings you to where you stopped, and Play goes on from there.
 
-![The transcript of an interview with speaker names and times, the player under it, and the summary, chapters and action items on the right](../../site/src/assets/shots/transcript-light.png)
+![The transcript of a meeting with speaker names and times, the player under it, and the summary, chapters and action items on the right](../../site/src/assets/shots/transcript-light.png)
 
 ## Who is speaking
 

@@ -31,7 +31,7 @@ export const rows: Record<Locale, Row[]> = {
         "You can search all of them, or ask a question. The answer links to the lines it came from.",
         "Parola exports to 13 formats, SRT, Word and PDF among them, and can send to Notes, Notion or Obsidian.",
       ],
-      alt: "The Parola library, with recent recordings as cards above a list sorted by day.",
+      alt: "The Parola library: recent recordings as cards above a list sorted by day, each with its sound drawn beside it.",
     },
     {
       id: "summary",
@@ -39,7 +39,7 @@ export const rows: Record<Locale, Row[]> = {
       title: "Summary",
       text: "Key points, chapters and action items, written by the model you pick: one on your Mac, or a service you add with your own key. A cloud service gets the text, never the audio.",
       marks: providers,
-      alt: "The summary of an interview in Parola, with its chapters and action items.",
+      alt: "The summary of a meeting in Parola, with its chapters and action items.",
     },
   ],
   it: [
@@ -52,7 +52,7 @@ export const rows: Record<Locale, Row[]> = {
         "Puoi cercare in tutte, o fare una domanda. La risposta rimanda alle righe da cui arriva.",
         "Parola esporta in 13 formati, tra cui SRT, Word e PDF, e può inviare a Note, Notion oppure Obsidian.",
       ],
-      alt: "La libreria di Parola, con le registrazioni recenti in schede sopra un elenco ordinato per giorno.",
+      alt: "La libreria di Parola: le registrazioni recenti in schede sopra un elenco ordinato per giorno, ognuna con il disegno del suo suono.",
     },
     {
       id: "summary",
@@ -60,7 +60,7 @@ export const rows: Record<Locale, Row[]> = {
       title: "Riassunto",
       text: "Punti chiave, capitoli e cose da fare, scritti dal modello che scegli: uno sul tuo Mac, o un servizio che aggiungi con la tua chiave. Un servizio cloud riceve il testo, mai l’audio.",
       marks: providers,
-      alt: "Il riassunto di un’intervista in Parola, con capitoli e cose da fare. La registrazione è in inglese.",
+      alt: "Il riassunto di una riunione in Parola, con capitoli e cose da fare. La registrazione è in inglese.",
     },
   ],
 };
