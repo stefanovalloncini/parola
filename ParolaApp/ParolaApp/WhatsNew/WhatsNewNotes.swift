@@ -29,6 +29,35 @@ struct WhatsNewPage: Identifiable, Sendable {
 /// The lines of every version that has some, three to five each. `scripts/bump.sh` cuts no minor or major version without its own.
 enum WhatsNewNotes {
     static let pages = [
+        WhatsNewPage(version: "1.3.0", lines: [
+            WhatsNewLine(
+                symbol: "record.circle",
+                title: "Records first",
+                text: "Parola writes the text after you stop, so a speech model can no longer cut a recording short. To see the words while you record, turn it on in Settings."
+            ),
+            WhatsNewLine(
+                symbol: "waveform",
+                title: "Your recordings, drawn by their sound",
+                text: "In the library and the player, in the colors of the people who speak. The library opens on your recordings."
+            ),
+            WhatsNewLine(
+                symbol: "text.cursor",
+                title: "Dictation at the cursor",
+                text: "A small sign stands where you type and moves with your voice. Point at it to stop or cancel. It is the Near field style in Settings, Dictation.",
+                features: [.dictation]
+            ),
+            WhatsNewLine(
+                symbol: "arrow.triangle.branch",
+                title: "Try another model",
+                text: "When a summary or a prompt fails, run it once with another model you have set up.",
+                features: [.ai]
+            ),
+            WhatsNewLine(
+                symbol: "magnifyingglass",
+                title: "Search that finds more",
+                text: "\"esame\" finds \"l'esame\", with any apostrophe. Words are counted in Japanese, Chinese and Thai."
+            ),
+        ]),
         WhatsNewPage(version: "1.2.0", lines: [
             WhatsNewLine(
                 symbol: "bubble.left.and.bubble.right",

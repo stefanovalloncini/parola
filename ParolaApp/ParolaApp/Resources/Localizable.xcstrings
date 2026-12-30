@@ -317,6 +317,35 @@
         }
       }
     },
+    "A small sign stands where you type and moves with your voice. Point at it to stop or cancel. It is the Near field style in Settings, Dictation.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein kleines Zeichen steht dort, wo du schreibst, und bewegt sich mit deiner Stimme. Zeig darauf, um zu stoppen oder abzubrechen. Es ist der Stil „Am Feld“ in Einstellungen, Diktat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una pequeña señal aparece donde escribes y se mueve con tu voz. Señálala para detener o cancelar. Es el estilo «Junto al campo» en Ajustes, Dictado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un petit signe se tient là où vous écrivez et bouge avec votre voix. Pointez-le pour arrêter ou annuler. C'est le style « Près du champ » dans Réglages, Dictée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un piccolo segno sta dove scrivi e si muove con la tua voce. Passaci sopra con il puntatore per fermare o annullare. È lo stile “Accanto al campo” in Impostazioni, Dettatura."
+          }
+        }
+      }
+    },
     "Add flag shortcut": {
       "localizations": {
         "de": {
@@ -736,6 +765,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le correzioni e il vocabolario di Whisper sono in una sola pagina, Parole."
+          }
+        }
+      }
+    },
+    "Dictation at the cursor": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diktieren am Cursor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dictado junto al cursor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dictée près du curseur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dettatura accanto al cursore"
           }
         }
       }
@@ -1250,6 +1308,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tieni premuto Bandiera, o fai Ctrl-clic su di esso, per scegliere un nome dal tuo elenco."
+          }
+        }
+      }
+    },
+    "In the library and the player, in the colors of the people who speak. The library opens on your recordings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In der Mediathek und im Player, in den Farben der Menschen, die sprechen. Die Mediathek öffnet sich mit deinen Aufnahmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En la biblioteca y en el reproductor, con los colores de quienes hablan. La biblioteca se abre con tus grabaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans la bibliothèque et le lecteur, aux couleurs de ceux qui parlent. La bibliothèque s'ouvre sur vos enregistrements."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nella libreria e durante l'ascolto, con i colori di chi parla. La libreria si apre sulle tue registrazioni."
           }
         }
       }
@@ -2101,6 +2188,35 @@
         }
       }
     },
+    "Parola writes the text after you stop, so a speech model can no longer cut a recording short. To see the words while you record, turn it on in Settings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola schreibt den Text, wenn du fertig bist. So kann kein Sprachmodell mehr eine Aufnahme abbrechen. Willst du die Wörter beim Aufnehmen sehen, schalte es in den Einstellungen ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola escribe el texto cuando terminas, así un modelo de voz ya no puede cortar una grabación. Para ver las palabras mientras grabas, actívalo en Ajustes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola écrit le texte une fois l'enregistrement terminé : un modèle vocal ne peut plus l'interrompre. Pour voir les mots pendant l'enregistrement, activez-le dans Réglages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parola scrive il testo quando fermi la registrazione, così un modello vocale non può più interromperla. Per vedere le parole mentre registri, attivalo in Impostazioni."
+          }
+        }
+      }
+    },
     "Part": {
       "localizations": {
         "de": {
@@ -2181,6 +2297,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "tempo reale"
+          }
+        }
+      }
+    },
+    "Records first": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erst die Aufnahme"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primero graba"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "D'abord l'enregistrement"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima registra"
           }
         }
       }
@@ -2584,6 +2729,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Di' le parole a sinistra mentre detti e il testo a destra entra così com'è scritto qui."
+          }
+        }
+      }
+    },
+    "Search that finds more": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Suche, die mehr findet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una búsqueda que encuentra más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une recherche qui trouve plus"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una ricerca che trova di più"
           }
         }
       }
@@ -4148,6 +4322,35 @@
         }
       }
     },
+    "Try another model": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Modell versuchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba con otro modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer un autre modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova un altro modello"
+          }
+        }
+      }
+    },
     "Until macOS allows it, dictation goes on without what's on screen.": {
       "extractionState": "manual",
       "localizations": {
@@ -4722,6 +4925,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cosa vedi mentre detti"
+          }
+        }
+      }
+    },
+    "When a summary or a prompt fails, run it once with another model you have set up.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klappt eine Zusammenfassung oder ein Prompt nicht, versuch es einmal mit einem anderen Modell, das du eingerichtet hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando un resumen o un prompt falla, ejecútalo una vez con otro modelo que tengas configurado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand un résumé ou un prompt échoue, relancez-le une fois avec un autre modèle que vous avez configuré."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando un riassunto o un prompt non riesce, provalo una volta con un altro modello che hai configurato."
           }
         }
       }
@@ -12345,6 +12577,35 @@
         }
       }
     },
+    "Your recordings, drawn by their sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Aufnahmen, gezeichnet von ihrem Klang"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus grabaciones, dibujadas por su sonido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos enregistrements, dessinés par leur son"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le registrazioni, disegnate dal loro suono"
+          }
+        }
+      }
+    },
     "“Comma” or “new line” becomes the mark itself, in English, Italian, Spanish, French and German.": {
       "extractionState": "manual",
       "localizations": {
@@ -13675,6 +13936,35 @@
           "stringUnit": {
             "state": "translated",
             "value": ""
+          }
+        }
+      }
+    },
+    "\"esame\" finds \"l'esame\", with any apostrophe. Words are counted in Japanese, Chinese and Thai.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„homme“ findet „l'homme“, mit jedem Apostroph. Wörter werden auch in Japanisch, Chinesisch und Thai gezählt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«homme» encuentra «l'homme», con cualquier apóstrofo. Las palabras se cuentan también en japonés, chino y tailandés."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "« homme » trouve « l'homme », quelle que soit l'apostrophe. Les mots sont comptés aussi en japonais, en chinois et en thaï."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“esame” trova “l'esame”, con qualsiasi apostrofo. Le parole si contano anche in giapponese, cinese e thailandese."
           }
         }
       }
