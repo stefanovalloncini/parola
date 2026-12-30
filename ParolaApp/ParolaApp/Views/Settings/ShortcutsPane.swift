@@ -286,7 +286,7 @@ private struct OwnKeyRecorder: View {
     }
 }
 
-/// The switch of one system-wide shortcut, with the recorder before it while it is on.
+/// The switch of one system-wide shortcut, with the recorder before it while it is on. Off, the shortcut keeps its keys from the others, so they stay in sight.
 private struct SystemShortcutRow: View {
     let title: LocalizedStringKey
     let description: LocalizedStringKey
@@ -312,6 +312,10 @@ private struct SystemShortcutRow: View {
                         modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
                         otherShortcuts: model.storedShortcuts(besides: shortcut)
                     )
+                } else if settings[keyPath: shortcut.keyCodePath] != SystemShortcut.noKey {
+                    let setting = shortcut.setting(in: model)
+                    Text(verbatim: HotkeyDisplay.description(keyCode: setting.keyCode, modifiers: setting.modifiers))
+                        .foregroundStyle(DS.Color.secondaryText)
                 }
                 SettingSwitch(title, isOn: $settings[dynamicMember: shortcut.enabledPath])
                     .axLeaf(switchLeaf)

@@ -206,6 +206,17 @@ struct SettingsCopyTests {
         #expect(words.contains("Accessibility"), "\(words)")
     }
 
+    @Test("a shortcut that is off keeps its keys from the others, so its row still shows them")
+    func shortcutsThatAreOffShowTheirKeys() {
+        let model = makeModel("settings-copy-shortcut-keys")
+        let keys = HotkeyDisplay.description(keyCode: model.settings.scratchpadHotkeyKeyCode, modifiers: SystemShortcut.scratchpad.setting(in: model).modifiers)
+        let isBlocked = model.storedShortcuts(besides: .recording).contains { $0.keyCode == model.settings.scratchpadHotkeyKeyCode }
+        #expect(!model.settings.scratchpadHotkeyEnabled)
+        #expect(isBlocked)
+        let shown = words(ShortcutsPane(), model: model)
+        #expect(shown.contains(keys), "\(shown)")
+    }
+
     @Test("the microphone error offers System Settings when access is off, whatever language the error is in")
     func micErrorDecidesOnTheStatus() {
         #expect(MicErrorBanner.offersSystemSettings(for: .denied))
