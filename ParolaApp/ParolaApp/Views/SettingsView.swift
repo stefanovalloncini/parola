@@ -106,15 +106,6 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
         default: return []
         }
     }
-
-    var searchTerms: [String] {
-        var terms = [label.lowercased(), summary.lowercased()]
-        terms.append(contentsOf: extraSearchKeywords.map { $0.lowercased() })
-        if let paneScope {
-            terms.append(contentsOf: paneScope.searchKeywords.map { $0.lowercased() })
-        }
-        return terms
-    }
 }
 
 private struct SettingsRouteMeta {
@@ -215,6 +206,8 @@ struct SidebarGroup: Identifiable {
     let titleKey: String
     let pages: [SettingsPage]
 
+    /// A list whose section has the id of one of its rows leaves that section as it was when a search changes it.
+    var sectionID: String { "group.\(id)" }
     var title: LocalizedStringKey { LocalizedStringKey(titleKey) }
     var routes: [SettingsRoute] { pages.flatMap(\.parts) }
 }
@@ -266,26 +259,39 @@ enum SettingsSidebarCatalog {
     }
 
     static func visibleGroups(features: FeatureSet, search: String) -> [SidebarGroup] {
-        let query = search.trimmingCharacters(in: .whitespaces).lowercased()
-        return groups(features: features).compactMap { group in
+        let attempts = SettingsSearch.attempts(for: search)
+        for words in attempts.dropLast() {
+            let found = visibleGroups(features: features, words: words)
+            if !found.isEmpty { return found }
+        }
+        return visibleGroups(features: features, words: attempts.last ?? [])
+    }
+
+    private static func visibleGroups(features: FeatureSet, words: [String]) -> [SidebarGroup] {
+        groups(features: features).compactMap { group in
             let pages = group.pages.compactMap { page -> SettingsPage? in
                 let shown = page.keeping { $0.isVisible(features: features) }
-                guard let shown, !query.isEmpty else { return shown }
+                guard let shown, words != [""] else { return shown }
+                let label = SettingsSearch.folded(shown.label)
                 // The name the parts share counts once no part answers the search itself.
-                return shown.keeping { matches(route: $0, query: query, features: features) }
-                    ?? (shown.label.lowercased().contains(query) ? shown : nil)
+                return shown.keeping { route in words.allSatisfy { answers(route, $0, features: features) } }
+                    ?? (words.allSatisfy { label.contains($0) } ? shown : nil)
             }
             return pages.isEmpty ? nil : SidebarGroup(id: group.id, titleKey: group.titleKey, pages: pages)
         }
     }
 
     static func matches(route: SettingsRoute, query: String, features: FeatureSet = .all) -> Bool {
-        if searchTerms[route]?.contains(where: { $0.contains(query) }) ?? false { return true }
-        let buildTerms = route.paneScope?.searchKeywords(features: features) ?? []
-        return buildTerms.contains { $0.lowercased().contains(query) }
+        SettingsSearch.attempts(for: query).contains { words in words.allSatisfy { answers(route, $0, features: features) } }
     }
 
-    /// Lowercased once per launch — a macOS app can't change its language without relaunching.
+    private static func answers(_ route: SettingsRoute, _ word: String, features: FeatureSet) -> Bool {
+        if searchTerms[route]?.contains(where: { $0.contains(word) }) ?? false { return true }
+        let buildTerms = route.paneScope?.searchKeywords(features: features) ?? []
+        return buildTerms.contains { SettingsSearch.folded($0).contains(word) }
+    }
+
+    /// Folded once per launch: a macOS app can't change its language without relaunching.
     private static let searchTerms: [SettingsRoute: [String]] = Dictionary(
         uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.searchTerms) }
     )
@@ -303,7 +309,7 @@ private struct SettingsSidebar: View {
 
     var body: some View {
         List(selection: $selection) {
-            ForEach(SettingsSidebarCatalog.visibleGroups(features: features, search: search)) { group in
+            ForEach(SettingsSidebarCatalog.visibleGroups(features: features, search: search), id: \.sectionID) { group in
                 Section(group.title) {
                     // A search word leads to the part that has it, by the part's own name.
                     ForEach(isSearching ? group.routes.map { SettingsPage(nil, $0) } : group.pages) { page in

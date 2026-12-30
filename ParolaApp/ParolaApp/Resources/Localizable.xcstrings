@@ -2297,6 +2297,942 @@
         }
       }
     },
+    "Settings.Search.advanced": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zurücksetzen, Sicherung, Protokoll, Problem, Hilfe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "log, problem, support, crash"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "restablecer, copia de seguridad, registro, problema, asistencia"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réinitialiser, sauvegarde, journal, problème, assistance"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ripristinare, copia di sicurezza, registro, problema, assistenza"
+          }
+        }
+      }
+    },
+    "Settings.Search.aiServices": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "künstliche Intelligenz, Schlüssel, Dienst, Zusammenfassung, Datenschutz, ChatGPT"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "artificial intelligence, chatgpt, gpt, key"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inteligencia artificial, clave, servicio, resumen, privacidad, en línea, chatgpt"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intelligence artificielle, clé, service, résumé, confidentialité, en ligne, chatgpt"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intelligenza artificiale, ia, chiave, servizio, riassunto, chatgpt"
+          }
+        }
+      }
+    },
+    "Settings.Search.autoExport": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatisch, sichern, Ordner, Regel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatic, save file"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automático, guardar, carpeta, regla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatique, enregistrer, dossier, règle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatico, salvare, cartella, regola"
+          }
+        }
+      }
+    },
+    "Settings.Search.automation": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verbinden, Programm, Skript, Befehl, Berechtigung"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "script, agent, permission"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "conectar, programa, script, comando, permiso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "connecter, programme, script, commande, autorisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collegare, programma, script, comando, permesso"
+          }
+        }
+      }
+    },
+    "Settings.Search.batchExport": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mehrere Dateien, Warteschlange, auf einmal"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "several files, at once"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "varios archivos, cola, a la vez"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plusieurs fichiers, file d'attente, en même temps"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "più file, coda, insieme"
+          }
+        }
+      }
+    },
+    "Settings.Search.customization": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thema, hell, dunkel, Farbe, Farben, Schrift, Schriftart, Zeitstempel, Nacht, Untertitelgröße"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "font, typeface, night, black, subtitle size"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tema, claro, oscuro, color, colores, letra, fuente, tipografía, marcas de tiempo, noche, tamaño de los subtítulos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "thème, clair, sombre, couleur, couleurs, police, caractères, horodatage, nuit, taille des sous-titres"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tema, chiaro, scuro, colore, colori, carattere, font, minutaggio, orari, notte, dimensione dei sottotitoli"
+          }
+        }
+      }
+    },
+    "Settings.Search.dictation": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "diktieren, Taste, Tastenkürzel, Kurzbefehl, Cursor, Zeichen, Anzeige, Satzzeichen, Komma, Eingabetaste, Enter, senden, Zwischenablage, Bildschirm, Verlauf, Sprache, Modell, Töne, Berechtigung, Bereinigung, Stil"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cursor, sign, bubble, punctuation, comma, enter, permission, streaming, live, fn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dictar, dictado, tecla, atajo, cursor, señal, indicador, puntuación, coma, intro, enviar, portapapeles, pantalla, historial, idioma, modelo, sonidos, permiso, limpieza, estilo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dicter, dictée, touche, raccourci, curseur, signe, indicateur, ponctuation, virgule, entrée, envoyer, presse-papiers, écran, historique, langue, modèle, sons, autorisation, nettoyage, style"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dettare, dettato, tasto, scorciatoia, cursore, segno, indicatore, punteggiatura, virgola, invio, inviare, appunti, schermo, cronologia, lingua, modello, suoni, permesso, pulizia, stile"
+          }
+        }
+      }
+    },
+    "Settings.Search.exportFormats": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "exportieren, Format, Datei, Untertitel, kopieren, Zeitstempel, Datenschutz, Namen verbergen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "word, subtitle, file, copy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "exportar, formato, archivo, subtítulos, copiar, marcas de tiempo, privacidad, ocultar nombres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "exporter, format, fichier, sous-titres, copier, horodatage, confidentialité, masquer les noms"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "esportare, formato, file, sottotitoli, copiare, minutaggio, privacy, nascondere i nomi"
+          }
+        }
+      }
+    },
+    "Settings.Search.general": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start, Anmeldung, Menüleiste, Ton, Klang, Benachrichtigung, Mitteilungen, doppelte Dateien, Titel, Zusammenfassung, Anweisungen, Speicherplatz, Audio löschen, Tipps, Fenster, hervorheben, Doppelklick"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "start, tips, hints, widget, dock icon, click, several files"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inicio, arranque, barra de menús, sonido, aviso, notificaciones, duplicados, título, resumen, instrucciones, espacio, borrar el audio, consejos, ventana, resaltar, doble clic"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "démarrage, ouverture, barre des menus, son, alerte, notifications, doublons, titre, résumé, consignes, espace, supprimer l'audio, astuces, fenêtre, surligner, double clic"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "avvio, accesso, barra dei menu, dock, suono, avviso, notifiche, duplicati, titolo, riassunto, istruzioni, spazio, cancellare l'audio, suggerimenti, finestra, doppio clic"
+          }
+        }
+      }
+    },
+    "Settings.Search.ignoredSegments": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ignorieren, Filter, Stille, Musik, Applaus, erfunden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "phrases, filter, silence, made up"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ignorar, filtro, silencio, música, aplausos, inventadas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ignorer, filtre, silence, musique, applaudissements, inventées"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ignorare, filtro, silenzio, musica, applausi, inventate"
+          }
+        }
+      }
+    },
+    "Settings.Search.integrations": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video, herunterladen, Werkzeuge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "podcast, vimeo, download"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "enlace, vídeo, descargar, herramientas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lien, vidéo, télécharger, outils"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collegamento, video, scaricare"
+          }
+        }
+      }
+    },
+    "Settings.Search.liveCaptions": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untertitel, live, Echtzeit, übersetzen, Größe, Transparenz, Schrift"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "subtitles, font size, transparency, foreign language"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "subtítulos, en directo, en vivo, traducir, tamaño, transparencia, letra"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sous-titres, en direct, temps réel, traduire, taille, transparence, police"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sottotitoli, dal vivo, tempo reale, tradurre, dimensione, trasparenza, carattere"
+          }
+        }
+      }
+    },
+    "Settings.Search.localModels": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell, laden, herunterladen, Speicherplatz, Festplatte, Arbeitsspeicher, löschen, Geschwindigkeit, Genauigkeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cohere, memory, disk, speed, faster, accuracy"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modelo, descargar, espacio, disco, memoria, eliminar, velocidad, precisión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modèle, télécharger, espace, disque, mémoire, supprimer, vitesse, précision"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modello, scaricare, spazio, disco, memoria, eliminare, velocità, precisione"
+          }
+        }
+      }
+    },
+    "Settings.Search.microphone": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mikro, Eingang, Pegel, Lautstärke, Headset, Kopfhörer, stumm, Musik, Live-Text, stoppen, Timer, nur Audio"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bluetooth, headset, live text, timer, forgotten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "micrófono, entrada, nivel, volumen, auriculares, silenciar, música, texto en directo, detener, temporizador, solo audio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "micro, entrée, niveau, volume, casque, couper le son, musique, texte en direct, arrêter, minuteur, audio seul"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "microfono, ingresso, livello, volume, cuffie, silenziare, musica, testo dal vivo, fermare, timer, solo audio"
+          }
+        }
+      }
+    },
+    "Settings.Search.people": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen, wer spricht, Stimmen, Farbe, Foto, zusammenführen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "contacts, photo, me"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nombres, quién habla, voces, color, foto, combinar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noms, qui parle, voix, couleur, photo, fusionner"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nomi, chi parla, voci, colore, foto, unire"
+          }
+        }
+      }
+    },
+    "Settings.Search.prompts": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage, Anweisung, fragen, Vorlage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "request, template, instructions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "petición, instrucciones, preguntar, plantilla"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "demande, consigne, instructions, demander"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "richiesta, richieste, istruzioni, chiedere"
+          }
+        }
+      }
+    },
+    "Settings.Search.readAloud": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme, anhören, Sprachausgabe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "narrator, reading"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voz, leer, escuchar, síntesis de voz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voix, lire, écouter, synthèse vocale"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "voce, leggere, ascoltare, sintesi vocale"
+          }
+        }
+      }
+    },
+    "Settings.Search.recordMeetings": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Besprechung, Besprechungen, Anruf, Anrufe, Videoanruf, Kalender, Termin, automatisch, Systemton, Berechtigung, Kopfhörer, live, Echtzeit"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bluetooth, headphones, appointment, upcoming"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "reunión, reuniones, llamada, llamadas, videollamada, calendario, cita, automáticamente, audio del sistema, permiso, auriculares, en directo, en vivo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "réunion, réunions, appel, appels, visioconférence, calendrier, rendez-vous, automatiquement, son du système, autorisation, casque, en direct"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "riunione, riunioni, chiamata, chiamate, videochiamata, calendario, appuntamento, automaticamente, audio di sistema, permesso, cuffie, dal vivo, tempo reale"
+          }
+        }
+      }
+    },
+    "Settings.Search.sendTo": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "senden, teilen, Notizen, Ziel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "share, notes app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "enviar, compartir, notas, destino"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "envoyer, partager, notes, destination"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "inviare, condividere, note, destinazione"
+          }
+        }
+      }
+    },
+    "Settings.Search.shortcuts": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taste, Tasten, Tastatur, Tastenkürzel, Kurzbefehl, Maus, abbrechen, Escape"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mouse button, escape, push to talk"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tecla, teclas, teclado, atajo, ratón, cancelar, esc"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "touche, touches, clavier, raccourci, souris, annuler, échap"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tasto, tasti, tastiera, scorciatoia, mouse, annullare, esc"
+          }
+        }
+      }
+    },
+    "Settings.Search.snippets": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlage, Adresse, Unterschrift, Signatur, Abkürzung, Datum"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "template, address, signature"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fragmentos, texto predefinido, plantilla, dirección, firma, abreviatura, fecha"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "extraits, texte prédéfini, adresse, signature, abréviation, date"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frammenti, testo pronto, indirizzo, firma, abbreviazione, data"
+          }
+        }
+      }
+    },
+    "Settings.Search.transcriptionDefaults": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell, Sprache, Stimmen, wer spricht, Sprecher, Füllwörter, Wiederholungen, Bereinigung, Striche, Länge"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cleanup, segment, dash, repeated"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modelo, idioma, voces, quién habla, hablantes, titubeos, repeticiones, limpieza, guiones, longitud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modèle, langue, voix, qui parle, intervenants, hésitations, répétitions, nettoyage, tirets, longueur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "modello, lingua, voci, chi parla, esitazioni, ripetizioni, pulizia, trattini, lunghezza"
+          }
+        }
+      }
+    },
+    "Settings.Search.translation": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "übersetzen, Sprache, Englisch, nebeneinander, automatisch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatic, second language"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "traducir, idioma, inglés, en paralelo, automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "traduire, langue, anglais, côte à côte, automatique"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "tradurre, lingua, inglese, affiancato, automatica"
+          }
+        }
+      }
+    },
+    "Settings.Search.updates": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aktualisieren, Version, Neuerungen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "new version, release"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "actualizar, versión, novedades"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mettre à jour, version, nouveautés"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aggiornare, versione, novità"
+          }
+        }
+      }
+    },
+    "Settings.Search.watchedFolders": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner, automatisch, importieren, Sprachmemos, überwachen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "automatic, import, voice memos, inbox"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "carpeta, carpetas, automático, importar, notas de voz, vigilar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dossier, dossiers, automatique, importer, dictaphone, mémos vocaux, surveiller"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "cartella, cartelle, automatico, importare, memo vocali, sorvegliare"
+          }
+        }
+      }
+    },
+    "Settings.Search.words": {
+      "comment": "Never shown: words the search in Settings also finds this page by, with commas between them. Say what people would type; they needn't be the same as in English.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Namen, Rechtschreibung, Wörterbuch, Glossar, Vokabular, Korrekturen, ersetzen, Fachbegriffe"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "spelling, misspelled, dictionary, glossary"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nombres, ortografía, diccionario, glosario, vocabulario, correcciones, reemplazar, términos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "noms, orthographe, dictionnaire, glossaire, vocabulaire, corrections, remplacer, termes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nomi, ortografia, dizionario, glossario, vocabolario, sostituire, termini"
+          }
+        }
+      }
+    },
     "Show Outline": {
       "localizations": {
         "de": {

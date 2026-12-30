@@ -80,8 +80,24 @@ struct SettingsControlNamesTests {
                 Issue.record("\(route.rawValue): unnamed \(control.role ?? "control") \(control.identifier ?? "")")
             }
             expectSwitchesToSpeak(hosted, in: route.rawValue)
+            expectSearchToFind(controls, on: route)
         }
         #expect(walked > 60, "the walk found \(walked) controls; the panes didn't render")
+    }
+
+    /// The rows people add, whose controls all carry the same names.
+    private static let listLeaves = ["RuleEnabled", "SnippetEnabled", "Words.", "Workflow.", "SendTo.Row", "ExportFormats.Menu", "BatchExport.", "Menu", "TranslateTarget"]
+    /// "Files and links" is what a page is called, and that search has to find the page alone.
+    private static let sharesAPagesName = "Diarize.files"
+
+    /// Someone who types a setting's name into the search in Settings gets the page that has it.
+    private func expectSearchToFind(_ controls: [HostedAccessibility.Element], on route: SettingsRoute) {
+        for control in controls {
+            guard let name = control.name, let leaf = control.identifier, !Self.listLeaves.contains(where: leaf.contains),
+                  !leaf.hasSuffix(Self.sharesAPagesName) else { continue }
+            let isFound = SettingsSidebarCatalog.matches(route: route, query: name)
+            #expect(isFound, "\(route.rawValue): the search doesn't know \(name)")
+        }
     }
 
     /// A switch with its own label is an element VoiceOver can press. Behind a hidden label the control is left without a name, and the element

@@ -165,7 +165,7 @@ struct SettingsWindowTests {
             type("mic", into: field)
             let expected = SettingsSidebarCatalog.visibleGroups(features: model.features, search: "mic")
                 .flatMap(\.routes).map(\.rawValue)
-            #expect(expected == ["shortcuts", "microphone", "recordMeetings"])
+            #expect(expected == ["shortcuts", "microphone", "recordMeetings", "transcriptionDefaults"])
             let narrowed = await waitUntil { sidebarRoutes(in: hosted) == expected }
             #expect(narrowed, "\(sidebarRoutes(in: hosted))")
 
