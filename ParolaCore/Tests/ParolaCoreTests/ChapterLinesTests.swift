@@ -48,6 +48,29 @@ struct ChapterLinesTests {
         #expect(settled([("Lavoro", 22)], on: ["Cominciamo.", "Allora.", "Ecco.", "Dunque.", "Sì.", "No."] + filler) == [22])
     }
 
+    @Test("in a short recording a copied time is looked for farther away, by the whole title where its first word is too short; in a long one it stays")
+    func findsTheNextTopic() {
+        let workshop = ["Facciamo il punto.", "Le consegne sono pronte.", "Bene.", "Avviso io.", "Serve il furgone.", "Lo prenoto.",
+                        "Le catene sono del passo sbagliato.", "Di nuovo?", "Il bar ha alzato i prezzi.", "Peccato."]
+        #expect(settled([("Consegne", 0), ("Problemi catene", 8)], on: workshop) == [0, 24])
+        #expect(settled([("Consegne", 0), ("Bar e prezzi", 16)], on: workshop) == [0, 32])
+        #expect(settled([("Consegne", 0), ("Catene", 8), ("Catene sbagliate", 20)], on: workshop) == [0, 8, 24])
+        let long = workshop + Array(repeating: "Avanti.", count: 60)
+        #expect(settled([("Consegne", 0), ("Problemi catene", 8)], on: long) == [0, 8])
+    }
+
+    @Test("the model is given the times of a short recording to choose from, and not those of a long one")
+    func listsTheTimes() async throws {
+        let listed = " Each time is one of these, copied from the front of a line: 00:00, 00:04, 00:08."
+        #expect(SmartChapters.times(of: Transcript(segments: lines(["One.", "Two.", "Three."]), language: "en", modelName: "m")) == listed)
+        #expect(SmartChapters.times(of: Transcript(segments: lines(Array(repeating: "Word.", count: 61)), language: "en", modelName: "m")).isEmpty)
+        #expect(SmartChapters.times(of: Transcript(segments: lines(["One."]), language: "en", modelName: "m")).isEmpty)
+        let model = MockLanguageModel(scriptedResponses: ["00:00 Festa di quartiere\n00:08 Tavoli richiesti"])
+        _ = try await SmartChapters.generate(for: Transcript(segments: lines(party), language: "it", modelName: "m"), model: model, budget: .onDevice)
+        let asked = await model.receivedHistories.first?.last?.text ?? ""
+        #expect(asked.contains("copied from the front of a line: 00:00, 00:04, 00:08"))
+    }
+
     @Test("both summaries and generated chapters are settled")
     func servicesSettle() async throws {
         let transcript = Transcript(segments: lines(party + ["Allora ci vediamo tutti in piazza, e chi può arriva prima."]), language: "it", modelName: "m")

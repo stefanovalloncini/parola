@@ -5,6 +5,9 @@ import Foundation
 enum ChapterLines {
     /// How many lines beside a copied time the title's own line can be.
     private static let reach = 2
+    /// How many lines a recording has at most to count as short: there the model is given its times to choose from, and takes the one of
+    /// the topic before now and then.
+    static let few = 60
 
     /// `segments` is what the model read. A chapter moves only when the line it opens has none of its title's words and another
     /// clearly does; one at the very start stays there.
@@ -28,13 +31,17 @@ enum ChapterLines {
         let copied = out.map { times.contains($0.start) }
         let opened = out.map { ChapterPlacement.openingIndex(at: $0.start, in: lines) ?? lines.count - 1 }
         var placed = opened
+        var isFar = Set<Int>()
         for index in out.indices where opened[index] > 0 {
-            let title = telling(in: firstSubject(of: out[index].title))
+            let first = telling(in: firstSubject(of: out[index].title))
+            let title = first.isEmpty ? telling(in: out[index].title) : first
             let line = opened[index]
             guard !title.isEmpty, carried(title, by: line) == 0 else { continue }
             if copied[index] {
                 let near = best(for: title, in: max(0, line - reach)...min(lines.count - 1, line + reach)).lines
-                if near.count == 1 { placed[index] = near[0] }
+                let found = near.isEmpty && lines.count <= few ? best(for: title, in: 0...lines.count - 1).lines : near
+                if found.count == 1 { placed[index] = found[0] }
+                if near.isEmpty { isFar.insert(index) }
             } else {
                 let found = best(for: title, in: 0...lines.count - 1)
                 // A subject comes up again in passing or in the closing words; what many lines say is no one's subject.
@@ -42,7 +49,8 @@ enum ChapterLines {
                 placed[index] = found.lines.min { abs($0 - line) < abs($1 - line) } ?? line
             }
         }
-        for index in out.indices where placed[index] != opened[index] {
+        // Two that want one line: the one that came from farther gives way.
+        for index in out.indices.filter(isFar.contains) + out.indices.filter({ !isFar.contains($0) }) where placed[index] != opened[index] {
             let isTaken = out.indices.contains { $0 != index && placed[$0] == placed[index] }
             let keepsOrder = !copied[index] || out.indices.allSatisfy {
                 $0 == index || !copied[$0] || ($0 < index) == (placed[$0] < placed[index])

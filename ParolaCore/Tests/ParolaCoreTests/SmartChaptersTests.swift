@@ -91,6 +91,13 @@ struct SmartChaptersTests {
         #expect(result.map(\.start) == [0, 135])
     }
 
+    @Test("parses chapter lines with a colon after the timestamp", arguments: ["00:14: Tables and band", "**00:14:** Tables and band", "- 0:00:14: Tables and band"])
+    func parsesColonAfterTimestamp(line: String) {
+        let chapters = SmartChapters.parseResponse("00:00: Date and place\n" + line)
+        #expect(chapters.map(\.start) == [0, 14])
+        #expect(chapters.map(\.title) == ["Date and place", "Tables and band"])
+    }
+
     @Test("parses chapter lines with a bracketed timestamp")
     func parsesBracketedTimestamp() {
         let result = SmartChapters.parseResponse("[00:00] Intro\n[02:15] Discussion")

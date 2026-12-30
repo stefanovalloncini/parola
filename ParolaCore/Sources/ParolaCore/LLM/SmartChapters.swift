@@ -65,7 +65,7 @@ public enum SmartChapters {
         ask: (Ask) -> String
     ) async throws -> Markers {
         func prompt(_ window: Transcript, _ request: Ask) -> String {
-            ask(request) + "\n\nTranscript:\n" + TranscriptPromptContext.timestampedLines(for: window)
+            ask(request) + (request.part == nil ? times(of: window) : "") + "\n\nTranscript:\n" + TranscriptPromptContext.timestampedLines(for: window)
         }
         let windows = await TranscriptWindows.split(
             transcript,
@@ -114,6 +114,15 @@ public enum SmartChapters {
         return Markers(responses: responses, chapters: settled(chapters))
     }
 
+    /// The times of a short recording's lines, to choose from: without them the model counts whole minutes up, past the end of the recording.
+    static func times(of transcript: Transcript) -> String {
+        let lines = transcript.segments.droppingBlankText()
+        guard lines.count > 1, lines.count <= ChapterLines.few else { return "" }
+        var times: [String] = []
+        for time in lines.map({ Timecode.format($0.start) }) where times.last != time { times.append(time) }
+        return " Each time is one of these, copied from the front of a line: " + times.joined(separator: ", ") + "."
+    }
+
     static func partNote(_ part: TranscriptWindows.Part?) -> String {
         part.map { "This is part \($0.index) of \($0.count) of a longer transcript. " } ?? ""
     }
@@ -122,7 +131,8 @@ public enum SmartChapters {
         partNote(ask.part) + "Read the transcript below and propose \(ask.markers) chapter markers that capture the major topic shifts. Output only the markers, one per line, in the form 'MM:SS Title' (or 'HH:MM:SS Title' for content over an hour). The first marker MUST start at \(ask.firstMarker). Titles are 3 to 7 plain words — no bullets, no quotes, no commentary."
     }
 
-    private static let timestampWrappers = CharacterSet(charactersIn: "*_[]()`")
+    /// What a model puts round a time: "**00:00**", "[00:00]", "00:00:".
+    private static let timestampWrappers = CharacterSet(charactersIn: "*_[]()`:")
 
     private static func parseLine(_ raw: String) -> Chapter? {
         let trimmed = raw.trimmingCharacters(in: .whitespaces)
