@@ -172,6 +172,8 @@ public struct PersonalDataMask: Sendable {
     /// A speaker's label is a name as a whole, unless it is Parola's own "Speaker 2".
     func speakerMatches(_ chain: PersonalDataChain, dropsKept: Bool = false) -> [PersonalDataMatch] {
         let found = matches(in: chain, dropsKept: dropsKept)
+        // Without the system's names a summary's "Lo Speaker 1" makes a name of "Speaker".
+        if PersonalDataNames.isUnnamed(chain.text.string) { return found.filter { $0.kind != .name } }
         guard let name = found.first(where: { $0.kind == .name }) else { return found }
         return [PersonalDataMatch(range: 0..<chain.text.length, kind: .name, key: name.key)]
     }

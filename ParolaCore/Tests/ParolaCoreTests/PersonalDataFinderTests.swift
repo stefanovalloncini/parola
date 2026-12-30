@@ -296,6 +296,21 @@ struct PersonalDataFinderTests {
         #expect(search.mask().hiding(transcript).segments[0].speaker == "Speaker 2")
     }
 
+    @Test("they stay too when the system can't look names up and a summary opens with one")
+    func unnamedSpeakersStayWithoutTheSystem() async {
+        var transcript = Transcript(
+            segments: [
+                TranscriptSegment(id: 0, start: 0, end: 1, text: "Buongiorno.", speaker: "Speaker 1"),
+                TranscriptSegment(id: 1, start: 1, end: 2, text: "Ciao.", speaker: "Giulia Ferri"),
+            ], language: "it", modelName: ""
+        )
+        transcript.summary = Summary(text: "Lo Speaker 1 dice di sì.")
+        let tagger = WordTagger(isPerson: { _ in false }, nouns: { _ in [] }, people: { _ in nil })
+        let hidden = await Self.finder(tagger: tagger).search(PersonalDataContent(transcript: transcript)).mask().hiding(transcript)
+        #expect(hidden.segments[0].speaker == "Speaker 1")
+        #expect(hidden.segments[1].speaker == "[NAME 1]" || hidden.segments[1].speaker == "[NAME 2]")
+    }
+
     @Test("a name the system hears once is hidden everywhere, and a word that is also a name stays where it is a word")
     func systemNamesReachEveryField() async {
         let text = "Ne parliamo con Zorana. La rosa è bella. Rosa è un colore."
