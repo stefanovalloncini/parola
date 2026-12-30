@@ -25,7 +25,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ non può scrivere mentre parli. Il testo arriva quando ti fermi."
+            "value": "%@ non può scrivere mentre parli. Il testo arriva alla fine."
           }
         }
       }
@@ -1616,7 +1616,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non ancora scelta, quindi per registrazioni e link non viene salvato nulla. Dopo, Parola può salvarci anche la registrazione stessa."
+            "value": "Non ancora scelta, quindi per registrazioni e link non viene salvato nulla. Quando l'avrai scelta, Parola potrà salvarci anche la registrazione stessa."
           }
         }
       }
@@ -2040,7 +2040,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parola dimentica anche la sua chiave. Ciò per cui era scelto si fa di nuovo su questo Mac."
+            "value": "Parola dimentica anche la sua chiave. Il suo lavoro torna a farlo questo Mac."
           }
         }
       }
@@ -4172,7 +4172,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finché macOS non lo permette, la dettatura fa a meno di ciò che è sullo schermo."
+            "value": "Finché macOS non lo permette, la dettatura non tiene conto di ciò che è sullo schermo."
           }
         }
       }
@@ -4692,7 +4692,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ciò per cui era scelto si fa di nuovo su questo Mac."
+            "value": "Il suo lavoro torna a farlo questo Mac."
           }
         }
       }
@@ -5578,7 +5578,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con %@ il testo arriva comunque solo quando ti fermi. I modelli Whisper lo mostrano mentre registri, e così Parakeet nelle lingue che conosce."
+            "value": "Con %@ il testo arriva comunque solo alla fine della registrazione. I modelli Whisper lo mostrano mentre registri, e lo fa anche Parakeet nelle lingue che conosce."
           }
         }
       }

@@ -1779,7 +1779,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "“Riconosci chi parla” divide il testo secondo chi parla."
+            "value": "“Riconosci chi parla” divide il testo in base alle voci."
           }
         }
       }
@@ -10135,7 +10135,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Whisper sente meglio questi nomi e termini se li scrivi qui. Quello che un modello sbaglia va in Parole, più in basso."
+            "value": "Whisper riconosce meglio questi nomi e termini se li scrivi qui. Quello che un modello sbaglia si corregge in Parole, più in basso."
           }
         }
       }
