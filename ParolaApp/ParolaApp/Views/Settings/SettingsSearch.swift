@@ -1,12 +1,13 @@
 import Foundation
 import ParolaCore
 
-/// How the search in Settings compares what someone types with what a page holds: neither capitals nor accents count.
+/// How the search in Settings compares what someone types with what a page holds: neither capitals, accents nor hyphens count.
 enum SettingsSearch {
     static func folded(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             .replacingOccurrences(of: "ß", with: "ss")
             .replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: "-", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -16,14 +17,41 @@ enum SettingsSearch {
         let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
         return words.count > 1 ? [[query], words] : [[query]]
     }
+
+    /// What a page is found by, folded.
+    struct Terms {
+        private let texts: [String]
+        private let words: Set<String>
+
+        init(_ terms: [String]) {
+            texts = terms.map(SettingsSearch.folded)
+            // The app's name stands in most texts, and "parole" is its plural.
+            words = Set(texts.flatMap { $0.split { !$0.isLetter && !$0.isNumber }.map(String.init) }).subtracting(["parola"])
+        }
+
+        /// One or two letters stand inside nearly every text, so they count at the start of a word alone.
+        func answer(_ search: String) -> Bool {
+            if search.count <= 2 { return words.contains { $0.hasPrefix(search) } }
+            return texts.contains { $0.contains(search) } || words.contains { SettingsSearch.isSameWord($0, search) }
+        }
+    }
+
+    /// What plurals and other forms end in, in the five languages, without accents.
+    private static let endings: Set<Substring> = ["", "a", "e", "i", "o", "s", "n", "x", "es", "en", "er", "he", "hi", "nen"]
+
+    /// Two forms of one word: "permesso" and "permessi", "Berechtigung" and "Berechtigungen".
+    static func isSameWord(_ one: String, _ other: String) -> Bool {
+        let stem = one.commonPrefix(with: other).count
+        return stem >= 4 && endings.contains(one.dropFirst(stem)) && endings.contains(other.dropFirst(stem))
+    }
 }
 
 extension SettingsRoute {
     /// Words people use for what is on the page, in the language Parola speaks, with commas between them.
     var everydayWordsKey: String { "Settings.Search.\(rawValue)" }
 
-    var everydayWords: [String] {
-        String(localized: String.LocalizationValue(everydayWordsKey)).split(separator: ",").map(String.init)
+    func everydayWords(bundle: Bundle = .main) -> [String] {
+        String(localized: String.LocalizationValue(everydayWordsKey), bundle: bundle).split(separator: ",").map(String.init)
     }
 
     /// The settings on the page by the names its rows give them, as the string catalog spells them.
@@ -39,7 +67,7 @@ extension SettingsRoute {
             ]
         case .customization:
             [
-                "Theme and colors", "Appearance", "Theme", "Custom colors", "Serif font for transcripts", "Show timestamps", "Show milliseconds",
+                "Theme and colors", "Appearance", "Light", "Dark", "Theme", "Custom colors", "Serif font for transcripts", "Show timestamps", "Show milliseconds",
                 "Monospaced timestamps", "Video captions", "Caption size", "Show speaker names",
             ]
         case .watchedFolders: []
@@ -62,10 +90,11 @@ extension SettingsRoute {
                 "Mute your Mac's sound while recording", "Pause music and videos", "Stop by itself after", "Show the recording in the menu bar",
                 "Show a floating recording pill when Parola is in the background", "Flag names",
             ]
-        case .liveCaptions: ["Listen to", "Live captions", "Live text model", "Translate to", "Style", "Size", "Opacity"]
+        case .liveCaptions: ["Listen to", "Live captions", "Live text model", "Translate to", "Style", "Cinema", "Compact", "Subtle", "Size", "Opacity"]
         case .dictation:
             [
                 "Enable dictation", "Accessibility", "Dictation shortcut", "How the shortcut works", "Play sounds", "Indicator style",
+                "Near field", "Overlay", "Notch", "Minimal", "Hidden",
                 "Model and language", "Transcribe while you speak", "Use the keyboard's language", "Cleanup style", "Strip self-corrections",
                 "Spoken punctuation", "Press Return after inserting", "Send by saying “send”", "Use text around the cursor",
                 "Also send to online services", "Include selected text", "Include clipboard", "Include what's on screen",
@@ -117,9 +146,8 @@ extension SettingsRoute {
         }
     }
 
-    var searchTerms: [String] {
-        var terms = [label, summary] + extraSearchKeywords + (paneScope?.searchKeywords ?? []) + everydayWords
-        terms += settingNameKeys.map { String(localized: String.LocalizationValue($0)) }
-        return terms.map(SettingsSearch.folded)
+    func searchTerms(bundle: Bundle = .main) -> SettingsSearch.Terms {
+        let names = ([titleKey, summaryKey] + settingNameKeys).map { String(localized: String.LocalizationValue($0), bundle: bundle) }
+        return SettingsSearch.Terms(names + extraSearchKeywords + (paneScope?.searchKeywords ?? []) + everydayWords(bundle: bundle))
     }
 }

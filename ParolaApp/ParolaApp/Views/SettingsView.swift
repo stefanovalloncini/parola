@@ -75,6 +75,7 @@ enum SettingsRoute: String, CaseIterable, Identifiable, Hashable {
     var titleKey: String { meta.titleKey }
     var label: String { String(localized: String.LocalizationValue(meta.titleKey)) }
     var localizedLabelKey: LocalizedStringKey { LocalizedStringKey(meta.titleKey) }
+    var summaryKey: String { meta.summaryKey }
     var summary: String { String(localized: String.LocalizationValue(meta.summaryKey)) }
     var symbol: String { meta.symbol }
     var paneScope: SettingsPaneScope? { meta.scope }
@@ -272,10 +273,10 @@ enum SettingsSidebarCatalog {
             let pages = group.pages.compactMap { page -> SettingsPage? in
                 let shown = page.keeping { $0.isVisible(features: features) }
                 guard let shown, words != [""] else { return shown }
-                let label = SettingsSearch.folded(shown.label)
+                let label = SettingsSearch.Terms([shown.label])
                 // The name the parts share counts once no part answers the search itself.
                 return shown.keeping { route in words.allSatisfy { answers(route, $0, features: features) } }
-                    ?? (words.allSatisfy { label.contains($0) } ? shown : nil)
+                    ?? (words.allSatisfy(label.answer) ? shown : nil)
             }
             return pages.isEmpty ? nil : SidebarGroup(id: group.id, titleKey: group.titleKey, pages: pages)
         }
@@ -286,14 +287,13 @@ enum SettingsSidebarCatalog {
     }
 
     private static func answers(_ route: SettingsRoute, _ word: String, features: FeatureSet) -> Bool {
-        if searchTerms[route]?.contains(where: { $0.contains(word) }) ?? false { return true }
-        let buildTerms = route.paneScope?.searchKeywords(features: features) ?? []
-        return buildTerms.contains { SettingsSearch.folded($0).contains(word) }
+        if searchTerms[route]?.answer(word) ?? false { return true }
+        return SettingsSearch.Terms(route.paneScope?.searchKeywords(features: features) ?? []).answer(word)
     }
 
     /// Folded once per launch: a macOS app can't change its language without relaunching.
-    private static let searchTerms: [SettingsRoute: [String]] = Dictionary(
-        uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.searchTerms) }
+    private static let searchTerms: [SettingsRoute: SettingsSearch.Terms] = Dictionary(
+        uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.searchTerms()) }
     )
 }
 

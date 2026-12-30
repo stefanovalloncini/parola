@@ -2688,7 +2688,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "künstliche Intelligenz, Schlüssel, Dienst, Zusammenfassung, Datenschutz, ChatGPT"
+            "value": "künstliche Intelligenz, Schlüssel, Dienst, Zusammenfassung, Datenschutz, ChatGPT, API-Schlüssel"
           }
         },
         "en": {
@@ -2700,13 +2700,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "inteligencia artificial, clave, servicio, resumen, privacidad, en línea, chatgpt"
+            "value": "inteligencia artificial, clave, servicio, resumen, privacidad, en línea, chatgpt, clave api"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "intelligence artificielle, clé, service, résumé, confidentialité, en ligne, chatgpt"
+            "value": "intelligence artificielle, clé, service, résumé, confidentialité, en ligne, chatgpt, clé api"
           }
         },
         "it": {
@@ -2832,31 +2832,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thema, hell, dunkel, Farbe, Farben, Schrift, Schriftart, Zeitstempel, Nacht, Untertitelgröße"
+            "value": "Thema, hell, dunkel, Farbe, Farben, Schrift, Schriftart, Zeitstempel, Nacht, Untertitelgröße, Dunkelmodus, Hellmodus, Nachtmodus, dunkler Modus, Schriftgröße"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "font, typeface, night, black, subtitle size"
+            "value": "font, typeface, night, black, subtitle size, dark mode, light mode, night mode, font size"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "tema, claro, oscuro, color, colores, letra, fuente, tipografía, marcas de tiempo, noche, tamaño de los subtítulos"
+            "value": "tema, claro, oscuro, color, colores, letra, fuente, tipografía, marcas de tiempo, noche, tamaño de los subtítulos, modo oscuro, modo claro, modo nocturno, tamaño de letra"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "thème, clair, sombre, couleur, couleurs, police, caractères, horodatage, nuit, taille des sous-titres"
+            "value": "thème, clair, sombre, couleur, couleurs, police, caractères, horodatage, nuit, taille des sous-titres, mode sombre, mode clair, mode nuit, taille de police"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tema, chiaro, scuro, colore, colori, carattere, font, minutaggio, orari, notte, dimensione dei sottotitoli"
+            "value": "tema, chiaro, scuro, colore, colori, carattere, font, minutaggio, orari, notte, dimensione dei sottotitoli, modalità scura, modalità chiara, modalità notte, aspetto, dimensione del carattere"
           }
         }
       }
@@ -2940,31 +2940,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start, Anmeldung, Menüleiste, Ton, Klang, Benachrichtigung, Mitteilungen, doppelte Dateien, Titel, Zusammenfassung, Anweisungen, Speicherplatz, Audio löschen, Tipps, Fenster, hervorheben, Doppelklick"
+            "value": "Start, Anmeldung, Menüleiste, Ton, Klang, Benachrichtigung, Mitteilungen, doppelte Dateien, Titel, Zusammenfassung, Anweisungen, Speicherplatz, Audio löschen, Tipps, Fenster, hervorheben, Doppelklick, beim Anmelden öffnen, beim Start öffnen"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "start, tips, hints, widget, dock icon, click, several files"
+            "value": "start, tips, hints, widget, dock icon, click, several files, open at startup"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "inicio, arranque, barra de menús, sonido, aviso, notificaciones, duplicados, título, resumen, instrucciones, espacio, borrar el audio, consejos, ventana, resaltar, doble clic"
+            "value": "inicio, arranque, barra de menús, sonido, aviso, notificaciones, duplicados, título, resumen, instrucciones, espacio, borrar el audio, consejos, ventana, resaltar, doble clic, abrir al arrancar"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "démarrage, ouverture, barre des menus, son, alerte, notifications, doublons, titre, résumé, consignes, espace, supprimer l'audio, astuces, fenêtre, surligner, double clic"
+            "value": "démarrage, ouverture, barre des menus, son, alerte, notifications, doublons, titre, résumé, consignes, espace, supprimer l'audio, astuces, fenêtre, surligner, double clic, ouvrir au lancement"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "avvio, accesso, barra dei menu, dock, suono, avviso, notifiche, duplicati, titolo, riassunto, istruzioni, spazio, cancellare l'audio, suggerimenti, finestra, doppio clic"
+            "value": "avvio, accesso, barra dei menu, dock, suono, avviso, notifiche, duplicati, titolo, riassunto, istruzioni, spazio, cancellare l'audio, suggerimenti, finestra, doppio clic, apri all'avvio"
           }
         }
       }
@@ -3048,31 +3048,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Untertitel, live, Echtzeit, übersetzen, Größe, Transparenz, Schrift"
+            "value": "Untertitel, live, Echtzeit, übersetzen, Größe, Transparenz, Schrift, Berechtigung, Schriftgröße"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "subtitles, font size, transparency, foreign language"
+            "value": "subtitles, font size, transparency, foreign language, permission"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "subtítulos, en directo, en vivo, traducir, tamaño, transparencia, letra"
+            "value": "subtítulos, en directo, en vivo, traducir, tamaño, transparencia, letra, permiso, tamaño de letra"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "sous-titres, en direct, temps réel, traduire, taille, transparence, police"
+            "value": "sous-titres, en direct, temps réel, traduire, taille, transparence, police, autorisation, taille de police"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "sottotitoli, dal vivo, tempo reale, tradurre, dimensione, trasparenza, carattere"
+            "value": "sottotitoli, dal vivo, tempo reale, tradurre, dimensione, trasparenza, carattere, permesso, testo dal vivo, dimensione del carattere"
           }
         }
       }
@@ -3084,7 +3084,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modell, laden, herunterladen, Speicherplatz, Festplatte, Arbeitsspeicher, löschen, Geschwindigkeit, Genauigkeit"
+            "value": "Modell, laden, herunterladen, Speicherplatz, Festplatte, Arbeitsspeicher, löschen, Geschwindigkeit, Genauigkeit, Speicher"
           }
         },
         "en": {
@@ -3096,19 +3096,19 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "modelo, descargar, espacio, disco, memoria, eliminar, velocidad, precisión"
+            "value": "modelo, descargar, espacio, disco, memoria, eliminar, velocidad, precisión, almacenamiento"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "modèle, télécharger, espace, disque, mémoire, supprimer, vitesse, précision"
+            "value": "modèle, télécharger, espace, disque, mémoire, supprimer, vitesse, précision, stockage"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "modello, scaricare, spazio, disco, memoria, eliminare, velocità, precisione"
+            "value": "modello, scaricare, spazio, disco, memoria, eliminare, velocità, precisione, archiviazione"
           }
         }
       }
@@ -3120,31 +3120,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mikro, Eingang, Pegel, Lautstärke, Headset, Kopfhörer, stumm, Musik, Live-Text, stoppen, Timer, nur Audio"
+            "value": "Mikro, Eingang, Pegel, Lautstärke, Headset, Kopfhörer, stumm, Musik, Live-Text, stoppen, Timer, nur Audio, Berechtigung, Zugriff"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "bluetooth, headset, live text, timer, forgotten"
+            "value": "bluetooth, headset, live text, timer, forgotten, permission, access, headphones"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "micrófono, entrada, nivel, volumen, auriculares, silenciar, música, texto en directo, detener, temporizador, solo audio"
+            "value": "micrófono, entrada, nivel, volumen, auriculares, silenciar, música, texto en directo, detener, temporizador, solo audio, permiso, acceso"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "micro, entrée, niveau, volume, casque, couper le son, musique, texte en direct, arrêter, minuteur, audio seul"
+            "value": "micro, entrée, niveau, volume, casque, couper le son, musique, texte en direct, arrêter, minuteur, audio seul, autorisation, accès"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "microfono, ingresso, livello, volume, cuffie, silenziare, musica, testo dal vivo, fermare, timer, solo audio"
+            "value": "microfono, ingresso, livello, volume, cuffie, silenziare, musica, testo dal vivo, fermare, timer, solo audio, permesso, accesso"
           }
         }
       }
@@ -3288,7 +3288,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "riunione, riunioni, chiamata, chiamate, videochiamata, calendario, appuntamento, automaticamente, audio di sistema, permesso, cuffie, dal vivo, tempo reale"
+            "value": "riunione, riunioni, chiamata, chiamate, videochiamata, calendario, appuntamento, automaticamente, audio di sistema, permesso, cuffie, dal vivo, tempo reale, testo dal vivo"
           }
         }
       }
@@ -3336,31 +3336,31 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taste, Tasten, Tastatur, Tastenkürzel, Kurzbefehl, Maus, abbrechen, Escape"
+            "value": "Taste, Tasten, Tastatur, Tastenkürzel, Kurzbefehl, Maus, abbrechen, Escape, Berechtigung"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "mouse button, escape, push to talk"
+            "value": "mouse button, escape, push to talk, permission"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "tecla, teclas, teclado, atajo, ratón, cancelar, esc"
+            "value": "tecla, teclas, teclado, atajo, ratón, cancelar, esc, permiso"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "touche, touches, clavier, raccourci, souris, annuler, échap"
+            "value": "touche, touches, clavier, raccourci, souris, annuler, échap, autorisation"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "tasto, tasti, tastiera, scorciatoia, mouse, annullare, esc"
+            "value": "tasto, tasti, tastiera, scorciatoia, mouse, annullare, esc, permesso"
           }
         }
       }

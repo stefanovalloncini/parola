@@ -27,6 +27,49 @@ struct SettingsSearchTests {
         #expect(SettingsSearch.folded(" L’Été ") == "l'ete")
     }
 
+    @Test("what people type leads to its page in their language", arguments: [
+        ("en", "dark mode", SettingsRoute.customization), ("en", "permissions", .dictation), ("en", "notifications", .general),
+        ("en", "near field", .dictation), ("en", "hidden", .dictation),
+        ("it", "modalità scura", .customization), ("it", "permessi", .recordMeetings), ("it", "notifiche", .general), ("it", "IA", .aiServices),
+        ("es", "modo oscuro", .customization), ("es", "permisos", .dictation), ("es", "almacenamiento", .localModels),
+        ("fr", "mode sombre", .customization), ("fr", "autorisations", .microphone), ("fr", "sous titres", .liveCaptions),
+        ("de", "Dunkelmodus", .customization), ("de", "Berechtigungen", .shortcuts), ("de", "am feld", .dictation), ("de", "API-Schlüssel", .aiServices),
+    ])
+    func everyLanguageIsAnswered(_ language: String, _ search: String, _ route: SettingsRoute) throws {
+        #expect(try pages(for: search, in: language).contains(route))
+    }
+
+    @Test("two letters count at the start of a word, and the app's name is no word to find")
+    func shortWordsStayNarrow() throws {
+        for language in ["it", "es", "fr"] {
+            let found = try pages(for: "IA", in: language)
+            #expect(found.count <= 5, "\(language): \(found)")
+        }
+        let parole = try pages(for: "parole", in: "it")
+        #expect(parole.contains(.words))
+        #expect(!parole.contains(.integrations))
+    }
+
+    @Test("a plural finds its word, and a word that only begins the same doesn't")
+    func formsOfOneWord() {
+        #expect(SettingsSearch.isSameWord("permesso", "permessi"))
+        #expect(SettingsSearch.isSameWord("berechtigung", "berechtigungen"))
+        #expect(SettingsSearch.isSameWord("notification", "notifications"))
+        #expect(!SettingsSearch.isSameWord("mode", "model"))
+        #expect(!SettingsSearch.isSameWord("term", "terminal"))
+    }
+
+    private func pages(for search: String, in language: String) throws -> [SettingsRoute] {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let bundle = try #require(Bundle(path: path))
+        let terms = SettingsRoute.allCases.map { ($0, $0.searchTerms(bundle: bundle)) }
+        for words in SettingsSearch.attempts(for: search) {
+            let found = terms.filter { _, known in words.allSatisfy(known.answer) }.map(\.0)
+            if !found.isEmpty { return found }
+        }
+        return []
+    }
+
     @Test("words that stand together on a page keep the others out")
     func wholePhraseComesFirst() {
         #expect(found("delete audio after") == [.general])
