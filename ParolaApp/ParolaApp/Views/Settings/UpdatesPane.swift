@@ -21,14 +21,10 @@ struct UpdatesPane: View {
                         )
                         .axLeaf("Updates.Toggle.Automatic")
                     } children: {
-                        SettingToggle(
-                            "Install updates automatically",
-                            description: "When you quit Parola.",
-                            isOn: installsAutomatically
-                        )
-                        .disabled(!settings.sparkleAutomatic)
-                        .help(settings.sparkleAutomatic ? "" : String(localized: "Turn on Check automatically first."))
-                        .axLeaf("Updates.Toggle.InstallAutomatically")
+                        if settings.sparkleAutomatic {
+                            SettingToggle("Install updates automatically", description: "When you quit Parola.", isOn: $installsUpdates)
+                                .axLeaf("Updates.Toggle.InstallAutomatically")
+                        }
                     }
                     SettingRow("Check now") {
                         Button("Check for Updates…") {
@@ -57,10 +53,5 @@ struct UpdatesPane: View {
         .onAppear {
             feedConfigured = SparkleUpdater.shared.feedURLConfigured
         }
-    }
-
-    /// Sparkle installs nothing by itself while the checks are off, so the switch reads off then and keeps its choice.
-    private var installsAutomatically: Binding<Bool> {
-        Binding(get: { installsUpdates && model.settings.sparkleAutomatic }, set: { installsUpdates = $0 })
     }
 }

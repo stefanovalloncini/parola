@@ -198,13 +198,16 @@ private struct ExportPresetRow: View {
             .help(isRenaming ? "Save the name" : "Rename")
             .accessibilityLabel(isRenaming ? "Save the name" : "Rename")
             .axLeaf("ExportFormats.Button.Rename.\(ExportPresetChecks.slug(preset))")
-            Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }
-                .disabled(preset.isBuiltIn)
-                .help("Delete this preset")
-                .accessibilityLabel("Delete this preset")
-                .axLeaf("ExportFormats.Button.Delete.\(ExportPresetChecks.slug(preset))")
+            if preset.isBuiltIn { deleteButton.hidden() } else { deleteButton }
         }
         .buttonStyle(.rowAction)
+    }
+
+    private var deleteButton: some View {
+        Button(role: .destructive, action: onDelete) { Image(systemName: "trash") }
+            .help("Delete this preset")
+            .accessibilityLabel("Delete this preset")
+            .axLeaf("ExportFormats.Button.Delete.\(ExportPresetChecks.slug(preset))")
     }
 }
 

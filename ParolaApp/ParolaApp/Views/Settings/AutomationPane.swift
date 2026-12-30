@@ -124,20 +124,22 @@ struct AutomationPane: View {
                     model.applyAutomationBridgeSetting()
                 }
                 .axLeaf("Automation.Toggle.BridgeEnabled")
-                LabeledContent("Status") {
-                    statusRow
-                }
-                LabeledContent("Recording and files") {
-                    consentRow(model.automationConsent, named: "Consent")
-                }
-                LabeledContent {
-                    consentRow(model.automationConsent.outside, named: "OutsideConsent")
-                } label: {
-                    Text("New places online")
-                    Text("When a program opens an unfamiliar link or changes where transcripts go.")
-                }
-                LabeledContent("Deleting for good") {
-                    consentRow(model.automationConsent.deletions, named: "DeletionConsent")
+                if settings.automationBridgeEnabled || model.automationBridgeRunning {
+                    LabeledContent("Status") {
+                        statusRow
+                    }
+                    LabeledContent("Recording and files") {
+                        consentRow(model.automationConsent, named: "Consent")
+                    }
+                    LabeledContent {
+                        consentRow(model.automationConsent.outside, named: "OutsideConsent")
+                    } label: {
+                        Text("New places online")
+                        Text("When a program opens an unfamiliar link or changes where transcripts go.")
+                    }
+                    LabeledContent("Deleting for good") {
+                        consentRow(model.automationConsent.deletions, named: "DeletionConsent")
+                    }
                 }
                 LabeledContent {
                     consentRow(model.automationConsent.links, named: "LinkConsent")

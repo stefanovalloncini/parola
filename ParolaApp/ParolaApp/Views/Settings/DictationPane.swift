@@ -102,13 +102,15 @@ struct DictationPane: View {
         }
         SettingsSection("Model and language") {
             DictationModelRow()
-            SettingToggle(
-                "Transcribe while you speak",
-                description: "The text is ready sooner when you stop. Off, Parola transcribes once you are done.",
-                isOn: $userSettings.useStreaming
-            )
-            .axLeaf("Dictation.Toggle.UseStreaming")
-            .help("Works with Whisper and Parakeet models.")
+            if modelStreams {
+                SettingToggle(
+                    "Transcribe while you speak",
+                    description: "The text is ready sooner when you stop. Off, Parola transcribes once you are done.",
+                    isOn: $userSettings.useStreaming
+                )
+                .axLeaf("Dictation.Toggle.UseStreaming")
+                .help("Works with Whisper and Parakeet models.")
+            }
             SettingToggle(
                 "Use the keyboard's language",
                 description: "Listens in the language of the keyboard layout you're typing with.",
@@ -266,6 +268,13 @@ struct DictationPane: View {
             text += " " + String(localized: "Needs Accessibility permission.")
         }
         return text
+    }
+
+    private var modelStreams: Bool {
+        let runs = ModelCatalog.dictationModel(
+            picked: model.dictationPickedModel, language: model.settings.selectedLanguage, isInstalled: model.modelResidency.isInstalled
+        ).model
+        return ModelCatalog.canStream(id: runs, for: .dictation)
     }
 
     private var spokenPunctuationDescription: String {

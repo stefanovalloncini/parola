@@ -8,7 +8,6 @@ struct AutoExportPane: View {
 
     var body: some View {
         @Bindable var settings = model.settings
-        let hasFolder = model.settings.autoExportFolder != nil
         let displayed = displayedRules
         return SettingsForm {
             Section {
@@ -46,24 +45,28 @@ struct AutoExportPane: View {
                 SettingRow(
                     "Auto-Export folder",
                     descriptionVerbatim: model.settings.autoExportFolder.map { ($0.path as NSString).abbreviatingWithTildeInPath }
-                        ?? String(localized: "Not chosen yet, so nothing is saved for recordings and links.")
+                        ?? String(localized: "Not chosen yet, so nothing is saved for recordings and links. Once it is, Parola can save the recording itself there too.")
                 ) {
                     Button("Choose…") { model.chooseAutoExportFolder() }
                         .axLeaf("AutoExport.Button.ChooseFolder")
                 }
-                extraToggle(
-                    "Also export the recording", description: "Copies the audio of recordings and meetings to this folder.",
-                    isOn: $settings.autoExportRecording, leaf: "AutoExport.Toggle.Recording", hasFolder: hasFolder
-                )
-                extraToggle(
-                    "Also export a Parola document", description: "One file with the transcript and its audio, which Parola can open again.",
-                    isOn: $settings.autoExportDocument, leaf: "AutoExport.Toggle.Document", hasFolder: hasFolder
-                )
-                if model.features.isEnabled(.ai) {
-                    extraToggle(
-                        "Also export the AI summary", description: "As a Markdown file, when it is ready.",
-                        isOn: $settings.autoExportSummary, leaf: "AutoExport.Toggle.Summary", hasFolder: hasFolder
+                if model.settings.autoExportFolder != nil {
+                    SettingToggle(
+                        "Also export the recording", description: "Copies the audio of recordings and meetings to this folder.",
+                        isOn: $settings.autoExportRecording
                     )
+                    .axLeaf("AutoExport.Toggle.Recording")
+                    SettingToggle(
+                        "Also export a Parola document", description: "One file with the transcript and its audio, which Parola can open again.",
+                        isOn: $settings.autoExportDocument
+                    )
+                    .axLeaf("AutoExport.Toggle.Document")
+                    if model.features.isEnabled(.ai) {
+                        SettingToggle(
+                            "Also export the AI summary", description: "As a Markdown file, when it is ready.", isOn: $settings.autoExportSummary
+                        )
+                        .axLeaf("AutoExport.Toggle.Summary")
+                    }
                 }
             }
 
@@ -73,15 +76,6 @@ struct AutoExportPane: View {
 
             ResetPaneButton(scope: .autoExport)
         }
-    }
-
-    private func extraToggle(
-        _ title: LocalizedStringKey, description: LocalizedStringKey, isOn: Binding<Bool>, leaf: String, hasFolder: Bool
-    ) -> some View {
-        SettingToggle(title, description: description, isOn: isOn)
-            .disabled(!hasFolder)
-            .help(hasFolder ? Text(verbatim: "") : Text("Choose an Auto-Export folder first."))
-            .axLeaf(leaf)
     }
 
     private var displayedRules: [AutoExportRule] {

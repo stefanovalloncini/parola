@@ -20,32 +20,35 @@ struct DictationHistorySection: View {
                     isOn: enabledBinding
                 )
                 .axLeaf("Dictation.Toggle.KeepHistory")
-                SettingRow("Keep for", description: "Older dictations are deleted.") {
-                    Picker("", selection: $settings.dictationHistoryRetentionRaw) {
-                        ForEach(DictationHistoryRetention.allCases, id: \.rawValue) { retention in
-                            Text(verbatim: retention.pickerTitle).tag(retention.rawValue)
+                if enabledBinding.wrappedValue {
+                    SettingRow("Keep for", description: "Older dictations are deleted.") {
+                        Picker("", selection: $settings.dictationHistoryRetentionRaw) {
+                            ForEach(DictationHistoryRetention.allCases, id: \.rawValue) { retention in
+                                Text(verbatim: retention.pickerTitle).tag(retention.rawValue)
+                            }
                         }
+                        .labelsHidden()
+                        .menuPicker()
+                        .frame(width: 200, alignment: .trailing)
+                        .axLeaf("Dictation.Picker.KeepFor")
                     }
-                    .labelsHidden()
-                    .menuPicker()
-                    .frame(width: 200, alignment: .trailing)
-                    .disabled(!model.settings.dictationHistoryEnabled)
-                    .axLeaf("Dictation.Picker.KeepFor")
+                    SettingToggle(
+                        "Keep audio", description: "Keeps each recording for 7 days so you can transcribe it again.",
+                        isOn: $settings.dictationHistoryKeepsAudio
+                    )
+                    .axLeaf("Dictation.Toggle.KeepAudio")
                 }
-                SettingToggle(
-                    "Keep audio", description: "Keeps each recording for 7 days so you can transcribe it again.",
-                    isOn: $settings.dictationHistoryKeepsAudio
-                )
-                .disabled(!model.settings.dictationHistoryEnabled)
-                .axLeaf("Dictation.Toggle.KeepAudio")
-                SettingRow("Dictations") {
-                    HStack(spacing: DS.Spacing.small) {
-                        Button("Show Dictations") { model.openDictationHistory() }
-                            .disabled(!model.settings.dictationHistoryEnabled)
-                            .axLeaf("Dictation.Button.ShowDictations")
-                        Button("Clear History…") { confirmingClear = true }
-                            .disabled(count == 0)
-                            .axLeaf("Dictation.Button.ClearHistory")
+                if enabledBinding.wrappedValue || count > 0 {
+                    SettingRow("Dictations") {
+                        HStack(spacing: DS.Spacing.small) {
+                            if enabledBinding.wrappedValue {
+                                Button("Show Dictations") { model.openDictationHistory() }
+                                    .axLeaf("Dictation.Button.ShowDictations")
+                            }
+                            Button("Clear History…") { confirmingClear = true }
+                                .disabled(count == 0)
+                                .axLeaf("Dictation.Button.ClearHistory")
+                        }
                     }
                 }
             }

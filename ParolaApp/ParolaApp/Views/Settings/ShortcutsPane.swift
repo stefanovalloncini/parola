@@ -286,7 +286,7 @@ private struct OwnKeyRecorder: View {
     }
 }
 
-/// The switch and the recorder of one system-wide shortcut; the recorder waits while the switch is off.
+/// The switch of one system-wide shortcut, with the recorder before it while it is on.
 private struct SystemShortcutRow: View {
     let title: LocalizedStringKey
     let description: LocalizedStringKey
@@ -304,16 +304,17 @@ private struct SystemShortcutRow: View {
     var body: some View {
         @Bindable var settings = model.settings
         return SettingRow(title, description: description) {
-            HStack(spacing: 8) {
+            HStack(spacing: DS.Spacing.regular) {
+                if settings[keyPath: shortcut.enabledPath] {
+                    HotkeyRecorder(
+                        name: Text(title),
+                        keyCode: $settings[dynamicMember: shortcut.keyCodePath],
+                        modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
+                        otherShortcuts: model.storedShortcuts(besides: shortcut)
+                    )
+                }
                 SettingSwitch(title, isOn: $settings[dynamicMember: shortcut.enabledPath])
                     .axLeaf(switchLeaf)
-                HotkeyRecorder(
-                    name: Text(title),
-                    keyCode: $settings[dynamicMember: shortcut.keyCodePath],
-                    modifierRawValue: $settings[dynamicMember: shortcut.modifiersPath],
-                    otherShortcuts: model.storedShortcuts(besides: shortcut)
-                )
-                .disabled(!settings[keyPath: shortcut.enabledPath])
             }
         }
     }

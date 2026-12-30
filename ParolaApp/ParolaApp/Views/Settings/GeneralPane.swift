@@ -86,21 +86,22 @@ struct GeneralPane: View {
                     .axLeaf("General.Toggle.PlaySoundWhenFinished")
                 SettingRow("Show a notification",
                            description: "Only while Parola is in the background. For several files, once at the end.") {
-                    HStack(spacing: 8) {
+                    HStack(spacing: DS.Spacing.regular) {
+                        if settings.notifyWhenFinished {
+                            Picker("Show a notification", selection: $settings.notifyWhenFinishedMinutes) {
+                                Text("Any length").tag(0)
+                                Text("Longer than 1 minute").tag(1)
+                                Text("Longer than 5 minutes").tag(5)
+                                Text("Longer than 15 minutes").tag(15)
+                                Text("Longer than 30 minutes").tag(30)
+                            }
+                            .labelsHidden()
+                            .menuPicker()
+                            .fixedSize()
+                            .axLeaf("General.Picker.NotifyWhenFinishedMinutes")
+                        }
                         SettingSwitch("Show a notification", isOn: $settings.notifyWhenFinished)
                             .axLeaf("General.Toggle.NotifyWhenFinished")
-                        Picker("", selection: $settings.notifyWhenFinishedMinutes) {
-                            Text("Any length").tag(0)
-                            Text("Longer than 1 minute").tag(1)
-                            Text("Longer than 5 minutes").tag(5)
-                            Text("Longer than 15 minutes").tag(15)
-                            Text("Longer than 30 minutes").tag(30)
-                        }
-                        .labelsHidden()
-                        .menuPicker()
-                        .frame(width: 180, alignment: .trailing)
-                        .disabled(!model.settings.notifyWhenFinished)
-                        .axLeaf("General.Picker.NotifyWhenFinishedMinutes")
                     }
                 }
             }

@@ -1447,6 +1447,35 @@
         }
       }
     },
+    "Not chosen yet, so nothing is saved for recordings and links. Once it is, Parola can save the recording itself there too.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht gewählt, daher wird für Aufnahmen und Links nichts gesichert. Danach kann Parola dort auch die Aufnahme selbst sichern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún sin elegir, así que no se guarda nada de grabaciones y enlaces. Después, Parola también puede guardar ahí la propia grabación."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore choisi, donc rien n'est enregistré pour les enregistrements et les liens. Ensuite, Parola peut aussi y placer l'enregistrement lui-même."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora scelta, quindi per registrazioni e link non viene salvato nulla. Dopo, Parola può salvarci anche la registrazione stessa."
+          }
+        }
+      }
+    },
     "Not cleaned up: this may be a password field": {
       "localizations": {
         "de": {
@@ -27875,35 +27904,6 @@
         }
       }
     },
-    "Choose an Auto-Export folder first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zuerst einen Ordner für automatischen Export auswählen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elige primero una carpeta de exportación automática."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Choisissez d'abord un dossier d'exportation automatique."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scegli prima una cartella di esportazione automatica."
-          }
-        }
-      }
-    },
     "Choose an Auto-Export folder in Auto-Export settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -31297,35 +31297,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installa automaticamente gli aggiornamenti"
-          }
-        }
-      }
-    },
-    "Turn on Check automatically first.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zuerst „Automatisch suchen“ aktivieren."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activa primero “Buscar automáticamente”."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Activez d'abord « Rechercher automatiquement »."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attiva prima “Controlla automaticamente”."
           }
         }
       }
@@ -53994,35 +53965,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Questa registrazione non ha audio, quindi non c'è niente da trascrivere. Quello che hai scritto è nella scheda Note."
-          }
-        }
-      }
-    },
-    "Not chosen yet, so nothing is saved for recordings and links.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch nicht gewählt, daher wird für Aufnahmen und Links nichts gesichert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aún sin elegir, así que no se guarda nada de grabaciones y enlaces."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pas encore choisi : rien n'est enregistré pour les enregistrements et les liens."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Non ancora scelta, quindi per registrazioni e link non viene salvato nulla."
           }
         }
       }

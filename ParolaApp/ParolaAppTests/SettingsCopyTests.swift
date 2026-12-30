@@ -224,9 +224,8 @@ struct SettingsCopyTests {
             model.settings.meetingCaptureAppOnly = appOnly
             let pane = elements(RecordMeetingsPane(), model: model)
             let words = pane.flatMap(\.words)
-            let notNeededTexts = pane.filter { $0.role == NSAccessibility.Role.staticText.rawValue && $0.words == ["Not needed"] }
-            let notNeeded = Set(notNeededTexts.map { "\($0.frame)" }).count
-            #expect(notNeeded == (appOnly ? 0 : 1), "\(appOnly): \(words)")
+            #expect(words.contains("Screen & System Audio Recording"), "\(appOnly): \(words)")
+            #expect(words.contains("System Audio Recording Only") == appOnly, "\(appOnly): \(words)")
             #expect(!words.contains("Parola watches running applications; nothing leaves your Mac."))
         }
     }
@@ -243,7 +242,9 @@ struct SettingsCopyTests {
             let defaults = temporaryDefaults()
             if on { defaults.set(true, forKey: WholeMacTap.enabledKey) }
             DefaultsStore.current = defaults
-            let words = elements(RecordMeetingsPane(), model: makeModel("settings-copy-meetings-tap")).flatMap(\.words)
+            let model = makeModel("settings-copy-meetings-tap")
+            model.settings.meetingCaptureAppOnly = true
+            let words = elements(RecordMeetingsPane(), model: model).flatMap(\.words)
             #expect(words.contains { $0.contains(tapWords) } == on, "\(on): \(words)")
             #expect(words.contains { $0.contains("Calls in a browser always record all of your Mac's audio.") } == !on, "\(on)")
             let audioRow = try #require(words.firstIndex(of: "System Audio Recording Only"), "\(words)")
