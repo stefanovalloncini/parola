@@ -146,6 +146,11 @@ extension SettingsRoute {
         }
     }
 
+    /// The settings on the page as its rows spell them, each with what it is found by.
+    func namedSettings(bundle: Bundle = .main) -> [(name: String, terms: SettingsSearch.Terms)] {
+        settingNameKeys.map { String(localized: String.LocalizationValue($0), bundle: bundle) }.map { ($0, SettingsSearch.Terms([$0])) }
+    }
+
     func searchTerms(bundle: Bundle = .main) -> SettingsSearch.Terms {
         let names = ([titleKey, summaryKey] + settingNameKeys).map { String(localized: String.LocalizationValue($0), bundle: bundle) }
         return SettingsSearch.Terms(names + extraSearchKeywords + (paneScope?.searchKeywords ?? []) + everydayWords(bundle: bundle))

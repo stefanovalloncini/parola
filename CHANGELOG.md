@@ -45,7 +45,7 @@
 - Titles, summaries and tasks stay in the recording's language.
 - Words are counted in Japanese, Chinese, Thai and other text without spaces.
 - The language list no longer leaves a gap when you search.
-- The search in Settings knows the settings by their names and by many everyday words, in all five languages. Accents and the order of the words don't matter. Its list no longer keeps rows that don't match.
+- The search in Settings knows the settings by their names and by many everyday words, in all five languages. Accents and the order of the words don't matter. Its list no longer keeps rows that don't match. Under a page it says which setting it found there.
 - Settings hides most rows that don't apply. The switches for shortcuts and notifications stand in line with the others.
 - Where a permission is missing, Settings has the button that opens it: for notifications, the calendar, a Personal Voice and the screen in dictation. If your model can't show the words while you record, Settings, Microphone says so.
 - Settings, Dictation shows the default language, and Hidden mentions the style that is only a small sign at the cursor.

@@ -39,6 +39,24 @@ struct SettingsSearchTests {
         #expect(try pages(for: search, in: language).contains(route))
     }
 
+    @Test("a page says which of its settings was found, and nothing when it was found by its own name or an everyday word", arguments: [
+        ("countdown", SettingsRoute.microphone, ["Countdown"]), ("milliseconds", .customization, ["Show milliseconds"]),
+        ("history dictation", .dictation, ["Keep dictation history"]), ("free space", .localModels, ["Free space"]), ("dictation", .dictation, []),
+        ("dark mode", .customization, []), ("serif transcripts", .customization, ["Serif font for transcripts"]), ("", .general, []),
+    ])
+    @MainActor
+    func namesWhatItFound(_ search: String, _ route: SettingsRoute, _ names: [String]) {
+        #expect(SettingsSidebarCatalog.found(on: route, search: search) == names)
+    }
+
+    @Test("it says so in the app's language")
+    @MainActor
+    func namesInItalian() throws {
+        let italian = try #require(Bundle.main.path(forResource: "it", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let names = SettingsSidebarCatalog.found(on: .microphone, search: "conto", among: SettingsRoute.microphone.namedSettings(bundle: italian))
+        #expect(names == [String(localized: "Countdown", bundle: italian)])
+    }
+
     @Test("two letters count at the start of a word, and the app's name is no word to find")
     func shortWordsStayNarrow() throws {
         for language in ["it", "es", "fr"] {

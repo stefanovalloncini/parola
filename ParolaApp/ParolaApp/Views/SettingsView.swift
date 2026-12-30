@@ -286,6 +286,19 @@ enum SettingsSidebarCatalog {
         SettingsSearch.attempts(for: query).contains { words in words.allSatisfy { answers(route, $0, features: features) } }
     }
 
+    /// The settings a search found on a page, to stand under its name; none when the page's own name is what was searched for.
+    static func found(on route: SettingsRoute, search: String, among settings: [(name: String, terms: SettingsSearch.Terms)]? = nil) -> [String] {
+        let label = SettingsSearch.Terms([route.label]), settings = settings ?? namedSettings[route] ?? []
+        for words in SettingsSearch.attempts(for: search) where words != [""] {
+            if words.allSatisfy(label.answer) { return [] }
+            let names = settings.filter { setting in words.allSatisfy(setting.terms.answer) }.map(\.name)
+            if !names.isEmpty { return names }
+        }
+        return []
+    }
+
+    private static let namedSettings = Dictionary(uniqueKeysWithValues: SettingsRoute.allCases.map { ($0, $0.namedSettings()) })
+
     private static func answers(_ route: SettingsRoute, _ word: String, features: FeatureSet) -> Bool {
         if searchTerms[route]?.answer(word) ?? false { return true }
         return SettingsSearch.Terms(route.paneScope?.searchKeywords(features: features) ?? []).answer(word)
@@ -322,8 +335,17 @@ private struct SettingsSidebar: View {
     }
 
     private func row(_ page: SettingsPage, in group: SidebarGroup) -> some View {
-        Label {
-            Text(verbatim: page.label)
+        let found = isSearching ? page.parts.flatMap { SettingsSidebarCatalog.found(on: $0, search: search) } : []
+        return Label {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: page.label)
+                if !found.isEmpty {
+                    Text(verbatim: found.formatted(.list(type: .and, width: .narrow)))
+                        .font(DS.Font.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
         } icon: {
             SettingsIconTile(symbol: page.symbol, color: DS.settingsGroupTint(for: group.id))
         }
