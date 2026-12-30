@@ -28,13 +28,22 @@ public struct SpeakerWords: Hashable, Sendable {
         return label == VoiceMatcher.unknownSpeaker ? unknown : label
     }
 
-    /// The stored label a typed name stands for: the one of `labels` it spells, or the voice among them that is drawn that way.
+    /// The stored label a typed name stands for: the one of `labels` it spells, or a numbered voice's, whether that number is among them or not.
     /// Any other name comes back as typed.
     public func label(typed name: String, among labels: [String]) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !labels.contains(trimmed) else { return trimmed }
         let typed = Person.normalizedName(trimmed)
-        return labels.first { Self.isDetected($0) && Person.normalizedName(drawn($0)) == typed } ?? trimmed
+        if let label = Self.label(typed: typed, as: numbered) ?? Self.label(typed: typed, as: "Speaker %lld") { return label }
+        let isUnknown = labels.contains(VoiceMatcher.unknownSpeaker) && typed == Person.normalizedName(unknown)
+        return isUnknown ? VoiceMatcher.unknownSpeaker : trimmed
+    }
+
+    private static func label(typed name: String, as numbered: String) -> String? {
+        let parts = Person.normalizedName(numbered).components(separatedBy: "%lld")
+        guard parts.count == 2, name.count > parts[0].count + parts[1].count, name.hasPrefix(parts[0]), name.hasSuffix(parts[1]) else { return nil }
+        let label = "Speaker " + name.dropFirst(parts[0].count).dropLast(parts[1].count)
+        return isNumbered(label) ? label : nil
     }
 
     private static func number(in label: String) -> Substring? {

@@ -53,14 +53,22 @@ struct SpeakerWordsTests {
     // MARK: - What somebody types
 
     @Test("a typed name that reads like a voice of the transcript is that voice", arguments: [
-        ("Voce 2", "Speaker 2"), (" voce 2 ", "Speaker 2"), ("Speaker 2", "Speaker 2"), ("Sconosciuto", "Unknown"),
+        ("Voce 2", "Speaker 2"), (" voce 2 ", "Speaker 2"), ("Speaker 2", "Speaker 2"), ("speaker 2", "Speaker 2"), ("Sconosciuto", "Unknown"),
     ])
     func typedVoice(typed: String, label: String) {
         #expect(Self.italian.label(typed: typed, among: ["Speaker 1", "Speaker 2", "Anna", "Unknown"]) == label)
     }
 
-    @Test("any other typed name is itself: no voice by that number here, somebody's own name, or a new one", arguments: [
-        "Voce 3", "Voce", "Anna", "Marco", "Speaker 3",
+    @Test("a number the transcript doesn't hold is a voice too, one that was missed or somebody named by mistake", arguments: [
+        ("Voce 3", "Speaker 3"), ("voce 12", "Speaker 12"), ("Speaker 3", "Speaker 3"),
+    ])
+    func typedNumber(typed: String, label: String) {
+        #expect(Self.italian.label(typed: typed, among: ["Speaker 1", "Anna"]) == label)
+        #expect(Self.italian.label(typed: typed, among: []) == label)
+    }
+
+    @Test("any other typed name is itself: somebody's own, a new one, or the words of another language", arguments: [
+        "Voce", "Voce 03", "Voce 0", "Voce Anna", "Voce 3 bis", "Una Voce 3", "Sprecher 2", "Speaker Mike", "Sconosciuto", "Anna", "Marco",
     ])
     func typedName(typed: String) {
         #expect(Self.italian.label(typed: typed, among: ["Speaker 1", "Speaker 2", "Anna"]) == typed)
@@ -210,7 +218,10 @@ struct SpeakerWordsTests {
     func hiddenNotes() async throws {
         var payload = Self.payload(words: Self.italian)
         payload.transcript.segments[2].speaker = "Giulia Ferri"
-        let hidden = try await payload.hidingPersonalData(with: PersonalDataFinder(rules: PersonalDataRules(), people: [])).payload
+        let finder = PersonalDataFinder(
+            rules: PersonalDataRules(), makeTagger: { _ in WordTagger(isPerson: { _ in false }, nouns: { _ in [] }, people: { _ in [] }) }
+        )
+        let hidden = try await payload.hidingPersonalData(with: finder).payload
         #expect(hidden.speakers.first == "Speaker 1")
         let note = ObsidianNoteRenderer.render(hidden, options: ObsidianNoteOptions(), title: "R")
         #expect(note.contains("**Voce 1:** Buongiorno."))

@@ -17,7 +17,7 @@ extension AppModel {
         var names: [String: String] = [:], spelled: [String: String] = [:]
         for (label, typed) in renames where !typed.allSatisfy(\.isWhitespace) && words.label(typed: typed, among: [label]) != label {
             let other = labels.filter { $0 != label }.speaker(named: typed, words: words)
-            if other == nil, spelled[typed] == nil { spelled[typed] = await spelling(of: typed, among: []) }
+            if other == nil, spelled[typed] == nil { spelled[typed] = await spelling(of: typed, among: [], words: words) }
             names[label] = other ?? spelled[typed]
         }
         do {
@@ -57,9 +57,12 @@ extension AppModel {
         }
     }
 
-    /// The name as the transcript or the people list spells it, there counted as a use. Another speaker of the transcript is no new person.
+    /// The name as the transcript or the people list spells it, there counted as a use. Another speaker of the transcript is no new person, and
+    /// a numbered voice is nobody.
     func spelling(of typed: String, among labels: [String], words: SpeakerWords = .app) async -> String {
         if let label = labels.speaker(named: typed, words: words) { return label }
+        let label = words.label(typed: typed, among: labels)
+        if SpeakerWords.isDetected(label) { return label }
         return await peopleStore.recordUsage(name: typed).name
     }
 }

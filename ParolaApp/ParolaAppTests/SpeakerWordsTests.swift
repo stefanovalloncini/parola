@@ -141,6 +141,40 @@ struct SpeakerWordsTests {
         undo.undo()
         #expect(model.transcript == named)
         #expect(people.speakerAssignments == assigned)
+
+        people.renameSpeakerLabel("Anna", to: "Voce 2", words: words)
+        #expect(labels(model) == ["Speaker 2", "Speaker 2", "Speaker 2", "Speaker Mike", "Voce 7"])
+        #expect(people.speakerAssignments.isEmpty, "voice 2 isn't Anna's")
+        undo.undo()
+        #expect(model.transcript == named)
+        #expect(people.speakerAssignments == assigned)
+
+        var drafts = SpeakerNameDrafts()
+        drafts.merge("Anna", into: "Speaker 2")
+        people.applySpeakerRenames(drafts.renames, merging: drafts.merged, words: words)
+        #expect(people.speakerAssignments == ["Speaker 2": assigned["Anna"]], "a merge on purpose brings the person along")
+    }
+
+    @Test("somebody named by mistake goes back to a number, and a missed voice gets one, without a person for either")
+    func numbersTheTranscriptLacks() async throws {
+        let words = try Self.words("it")
+        let (model, undo, _) = try await openModel("words-lacks")
+        let people = model.peopleController, before = model.transcript
+        await people.nameSpeaker("Speaker 1", typed: "Anna", words: words)
+        let known = people.people.map(\.name)
+
+        await people.nameSpeaker("Anna", typed: "Voce 1", words: words)
+        #expect(model.transcript == before)
+        #expect(people.speakerAssignments.isEmpty)
+        undo.undo()
+        people.renameSpeakerLabel("Anna", to: "Voce 1", words: words)
+        #expect(model.transcript == before)
+        #expect(people.speakerAssignments.isEmpty)
+
+        await people.nameLine(2, typed: "Voce 3", words: words)
+        await people.nameSpeaker("Speaker 2", typed: "Speaker 4", turnAt: 1, words: words)
+        #expect(labels(model) == ["Speaker 1", "Speaker 4", "Speaker 3", "Speaker Mike", "Voce 7"])
+        #expect(people.people.map(\.name) == known)
     }
 
     @Test("two voices swapped by their drawn words swap their labels")
@@ -150,14 +184,14 @@ struct SpeakerWordsTests {
         #expect(labels(model) == ["Speaker 2", "Speaker 1", "Speaker 2", "Speaker Mike", "Voce 7"])
     }
 
-    @Test("a typed name that is no voice of the transcript is a name, Voce 9 and somebody's own Voce 7 too")
+    @Test("a typed name that is no number of a voice is a name, Voce 09 and somebody's own Voce 7 too")
     func namesStayNames() async throws {
         let words = try Self.words("it")
         let (model, _, id) = try await openModel("words-names")
         let people = model.peopleController
-        people.renameSpeakerLabel("Speaker 1", to: "Voce 9", words: words)
-        #expect(labels(model)?.first == "Voce 9")
-        await people.nameSpeaker("Voce 9", typed: "Anna", words: words)
+        people.renameSpeakerLabel("Speaker 1", to: "Voce 09", words: words)
+        #expect(labels(model)?.first == "Voce 09")
+        await people.nameSpeaker("Voce 09", typed: "Anna", words: words)
         #expect(people.person(forSpeaker: "Anna")?.name == "Anna")
         people.renameSpeakerLabel("Speaker 2", to: "Voce 7", words: words)
         #expect(labels(model) == ["Anna", "Voce 7", "Anna", "Speaker Mike", "Voce 7"])

@@ -83,11 +83,24 @@ struct SpeakerWordsTests {
         #expect(await model.peopleStore.people.map(\.name) == known)
     }
 
-    @Test("a typed name that is no voice of the recording is a name, Voce 9 too")
+    @Test("a typed name that is no number of a voice is a name, Voce 09 too")
     func namesStayNames() async throws {
         let (model, id) = try await makeModel()
-        let named = await model.applySpeakerRenames(["Speaker 1": "Voce 9", "Speaker 2": "Anna"], on: Self.page, entryID: id, words: try Self.words("it"))
-        #expect(named.uniqueSpeakers == ["Voce 9", "Anna", "Voce 7"])
+        let named = await model.applySpeakerRenames(["Speaker 1": "Voce 09", "Speaker 2": "Anna"], on: Self.page, entryID: id, words: try Self.words("it"))
+        #expect(named.uniqueSpeakers == ["Voce 09", "Anna", "Voce 7"])
+    }
+
+    @Test("a number the recording doesn't hold is a voice, one that was missed or somebody named by mistake, and makes nobody")
+    func numbersTheRecordingLacks() async throws {
+        let (model, id) = try await makeModel()
+        let words = try Self.words("it")
+        let named = await model.applySpeakerRenames(["Speaker 1": "Anna"], on: Self.page, entryID: id, words: words)
+        let known = await model.peopleStore.people.map(\.name)
+        #expect(await model.applySpeakerRenames(["Anna": "Voce 1"], on: named, entryID: id, words: words) == Self.page)
+        let turn = await model.nameTurn(at: Self.page.segments[2], "voce 3", on: Self.page, entryID: id, words: words)
+        #expect(turn.segments.map(\.speaker) == ["Speaker 1", "Speaker 2", "Speaker 3", "Voce 7"])
+        #expect(await model.spelling(of: "Speaker 4", among: turn.uniqueSpeakers, words: words) == "Speaker 4")
+        #expect(await model.peopleStore.people.map(\.name) == known)
     }
 
     @Test("an answer about the library reads in the words, and its numbers still open the passages they name")

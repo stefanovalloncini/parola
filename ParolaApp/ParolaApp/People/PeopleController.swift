@@ -410,8 +410,8 @@ extension PeopleController {
         await awaitSpeakerAssignmentWrites()
     }
 
-    /// A name somebody typed for a speaker, or for the one turn at `line`. One that reads like another voice of the transcript joins that
-    /// voice and makes nobody, and the speaker's own words change nothing.
+    /// A name somebody typed for a speaker, or for the one turn at `line`. The words of a numbered voice give them that voice's label and make
+    /// nobody, and the speaker's own words change nothing.
     func nameSpeaker(_ label: String, typed name: String, turnAt line: TranscriptSegment.ID? = nil, words: SpeakerWords = .app) async {
         guard let host else { return }
         guard let voice = voice(typed: name, words: words) else {
@@ -420,12 +420,8 @@ extension PeopleController {
         guard voice != label else { return }
         if let line {
             host.applySegmentSpeaker(voice, toSegmentIDs: speakerTurns(of: label).lines(at: line), recording: nil)
-        } else if let current = host.transcript {
-            // A person on the old label stays behind: the lines are nobody's by name now.
-            host.applyTranscriptEdit(
-                current.renamingSpeaker(label, to: voice), actionName: String(localized: "Assign Speaker"), textChanged: true, favorites: nil,
-                notes: nil, assignments: SpeakerAssignmentEdit(clear: [label]), undoable: true
-            )
+        } else {
+            renameSpeakerLabel(label, to: voice)
         }
         await awaitSpeakerAssignmentWrites()
     }
@@ -438,11 +434,10 @@ extension PeopleController {
         await awaitSpeakerAssignmentWrites()
     }
 
-    /// The voice nobody named that a typed name stands for in the open transcript.
+    /// The voice nobody named that a typed name stands for.
     private func voice(typed name: String, words: SpeakerWords) -> String? {
-        let labels = host?.transcript?.uniqueSpeakers ?? []
-        let label = words.label(typed: name, among: labels)
-        return SpeakerWords.isDetected(label) && labels.contains(label) ? label : nil
+        let label = words.label(typed: name, among: host?.transcript?.uniqueSpeakers ?? [])
+        return SpeakerWords.isDetected(label) ? label : nil
     }
 
     /// This Is Me on a speaker: they become the person marked as you. With nobody marked, the person they stand for takes the
@@ -518,7 +513,8 @@ extension PeopleController {
     /// `["Speaker 1": "Speaker 2", "Speaker 2": "Anna"]` cannot collapse both speakers into Anna:
     /// every segment's new label is read from the label it carried before the pass.
     /// Labels that end up under one name are one speaker from then on. Those in `merged` were folded into another on
-    /// purpose, so the other's person is the one that stays. A name typed as `words` draw a voice of the transcript is that voice's label.
+    /// purpose, so the other's person is the one that stays. A name typed as `words` draw a numbered voice is that voice's label, which
+    /// stands for nobody unless a merge brings its person along.
     func applySpeakerRenames(_ renames: [String: String], merging merged: Set<String> = [], words: SpeakerWords = .app) {
         guard let host else { return }
         let labels = host.transcript?.uniqueSpeakers ?? []
@@ -534,11 +530,13 @@ extension PeopleController {
         var reused: [Person] = []
         for from in targets.keys.sorted(by: { (merged.contains($0) ? 1 : 0, $0) < (merged.contains($1) ? 1 : 0, $1) }) {
             guard let to = targets[from], edit.assign[to] == nil else { continue }
+            let isVoice = SpeakerWords.isDetected(to)
+            if isVoice, !merged.contains(from) { continue }
             if staying.contains(to), !merged.contains(to), speakerAssignments[to] != nil { continue }
             if let assigned = speakerAssignments[from] {
                 // A label that already stands for someone keeps pointing at them under its new text.
                 edit.assign[to] = assigned
-            } else if let existing = person(named: to) {
+            } else if !isVoice, let existing = person(named: to) {
                 // Renaming a label to someone the directory knows is an assignment under another name.
                 edit.assign[to] = existing.id
                 reused.append(existing)
