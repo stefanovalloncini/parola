@@ -298,10 +298,12 @@ final class CalendarMeetings {
         readsCalendar && link == nil
     }
 
-    /// A switch left on after access was taken back says so in the pane; it never asks from here.
-    func noteLostAccess() {
+    /// A switch left on after access was taken back says so in the pane, and access given in System Settings ends what was said; it never asks from here.
+    func checkAccess() {
+        let access = calendar.access()
+        if access == .granted { accessNote = nil }
         guard readsCalendar else { return }
-        accessNote = calendar.access() == .refused ? AppModel.calendarAccessOffMessage() : nil
+        accessNote = access == .refused ? AppModel.calendarAccessOffMessage() : nil
     }
 
     // MARK: - Watching

@@ -36,6 +36,9 @@ struct ReadAloudPane: View {
         .onChange(of: model.readAloud.voicesRevision) { _, _ in
             personalStatus = model.readAloud.personalVoiceStatus
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            personalStatus = model.readAloud.personalVoiceStatus
+        }
         .voiceAcknowledgementSheet(yieldsToChooser: true)
         .confirmationDialog(
             pendingDeletion.map { String(localized: "Delete \(ReadAloudVoices.packTitle($0.pack))?") } ?? "",

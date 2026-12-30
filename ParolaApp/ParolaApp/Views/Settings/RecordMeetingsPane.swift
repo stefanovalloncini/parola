@@ -138,7 +138,10 @@ struct RecordMeetingsPane: View {
         }
         .onAppear {
             model.capturePermissions.refresh()
-            model.calendarMeetings.noteLostAccess()
+            model.calendarMeetings.checkAccess()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            model.calendarMeetings.checkAccess()
         }
         .task { defaultInputIsBluetooth = await AppModel.askCoreAudio { AudioDevices.defaultInputIsBluetooth() } }
     }
