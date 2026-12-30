@@ -206,12 +206,12 @@ private struct FillLayer: NSViewRepresentable {
                 bar.cornerRadius = bounds.height / 2
             }
             bar.removeAnimation(forKey: "slide")
-            guard sliding else { return }
+            guard sliding, let frames = CAFrameRateRange.crossing(bar.bounds.width - shown, in: DS.Motion.progressSeconds) else { return }
             let slide = CABasicAnimation(keyPath: "bounds.size.width")
             slide.fromValue = shown
             slide.toValue = bar.bounds.width
             slide.duration = DS.Motion.progressSeconds
-            slide.preferredFrameRateRange = .roll
+            slide.preferredFrameRateRange = frames
             slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
             bar.add(slide, forKey: "slide")
         }

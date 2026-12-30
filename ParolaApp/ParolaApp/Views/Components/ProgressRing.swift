@@ -87,12 +87,13 @@ struct ProgressRing: View {
             let shown = arc.presentation()?.strokeEnd ?? arc.strokeEnd
             CATransaction.withoutActions { arc.strokeEnd = end }
             arc.removeAnimation(forKey: "slide")
-            guard sliding, window != nil else { return }
+            let travel = (end - shown) * .pi * min(bounds.width, bounds.height)
+            guard sliding, window != nil, let frames = CAFrameRateRange.crossing(travel, in: DS.Motion.progressSeconds) else { return }
             let slide = CABasicAnimation(keyPath: "strokeEnd")
             slide.fromValue = shown
             slide.toValue = end
             slide.duration = DS.Motion.progressSeconds
-            slide.preferredFrameRateRange = .roll
+            slide.preferredFrameRateRange = frames
             slide.timingFunction = CAMediaTimingFunction(name: .easeOut)
             arc.add(slide, forKey: "slide")
         }

@@ -438,8 +438,16 @@ extension CAFrameRateRange {
     static let stage = CAFrameRateRange(minimum: 15, maximum: 60, preferred: 30)
     /// What the recording light's pulse runs at: its own fifteen steps a second, never more.
     static let pulse = CAFrameRateRange(minimum: 15, maximum: 15, preferred: 15)
-    /// What the clock's digit roll runs at, and the rings, bars and writing lines of a run: thirty frames a second.
+    /// What the clock's digit roll runs at, and the endless bar and the writing lines of a run: thirty frames a second.
     static let roll = CAFrameRateRange(minimum: 30, maximum: 30, preferred: 30)
+
+    /// A frame for each half point a slide crosses, at most thirty a second: more would show the same picture twice.
+    /// Nil when it crosses less than a point, which nobody sees move.
+    static func crossing(_ points: CGFloat, in seconds: Double) -> CAFrameRateRange? {
+        guard abs(points) >= 1 else { return nil }
+        let frames = Float(min(max(abs(points) * 2 / seconds, 10), 30))
+        return CAFrameRateRange(minimum: frames, maximum: frames, preferred: frames)
+    }
 }
 
 private struct PulsingLight: NSViewRepresentable {
