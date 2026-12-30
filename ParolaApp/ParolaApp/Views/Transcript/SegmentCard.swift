@@ -269,7 +269,7 @@ struct SegmentCard: View {
 
     private var labelledSpeaker: (raw: String, label: String)? {
         guard let raw = segment.speaker, let label = Self.speakerLabel(for: raw) else { return nil }
-        return (raw, label)
+        return (raw, SpeakerWords.app.drawn(label))
     }
 
     private var topLine: some View {
@@ -423,7 +423,7 @@ struct SegmentCard: View {
             .onHover { speakerHovered($0, raw: raw) }
             .popover(isPresented: $assigningPerson, arrowEdge: .bottom) {
                 AssignSpeakerPopover(label: raw, turnAt: segment.id) {
-                    draftSpeakerName = label
+                    draftSpeakerName = SpeakerWords.field(for: raw)
                     renamingSpeaker = true
                 }
                 .environment(model)
@@ -431,7 +431,7 @@ struct SegmentCard: View {
             .contextMenu {
                 Group {
                     Button("Rename \(label)…", systemImage: "pencil") {
-                        draftSpeakerName = label
+                        draftSpeakerName = SpeakerWords.field(for: raw)
                         renamingSpeaker = true
                     }
                     assignSegmentMenu
@@ -863,7 +863,7 @@ struct SegmentCard: View {
         let stamp = Timecode.format(segment.start)
         let body = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
         if let speaker = Self.speakerLabel(for: segment.speaker) {
-            return "\(stamp)  \(speaker): \(body)"
+            return "\(stamp)  \(SpeakerWords.app.drawn(speaker)): \(body)"
         }
         return "\(stamp)  \(body)"
     }
@@ -919,7 +919,7 @@ private struct SegmentCardAlerts: ViewModifier {
         if isEditable {
             content
                 .alert("Rename speaker", isPresented: $renamingSpeaker, presenting: speaker) { current in
-                    TextField("Name", text: $draftSpeakerName)
+                    TextField(SpeakerWords.app.placeholder(for: current), text: $draftSpeakerName)
                     Button("Cancel", role: .cancel) {}
                     Button("Rename") {
                         let trimmed = draftSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -931,7 +931,7 @@ private struct SegmentCardAlerts: ViewModifier {
                     Button("Cancel", role: .cancel) {}
                     Button("Assign") {
                         let trimmed = draftAssignSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
-                        Task { await model.peopleController.assignSegment(segmentID, toNewPersonNamed: trimmed) }
+                        Task { await model.peopleController.nameLine(segmentID, typed: trimmed) }
                     }
                 }
         } else {
@@ -958,7 +958,7 @@ private struct SegmentAssignItems: View, Equatable {
                 get: { name == segment.speaker },
                 set: { _ in model.assignSpeaker(name, toSegmentID: segment.id) }
             )) {
-                Text(verbatim: name)
+                Text(verbatim: SpeakerWords.app.drawn(name))
             }
             .axLeaf("Card.MenuItem.AssignSpeaker.\(name)")
         }

@@ -64,6 +64,9 @@ final class LiveMeetingTake {
 struct LiveSpeakerName: Equatable, Sendable {
     var name: String
     var personID: UUID?
+
+    /// Said to be another voice of the take, which makes nobody.
+    var isVoice: Bool { personID == nil && SpeakerWords.isDetected(name) }
 }
 
 extension AppModel {

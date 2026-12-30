@@ -28,11 +28,12 @@ enum LiveTurns {
         for paragraph in LiveParagraphs.make(from: Array(segments.suffix(recent))) {
             if !text.isEmpty { text += "\n" }
             if let speaker = paragraph.speaker {
+                let shown = SpeakerWords.app.drawn(speaker)
                 names.append(LiveNameRun(
-                    range: NSRange(location: text.utf16.count, length: speaker.utf16.count), color: colorOf(speaker),
+                    range: NSRange(location: text.utf16.count, length: shown.utf16.count), color: colorOf(speaker),
                     link: linksNames && AppModel.canNameLiveSpeaker(speaker) ? nameLink(for: speaker) : nil
                 ))
-                text += speaker + separator
+                text += shown + separator
             }
             text += paragraph.text
         }
@@ -139,7 +140,7 @@ struct StageLiveText: View {
         .accessibilityActions {
             if names {
                 ForEach(LiveTurns.linkedSpeakers(styled.names), id: \.self) { speaker in
-                    Button("Name \(speaker)") { startNaming(speaker) }
+                    Button("Name \(SpeakerWords.app.drawn(speaker))") { startNaming(speaker) }
                 }
             }
         }

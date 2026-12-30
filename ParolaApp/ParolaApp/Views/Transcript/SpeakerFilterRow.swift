@@ -55,11 +55,11 @@ struct SpeakerFilterRow: View {
             }
             ForEach(speakers, id: \.self) { speaker in
                 Chip(
-                    verbatimTitle: speaker,
+                    verbatimTitle: SpeakerWords.app.drawn(speaker),
                     tint: color(speaker),
                     isSelected: selection == .speaker(speaker),
                     size: .regular,
-                    help: selection == .speaker(speaker) ? "Show all speakers" : "Show only \(speaker)"
+                    help: selection == .speaker(speaker) ? "Show all speakers" : "Show only \(SpeakerWords.app.drawn(speaker))"
                 ) {
                     selection = selection == .speaker(speaker) ? nil : .speaker(speaker)
                 }

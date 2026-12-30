@@ -30,10 +30,10 @@ struct LibraryEntryShareFile: Transferable {
 
     /// The text a row hands out, its title and how much is hidden in them.
     static func text(title: String, bundleURL: URL, finder: PersonalDataFinder?) async throws -> (title: String, text: String, count: PersonalDataCount?) {
-        guard let finder else { return (title, try ParolaDocument.readPlainText(at: bundleURL), nil) }
+        guard let finder else { return (title, try ParolaDocument.readPlainText(at: bundleURL, speakerWords: .app), nil) }
         let content = PersonalDataContent(transcript: try ParolaDocument.readSpokenTranscript(at: bundleURL), title: title)
         let search = await finder.search(content)
         let hidden = search.mask().hiding(content)
-        return (hidden.title ?? "", TranscriptParagraphRule.plainText(of: hidden.transcript), search.count())
+        return (hidden.title ?? "", TranscriptParagraphRule.plainText(of: hidden.transcript, speakerWords: .app), search.count())
     }
 }

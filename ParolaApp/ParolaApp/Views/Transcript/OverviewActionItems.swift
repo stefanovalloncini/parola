@@ -53,7 +53,7 @@ struct OverviewActionItems: View {
     /// Who does it in strong type, then the task.
     static func line(assignee: String?, task: String) -> AttributedString {
         guard let assignee else { return AttributedString(task) }
-        var name = AttributedString(assignee + ": ")
+        var name = AttributedString(SpeakerWords.app.drawn(assignee) + ": ")
         name.font = DS.Font.bodyStrong
         return name + AttributedString(task)
     }
@@ -62,11 +62,11 @@ struct OverviewActionItems: View {
     static func copyText(_ model: AppModel) -> String {
         let lines: [String]
         if model.actionItems.isEmpty {
-            lines = summaryItems(model).map { "- " + $0 }
+            lines = summaryItems(model).map { "- " + SpeakerWords.app.drawnOwner(of: $0) }
         } else {
             lines = model.actionItems.map { item in
                 var parts: [String] = []
-                if let assignee = item.assignee { parts.append("[\(assignee)]") }
+                if let assignee = item.assignee { parts.append("[\(SpeakerWords.app.drawn(assignee))]") }
                 parts.append(item.task)
                 if let due = item.dueDate { parts.append("[by \(due)]") }
                 return "- " + parts.joined(separator: " ")

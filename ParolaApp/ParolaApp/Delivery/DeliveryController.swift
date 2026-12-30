@@ -239,7 +239,9 @@ final class DeliveryController {
         return DeliveryEngine(
             destinations: { [weak self] in await self?.destinations ?? [] },
             payload: { entryID in
-                try await DeliveryPayload.load(entryID, from: library)
+                var payload = try await DeliveryPayload.load(entryID, from: library)
+                payload.speakerWords = .app
+                return payload
             },
             store: DeliveryQueueStore(directory: deliveryDirectory),
             clock: clock,
@@ -399,12 +401,12 @@ final class DeliveryController {
             TranscriptSegment(
                 id: 0, start: 0, end: 4,
                 text: String(localized: "This is a test note from Parola."),
-                speaker: String(localized: "Speaker 1")
+                speaker: "Speaker 1"
             ),
             TranscriptSegment(
                 id: 1, start: 4, end: 9,
                 text: String(localized: "If you can read it in your vault, the folder and the filename work."),
-                speaker: String(localized: "Speaker 2")
+                speaker: "Speaker 2"
             ),
         ]
         let transcript = Transcript(
@@ -416,7 +418,7 @@ final class DeliveryController {
         var spec = ExportSpec.standard(for: .md)
         spec.options.speakers = true
         let markdown = (try? Exporters.exporter(for: spec).renderText(transcript)) ?? ""
-        return DeliveryPayload(
+        var payload = DeliveryPayload(
             entryID: "sample",
             title: String(localized: "Parola test note"),
             shortSummary: String(localized: "A sample Parola writes to check a destination."),
@@ -431,6 +433,8 @@ final class DeliveryController {
             favorites: [0],
             markdown: markdown
         )
+        payload.speakerWords = .app
+        return payload
     }
 
     // MARK: - Outcome to notice

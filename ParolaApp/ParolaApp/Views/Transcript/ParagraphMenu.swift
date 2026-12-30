@@ -96,7 +96,7 @@ struct ParagraphMenu {
                     id: "copyWithSpeakerName", title: Text("Copy with Speaker Name"), symbol: "person.text.rectangle",
                     leaf: "Chunk.MenuItem.CopyWithSpeakerName"
                 ) {
-                    PersonalDataHider.copy(name + "\n" + selected, of: host.transcript, from: model, to: pasteboard)
+                    PersonalDataHider.copy(SpeakerWords.app.drawn(name) + "\n" + selected, of: host.transcript, from: model, to: pasteboard)
                 })
             }
         } else {

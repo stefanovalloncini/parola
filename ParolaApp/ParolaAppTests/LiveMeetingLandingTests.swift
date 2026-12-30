@@ -494,6 +494,36 @@ extension TranscriberMockSuites {
             }
         }
 
+        @Test("a live voice named as another one is drawn takes its stored label, and named as itself loses its name")
+        func liveNamesByTheDrawnWords() async throws {
+            try await withMocksCleared(.transcriber) {
+                let words = SpeakerWords(numbered: "Voce %lld", unknown: "Sconosciuto")
+                let model = makeModel()
+                let session = ScriptedLiveSession()
+                try await startLiveTake(model, session: session)
+                session.push(line(0, "hello there", speaker: "Speaker 2"))
+                session.push(line(1, "hi back", speaker: "Speaker 3"))
+                await waitUntil { model.liveSegments.count == 2 }
+
+                model.nameLiveSpeaker("Speaker 2", to: "voce 2", words: words)
+                #expect(model.liveMeeting?.names.isEmpty == true)
+                model.nameLiveSpeaker("Speaker 2", to: "Anna", words: words)
+                model.nameLiveSpeaker("Anna", to: "Voce 2", words: words)
+                #expect(model.liveSegments.map(\.speaker) == ["Speaker 2", "Speaker 3"])
+
+                model.nameLiveSpeaker("Speaker 2", to: "Voce 3", words: words)
+                #expect(model.liveSegments.map(\.speaker) == ["Speaker 3", "Speaker 3"])
+                let live = try #require(model.liveMeeting)
+                let known = model.peopleController.people.map(\.name)
+                let naming = await model.settleLiveSpeakerNames(of: live)
+                #expect(naming.renames == ["Speaker 2": "Speaker 3"])
+                #expect(naming.people.isEmpty)
+                #expect(model.keptLiveNames(of: live)?.isEmpty == true)
+                #expect(model.peopleController.people.map(\.name) == known)
+                model.cancelLiveMeeting(includingStopping: true)
+            }
+        }
+
         @Test("a name given during the take lands in the entry, linked to a new person")
         func landingWritesTheNameAndPerson() async throws {
             try await withMocksCleared(.transcriber) {

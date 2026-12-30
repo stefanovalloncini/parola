@@ -52,9 +52,10 @@ extension AppModel {
         return liveSpeakerLabels(showing: shown).lazy.compactMap { live.names[$0]?.personID }.first.flatMap(peopleController.person(id:))
     }
 
-    /// A typed name that someone in the directory already has stands for them. A take other than `takeID` is left alone.
-    func nameLiveSpeaker(_ shown: String, to name: String, inTake takeID: Int? = nil) {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// A typed name that someone in the directory already has stands for them, and one that reads like a voice of the take is that voice's label.
+    /// A take other than `takeID` is left alone.
+    func nameLiveSpeaker(_ shown: String, to name: String, inTake takeID: Int? = nil, words: SpeakerWords = .app) {
+        let trimmed = words.label(typed: name, among: Set(liveMeeting?.segments.compactMap(\.speaker) ?? []).sorted())
         guard !trimmed.isEmpty else { return }
         if let known = peopleController.person(named: trimmed) {
             nameLiveSpeaker(shown, to: known, inTake: takeID)
@@ -159,14 +160,15 @@ extension AppModel {
         return settled
     }
 
-    /// At a live landing: every name the take shows lands, linked to its person.
+    /// At a live landing: every name the take shows lands, linked to its person. A voice said to be another one lands under that label.
     func settleLiveSpeakerNames(of live: LiveMeetingTake, guests: [SpeakerCandidate] = []) async -> LiveSpeakerNaming {
         var naming = LiveSpeakerNaming()
         guard !live.names.isEmpty else { return naming }
         var given: [String: UUID?] = [:]
-        for name in live.names.values { given[name.name] = given[name.name] ?? name.personID }
+        for name in live.names.values where !name.isVoice { given[name.name] = given[name.name] ?? name.personID }
         let settled = await settlePeople(given, guests: guests)
         for (label, name) in live.names {
+            if name.isVoice { naming.renames[label] = name.name }
             guard let person = settled[name.name] else { continue }
             naming.renames[label] = person.name
             naming.people[person.name] = person.id
@@ -179,7 +181,7 @@ extension AppModel {
     func keptLiveNames(of live: LiveMeetingTake) -> LiveTakeNames? {
         guard !live.names.isEmpty else { return nil }
         var given: [String: UUID?] = [:]
-        for name in live.names.values { given[name.name] = given[name.name] ?? name.personID }
+        for name in live.names.values where !name.isVoice { given[name.name] = given[name.name] ?? name.personID }
         return LiveTakeNames(
             segments: live.shownSegments, given: given, me: live.names[live.meLabel]?.name, placeable: !live.droppedAudio,
             guests: liveSpeakerCandidates(inTake: live.takeID)

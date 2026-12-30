@@ -259,12 +259,12 @@ extension AppModel {
             guard !jobs.isEmpty else { return }
             switch route {
             case .besideSource(let url):
-                let results = await ExportRunner.run(jobs, transcript: transcript, hidingWith: PersonalDataHider(self).finder)
+                let results = await ExportRunner.run(jobs, transcript: transcript, hidingWith: PersonalDataHider(self).finder, speakerWords: .app)
                 noteSidecarFailures(results, beside: url)
             case .autoExportFolder:
                 guard let folder = settings.autoExportFolder, case .resolved(let url, _) = await Self.resolve(folder) else { return }
                 let scoped = url.startAccessingSecurityScopedResource()
-                let results = await ExportRunner.run(jobs, transcript: transcript, hidingWith: PersonalDataHider(self).finder)
+                let results = await ExportRunner.run(jobs, transcript: transcript, hidingWith: PersonalDataHider(self).finder, speakerWords: .app)
                 if scoped { url.stopAccessingSecurityScopedResource() }
                 if let error = results.lazy.compactMap(\.error).first {
                     noteAutoExport(.autoExportFailed(error), key: Self.exportFailureKey(error))

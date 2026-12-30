@@ -130,6 +130,8 @@ struct SpeakerPersonRow: View {
     @State private var hovering = false
 
     private var person: Person? { model.peopleController.person(forSpeaker: label) }
+    /// The label as it reads; everything that finds the speaker takes the stored one.
+    private var shownLabel: String { SpeakerWords.app.drawn(label) }
     private var state: SpeakerRowState { SpeakerRowState.of(person: person, label: label) }
     /// How long they talk, or in how many segments where the lines have no length.
     private var share: String {
@@ -170,7 +172,7 @@ struct SpeakerPersonRow: View {
         .alert("Assign speaker", isPresented: $naming) {
             TextField("Name", text: $draftName)
             Button("Cancel", role: .cancel) {}
-            Button("Assign") { Task { await model.peopleController.assignSpeaker(label: label, toNewPersonNamed: draftName) } }
+            Button("Assign") { Task { await model.peopleController.nameSpeaker(label, typed: draftName) } }
         }
     }
 
@@ -199,7 +201,7 @@ struct SpeakerPersonRow: View {
         let tint = model.peopleController.speakerTint(for: label)
         let isHeld = model.peopleController.heldSpeaker == label
         return Button { model.peopleController.heldSpeaker = isHeld ? nil : label } label: {
-            PersonAvatar(name: person?.name ?? label, tint: tint, side: DS.Library.avatarSidebar, photo: photo)
+            PersonAvatar(name: person?.name ?? shownLabel, tint: tint, side: DS.Library.avatarSidebar, photo: photo)
                 .overlay {
                     if photo != nil || isHeld {
                         Circle().strokeBorder(tint.color, lineWidth: isHeld ? 2 : 1.5)
@@ -209,8 +211,8 @@ struct SpeakerPersonRow: View {
         }
         .buttonStyle(.plain)
         .padding(.leading, DS.Spacing.regular)
-        .help("Show when \(label) speaks")
-        .accessibilityLabel(Text("Show when \(label) speaks"))
+        .help("Show when \(shownLabel) speaks")
+        .accessibilityLabel(Text("Show when \(shownLabel) speaks"))
         .accessibilityAddTraits(isHeld ? .isSelected : [])
         .axLeaf("Inspector.Button.Spotlight")
     }
@@ -228,7 +230,7 @@ struct SpeakerPersonRow: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .layoutPriority(1)
-                .accessibilityLabel(Text("Assign \(label)…"))
+                .accessibilityLabel(Text("Assign \(shownLabel)…"))
                 .axLeaf("Inspector.Menu.Assign")
             }
             .modifier(SpeakerRowInsets(beforePlay: playsFirstLine))
@@ -249,7 +251,7 @@ struct SpeakerPersonRow: View {
 
     /// The label, the person when the label doesn't already say it, and how much they say.
     private var spokenName: String {
-        var parts = [label]
+        var parts = [shownLabel]
         if case .person(let name) = state { parts.append(name) }
         if voiceNamed != nil { parts.append(VoiceNameAnswers.spokenMark) }
         parts.append(spokenShare)
@@ -259,7 +261,7 @@ struct SpeakerPersonRow: View {
     /// The time stays at the trailing edge on every row, so `accessory` goes between the name and it.
     private func identity<Accessory: View>(@ViewBuilder accessory: () -> Accessory) -> some View {
         HStack(spacing: DS.Spacing.small) {
-            Text(verbatim: label)
+            Text(verbatim: shownLabel)
                 .font(DS.Font.body)
                 .foregroundStyle(DS.Color.primaryText)
                 .lineLimit(1)
@@ -339,8 +341,8 @@ struct FirstLineButton: View {
                 .foregroundStyle(DS.Color.secondaryText)
         }
         .buttonStyle(GlyphButtonStyle(side: 24))
-        .help(playing ? Text("Stop") : Text("Play the first line of \(label)"))
-        .accessibilityLabel(playing ? Text("Stop") : Text("Play the first line of \(label)"))
+        .help(playing ? Text("Stop") : Text("Play the first line of \(SpeakerWords.app.drawn(label))"))
+        .accessibilityLabel(playing ? Text("Stop") : Text("Play the first line of \(SpeakerWords.app.drawn(label))"))
         .axLeaf(leaf)
     }
 }

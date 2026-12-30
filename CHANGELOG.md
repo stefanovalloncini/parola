@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Voices nobody has named are called in the app's language, such as Voce 1 or Sprecher 1, on the Mac and the iPhone and in what you copy or export. Files for other programs, such as JSON and CSV, keep Speaker 1.
 - Parola now records first and writes the text after you stop, for the microphone and for meetings, so nothing the model does can cut a recording short. To see the words while you record, turn it on in Settings, Microphone and Settings, Meetings. Each says what it costs. Dictation and Live Captions work as before.
 - Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 - Transcribe recordings is a switch in Settings, Microphone, by the name it has on the iPhone. It replaces the menu When a recording stops, and keeps what you had chosen there.

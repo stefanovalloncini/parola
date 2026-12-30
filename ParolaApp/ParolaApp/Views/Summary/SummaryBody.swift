@@ -80,7 +80,7 @@ struct SummaryBody: View {
         let parts = OverviewActionItems.split(line)
         var words = AttributedString(parts.task)
         if let name = parts.assignee {
-            var lead = AttributedString(name + ": ")
+            var lead = AttributedString(SpeakerWords.app.drawn(name) + ": ")
             lead.font = style.strong
             words = lead + words
         }

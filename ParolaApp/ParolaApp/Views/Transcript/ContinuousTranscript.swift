@@ -223,7 +223,7 @@ struct ContinuousChunks: View {
             assigningChunkID = nil
         }
         .alert("Rename speaker", isPresented: isRenamingSpeaker, presenting: renamingSpeaker) { current in
-            TextField("Name", text: $draftSpeakerName)
+            TextField(SpeakerWords.app.placeholder(for: current), text: $draftSpeakerName)
             Button("Cancel", role: .cancel) { renamingSpeaker = nil }
             Button("Rename") {
                 let trimmed = draftSpeakerName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -289,7 +289,7 @@ struct ContinuousChunks: View {
                             copyText: { Self.turnText(at: chunk.id, in: chunks) },
                             isAssigning: assigningBinding(for: chunk),
                             onRenameLabel: { label in
-                                draftSpeakerName = label
+                                draftSpeakerName = SpeakerWords.field(for: label)
                                 renamingSpeaker = label
                             }
                         )
@@ -365,7 +365,7 @@ struct ContinuousChunks: View {
     static func turnText(_ chunk: Chunk) -> String {
         let body = String(chunk.text.characters)
         guard let label = chunk.heading?.label else { return body }
-        return label + "\n" + body
+        return SpeakerWords.app.drawn(label) + "\n" + body
     }
 
     /// The whole turn a chunk belongs to, the chunks the caps split off it included, as spoken or as translated.
@@ -378,7 +378,7 @@ struct ContinuousChunks: View {
             return ([turnText(chunks[start])] + turn.dropFirst().map { String($0.text.characters) }).joined(separator: "\n\n")
         }
         let body = turn.compactMap { $0.translation.map { String($0.characters) } }.joined(separator: "\n\n")
-        return chunks[start].heading?.label.map { $0 + "\n" + body } ?? body
+        return chunks[start].heading?.label.map { SpeakerWords.app.drawn($0) + "\n" + body } ?? body
     }
 
     nonisolated static func seekSegmentID(_ url: URL?) -> TranscriptSegment.ID? {

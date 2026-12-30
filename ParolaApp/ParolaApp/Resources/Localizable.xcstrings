@@ -68313,60 +68313,31 @@
         }
       }
     },
-    "Speaker 1": {
+    "Speaker %lld": {
       "extractionState": "manual",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprecher 1"
+            "value": "Sprecher %lld"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hablante 1"
+            "value": "Hablante %lld"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Intervenant 1"
+            "value": "Intervenant %lld"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voce 1"
-          }
-        }
-      }
-    },
-    "Speaker 2": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sprecher 2"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hablante 2"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Intervenant 2"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voce 2"
+            "value": "Voce %lld"
           }
         }
       }

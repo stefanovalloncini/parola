@@ -62,6 +62,6 @@ With Hide personal data on in Settings, every field below is written from the hi
 | `chapters` | array | `title` and `start` (seconds), as the transcript shows them, the user's edits included. Empty when there are none. |
 | `actionItems` | array of strings | Empty when there are none. |
 | `notes` | array | `time` (seconds) and `text` of each line written about the recording. Present only when "Notes" is on, which it isn't until you turn it on, and there are some. |
-| `segments` | array | `start`, `end`, `speaker` (left out when unlabelled) and `text`. Present only when "Include segments" is on. |
+| `segments` | array | `start`, `end`, `speaker` (left out when unlabelled) and `text`. A voice nobody named is `Speaker 1`, `Speaker 2` and so on, whatever the app's language. Present only when "Include segments" is on. |
 
 "Send Test" posts a sample transcript with this same shape and shows the HTTP status the server answered.

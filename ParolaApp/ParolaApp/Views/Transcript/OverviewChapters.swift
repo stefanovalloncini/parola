@@ -345,7 +345,7 @@ private struct ChapterRow: View {
                         .lineLimit(titleLines)
                         .multilineTextAlignment(.leading)
                     if let speaker, let name = SegmentCard.speakerLabel(for: speaker) {
-                        Text(name)
+                        Text(verbatim: SpeakerWords.app.drawn(name))
                             .font(DS.Font.caption)
                             .foregroundStyle(model.peopleController.speakerColor(for: speaker))
                     }

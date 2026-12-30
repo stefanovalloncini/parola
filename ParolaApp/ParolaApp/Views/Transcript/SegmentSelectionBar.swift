@@ -46,7 +46,7 @@ struct SegmentSelectionBar: View {
             .axLeaf("Selection.Button.Merge")
             Menu("Assign", systemImage: "person.crop.circle") {
                 ForEach(choices.speakers, id: \.self) { name in
-                    Button(name) { model.assignSpeaker(name, toSegmentIDs: ids) }
+                    Button(SpeakerWords.app.drawn(name)) { model.assignSpeaker(name, toSegmentIDs: ids) }
                 }
                 if !choices.speakers.isEmpty { Divider() }
                 ForEach(choices.people.top) { person in
@@ -91,6 +91,6 @@ struct SegmentSelectionBar: View {
     /// The picked segments in transcript order, laid out as Copy Transcript lays them out, every turn opened by its speaker's name.
     static func copiedText(of ids: Set<TranscriptSegment.ID>, in transcript: Transcript?) -> String {
         let picked = transcript?.segments.filter { ids.contains($0.id) } ?? []
-        return TranscriptParagraphRule.plainText(segments: picked, includeSpeakerLabels: true)
+        return TranscriptParagraphRule.plainText(segments: picked, includeSpeakerLabels: true, speakerWords: .app)
     }
 }
