@@ -114,6 +114,7 @@ private struct RegexCheck: ViewModifier {
 
 private extension FindReplaceRule {
     var canEnable: Bool { !find.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var pair: String { "\(find) → \(replace)" }
     var isBlank: Bool { (find + replace).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
@@ -146,7 +147,7 @@ private struct WordSummary: View {
                 .accessibilityAddTraits(rule.starred ? .isSelected : [])
             }
             VStack(alignment: .leading, spacing: DS.Spacing.hair) {
-                Text(rule.canEnable ? "\(rule.find) → \(rule.replace)" : String(localized: "New word"))
+                Text(rule.canEnable ? rule.pair : String(localized: "New word"))
                     .font(.body)
                     .foregroundStyle(enabledBinding.wrappedValue ? Color.primary : Color.secondary)
                     .lineLimit(1)
@@ -159,6 +160,7 @@ private struct WordSummary: View {
             Spacer(minLength: 0)
             Toggle("Use this rule", isOn: enabledBinding)
                 .labelsHidden()
+                .accessibilityLabel(rule.canEnable ? Text("Use \(rule.pair)") : Text("Use this rule"))
                 .disabled(!rule.canEnable || shownError != nil)
         }
         .modifier(RegexCheck(rule: rule, error: $regexError))

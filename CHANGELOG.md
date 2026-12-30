@@ -89,6 +89,7 @@
 - Starting a recording or keyboard dictation no longer holds up the screen while iOS switches the audio on.
 - Parola now records first and writes the text after you stop. No model runs meanwhile, which leaves the phone more battery and memory. If iOS closes the app before the text is done, Parola goes on with it when you open it again. If you want to see the words while you record, choose that in Settings, which says what it costs.
 - Settings is in a new order, with one question for when a recording gets its text: after you stop, while you record, or only when you ask.
+- Settings says when your model isn't downloaded yet, and what Detect speakers, Translate to English and the vocabulary do. VoiceOver says which word, phrase or rule a switch is for.
 - The recording page shows the sound larger, and the marks and notes you make with their times. With an iPhone on its side it shows the sound too, and the note you are typing.
 - An iPad has more on its screen at once: Chat opens beside the transcript when there is room, notes stay open beside a recording, and with no transcript open there are buttons to record, import a file and ask the library.
 - Correct the words of a line: touch and hold it and choose Edit Text.

@@ -132,6 +132,7 @@ private struct PhraseRow: View {
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)
             Toggle("Use this phrase", isOn: $rule.enabled).labelsHidden()
+                .accessibilityLabel(rule.pattern.isEmpty ? Text("Use this phrase") : Text("Ignore “\(rule.pattern)”"))
         }
     }
 }

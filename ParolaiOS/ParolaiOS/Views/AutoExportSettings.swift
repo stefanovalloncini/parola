@@ -39,6 +39,7 @@ struct AutoExportSettings: View {
                                         .foregroundStyle(rule.enabled ? Color.primary : Color.secondary)
                                     Spacer(minLength: 0)
                                     Toggle("Use this rule", isOn: $rule.enabled).labelsHidden()
+                                        .accessibilityLabel(Text("Use \(Self.summary(for: rule))"))
                                 }
                             }
                         }
