@@ -61,6 +61,21 @@ struct CardMetadataServiceTests {
         }
     }
 
+    @Test("the line under a title opens with a capital and ends with a stop", arguments: [
+        ("calentar leche, añadir cuajo", "Calentar leche, añadir cuajo."),
+        ("Oat milk, eggs, batteries.", "Oat milk, eggs, batteries."),
+        ("iPhone app ready for 2027", "iPhone app ready for 2027."),
+        ("What did we decide?", "What did we decide?"),
+        ("Budget", "Budget"),
+        ("会議の予定 を決めた", "会議の予定 を決めた"),
+        ("", ""),
+    ])
+    func lineReadsAsANote(line: String, noted: String) {
+        #expect(CardMetadata.noted(line) == noted)
+        let cut = String(repeating: "ab ", count: 53) + "a"
+        #expect(CardMetadata.noted(cut) == "Ab" + cut.dropFirst(2))
+    }
+
     @Test("sanitizers strip quotes, trailing punctuation and extra lines")
     func sanitizers() {
         #expect(CardMetadata.sanitizedTitle("  \"Weekly sync.\"\nmore ") == "Weekly sync")

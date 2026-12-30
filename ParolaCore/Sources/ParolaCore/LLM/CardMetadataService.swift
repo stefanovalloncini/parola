@@ -24,7 +24,17 @@ public struct CardMetadata: Sendable, Equatable {
         guard let line = firstPlainLine(of: raw) else { return "" }
         let edges = CharacterSet(charactersIn: "\"'“”«» ")
         let summary = withoutMarkup(line.trimmingCharacters(in: edges)).trimmingCharacters(in: edges)
-        return String(summary.prefix(160))
+        return String(summary.prefix(longestSummary))
+    }
+
+    private static let longestSummary = 160
+
+    /// A line that opens with a capital and ends with a stop: asked for a note, the model leaves out one or the other now and then.
+    static func noted(_ summary: String) -> String {
+        let line = ChapterTitle.opened(summary)
+        guard line.count < longestSummary, line.contains(" "), let last = line.unicodeScalars.last,
+              last.value < 0x0530, last.properties.isAlphabetic || last.properties.numericType != nil else { return line }
+        return line + "."
     }
 
     /// A line without the Markdown and the label or number a model puts before its answer: "## ", "**…**", "Title:", "Line 1:", "1. ".
@@ -112,7 +122,7 @@ public enum CardMetadataService {
         let excerpt = Self.excerpt(of: text)
         let avoiding = freshWording ? previousTitle : nil
         let language = writtenLanguage(of: excerpt, heard: transcript)
-        return try await inLanguage(language, prompts: prompts) { reminder in
+        let card = try await inLanguage(language, prompts: prompts) { reminder in
             @Sendable func reminded(_ instructions: String) -> String { reminder.map { instructions + " " + $0 } ?? instructions }
             if let makeModel {
                 let model = try await makeModel(reminded(textInstructions(prompts, language: language, avoiding: avoiding)))
@@ -140,6 +150,7 @@ public enum CardMetadataService {
             )
             return parse(try await model.respond(to: excerpt))
         }
+        return prompts.summary == nil ? CardMetadata(title: card.title, summary: CardMetadata.noted(card.summary)) : card
     }
 
     /// Asks once more, with a reminder, for a card that came back in another language than the transcript's. A prompt somebody wrote may ask for
@@ -278,7 +289,7 @@ public enum CardMetadataService {
     }
 
     private static func summaryAsk(_ prompts: CardMetadataPrompts) -> String {
-        prompts.summary ?? "one sentence of at most 140 characters saying what the recording is about"
+        prompts.summary ?? "the gist in one sentence of at most 140 characters, the way somebody would note it down for themselves"
     }
 
     private static func avoidingSentence(_ previousTitle: String?) -> String {
@@ -332,7 +343,7 @@ struct GenerableCardMetadata: Sendable {
     @Guide(description: "Three to six words, in the language of the transcript, no quotes.")
     var title: String
 
-    @Guide(description: "One sentence of at most 140 characters saying what the recording is about, in the language of the transcript.")
+    @Guide(description: "The gist in one sentence of at most 140 characters, the way somebody would note it down for themselves, in the language of the transcript.")
     var summary: String
 }
 #endif

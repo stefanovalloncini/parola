@@ -48,6 +48,7 @@ The changes you are most likely to notice:
 
 ### Summaries, prompts and Chat
 - Summaries by Apple Intelligence no longer make up tasks for a lecture, an interview or small talk. If a lecture sets homework, that is listed. In a meeting they find more of the tasks.
+- The line under a recording's title says what was said, such as "Street party on Saturday, June 12, twenty tables". It used to begin with "The recording is about" most of the time. On the iPhone too.
 - A short recording gets one to three chapters, not ten.
 - Chapter titles always begin with a capital.
 - Titles, summaries and tasks stay in the recording's language.
