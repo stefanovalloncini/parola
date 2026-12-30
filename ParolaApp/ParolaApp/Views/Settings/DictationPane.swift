@@ -295,7 +295,9 @@ struct DictationPane: View {
 
     private var languageDescription: String {
         let language = model.settings.selectedLanguage.map { SupportedLanguages.displayName(for: $0) } ?? LanguagePickerPopover.autoLabel
-        return String(localized: "\(language), for dictation, files and recordings.")
+        return model.settings.dictationMatchesKeyboardLanguage
+            ? String(localized: "\(language), for files and recordings.")
+            : String(localized: "\(language), for dictation, files and recordings.")
     }
 
     private var spokenPunctuationDescription: String {

@@ -217,6 +217,16 @@ struct SettingsCopyTests {
         #expect(shown.contains(keys), "\(shown)")
     }
 
+    @Test("Dictation names the default language as its own only while the keyboard doesn't choose it")
+    func dictationNamesItsLanguage() {
+        let model = makeModel("settings-copy-dictation-language")
+        model.settings.selectedLanguage = "en"
+        model.settings.dictationMatchesKeyboardLanguage = false
+        #expect(words(DictationPane(), model: model).contains("English, for dictation, files and recordings."))
+        model.settings.dictationMatchesKeyboardLanguage = true
+        #expect(words(DictationPane(), model: model).contains("English, for files and recordings."))
+    }
+
     @Test("the microphone error offers System Settings when access is off, whatever language the error is in")
     func micErrorDecidesOnTheStatus() {
         #expect(MicErrorBanner.offersSystemSettings(for: .denied))

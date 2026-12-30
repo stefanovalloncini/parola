@@ -175,6 +175,35 @@
         }
       }
     },
+    "%@, for files and recordings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, für Dateien und Aufnahmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, para archivos y grabaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, pour les fichiers et les enregistrements."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, per file e registrazioni."
+          }
+        }
+      }
+    },
     "%lld lines have it.": {
       "localizations": {
         "de": {
