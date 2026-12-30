@@ -33,9 +33,9 @@ struct ProgressRingTests {
         #expect(ring.isSliding)
     }
 
-    @Test("a slide gets a frame for each half point it crosses, at most thirty a second, and none under a point")
+    @Test("a slide gets a frame for each point it crosses, fifteen to thirty a second, and none under a point")
     func framesFollowTheDistance() {
-        let frames = [0.4, -0.9, 1, 3, -6, 200].map { CAFrameRateRange.crossing($0, in: 0.5)?.preferred }
-        #expect(frames == [nil, nil, 10, 12, 24, 30])
+        let frames = [0.4, -0.9, 1, 3, -10, 200].map { CAFrameRateRange.crossing($0, in: 0.5)?.preferred }
+        #expect(frames == [nil, nil, 15, 15, 20, 30])
     }
 }
