@@ -259,7 +259,8 @@ struct ChatPane: View {
                         isSearching: isSearching,
                         isSending: isSending,
                         failure: turnFailure,
-                        waitingNote: waitingNote
+                        waitingNote: waitingNote,
+                        mentions: model.peopleController.mentions
                     ) {
                         VStack(spacing: 0) {
                             toolRow
@@ -426,7 +427,7 @@ struct ChatPane: View {
         replies.forget(turn)
         switch ending {
         case .answered(let reply):
-            if model.appIsActive() { announce(ChatMarkdown.spoken(ChatMarkdown.blocks(reply.text))) }
+            if model.appIsActive() { announce(ChatMarkdown.spoken(ChatMarkdown.blocks(model.peopleController.mentions.drawn(reply.text)))) }
             takeInKeptTurns()
             guard !displayedHistory.contains(where: { $0.id == turn.question.id }) else { return }
             displayedHistory += [turn.question, reply]

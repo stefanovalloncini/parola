@@ -80,8 +80,8 @@ struct SummaryRow: View {
         var text = summary.text
         if !summary.actionItems.isEmpty {
             text += "\n\n" + String(localized: "Action items:") + "\n"
-            text += summary.actionItems.map { "- \(SpeakerWords.app.drawnOwner(of: $0))" }.joined(separator: "\n")
+            text += summary.actionItems.map { "- \($0)" }.joined(separator: "\n")
         }
-        PersonalDataHider.copy(text, of: model.transcript, from: model)
+        PersonalDataHider.copy(model.peopleController.mentions.drawn(text), of: model.transcript, from: model)
     }
 }

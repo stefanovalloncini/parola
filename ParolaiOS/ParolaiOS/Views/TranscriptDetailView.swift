@@ -105,13 +105,13 @@ struct TranscriptDetailView: View {
                     .modifier(BesidePanel(isShown: panel != nil && panelFits, tellsFit: { panelFits = $0 }) { panelContent(loaded) })
                     .onChange(of: panelFits) { _, fits in movePanel(isBeside: fits) }
                     .sheet(isPresented: $showingChat) {
-                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript) { showingChat = false }
+                        ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript, mentions: mentions) { showingChat = false }
                             .environment(model)
                             .presentationDetents([.large])
                             .pageMessages()
                     }
                     .sheet(item: promptOutput) { output in
-                        PromptOutputSheet(output: output, transcriptTitle: title)
+                        PromptOutputSheet(output: output, transcriptTitle: title, mentions: mentions)
                             .halfHeightSheet()
                             .pageMessages()
                     }
@@ -174,7 +174,7 @@ struct TranscriptDetailView: View {
                             .pageMessages()
                     }
                     .sheet(isPresented: $showingChapters) {
-                        ChaptersSheet(chapters: chapters, jump: jump).halfHeightSheet()
+                        ChaptersSheet(chapters: chapters, mentions: mentions, jump: jump).halfHeightSheet()
                     }
                     .sheet(isPresented: $trimming) {
                         TrimSheet(entryID: entryID)
@@ -507,7 +507,8 @@ struct TranscriptDetailView: View {
 
     private func content(_ loaded: LoadedEntry) -> some View {
         // The row's sound knows who speaks in it.
-        let speakerCount = isRead ? speakers.count : SoundPictures.Key(loaded.entry).flatMap(model.sounds.shown)?.labels.count
+        let labels = isRead ? speakers : SoundPictures.Key(loaded.entry).flatMap(model.sounds.shown)?.labels
+        let speakerCount = labels?.count
         let showSpeaker = Self.showsSpeakerLabels(speakerCount: speakerCount ?? 0)
         let hasPlayer = isRead ? playback.hasAudio : loaded.document.audioURL != nil
         let measure = hSize == .regular ? DS.Layout.readingMeasure(typeSize) : nil
@@ -516,7 +517,7 @@ struct TranscriptDetailView: View {
             title: title,
             onTitle: startRenaming,
             nameField: (isRead ? takesName : asksForName(loaded)) ? nameField(for: listedEntry ?? loaded.entry) : nil,
-            summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary,
+            summary: part == .summary ? nil : (listedEntry ?? loaded.entry).shortSummary.map(SpeakerMentions(of: labels ?? []).drawn),
             labels: (listedEntry ?? loaded.entry).labels,
             onLabels: { showingLabels = true },
             missesWords: (loaded.entry.holdsLiveText || loaded.document.transcript.skippedAudio != nil) && model.coordinator.transcribingEntryID != entryID && !awaitsText,
@@ -665,12 +666,15 @@ struct TranscriptDetailView: View {
     /// Notes and the summary are tabs on a phone, also on a wide one that lies on its side: it is too low for two columns of text.
     private var hasPanel: Bool { PadLayout.isPad && panelFits && !hasOnlyNotes }
 
+    /// Draws this recording's voices in what a model wrote about it.
+    private var mentions: SpeakerMentions { SpeakerMentions(of: speakers) }
+
     private func summaryPane(
         _ loaded: LoadedEntry, header: some View, measure: CGFloat?, titleVisible: Binding<Bool>, leave: @escaping () -> Void
     ) -> some View {
         SummaryPane(
             header: header, summary: Self.summary(of: loaded),
-            isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title,
+            isBeforeTrim: loaded.document.transcript.isStaleAfterTrim(.summary), title: title, mentions: mentions,
             isWriting: model.summaries.isWriting(entryID), failure: model.summaries.failures[entryID],
             measure: measure, titleVisible: titleVisible,
             write: model.intelligence.isOffered ? { model.summaries.start(for: entryID) } : nil,
@@ -696,7 +700,7 @@ struct TranscriptDetailView: View {
             Group {
                 switch panel {
                 case .summary: summaryPane(loaded, header: EmptyView(), measure: nil, titleVisible: .constant(false), leave: closePanel)
-                case .chat: ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript, close: closePanel).environment(model)
+                case .chat: ChatSheet(entry: loaded.entry, transcript: loaded.document.transcript, mentions: mentions, close: closePanel).environment(model)
                 case .notes:
                     if let notes {
                         NotesPane(header: EmptyView(), draft: notes, focused: $focusedNote, writeRequest: writeRequest, measure: nil, titleVisible: .constant(false), delete: deleteNote)

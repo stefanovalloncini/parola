@@ -13,7 +13,9 @@ struct ScrubberHover: Equatable {
 
     init(time: Double, chapters: [Chapter], segments: [TranscriptSegment], speakers: [SpeakerSpan] = []) {
         self.time = time
-        chapter = ScrubberTrack.chapterTitle(at: time, in: chapters)
+        chapter = ScrubberTrack.chapterTitle(at: time, in: chapters).map { title in
+            title.contains("Speaker") ? SpeakerMentions(of: Set(segments.lazy.compactMap(\.speaker))).drawn(title) : title
+        }
         let band = SpeakerTimeline.speaker(at: time, in: speakers)
         var line = Self.segment(at: time, in: segments)
         if let band, line?.speaker != band, let own = Self.segment(at: time, in: segments, spokenBy: band) {

@@ -51,7 +51,7 @@ struct AskLibraryConversation: View {
         if let smallTalk = turn.smallTalk {
             announce(AskLibraryModel.words(for: smallTalk))
         } else if let answer = turn.answer {
-            announce(ChatMarkdown.spoken(ChatMarkdown.blocks(LibraryAnswer.withoutCitations(answer.text))))
+            announce(ChatMarkdown.spoken(ChatMarkdown.blocks(answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text)))))
         } else if let failure = turn.failure {
             announce(failure.message, priority: .high)
         }
@@ -147,8 +147,9 @@ private struct ArrivingAnswer: View {
         } else {
             let passages = arriving.passages
             let shown = AskCitationLinks.shownNumbers(in: arriving.live.shown, from: passages)
+            let mentions = SpeakerMentions(of: LibraryAnswer.speakers(citedIn: arriving.live.shown, from: passages))
             ChatReplyText(blocks: arriving.live.display.map { block in
-                block.map { words, _ in AskCitationLinks.linking(passages, in: words, shown: shown) }
+                block.map { words, _ in mentions.drawn(AskCitationLinks.linking(passages, in: words, shown: shown)) }
             })
             .opensCitations(of: passages)
         }

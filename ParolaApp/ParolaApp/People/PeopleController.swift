@@ -367,6 +367,9 @@ extension PeopleController {
         return host.libraryEntries.filter { $0.personIDs.contains(id) }
     }
 
+    /// Draws the open transcript's voices in the texts written about it.
+    var mentions: SpeakerMentions { SpeakerMentions(of: transcriptSpeakers) }
+
     // MARK: - Assigning a speaker
 
     /// The open transcript's turns under one label.

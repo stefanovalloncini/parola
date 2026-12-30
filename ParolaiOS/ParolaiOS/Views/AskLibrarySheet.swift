@@ -206,7 +206,7 @@ struct AskLibrarySheet: View {
         if let smallTalk = turn.smallTalk {
             AccessibilityNotification.Announcement(AskLibraryTurn.words(for: smallTalk)).post()
         } else if let answer = turn.answer {
-            AccessibilityNotification.Announcement(ChatMarkdown.spoken(ChatMarkdown.blocks(LibraryAnswer.withoutCitations(answer.text)))).post()
+            AccessibilityNotification.Announcement(ChatMarkdown.spoken(ChatMarkdown.blocks(answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text))))).post()
         } else if let failure = turn.failure {
             AccessibilityNotification.Announcement(failure).post()
         }
@@ -327,7 +327,7 @@ private struct AskLibraryTurn: View {
 
     private func copyButton(_ answer: LibraryAnswer) -> some View {
         Button {
-            UIPasteboard.general.string = LibraryAnswer.withoutCitations(answer.text)
+            UIPasteboard.general.string = answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text))
             copied = true
         } label: {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")

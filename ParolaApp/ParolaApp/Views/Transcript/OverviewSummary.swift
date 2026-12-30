@@ -9,7 +9,7 @@ struct OverviewSummary: View {
 
     private var summaryText: String? {
         guard let text = model.transcript?.summary?.text else { return nil }
-        let excerpt = Self.excerpt(of: text)
+        let excerpt = Self.excerpt(of: model.peopleController.mentions.drawn(text))
         return excerpt.isEmpty ? nil : excerpt
     }
 

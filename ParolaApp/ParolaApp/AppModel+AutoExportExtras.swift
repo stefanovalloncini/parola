@@ -92,10 +92,10 @@ extension AppModel {
     /// Runs whenever a summary lands, so a late one gets its file and a regenerated one replaces it.
     func exportSummary(_ summary: Summary, of entryID: LibraryEntry.ID) -> Task<Void, Never>? {
         guard settings.autoExportSummary || someWatchedFolderExportsSummary, let folder = settings.autoExportFolder else { return nil }
-        let text = summary.page(speakerWords: .app)
-        guard !text.isEmpty else { return nil }
+        guard !summary.page().isEmpty else { return nil }
         return Task { [weak self, library] in
             guard let loaded = try? await library.load(entryID), let self, writesSummary(of: loaded) else { return }
+            let text = summary.page(mentions: SpeakerMentions(of: loaded.document.transcript.uniqueSpeakers))
             let outgoing = await PersonalDataHider(self).outgoing(PersonalDataContent(
                 transcript: loaded.document.transcript, title: LibraryEntryDisplay.title(for: loaded.entry), texts: [text]
             ))

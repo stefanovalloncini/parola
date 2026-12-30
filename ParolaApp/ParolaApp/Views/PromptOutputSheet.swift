@@ -70,7 +70,7 @@ struct PromptOutputSheet: View {
         }
     }
 
-    private var shownText: String { Self.displayText(output.text) }
+    private var shownText: String { model.peopleController.mentions.drawn(Self.displayText(output.text)) }
 
     static func displayText(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)

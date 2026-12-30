@@ -4,6 +4,7 @@ import ParolaCore
 /// A transcript's chapters, each a tap from its moment. The one that plays is marked.
 struct ChaptersSheet: View {
     let chapters: [Chapter]
+    var mentions = SpeakerMentions.none
     let jump: (Chapter) -> Void
     @Environment(PlaybackController.self) private var playback
     @Environment(\.dismiss) private var dismiss
@@ -17,7 +18,7 @@ struct ChaptersSheet: View {
                         jump(chapter)
                         dismiss()
                     } label: {
-                        ChapterRow(chapter: chapter, isCurrent: chapter.id == current)
+                        ChapterRow(chapter: chapter, isCurrent: chapter.id == current, mentions: mentions)
                     }
                     .buttonStyle(.plain)
                     .listRowInsets(EdgeInsets(top: 0, leading: DS.Layout.screenMargin, bottom: 0, trailing: DS.Layout.screenMargin))
@@ -57,6 +58,7 @@ struct ChaptersSheet: View {
 struct ChapterRow: View {
     let chapter: Chapter
     var isCurrent = false
+    var mentions = SpeakerMentions.none
     @Environment(PlaybackController.self) private var playback
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -69,7 +71,7 @@ struct ChapterRow: View {
                 .font(.subheadline.monospacedDigit())
                 .foregroundStyle(playback.hasAudio ? DS.Color.accentInk : Color.secondary)
                 .frame(minWidth: 48, alignment: .leading)
-            Text(verbatim: chapter.title)
+            Text(verbatim: mentions.drawn(chapter.title))
                 .fontWeight(isCurrent ? .semibold : .regular)
                 .foregroundStyle(isCurrent ? DS.Color.accentInk : Color.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)

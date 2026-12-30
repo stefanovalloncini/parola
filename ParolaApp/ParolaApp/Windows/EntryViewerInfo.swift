@@ -14,7 +14,7 @@ struct EntryViewerInfo: View {
                         InfoRow(label: "Created", value: dateLabel(session.entry?.createdAt))
                         InfoRow(label: "Updated", value: dateLabel(session.entry?.updatedAt))
                         InfoRow(label: "AI title", value: session.entry?.aiTitle, wraps: true)
-                        InfoRow(label: "AI summary", value: session.entry?.shortSummary, wraps: true)
+                        InfoRow(label: "AI summary", value: session.entry?.shortSummary.map(SpeakerMentions(of: session.speakers).drawn), wraps: true)
                     }
                 }
 

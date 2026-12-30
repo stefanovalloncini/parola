@@ -4,6 +4,7 @@ import ParolaCore
 struct ChatSheet: View {
     let entry: LibraryEntry
     let transcript: Transcript
+    var mentions = SpeakerMentions.none
     let close: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -98,7 +99,7 @@ struct ChatSheet: View {
                     LazyVStack(alignment: .leading, spacing: DS.Spacing.regular) {
                         if transcript.isStaleAfterTrim(.chat) { BeforeTrimNote(part: .chat) }
                         ForEach(chat.history) { msg in
-                            ChatBubble(message: msg)
+                            ChatBubble(message: msg, mentions: mentions)
                                 .id(msg.id)
                                 .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
                         }
@@ -109,7 +110,7 @@ struct ChatSheet: View {
                                 if ChatBubble.displayText(chat.reply).isEmpty {
                                     ChatBubble.thinking
                                 } else {
-                                    ChatBubble(message: ChatMessage(id: asked.id, role: .assistant, text: chat.reply))
+                                    ChatBubble(message: ChatMessage(id: asked.id, role: .assistant, text: chat.reply), mentions: mentions)
                                 }
                             }
                         } else if let unanswered = chat.unanswered {
@@ -225,6 +226,8 @@ struct ChatSheet: View {
 
 struct ChatBubble: View {
     let message: ChatMessage
+    /// Draws the transcript's voices in a reply; a question stays as it was typed.
+    var mentions = SpeakerMentions.none
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -282,7 +285,10 @@ struct ChatBubble: View {
             .accessibilityLabel(Text("Thinking…"))
     }
 
-    private var shown: String { Self.displayText(message.text) }
+    private var shown: String {
+        let text = Self.displayText(message.text)
+        return message.role == .user ? text : mentions.drawn(text)
+    }
 
     private func spokenLabel(_ blocks: [ChatMarkdown.Block], cutNote: String?) -> Text {
         if message.role == .user { return Text("\(String(localized: "You")): \(shown)") }

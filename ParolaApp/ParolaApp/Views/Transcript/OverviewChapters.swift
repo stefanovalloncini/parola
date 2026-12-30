@@ -116,7 +116,9 @@ struct OverviewChapters: View {
         ForEach(Array(marks.enumerated()), id: \.element.id) { index, mark in
             switch mark {
             case .chapter(let chapter):
-                ChapterRow(start: chapter.start, title: chapter.title, isCurrent: index == current) { model.seekTo(chapter: chapter) }
+                ChapterRow(start: chapter.start, title: model.peopleController.mentions.drawn(chapter.title), isCurrent: index == current) {
+                    model.seekTo(chapter: chapter)
+                }
                     .contextMenu { MenuActionGroups(groups: [chapterItems(chapter)]).menuIcons() }
                     .menuAccessibility([chapterItems(chapter)])
             case .flag(let flag):

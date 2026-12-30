@@ -224,7 +224,7 @@ final class SpokenQuestionController {
             return .nothing(answer.missedPeriod ? String(localized: "Nothing was recorded then.") : String(localized: "No recording holds the words of your question. Try other words."))
         }
         guard !answer.text.isEmpty else { return .failed(String(localized: "No response"), canTryAgain: true) }
-        return .answered(turn.isAboutSelection ? answer.text : LibraryAnswer.withoutCitations(answer.text))
+        return .answered(turn.isAboutSelection ? answer.text : answer.mentions.drawn(LibraryAnswer.withoutCitations(answer.text)))
     }
 
     private func change(_ id: Card.ID, _ edit: (inout Card) -> Void) {
@@ -272,14 +272,13 @@ final class SpokenQuestionController {
         if let ending = card.ending { return ending.words }
         guard let turnID = card.turnID, let ask = host?.askLibrary else { return "" }
         // An answer that has just landed is on its turn before its ending is on the card.
-        let shown = if let arriving = ask.arriving, arriving.turnID == turnID {
-            arriving.live.shown
-        } else {
-            ask.turns.first(where: { $0.id == turnID })?.answer?.text ?? ""
-        }
+        let arriving = ask.arriving.flatMap { $0.turnID == turnID ? $0 : nil }
+        let answer = ask.turns.first { $0.id == turnID }?.answer
+        let shown = arriving?.live.shown ?? answer?.text ?? ""
+        let speakers = LibraryAnswer.speakers(citedIn: shown, from: arriving?.passages ?? answer?.passages ?? [])
         let said = String(shown.prefix(1_200))
         guard card.selection == nil else { return said }
-        return LibraryAnswer.withoutCitations(said).replacing(/\s*\[[\d,;\s]*$/, with: "")
+        return SpeakerMentions(of: speakers).drawn(LibraryAnswer.withoutCitations(said).replacing(/\s*\[[\d,;\s]*$/, with: ""))
     }
 
     nonisolated static func readingTime(for words: String) -> Duration {

@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 @testable import Parola
-import ParolaCore
+@testable import ParolaCore
 
 @MainActor
 @Suite("Voices nobody named, in the app's words")
@@ -15,7 +15,7 @@ struct SpeakerWordsTests {
 
     private static func words(_ language: String) throws -> SpeakerWords {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
-        return SpeakerWords(in: try #require(Bundle(path: path)))
+        return SpeakerWords(in: try #require(Bundle(path: path)), language: language)
     }
 
     private static let page = Transcript(
@@ -88,6 +88,22 @@ struct SpeakerWordsTests {
         let (model, id) = try await makeModel()
         let named = await model.applySpeakerRenames(["Speaker 1": "Voce 9", "Speaker 2": "Anna"], on: Self.page, entryID: id, words: try Self.words("it"))
         #expect(named.uniqueSpeakers == ["Voce 9", "Anna", "Voce 7"])
+    }
+
+    @Test("an answer about the library reads in the words, and its numbers still open the passages they name")
+    func citationsGoOn() throws {
+        func passage(_ number: Int, _ entry: String, _ text: String) -> LibraryPassage {
+            LibraryPassage(number: number, entryID: entry, title: entry, createdAt: .distantPast, segmentID: 0, start: 0, text: text)
+        }
+        let passages = [passage(39, "a", "Speaker 1: quanto costa?"), passage(41, "b", "Speaker 3: poco")]
+        let text = "Lo **Speaker 1** chiede quanto costa [39]. Speaker 3 non c'entra."
+        for isArriving in [false, true] {
+            let blocks = NumberedAnswer.blocks(of: text, from: passages, isArriving: isArriving, words: try Self.words("it"))
+            guard case .text(let words) = blocks.first else { Issue.record("no text"); return }
+            #expect(String(words.characters) == "La Voce 1 chiede quanto costa\u{202F}1. Speaker 3 non c'entra.")
+            let links = words.runs.compactMap(\.link)
+            #expect(links.compactMap { AskCitationLinks.citation(for: $0, in: passages)?.entryID } == ["a"])
+        }
     }
 
     @Test("sharing leaves the recording as it is")

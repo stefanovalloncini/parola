@@ -2,10 +2,12 @@ import SwiftUI
 import ParolaCore
 
 enum ChatSearch {
-    static func matches(_ message: ChatMessage, query: String) -> Bool {
+    /// A reply is found by what stands in it and by what it reads.
+    static func matches(_ message: ChatMessage, query: String, mentions: SpeakerMentions = .none) -> Bool {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return true }
         return message.text.range(of: trimmed, options: .caseInsensitive) != nil
+            || (message.role == .assistant && mentions.drawn(message.text).range(of: trimmed, options: .caseInsensitive) != nil)
     }
 }
 
@@ -26,6 +28,7 @@ struct ChatMessageList<Tools: View>: View {
     var failure: AIFailure?
     /// Shown under the dots while the reply waits for the model to finish another task.
     var waitingNote: String?
+    var mentions = SpeakerMentions.none
     @ViewBuilder let tools: Tools
 
     @Environment(\.transcriptTextStep) private var textStep
@@ -73,19 +76,19 @@ struct ChatMessageList<Tools: View>: View {
 
     @ViewBuilder
     private var turns: some View {
-        let visible = history.filter { ChatSearch.matches($0, query: searchQuery) }
+        let visible = history.filter { ChatSearch.matches($0, query: searchQuery, mentions: mentions) }
         let trimmedQuery = searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         if visible.isEmpty && live?.replyID == nil && !trimmedQuery.isEmpty {
             ContentUnavailableView.search(text: trimmedQuery)
                 .padding(.top, DS.Spacing.xlarge)
         }
         ForEach(visible) { message in
-            ChatBubble(message: message, maxUserWidth: userBubbleWidth)
+            ChatBubble(message: message, maxUserWidth: userBubbleWidth, mentions: mentions)
                 .id(message.id)
                 .padding(.top, DS.Layout.turnGap)
         }
         if let live, let replyID = live.replyID {
-            LiveReplyBubble(live: live, replyID: replyID, searchQuery: searchQuery)
+            LiveReplyBubble(live: live, replyID: replyID, searchQuery: searchQuery, mentions: mentions)
                 .id(replyID)
                 .padding(.top, DS.Layout.turnGap)
         }

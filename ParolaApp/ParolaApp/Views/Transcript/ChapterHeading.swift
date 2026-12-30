@@ -68,7 +68,7 @@ struct ChapterHeading: View {
                     .onDisappear { commit() }
                     .axLeaf("Chapter.Field.Name")
             } else {
-                Text(chapter.title)
+                Text(verbatim: title)
                     .font(titleFont)
                     .foregroundStyle(DS.Color.primaryText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -82,12 +82,15 @@ struct ChapterHeading: View {
         .padding(.bottom, DS.Spacing.tight)
         .contextMenu { MenuActionGroups(groups: [menu.items]).menuIcons() }
         .accessibilityElement(children: isRenaming ? .contain : .ignore)
-        .accessibilityLabel(model.settings.transcriptTimestamps.text(chapter.start).map { Text("Chapter: \(chapter.title), \($0)") }
-            ?? Text("Chapter: \(chapter.title)"))
+        .accessibilityLabel(model.settings.transcriptTimestamps.text(chapter.start).map { Text("Chapter: \(title), \($0)") }
+            ?? Text("Chapter: \(title)"))
         .accessibilityAddTraits(.isHeader)
         .menuAccessibility([menu.items])
         .axLeaf("Chapter.Heading")
     }
+
+    /// As it reads. The field takes the stored one.
+    private var title: String { host.mentions.drawn(chapter.title) }
 
     private var titleFont: Font {
         DS.Font.transcriptChapter(step: textStep)

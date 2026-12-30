@@ -263,20 +263,26 @@ final class TaskReminders {
     /// the note and the task named in the link are hidden like any other text that leaves.
     private func reminders(of ask: Ask) async -> (reminders: [NewReminder], hidden: PersonalDataCount?) {
         let tasks = ask.ticked
-        guard let host, ask.hides || PersonalDataHider(host).isOn else {
+        guard let host else {
             return (tasks.compactMap { Self.reminder(for: $0, titled: $0.title, linked: $0.text, from: ask.transcript, in: ask) }, nil)
+        }
+        let whole = host.selectedEntryID == ask.entryID ? host.transcript : try? await host.library.load(ask.entryID).document.transcript
+        let mentions = SpeakerMentions(of: whole?.uniqueSpeakers ?? [])
+        guard ask.hides || PersonalDataHider(host).isOn else {
+            return (tasks.compactMap {
+                Self.reminder(for: $0, titled: mentions.drawn($0.title), linked: $0.text, from: ask.transcript, in: ask)
+            }, nil)
         }
         let items = tasks.map { ActionItem(task: $0.title) }
         let content = PersonalDataContent(
             transcript: Transcript(segments: [], language: "", modelName: "", actionItems: items), title: ask.transcript
         )
-        let whole = host.selectedEntryID == ask.entryID ? host.transcript : try? await host.library.load(ask.entryID).document.transcript
         let search = await PersonalDataHider(host).search(content, within: whole.map { PersonalDataContent(transcript: $0) })
         let hidden = search.mask().hiding(content)
         let titles = hidden.transcript.actionItems?.map(\.task) ?? []
         let written = zip(tasks, titles).compactMap { task, title in
             Self.reminder(
-                for: task, titled: title, linked: ReminderLink.digest(of: task.text, entry: ask.entryID), from: hidden.title ?? "", in: ask
+                for: task, titled: mentions.drawn(title), linked: ReminderLink.digest(of: task.text, entry: ask.entryID), from: hidden.title ?? "", in: ask
             )
         }
         return (written, search.count())

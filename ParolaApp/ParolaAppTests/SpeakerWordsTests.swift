@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 import Testing
 @testable import Parola
-import ParolaCore
+@testable import ParolaCore
 import ParolaTestSupport
 
 @MainActor
@@ -17,7 +17,7 @@ struct SpeakerWordsTests {
 
     private static func words(_ language: String) throws -> SpeakerWords {
         let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
-        return SpeakerWords(in: try #require(Bundle(path: path)))
+        return SpeakerWords(in: try #require(Bundle(path: path)), language: language)
     }
 
     /// Two voices nobody named, one of them twice, and two names that look like labels.
@@ -187,6 +187,56 @@ struct SpeakerWordsTests {
         #expect(model.makeExporter(for: .txt).options.speakerWords == .app)
         #expect(DeliveryController.sampleDeliveryPayload().speakerWords == .app)
         #expect(DeliveryController.sampleDeliveryPayload().speakers == ["Speaker 1", "Speaker 2"])
+    }
+
+    @Test("an answer about the library reads in the words, and its numbers still open the passages they name")
+    func citationsGoOn() throws {
+        func passage(_ number: Int, _ entry: String, _ text: String) -> LibraryPassage {
+            LibraryPassage(number: number, entryID: entry, title: entry, createdAt: .distantPast, segmentID: 0, start: 0, text: text)
+        }
+        let passages = [passage(39, "a", "Speaker 1: quanto costa?"), passage(41, "b", "Speaker 3: poco")]
+        let text = "Lo **Speaker 1** chiede quanto costa [39]. Speaker 3 non c'entra."
+        let blocks = AskCitationLinks.blocks(of: text, from: passages, words: try Self.words("it"))
+        guard case .text(let words) = blocks.first else { Issue.record("no text"); return }
+        #expect(String(words.characters) == "La Voce 1 chiede quanto costa [1]. Speaker 3 non c'entra.")
+        let links = words.runs.compactMap(\.link)
+        #expect(links.compactMap { AskCitationLinks.citation(for: $0, in: passages)?.entryID } == ["a"])
+    }
+
+    @Test("a chat reply is found by what it holds and by what it reads, a question only by what was typed")
+    func chatSearch() throws {
+        let mentions = SpeakerMentions(of: ["Speaker 1"], words: try Self.words("it"))
+        let reply = ChatMessage(role: .assistant, text: "Lo Speaker 1 ha detto di sì.")
+        #expect(ChatSearch.matches(reply, query: "la voce 1", mentions: mentions))
+        #expect(ChatSearch.matches(reply, query: "speaker 1", mentions: mentions))
+        #expect(!ChatSearch.matches(ChatMessage(role: .user, text: "Speaker 1?"), query: "voce 1", mentions: mentions))
+    }
+
+    @Test("a summary and a chapter's title read in the app's words, and what is stored and edited stays")
+    func textsAboutTheTranscript() async throws {
+        let (model, undo, id) = try await openModel("words-ai")
+        model.smartChapters = [Chapter(title: "Speaker 1 apre", start: 0)]
+        let shown = SpeakerWords.app.drawn("Speaker 1"), before = model.transcript
+        #expect(model.peopleController.mentions.drawn("Speaker 1 talks.") == "\(shown) talks.")
+
+        let summary = HostedWindow(SummaryPane().environment(model))
+        defer { summary.close() }
+        let words = HostedAccessibility.words(in: summary.host).joined(separator: "\n")
+        #expect(words.contains("\(shown) talks."))
+        #expect(words.contains(SpeakerWords.app.drawn("Speaker 2") + ": send the notes"))
+
+        let chapter = try #require(model.smartChapters.first)
+        let heading = HostedWindow(ChapterHeading(host: .main(model), chapter: chapter).environment(model), width: 600, height: 80)
+        defer { heading.close() }
+        #expect(HostedAccessibility.words(in: heading.host).contains { $0.contains("\(shown) apre") })
+        model.renamingChapterID = chapter.id
+        _ = await waitUntil { HostedAccessibility.words(in: heading.host).contains { $0.contains("Speaker 1 apre") } }
+        model.renamingChapterID = nil
+        model.renameChapter(chapter.id, to: chapter.title)
+        #expect(model.smartChapters == [chapter])
+        #expect(!undo.canUndo)
+        #expect(model.transcript == before)
+        #expect(try await model.library.load(id).document.transcript.summary?.text == "Speaker 1 talks.")
     }
 
     @Test("the search among the turns finds a voice by its label and by the words")

@@ -22,13 +22,14 @@ struct TranscriptEditorSource {
 struct TranscriptEditorDecorInputs: Equatable {
     var favorites: Set<TranscriptSegment.ID>
     var chapters: [Chapter]
+    var mentions = SpeakerMentions.none
     var timestamps: TranscriptTimestamps
     var speakerColorIndices: [String: Int]
     var look: TranscriptEditorDecor.Look
     var speakerColor: (String) -> NSColor
 
     static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.favorites == rhs.favorites && lhs.chapters == rhs.chapters && lhs.timestamps == rhs.timestamps
+        lhs.favorites == rhs.favorites && lhs.chapters == rhs.chapters && lhs.mentions == rhs.mentions && lhs.timestamps == rhs.timestamps
             && lhs.speakerColorIndices == rhs.speakerColorIndices && lhs.look == rhs.look
     }
 }
@@ -973,7 +974,7 @@ final class TranscriptEditorController: NSObject {
         drawn.time = mark.showsLine ? decor.timestamps.text(start) : nil
         drawn.chapters = mark.chapterIDs.compactMap { id in
             decor.chapters.first { $0.id == id }.map {
-                TranscriptEditorDecor.ChapterLine(id: id, title: $0.title, time: decor.timestamps.text($0.start))
+                TranscriptEditorDecor.ChapterLine(id: id, title: decor.mentions.drawn($0.title), time: decor.timestamps.text($0.start))
             }
         }
         return drawn
@@ -1232,6 +1233,7 @@ struct TranscriptEditorPane: View {
         return TranscriptEditorDecorInputs(
             favorites: host.favorites,
             chapters: host.chapters,
+            mentions: host.mentions,
             timestamps: model.settings.transcriptTimestamps,
             speakerColorIndices: host.speakerColorIndices,
             look: TranscriptEditorDecor.Look(

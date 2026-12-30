@@ -97,7 +97,7 @@ struct TranscriptDetails: View {
             InfoRow(label: "File name", value: LibraryEntryDisplay.fileName(of: entry), wraps: true)
         }
         InfoRow(label: "AI title", value: entry?.aiTitle, wraps: true)
-        InfoRow(label: "AI summary", value: entry?.shortSummary, wraps: true)
+        InfoRow(label: "AI summary", value: entry?.shortSummary.map(model.peopleController.mentions.drawn), wraps: true)
         if let deleted = entry?.audioDeletedAt {
             InfoRow(label: "Audio", value: String(localized: "Deleted on \(AppFormat.day(deleted))"))
         }

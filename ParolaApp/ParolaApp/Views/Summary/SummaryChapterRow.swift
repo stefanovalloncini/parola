@@ -21,7 +21,7 @@ struct SummaryChapterRow: View {
                     .font(.system(size: style.scaled(13)).monospacedDigit())
                     .foregroundStyle(DS.Color.secondaryText)
                     .frame(width: timeColumn, alignment: .leading)
-                Text(chapter.title)
+                Text(verbatim: model.peopleController.mentions.drawn(chapter.title))
                     .font(style.text)
                     .foregroundStyle(DS.Color.primaryText)
                     .frame(maxWidth: .infinity, alignment: .leading)
