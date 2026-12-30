@@ -72,6 +72,7 @@
 - VoiceOver reads the times in a recording with one voice, and a line plays when activated.
 - The Italian texts say who speaks in plain words, and several others read less stiffly.
 - A recording's page asks again for its sound when the phone was too busy to read it, where the player used to keep a flat line.
+- A recording that Parola brings back after it was closed stands under the day it was made, with its length.
 - On an iPad, notes, the summary, Chat, speaker names and Ask Library stand beside the text, and you correct a line where it stands.
 - Changing the size of the window on an iPad no longer closes what is open or loses what you typed. Held upright, the text has the whole screen.
 - The iPad app has a menu bar and the Mac's keys. The first ⌘Z takes back the last correction.

@@ -105,6 +105,21 @@ struct InflightRecoveryTests {
         #expect(!FileManager.default.fileExists(atPath: InflightRecovery.checkpointURL(for: take).path))
     }
 
+    @Test("A take from days ago comes back under its own day, with its length", .timeLimit(.minutes(1)))
+    func dayAndLengthKept() async throws {
+        let rig = try makeRig()
+        let take = try writeTake(in: rig.folder, samples: 40_000)
+        let began = Date(timeIntervalSinceNow: -3 * 86_400)
+        let words = [TranscriptSegment(id: 0, start: 0, end: 1, text: "Hello there.")]
+        InflightRecovery.writeCheckpoint(.init(segments: words, language: "en", modelName: "base", startedAt: began), for: take)
+
+        _ = await sweep(rig)
+
+        let entry = try #require(await rig.library.list().first)
+        #expect(Calendar.current.isDate(entry.createdAt, inSameDayAs: began))
+        #expect(abs((entry.durationSeconds ?? 0) - 2.5) < 0.05)
+    }
+
     @Test("Marks saved beside a take come back as favorites", .timeLimit(.minutes(1)))
     func marksKept() async throws {
         let rig = try makeRig()

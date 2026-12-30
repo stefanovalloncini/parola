@@ -196,7 +196,8 @@ enum InflightRecovery {
             segments: checkpoint?.segments ?? [],
             language: checkpoint?.language ?? "auto",
             modelName: checkpoint?.modelRun ?? "",
-            sourceURL: take
+            sourceURL: take,
+            durationSeconds: await FileAudioSource(url: take).estimatedDuration().flatMap { $0.isFinite && $0 > 0 ? $0 : nil }
         )
         let finished = await finish(transcript)
         let entry: LibraryEntry
@@ -209,6 +210,7 @@ enum InflightRecovery {
                 source: .microphone,
                 takeMarkers: checkpoint?.takeMarkers,
                 takeNotes: checkpoint?.takeNotes ?? [],
+                startedAt: startedAt,
                 // The lines were saved every few seconds, so the last words before the end are missing.
                 isLiveText: !finished.segments.isEmpty
             )
