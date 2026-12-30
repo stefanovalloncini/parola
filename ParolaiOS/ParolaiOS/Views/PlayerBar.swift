@@ -69,7 +69,8 @@ struct PlayerBar: View {
         .onChange(of: isScrubbing) { _, isHeld in onHold(isHeld) }
         .task(id: audioURL) {
             peaks = nil
-            peaks = await model.sounds.peaks(for: audioURL)
+            let found = await model.sounds.peaks(for: audioURL, again: SoundPictures.patience)
+            if !Task.isCancelled { peaks = found }
         }
     }
 

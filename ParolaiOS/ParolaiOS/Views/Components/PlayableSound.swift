@@ -66,7 +66,10 @@ struct PlayableSound: View {
             @unknown default: break
             }
         }
-        .task(id: media) { peaks = await model.sounds.peaks(for: media) }
+        .task(id: media) {
+            let found = await model.sounds.peaks(for: media, again: SoundPictures.patience)
+            if !Task.isCancelled { peaks = found }
+        }
         .task(id: Layout(count: count, peaks: peaks)) {
             // A long recording takes a moment to be measured, and is a line of dots until then.
             if heights.count != count { heights = Array(repeating: 0, count: count) }

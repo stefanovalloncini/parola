@@ -113,6 +113,43 @@ struct SoundPicturesTests {
         #expect(meter.started == ["open"])
     }
 
+    /// A file that can't be read the first times, as on a busy phone.
+    @MainActor
+    private final class Stubborn {
+        private var refusals: Int
+        private(set) var asked = 0
+
+        init(refusals: Int) { self.refusals = refusals }
+
+        func measure() -> LoudnessPeaks? {
+            asked += 1
+            refusals -= 1
+            return refusals < 0 ? LoudnessPeaks(levels: Array(repeating: 200, count: 100)) : nil
+        }
+    }
+
+    @Test("an open page asks again for a sound that couldn't be read the first time")
+    func pageAsksAgain() async throws {
+        let file = Stubborn(refusals: 2)
+        let sounds = SoundPictures { _, _ in await file.measure() }
+        let media = entry("busy").bundleURL.appendingPathComponent("audio.m4a")
+        let peaks = await sounds.peaks(for: media, again: [.milliseconds(1), .milliseconds(1)])
+        #expect(peaks?.levels.count == 100)
+        #expect(file.asked == 3)
+    }
+
+    @Test("a row whose sound couldn't be read is drawn when it comes back, and a file that never can be is left alone")
+    func rowAsksAgain() async throws {
+        let busy = Stubborn(refusals: 1), broken = Stubborn(refusals: 100)
+        let sounds = SoundPictures { bundle, _ in await bundle.lastPathComponent == "busy.parola" ? busy.measure() : broken.measure() }
+        let busyEntry = entry("busy"), brokenEntry = entry("broken")
+        let busyKey = try #require(SoundPictures.Key(busyEntry)), brokenKey = try #require(SoundPictures.Key(brokenEntry))
+        #expect(await sounds.picture(for: busyKey, of: busyEntry) == nil)
+        #expect(await sounds.picture(for: busyKey, of: busyEntry) != nil)
+        for _ in 0..<6 { #expect(await sounds.picture(for: brokenKey, of: brokenEntry) == nil) }
+        #expect(broken.asked == SoundPictures.tries)
+    }
+
     @Test("a picture reaches from its own quietest bar to its loudest, silence stays a dot, and a level sound stays level")
     func spread() {
         let hour = SoundPicture.spread([0.25, 0.4, 0, 0.64])

@@ -335,7 +335,7 @@ struct TrimSheet: View {
             transcript: transcript, flags: opened.entry.flags, takeNotes: opened.entry.takeNotes, media: media, frames: frames, spans: spans,
             paint: TrimPaint(single: DS.KindSound.color(of: EntrySourceKind(entry: opened.entry)), voices: voices)
         )
-        guard let measured = await model.sounds.peaks(for: media) else { return }
+        guard let measured = await model.sounds.peaks(for: media, again: SoundPictures.patience) else { return }
         peaks = measured
         fine = await Task.detached(priority: .userInitiated) {
             TrimSound(heights: measured.barHeights(count: max(1, Int((duration / TrimDial.grain).rounded())), duration: duration), spans: spans, duration: duration)

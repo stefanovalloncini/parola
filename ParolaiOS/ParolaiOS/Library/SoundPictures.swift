@@ -106,17 +106,31 @@ final class SoundPictures {
     /// For a recording lifted out of its row.
     nonisolated static let cardBars = 58
     static let limit = 300
+    /// How often a row asks for a file that can't be read, before it is left without its sound.
+    static let tries = 3
+    /// When an open page asks once more. A busy phone may not answer in time, and the page would keep a flat line.
+    static let patience: [Duration] = [.seconds(1), .seconds(5)]
 
     private let measure: Measure
     private var runs: [URL: Run] = [:]
     private var kept: [Key: SoundPicture] = [:]
     private var order: [Key] = []
-    private var unreadable: Set<Key> = []
+    private var refusals: [Key: Int] = [:]
     private var turns: [Turn] = []
     private var server: Task<Void, Never>?
 
     init(measure: @escaping Measure = { await LoudnessSidecar.loadOrMeasure(bundle: $0, media: $1)?.peaks }) {
         self.measure = measure
+    }
+
+    /// For a page that stays open. `waits` are the pauses after which a file that couldn't be read is asked for again.
+    func peaks(for media: URL?, again waits: [Duration]) async -> LoudnessPeaks? {
+        if let peaks = await peaks(for: media) { return peaks }
+        for wait in waits {
+            guard media != nil, (try? await Task.sleep(for: wait)) != nil else { return nil }
+            if let peaks = await peaks(for: media) { return peaks }
+        }
+        return nil
     }
 
     /// Only an entry's own media keeps its peaks, in the `.parola` bundle beside it. Whoever asks for a file that is being measured waits for that run, and it ends with the last of them.
@@ -146,7 +160,7 @@ final class SoundPictures {
     /// Nil when the sound can't be read, or the row has left the screen before its turn. A card is alone under a finger, and waits for no row.
     func picture(for key: Key, of entry: LibraryEntry) async -> SoundPicture? {
         if let hit = kept[key] { return hit }
-        guard !unreadable.contains(key) else { return nil }
+        guard !isUnreadable(key) else { return nil }
         guard key.bars == Self.rowBars else {
             await fill(key, of: entry)
             return kept[key]
@@ -186,9 +200,11 @@ final class SoundPictures {
     }
 
     private func fill(_ key: Key, of entry: LibraryEntry) async {
-        guard !Task.isCancelled, kept[key] == nil, !unreadable.contains(key) else { return }
-        if let picture = await draw(entry, key) { keep(picture, for: key) } else if !Task.isCancelled { unreadable.insert(key) }
+        guard !Task.isCancelled, kept[key] == nil, !isUnreadable(key) else { return }
+        if let picture = await draw(entry, key) { keep(picture, for: key) } else if !Task.isCancelled { refusals[key, default: 0] += 1 }
     }
+
+    private func isUnreadable(_ key: Key) -> Bool { refusals[key, default: 0] >= Self.tries }
 
     private func draw(_ entry: LibraryEntry, _ key: Key) async -> SoundPicture? {
         let bundle = entry.bundleURL
