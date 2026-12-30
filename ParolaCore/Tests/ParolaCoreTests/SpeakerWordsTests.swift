@@ -5,7 +5,7 @@ import Testing
 
 @Suite("Words for voices nobody named", .tags(.fileSystem))
 struct SpeakerWordsTests {
-    private static let italian = SpeakerWords(numbered: "Voce %lld", unknown: "Sconosciuto")
+    private static let italian = SpeakerWords(numbered: "Voce %lld", unknown: "Sconosciuto", language: "it")
     private static let english = SpeakerWords(numbered: "Speaker %lld", unknown: "Unknown")
 
     private static let transcript = Transcript(
@@ -48,13 +48,6 @@ struct SpeakerWordsTests {
     func keepsNames(name: String) {
         #expect(Self.italian.drawn(name) == name)
         #expect(!SpeakerWords.isDetected(name))
-    }
-
-    @Test("the owner a task opens with is drawn, the task is not")
-    func owners() {
-        #expect(Self.italian.drawnOwner(of: "Speaker 2: call Speaker 1") == "Voce 2: call Speaker 1")
-        #expect(Self.italian.drawnOwner(of: "Anna: call Speaker 1") == "Anna: call Speaker 1")
-        #expect(Self.italian.drawnOwner(of: "Call Speaker 1") == "Call Speaker 1")
     }
 
     // MARK: - What somebody types
@@ -147,7 +140,8 @@ struct SpeakerWordsTests {
         let notes = NotesMarkdownRenderer.render(transcript: Self.transcript, notes: ["0": "Hm"], title: "R", speakerWords: Self.italian)
         #expect(notes.contains("· Voce 1**"))
         let summary = Summary(text: "Speaker 1 said yes.", actionItems: ["Speaker 1: send it"])
-        #expect(summary.page(actionItemsHeading: "Tasks", speakerWords: Self.italian) == "Speaker 1 said yes.\n\n## Tasks\n\n- Voce 1: send it")
+        let mentions = SpeakerMentions(of: Self.transcript.uniqueSpeakers, words: Self.italian)
+        #expect(summary.page(actionItemsHeading: "Tasks", mentions: mentions) == "Voce 1 said yes.\n\n## Tasks\n\n- Voce 1: send it")
         #expect(summary.page(actionItemsHeading: "Tasks").hasSuffix("- Speaker 1: send it"))
     }
 
@@ -177,7 +171,10 @@ struct SpeakerWordsTests {
         var payload = DeliveryPayload(
             entryID: "entry", title: "Riunione", createdAt: Date(timeIntervalSince1970: 1_780_272_000), language: "it", modelName: "x",
             speakers: transcript.uniqueSpeakers, transcript: transcript,
-            summary: Summary(text: "Speaker 1 said yes.", actionItems: ["Speaker 12: send it"]), favorites: [0], markdown: ""
+            summary: Summary(
+                text: "Lo Speaker 1 dice di sì.", chapters: [Chapter(title: "Speaker 1 apre", start: 0)], actionItems: ["Speaker 12: send it"]
+            ),
+            favorites: [0], markdown: ""
         )
         payload.speakerWords = words
         return payload
@@ -189,7 +186,8 @@ struct SpeakerWordsTests {
         #expect(note.contains(#"speakers: ["[[Voce 1]]", "[[Voce 12]]", "[[Speaker Mike]]", "[[Sconosciuto]]"]"#))
         #expect(note.contains("**[[Voce 1]]:** Buongiorno."))
         #expect(note.contains("- [ ] Voce 12: send it"))
-        #expect(note.contains("Speaker 1 said yes."))
+        #expect(note.contains("La Voce 1 dice di sì."))
+        #expect(note.contains("— Voce 1 apre"))
         let stored = ObsidianNoteRenderer.render(Self.payload(words: nil), options: ObsidianNoteOptions(), title: "R")
         #expect(stored.contains("**Speaker 1:** Buongiorno."))
     }
@@ -199,10 +197,13 @@ struct SpeakerWordsTests {
         let page = String(describing: NotionBlocks.blocks(for: Self.payload(words: Self.italian)))
         #expect(page.contains("Voce 1 "))
         #expect(page.contains("Voce 12: send it"))
+        #expect(page.contains("La Voce 1 dice di sì."))
+        #expect(page.contains("Voce 1 apre"))
         let plain = try WebhookBody(Self.payload(words: nil), includeSegments: true).encoded()
         let handed = try WebhookBody(Self.payload(words: Self.italian), includeSegments: true).encoded()
         #expect(handed == plain)
         #expect(String(decoding: plain, as: UTF8.self).contains(#""speaker":"Speaker 1""#))
+        #expect(String(decoding: plain, as: UTF8.self).contains("Lo Speaker 1 dice di sì."))
     }
 
     @Test("what is hidden is hidden, and a voice is still drawn after it")

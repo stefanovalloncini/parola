@@ -318,6 +318,11 @@ public struct ExportOptions: Sendable, Codable, Hashable {
         return out
     }
 
+    /// Draws the voices nobody named in what else a person reads, such as a chapter's title.
+    func mentions(in transcript: Transcript) -> SpeakerMentions {
+        speakerWords.map { SpeakerMentions(of: transcript.uniqueSpeakers, words: $0) } ?? .none
+    }
+
     /// Who the export says is speaking, for a format a person reads; nil when speakers are off or the line has none.
     func shownSpeaker(_ label: String?) -> String? {
         guard speakers, let label = Format.presentationSpeakerLabel(label) else { return nil }

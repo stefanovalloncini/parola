@@ -164,6 +164,9 @@ public extension DeliveryPayload {
 }
 
 extension DeliveryPayload {
+    /// Draws the voices nobody named in the texts written about the transcript.
+    var mentions: SpeakerMentions { speakerWords.map { SpeakerMentions(of: speakers, words: $0) } ?? .none }
+
     /// The transcript's own chapter list, or the summary's for a transcript that never had one of its own.
     var chapters: [Chapter] {
         (transcript.chapters ?? (summary ?? transcript.summary)?.chapters ?? []).sorted { $0.start < $1.start }

@@ -7,10 +7,13 @@ public struct SpeakerWords: Hashable, Sendable {
     public let numbered: String
     /// What a voice is called that detection couldn't tell apart.
     public let unknown: String
+    /// The language they are in, whose articles ``SpeakerMentions`` fits to them.
+    public let language: String
 
-    public init(numbered: String, unknown: String) {
+    public init(numbered: String, unknown: String, language: String = "en") {
         self.numbered = numbered
         self.unknown = unknown
+        self.language = language
     }
 
     /// Whether detection made this label and numbered the voice. "Speaker Mike" and "Speaker 01" are names somebody gave.
@@ -23,12 +26,6 @@ public struct SpeakerWords: Hashable, Sendable {
     public func drawn(_ label: String) -> String {
         if let number = Self.number(in: label) { return numbered.replacingOccurrences(of: "%lld", with: number) }
         return label == VoiceMatcher.unknownSpeaker ? unknown : label
-    }
-
-    /// The task with the owner it opens with drawn, as in "Speaker 2: send the notes".
-    public func drawnOwner(of task: String) -> String {
-        guard let colon = task.firstRange(of: ": ") else { return task }
-        return drawn(String(task[..<colon.lowerBound])) + task[colon.lowerBound...]
     }
 
     /// The stored label a typed name stands for: the one of `labels` it spells, or the voice among them that is drawn that way.

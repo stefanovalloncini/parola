@@ -215,7 +215,7 @@ public enum ObsidianNoteRenderer {
         }
         if fields.summary, let summary = payload.shortSummary?.trimmingCharacters(in: .whitespacesAndNewlines),
            !summary.isEmpty {
-            lines.append("summary: \(quoted(summary))")
+            lines.append("summary: \(quoted(payload.mentions.drawn(summary)))")
         }
         guard !lines.isEmpty else { return nil }
         return (["---"] + lines + ["---"]).joined(separator: "\n")
@@ -239,9 +239,9 @@ public enum ObsidianNoteRenderer {
     // MARK: - Body
 
     private static func summarySection(_ payload: DeliveryPayload) -> String? {
-        let text = (payload.summary?.text ?? payload.shortSummary ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let actionItems = (payload.summary?.actionItems ?? []).map { oneLine(payload.speakerWords?.drawnOwner(of: $0) ?? $0) }.filter { !$0.isEmpty }
+        let mentions = payload.mentions
+        let text = mentions.drawn((payload.summary?.text ?? payload.shortSummary ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+        let actionItems = (payload.summary?.actionItems ?? []).map { oneLine(mentions.drawn($0)) }.filter { !$0.isEmpty }
         let chapters = payload.chapters
         guard !text.isEmpty || !actionItems.isEmpty || !chapters.isEmpty else { return nil }
 
@@ -256,7 +256,7 @@ public enum ObsidianNoteRenderer {
             blocks.append(hasSummary ? "### Chapters" : "## Chapters")
             blocks.append(
                 chapters
-                    .map { "- \(Timecode.format($0.start)) — \(oneLine($0.title))" }
+                    .map { "- \(Timecode.format($0.start)) — \(oneLine(mentions.drawn($0.title)))" }
                     .joined(separator: "\n")
             )
         }
