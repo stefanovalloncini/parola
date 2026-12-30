@@ -9,9 +9,7 @@ struct AddModelRow: View {
         VStack(alignment: .leading, spacing: DS.Spacing.hair) {
             HStack(spacing: 8) {
                 Text("Add a WhisperKit model folder of your own, or drop one on this pane. Parola copies it and never goes online for it.")
-                    .font(DS.Font.secondary)
-                    .foregroundStyle(DS.Color.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .settingNote()
                 Spacer()
                 if model.isAddingModel {
                     ProgressView().controlSize(.small)

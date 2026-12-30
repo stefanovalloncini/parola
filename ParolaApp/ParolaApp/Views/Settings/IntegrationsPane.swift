@@ -247,9 +247,7 @@ private struct ToolStatusRow<Trailing: View>: View {
                 trailing
             }
             Text(description)
-                .font(DS.Font.secondary)
-                .foregroundStyle(DS.Color.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+                .settingNote()
         }
     }
 

@@ -103,7 +103,7 @@ struct LiveCaptionsPane: View {
         .task { await model.refreshCaptionTranslateLanguages() }
     }
 
-    private static let styles: [LiveCaptionStylePreset] = [.cinema, .compact, .subtle]
+    private static let styles: [LiveCaptionStylePreset] = [.standard, .cinema, .compact, .subtle]
 
     private var matchingStyle: LiveCaptionStylePreset? {
         Self.styles.first { abs($0.opacity - opacity) < 0.001 && abs($0.fontSize - fontSize) < 0.001 }
@@ -176,6 +176,7 @@ struct LiveCaptionsPane: View {
 private extension LiveCaptionStylePreset {
     var title: LocalizedStringKey {
         switch self {
+        case .standard: "Standard"
         case .cinema: "Cinema"
         case .compact: "Compact"
         case .subtle: "Subtle"

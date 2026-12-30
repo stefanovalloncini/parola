@@ -22,8 +22,8 @@ struct ModelFamily: Identifiable {
 
     var summary: String? {
         switch engineID {
-        case .whisperKit: String(localized: "OpenAI Whisper compiled to Core ML. Multilingual, can translate to English.")
-        case .parakeet: String(localized: "NVIDIA Parakeet via FluidAudio. Transcribes an hour of audio in seconds.")
+        case .whisperKit: String(localized: "OpenAI's models, from small to large. They know about 100 languages and can translate to English.")
+        case .parakeet: String(localized: "NVIDIA's models. They transcribe an hour of audio in seconds.")
         case .cohere: String(localized: "Good with distant voices. For files and finished recordings, not for live text or dictation.")
         case .appleSpeech: String(localized: "On-device speech recognition built into macOS. Nothing to download.")
         default: nil

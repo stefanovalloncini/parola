@@ -85,7 +85,7 @@ struct AIServicesPane: View {
     // MARK: - On device
 
     private var onDeviceSection: some View {
-        SettingsSection {
+        SettingsSection("On This Mac") {
             SettingRow("Apple Intelligence", descriptionVerbatim: onDeviceStatus) {
                 Image(systemName: onDevice?.isAvailable == true ? "checkmark.circle.fill" : "exclamationmark.circle")
                     .foregroundStyle(onDevice?.isAvailable == true ? DS.Palette.success : DS.Color.secondaryText)

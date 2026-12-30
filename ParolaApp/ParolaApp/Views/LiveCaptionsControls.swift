@@ -206,6 +206,8 @@ struct CaptionAppearanceItems: View {
                 .axLeaf("ContextMenu.MenuItem.SizeHuge")
         }
         Section("Style") {
+            Button("Standard") { apply(.standard) }
+                .axLeaf("ContextMenu.MenuItem.StyleStandard")
             Button("Cinema") { apply(.cinema) }
                 .axLeaf("ContextMenu.MenuItem.StyleCinema")
             Button("Compact") { apply(.compact) }

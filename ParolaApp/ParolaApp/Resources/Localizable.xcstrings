@@ -1021,6 +1021,35 @@
         }
       }
     },
+    "Folders Parola doesn't know, mostly left behind by older versions. You can delete them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner, die Parola nicht kennt, meist von älteren Versionen übrig. Du kannst sie löschen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carpetas que Parola no reconoce, en su mayoría de versiones anteriores. Puedes eliminarlas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des dossiers que Parola ne connaît pas, laissés pour la plupart par d'anciennes versions. Vous pouvez les supprimer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cartelle che Parola non riconosce, per lo più lasciate da versioni precedenti. Puoi eliminarle."
+          }
+        }
+      }
+    },
     "FolderSymbol.Flag": {
       "localizations": {
         "de": {
@@ -1704,6 +1733,35 @@
         }
       }
     },
+    "NVIDIA's models. They transcribe an hour of audio in seconds.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Modelle von NVIDIA. Sie transkribieren eine Stunde Audio in Sekunden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los modelos de NVIDIA. Transcriben una hora de audio en segundos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modèles de NVIDIA. Ils transcrivent une heure d'audio en quelques secondes."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I modelli di NVIDIA. Trascrivono un'ora di audio in pochi secondi."
+          }
+        }
+      }
+    },
     "Off, Parola only records, and writes the text after you stop. On, the model runs during the recording. That takes more power and memory, and if the model brings Parola down, the recording ends there. What was recorded until then is kept.": {
       "localizations": {
         "de": {
@@ -1840,6 +1898,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apri Parole"
+          }
+        }
+      }
+    },
+    "OpenAI's models, from small to large. They know about 100 languages and can translate to English.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Modelle von OpenAI, von klein bis groß. Sie kennen etwa 100 Sprachen und können ins Englische übersetzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los modelos de OpenAI, de pequeño a grande. Conocen unos 100 idiomas y saben traducir al inglés."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les modèles d'OpenAI, du petit au grand. Ils connaissent une centaine de langues et savent traduire en anglais."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I modelli di OpenAI, dal piccolo al grande. Conoscono circa 100 lingue e sanno tradurre in inglese."
           }
         }
       }
@@ -18965,35 +19052,6 @@
         }
       }
     },
-    "%lld assignments": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Zuweisungen"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld asignaciones"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld attributions"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld assegnazioni"
-          }
-        }
-      }
-    },
     "%lld auto-export rules use it.": {
       "extractionState": "manual",
       "localizations": {
@@ -21106,35 +21164,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 già nella tua libreria"
-          }
-        }
-      }
-    },
-    "1 assignment": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Zuweisung"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 asignación"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 attribution"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 assegnazione"
           }
         }
       }
@@ -56174,35 +56203,6 @@
         }
       }
     },
-    "OpenAI Whisper compiled to Core ML. Multilingual, can translate to English.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI Whisper, für Core ML kompiliert. Mehrsprachig, kann ins Englische übersetzen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI Whisper compilado para Core ML. Multilingüe, puede traducir al inglés."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI Whisper compilé pour Core ML. Multilingue, peut traduire en anglais."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "OpenAI Whisper compilato in Core ML. Multilingue, può tradurre in inglese."
-          }
-        }
-      }
-    },
     "Opens Parola automatically when you sign in.": {
       "extractionState": "manual",
       "localizations": {
@@ -77926,35 +77926,6 @@
         }
       }
     },
-    "These directories aren't in the current model catalog — usually leftovers from older app versions. Safe to delete.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Ordner stehen nicht im aktuellen Modellkatalog – meist Reste älterer App-Versionen. Können gefahrlos gelöscht werden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Estas carpetas no están en el catálogo actual de modelos: suelen ser restos de versiones anteriores de la app. Se pueden eliminar sin riesgo."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ces dossiers ne figurent pas dans le catalogue de modèles actuel — ce sont en général des restes d'anciennes versions. Vous pouvez les supprimer."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Queste cartelle non sono nel catalogo attuale dei modelli: di solito sono residui di vecchie versioni. Puoi eliminarle senza rischi."
-          }
-        }
-      }
-    },
     "They go into the queue and are transcribed one at a time.": {
       "extractionState": "manual",
       "localizations": {
@@ -84494,35 +84465,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "La dettatura userà il modello predefinito."
-          }
-        }
-      }
-    },
-    "NVIDIA Parakeet via FluidAudio. Transcribes an hour of audio in seconds.": {
-      "extractionState": "manual",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NVIDIA Parakeet über FluidAudio. Transkribiert eine Stunde Audio in Sekunden."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NVIDIA Parakeet a través de FluidAudio. Transcribe una hora de audio en segundos."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NVIDIA Parakeet via FluidAudio. Transcrit une heure d'audio en quelques secondes."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "NVIDIA Parakeet tramite FluidAudio. Trascrive un'ora di audio in pochi secondi."
           }
         }
       }

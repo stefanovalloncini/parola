@@ -89,8 +89,7 @@ struct WordsPane: View {
                         .textFieldStyle(.roundedBorder)
                         .axLeaf("Words.TextField.Vocabulary")
                     Text("Whisper hears these names and terms better when they stand here. Every model uses the list above.")
-                        .font(DS.Font.secondary)
-                        .foregroundStyle(DS.Color.secondaryText)
+                        .settingNote()
                 }
             }
             ResetPaneButton(scope: .words)

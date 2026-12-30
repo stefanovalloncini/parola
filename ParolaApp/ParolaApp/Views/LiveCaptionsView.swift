@@ -183,12 +183,15 @@ struct LiveCaptionsView: View {
 }
 
 enum LiveCaptionStylePreset {
+    /// What a new installation shows.
+    case standard
     case cinema
     case compact
     case subtle
 
     var opacity: Double {
         switch self {
+        case .standard: return SettingKey.liveCaptionsOpacity.defaultDouble
         case .cinema: return 1.0
         case .compact: return 0.95
         case .subtle: return 0.7
@@ -197,6 +200,7 @@ enum LiveCaptionStylePreset {
 
     var fontSize: Double {
         switch self {
+        case .standard: return SettingKey.liveCaptionsFontSize.defaultDouble
         case .cinema: return 32
         case .compact: return 20
         case .subtle: return 22

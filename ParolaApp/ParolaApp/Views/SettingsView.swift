@@ -664,6 +664,15 @@ struct SettingsWarning: View {
     }
 }
 
+extension View {
+    /// An explanation that isn't the second line of a `SettingRow`, in the type and the grey those have.
+    func settingNote() -> some View {
+        font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// A warning as a row of its own, with the button that does something about it.
 struct SettingsWarningRow: View {
     let text: String

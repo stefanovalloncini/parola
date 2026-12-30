@@ -84,6 +84,7 @@ struct AutomationPane: View {
                             .foregroundStyle(.secondary)
                         Link("Learn more", destination: SupportLinks.guide("mcp"))
                             .font(.subheadline)
+                            .buttonStyle(.link)
                             .axLeaf("Automation.Link.LearnMore")
                     }
                     .fixedSize(horizontal: false, vertical: true)
