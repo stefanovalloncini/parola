@@ -42,6 +42,7 @@ The changes you are most likely to notice:
 - Dictation's Near field indicator is now a small green sign under the text cursor, with your voice in it. Point at it for Stop, Cancel and the menu. It opens by itself for words, errors and downloads. The other styles stay as they are.
 - The Near field indicator of dictation finds the text cursor in Terminal, Chrome, Visual Studio Code and apps built like them. In TextEdit and other Mac apps it no longer covers part of the line you're writing.
 - Where an app doesn't say where its text cursor is, the Near field indicator stands at the field, or low in the window you're typing in. It used to go to the foot of the screen.
+- With the indicator on Hidden, dictation no longer draws a sound meter nobody sees. Once a message had been shown, it kept the processor busy in every dictation after it.
 - What you dictate into a password field goes to no AI any more, on this Mac or online. It's typed as you said it, without cleanup, translation, snippets or your word list, and no copy stays on the clipboard. The words don't show while you speak either. When an app doesn't say in time whether a field is a password field, no online service gets the words.
 - Whether dictation is transcribed while you speak is a switch of its own, in Settings, Dictation.
 
