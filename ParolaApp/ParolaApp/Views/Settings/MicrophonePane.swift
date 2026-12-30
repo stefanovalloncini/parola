@@ -56,6 +56,12 @@ struct MicrophonePane: View {
                     )
                     .axLeaf("Microphone.Toggle.LiveText")
                     .help("Works with Whisper and Parakeet models. The others write the text only after you stop.")
+                    if settings.recordingLiveText, !modelShowsWordsWhileRecording {
+                        SettingsWarningRow(
+                            text: String(localized: "With \(AppModel.modelLabel(settings.selectedModel)) the text still comes only after you stop. Whisper models show it while you record, and so does Parakeet in the languages it knows."),
+                            button: "Open Transcription Defaults", leaf: "Microphone.Button.OpenTranscriptionDefaults"
+                        ) { model.openSettings(route: .transcriptionDefaults) }
+                    }
                 }
                 SettingRow("Countdown",
                            description: "Counts down in Parola's window before recording starts. Esc cancels.") {
@@ -127,6 +133,11 @@ struct MicrophonePane: View {
         sideEffects: Set<BootstrapSideEffect>, environment: [String: String] = ProcessInfo.processInfo.environment
     ) -> Bool {
         sideEffects.contains(.microphonePreview) && !TestHostSandbox.isTestHost(environment)
+    }
+
+    private var modelShowsWordsWhileRecording: Bool {
+        let id = model.settings.selectedModel
+        return ModelCatalog.canStream(id: id, for: .take) || ModelCatalog.canPreviewTake(id: id, language: model.settings.selectedLanguage)
     }
 
     /// The input a take would open: until CoreAudio answers, the first choice, as a take with one choice opens it.

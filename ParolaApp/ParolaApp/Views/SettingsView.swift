@@ -664,6 +664,25 @@ struct SettingsWarning: View {
     }
 }
 
+/// A warning as a row of its own, with the button that does something about it.
+struct SettingsWarningRow: View {
+    let text: String
+    let button: LocalizedStringKey
+    let leaf: String
+    let action: () -> Void
+
+    var body: some View {
+        LabeledContent {
+            Button(button, action: action)
+                .axLeaf(leaf)
+        } label: {
+            SettingsWarning(text)
+                .font(.subheadline)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// A note under the section before it, where a grouped form puts a footer.
 struct SettingHelper: View {
     let text: LocalizedStringKey

@@ -5,6 +5,7 @@ struct GeneralPane: View {
     @Environment(AppModel.self) private var model
     @State private var launchAtLogin = false
     @State private var launchAtLoginError: String?
+    @State private var notificationsRefused = false
     @AppStorage(SettingKey.showTips.rawValue, store: DefaultsStore.current) private var showsTips = SettingKey.showTips.defaultBool
     @AppStorage(SettingKey.showTitlesInWidgets.rawValue, store: DefaultsStore.current)
     private var showsTitlesInWidgets = SettingKey.showTitlesInWidgets.defaultBool
@@ -102,6 +103,14 @@ struct GeneralPane: View {
                         }
                         SettingSwitch("Show a notification", isOn: $settings.notifyWhenFinished)
                             .axLeaf("General.Toggle.NotifyWhenFinished")
+                    }
+                }
+                if settings.notifyWhenFinished, notificationsRefused {
+                    SettingsWarningRow(
+                        text: String(localized: "macOS shows no notifications from Parola. Allow them in System Settings → Notifications."),
+                        button: "Open System Settings…", leaf: "General.Button.OpenNotificationSettings"
+                    ) {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") { NSWorkspace.shared.open(url) }
                     }
                 }
             }
@@ -218,6 +227,14 @@ struct GeneralPane: View {
             ResetPaneButton(scope: .general)
         }
         .audioRetentionSheet(model.audioRemoval, inSettings: true)
+        .task { await checkNotifications() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await checkNotifications() }
+        }
+    }
+
+    private func checkNotifications() async {
+        notificationsRefused = await model.finishedNotifier?.isRefused() ?? false
     }
 
     private func retentionProgress(_ progress: AudioRetentionProgress) -> some View {

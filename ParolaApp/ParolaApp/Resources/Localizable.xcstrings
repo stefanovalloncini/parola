@@ -117,6 +117,35 @@
         }
       }
     },
+    "%@, for dictation, files and recordings.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, für Diktate, Dateien und Aufnahmen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, para dictado, archivos y grabaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, pour la dictée, les fichiers et les enregistrements."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, per dettatura, file e registrazioni."
+          }
+        }
+      }
+    },
     "%lld lines have it.": {
       "localizations": {
         "de": {
@@ -1191,6 +1220,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tasti che funzionano in qualsiasi app e le azioni rapide nella finestra di Parola."
+          }
+        }
+      }
+    },
+    "macOS shows no notifications from Parola. Allow them in System Settings → Notifications.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS zeigt keine Mitteilungen von Parola. Erlaube sie unter Systemeinstellungen → Mitteilungen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no muestra las notificaciones de Parola. Permítelas en Ajustes del Sistema → Notificaciones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS n'affiche pas les notifications de Parola. Autorisez-les dans Réglages Système → Notifications."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS non mostra le notifiche di Parola. Consentile in Impostazioni di Sistema → Notifiche."
           }
         }
       }
@@ -3829,6 +3887,35 @@
         }
       }
     },
+    "Until macOS allows it, dictation goes on without what's on screen.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solange macOS es nicht erlaubt, kommt das Diktat ohne den Bildschirminhalt aus."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras macOS no lo permita, el dictado prescinde de lo que hay en pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tant que macOS ne l'autorise pas, la dictée se passe de ce qui est à l'écran."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finché macOS non lo permette, la dettatura fa a meno di ciò che è sullo schermo."
+          }
+        }
+      }
+    },
     "Upcoming Meetings": {
       "extractionState": "manual",
       "localizations": {
@@ -5144,6 +5231,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Registrazione intera"
+          }
+        }
+      }
+    },
+    "With %@ the text still comes only after you stop. Whisper models show it while you record, and so does Parakeet in the languages it knows.": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %@ kommt der Text trotzdem erst nach dem Stoppen. Whisper-Modelle zeigen ihn schon beim Aufnehmen, Parakeet ebenso in den Sprachen, die es kennt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con %@ el texto llega de todos modos solo cuando paras. Los modelos Whisper lo muestran mientras grabas, y también Parakeet en los idiomas que conoce."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec %@, le texte n'arrive quand même qu'après l'arrêt. Les modèles Whisper l'affichent pendant l'enregistrement, et Parakeet aussi dans les langues qu'il connaît."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con %@ il testo arriva comunque solo quando ti fermi. I modelli Whisper lo mostrano mentre registri, e così Parakeet nelle lingue che conosce."
           }
         }
       }

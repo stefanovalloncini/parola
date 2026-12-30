@@ -110,7 +110,9 @@ struct RecordMeetingsPane: View {
                 .axLeaf("RecordMeetings.Toggle.UpcomingMeetings")
                 .help("Lists meetings with a call link or guests, or tomorrow's first once today has none left. Each gets a Record button ten minutes before it starts.")
                 if let note = model.calendarMeetings.accessNote {
-                    SettingsWarning(note)
+                    SettingsWarningRow(text: note, button: "Open System Settings…", leaf: "RecordMeetings.Button.OpenCalendarSettings") {
+                        SystemCapturePermissions.openSystemSettings(pane: "Privacy_Calendars")
+                    }
                 }
             }
             SettingHelper(text: "Parola reads only the events around a recording, or today's and tomorrow's for the list. Nothing leaves your Mac.")

@@ -39,6 +39,7 @@ struct DictationPane: View {
         .onAppear {
             customApps = model.customDictationOverrideApps()
             model.dictationPermissions.refresh()
+            model.capturePermissions.refresh()
         }
         .onChange(of: model.settings.dictationPerAppOverridesJSON) { _, _ in
             customApps = model.customDictationOverrideApps()
@@ -110,6 +111,10 @@ struct DictationPane: View {
                 )
                 .axLeaf("Dictation.Toggle.UseStreaming")
                 .help("Works with Whisper and Parakeet models.")
+            }
+            SettingRow("Default language", descriptionVerbatim: languageDescription) {
+                Button("Open Transcription Defaults") { model.openSettings(route: .transcriptionDefaults) }
+                    .axLeaf("Dictation.Button.OpenTranscriptionDefaults")
             }
             SettingToggle(
                 "Use the keyboard's language",
@@ -186,6 +191,17 @@ struct DictationPane: View {
                 isOn: $userSettings.dictationContextScreen
             )
             .axLeaf("Dictation.Toggle.ContextScreen")
+            if model.settings.dictationContextScreen, !model.capturePermissions.screenRecordingGranted {
+                PermissionRow(
+                    title: String(localized: "Screen & System Audio Recording"),
+                    detail: String(localized: "Until macOS allows it, dictation goes on without what's on screen."),
+                    granted: false,
+                    axID: "Dictation.Button.GrantScreenRecording",
+                    action: { model.capturePermissions.requestScreenRecording() },
+                    actionLabel: String(localized: "Allow…"),
+                    reset: { Task { await model.resetAndAskAgain(.screenCapture) } }
+                )
+            }
         }
         SettingHelper(text: "The style Voice sends none of this to an AI. If your cleanup runs on an online service, selected text, the clipboard and the screen go to it when they are on.")
 
@@ -275,6 +291,11 @@ struct DictationPane: View {
             picked: model.dictationPickedModel, language: model.settings.selectedLanguage, isInstalled: model.modelResidency.isInstalled
         ).model
         return ModelCatalog.canStream(id: runs, for: .dictation)
+    }
+
+    private var languageDescription: String {
+        let language = model.settings.selectedLanguage.map { SupportedLanguages.displayName(for: $0) } ?? LanguagePickerPopover.autoLabel
+        return String(localized: "\(language), for dictation, files and recordings.")
     }
 
     private var spokenPunctuationDescription: String {

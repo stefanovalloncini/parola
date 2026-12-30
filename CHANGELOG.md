@@ -47,6 +47,7 @@
 - The language list no longer leaves a gap when you search.
 - The search in Settings knows every setting by its name and by the words people use for it, in all five languages. Accents and the order of the words don't matter. Its list no longer keeps rows that don't match.
 - Settings shows a row only while it can do something, and all switches stand at the right edge.
+- Where a permission is missing, Settings has the button that opens it: for notifications, the calendar, a Personal Voice and the screen in dictation. If your model can't show the words while you record, Settings, Microphone says so.
 
 ### iPhone and iPad
 - Titles, summaries and tasks stay in the recording's language, and words are counted in Japanese, Chinese, Thai and other text without spaces.

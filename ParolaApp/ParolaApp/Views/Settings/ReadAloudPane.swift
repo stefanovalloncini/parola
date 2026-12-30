@@ -155,9 +155,10 @@ struct ReadAloudPane: View {
             }
         case .deniedNote:
             SettingsSection("Personal Voice") {
-                Text("Parola can't use your Personal Voice. Allow it in System Settings, under Privacy & Security.")
-                    .foregroundStyle(DS.Color.secondaryText)
-                    .axLeaf("ReadAloud.Text.PersonalVoiceDenied")
+                SettingsWarningRow(
+                    text: String(localized: "Parola can't use your Personal Voice. Allow it in System Settings, under Privacy & Security."),
+                    button: "Open System Settings…", leaf: "ReadAloud.Button.OpenPersonalVoiceSettings"
+                ) { SystemCapturePermissions.openSystemSettings(pane: "Privacy") }
             }
         case .granted(let count):
             SettingsSection("Personal Voice") {
